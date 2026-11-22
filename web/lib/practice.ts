@@ -121,3 +121,9 @@ export function paymentMethod(data: FormData) {
   if (!Object.hasOwn(paymentMethods, method)) throw new InputError("Выберите способ оплаты.");
   return method;
 }
+
+export async function businessClock(sql: TransactionSql) {
+  const [clock] = await sql<{ day: string; time: string }[]>`
+    select glow.business_date()::text as day, to_char(now() at time zone 'Asia/Tashkent', 'HH24:MI') as time`;
+  return clock;
+}

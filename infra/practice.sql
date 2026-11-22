@@ -77,7 +77,8 @@ alter table glow.visits
   alter column cabinet_id set default glow.current_cabinet(),
   add column if not exists appointment_id uuid,
   add column if not exists request_key uuid,
-  add column if not exists notes text not null default '';
+  add column if not exists notes text not null default '',
+  add column if not exists created_at timestamptz not null default now();
 
 create unique index if not exists visit_client_id on glow.visits (cabinet_id, client_id, id);
 create unique index if not exists one_visit_per_appointment on glow.visits (cabinet_id, appointment_id);
@@ -116,6 +117,9 @@ create table if not exists glow.charges (
   unique (cabinet_id, reversal_of),
   foreign key (cabinet_id, client_id, reversal_of) references glow.charges (cabinet_id, client_id, id)
 );
+
+alter table glow.charges add column if not exists request_key uuid;
+create unique index if not exists charge_request_key on glow.charges (cabinet_id, request_key);
 
 create table if not exists glow.products (
   id uuid primary key default gen_random_uuid(),

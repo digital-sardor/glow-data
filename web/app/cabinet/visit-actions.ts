@@ -1,8 +1,9 @@
 "use server";
 
 import {
-  dateWindow, dayField, field, formId, InputError, mutate, paymentMethod, serviceByName, whole, type FormState,
+  dayField, field, formId, InputError, mutate, paymentMethod, serviceByName, whole, type FormState,
 } from "../../lib/practice";
+import { agreeNextStep, nextWindow } from "../../lib/plans";
 
 export async function closeVisit(id: string, _: FormState, data: FormData) {
   return mutate(async sql => {
@@ -15,6 +16,7 @@ export async function closeVisit(id: string, _: FormState, data: FormData) {
 
     const key = formId(data, "key");
     const service = await serviceByName(sql, field(data, "service", 160, true));
+    if (!service) throw new InputError("Укажите услугу.");
     const price = whole(data, "price");
     const discount = whole(data, "discount", { optional: true });
     const batch = formId(data, "batch", false);
@@ -23,16 +25,19 @@ export async function closeVisit(id: string, _: FormState, data: FormData) {
     const advance = whole(data, "advance", { optional: true });
     const method = paymentMethod(data);
     const notes = field(data, "notes");
-    const agreement = field(data, "agreement");
-    const { from, to } = dateWindow(data);
+    const upcoming = await nextWindow(sql, data);
+    const agreement = field(data, "agreement") || upcoming?.agreement;
     const [result] = await sql<{ visit_id: string; created: boolean }[]>`
       select * from glow.close_appointment(${id}, ${key}, glow.business_date(), ${service}, ${price}, ${discount},
         ${batch}, ${quantity}, ${received}, ${method}, ${advance}, ${notes})`;
     if (result.created) {
       await sql`update glow.photos set visit_id = ${result.visit_id} where appointment_id = ${id} and uploaded_at is not null`;
+      if (upcoming) {
+        await agreeNextStep(sql, appointment.client_id, id, service, upcoming.from, upcoming.to, price - discount);
+      }
       if (agreement) {
         await sql`insert into glow.agreements (client_id, visit_id, note, window_from, window_to)
-          values (${appointment.client_id}, ${result.visit_id}, ${agreement}, ${from}, ${to})`;
+          values (${appointment.client_id}, ${result.visit_id}, ${agreement}, ${upcoming?.from ?? null}, ${upcoming?.to ?? null})`;
       }
     }
     return path;

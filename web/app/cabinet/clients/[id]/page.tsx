@@ -4,9 +4,12 @@ import { Field, Input, Row, Section, Stack } from "../../../../components/ui";
 import { MutationForm } from "../../../../components/ui/mutation-form";
 import { clientBalance } from "../../../../lib/balances";
 import { visitHistory } from "../../../../lib/history";
+import { clientEntries } from "../../../../lib/ledger-history";
 import type { Photo } from "../../../../lib/photo-metadata";
-import { cabinet, dateText, requireId, windowText } from "../../../../lib/practice";
+import { plansFor } from "../../../../lib/plans";
+import { businessClock, cabinet, dateText, requireId, windowText } from "../../../../lib/practice";
 import { addAgreement, saveClient } from "../../actions";
+import { ClientPlans } from "../../client-plans";
 import { ClientBalance } from "../../client-balance";
 import { PhotoLinks, VisitDetails } from "../../visit-details";
 import { ClientFields, type Client } from "../client-fields";
@@ -18,7 +21,10 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
     if (!client) notFound();
     return {
       client,
+      plans: await plansFor(sql, id),
+      clock: await businessClock(sql),
       balance: await clientBalance(sql, id),
+      entries: await clientEntries(sql, id),
       history: await visitHistory(sql, id),
       unlinkedPhotos: await sql<Photo[]>`
         select id, kind, angle from glow.photos where client_id = ${id}
@@ -61,7 +67,8 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
         <PhotoLinks photos={data.unlinkedPhotos} />
       </>}
     </Section>
-    <ClientBalance clientId={id} totals={data.balance} />
+    <ClientPlans clientId={id} plans={[...data.plans]} clock={data.clock} />
+    <ClientBalance clientId={id} totals={data.balance} entries={[...data.entries]} />
     <Section title="Договорённости" id="agreements">
       {data.agreements.length > 0 && <ul>{data.agreements.map(agreement => <li key={agreement.id}>
         {agreement.note} · {windowText(agreement.from, agreement.to)}{agreement.done && " · Выполнено"}

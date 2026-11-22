@@ -20,7 +20,8 @@ export function Input({ label, ...props }: InputHTMLAttributes<HTMLInputElement>
 }
 
 export function Section({ title, children, id }: { title: string; children: ReactNode; id?: string }) {
-  return <section id={id} className="ui-section"><h2>{title}</h2>{children}</section>;
+  const headingId = useId();
+  return <section id={id} aria-labelledby={headingId} className="ui-section"><h2 id={headingId}>{title}</h2>{children}</section>;
 }
 
 export function Stack({ children }: { children: ReactNode }) {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { Field, Input, Row, Section, Stack } from "../../../components/ui";
 import { MutationForm } from "../../../components/ui/mutation-form";
 import type { FormState } from "../../../lib/practice";
@@ -10,13 +10,14 @@ import { PhotoCapture } from "./photo-capture";
 
 export type BatchChoice = { id: string; name: string; series: string; quantity: string; unit: string };
 
-export function FinishForm({ save, appointmentId, requestKey, service, price, batches, photos, advance, nextFields }: {
+export function FinishForm({ save, appointmentId, requestKey, service, price, batches, photos, advance }: {
   save: (state: FormState, data: FormData) => Promise<FormState>;
   appointmentId: string; requestKey: string; service: string; price: string; batches: BatchChoice[];
-  photos: Photo[]; advance: string; nextFields?: ReactNode;
+  photos: Photo[]; advance: string;
 }) {
   const [uploading, setUploading] = useState(false);
   const [batch, setBatch] = useState("");
+  const [nextWindow, setNextWindow] = useState("");
   return <Stack>
     <Section title="Фото текущего приёма">
       <PhotoCapture appointmentId={appointmentId} initialPhotos={photos} onBusy={setUploading} />
@@ -43,7 +44,15 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
           <PaymentMethod />
         </Row>
         <Field label="Заметка о приёме"><textarea name="notes" maxLength={1000} /></Field>
-        {nextFields ?? <Row><Input label="Окно с" type="date" name="from" /><Input label="Окно по" type="date" name="to" /></Row>}
+        <Field label="Следующий этап"><select name="nextWindow" value={nextWindow} onChange={event => setNextWindow(event.target.value)}>
+          <option value="">Без окна</option>
+          <option value="3-4">Через 3–4 недели</option>
+          <option value="custom">Указать диапазон</option>
+        </select></Field>
+        {nextWindow === "custom" && <Row>
+          <Input label="Окно с" type="date" name="from" required />
+          <Input label="Окно по" type="date" name="to" required />
+        </Row>}
         <Field label="О чём договорились дальше"><textarea name="agreement" maxLength={1000} /></Field>
       </MutationForm>
     </Section>

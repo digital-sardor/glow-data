@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Button, Field, Input, Row, Section, Stack } from "../../components/ui";
 import { MutationForm } from "../../components/ui/mutation-form";
-import { cabinet, dateText, validDay, windowText } from "../../lib/practice";
+import { businessClock, cabinet, dateText, validDay, windowText } from "../../lib/practice";
 import { quickAppointment, resolveAgreement } from "./actions";
 
 type Appointment = { id: string; name: string; time: string; service: string | null; visit_id: string | null };
@@ -10,8 +10,7 @@ type Agreement = { id: string; client_id: string; name: string; note: string; fr
 export default async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: string }> }) {
   const { day: requested } = await searchParams;
   const data = await cabinet(async sql => {
-    const [clock] = await sql<{ day: string; time: string }[]>`
-      select glow.business_date()::text as day, to_char(now() at time zone 'Asia/Tashkent', 'HH24:MI') as time`;
+    const clock = await businessClock(sql);
     const day = typeof requested === "string" && validDay(requested) ? requested : clock.day;
     return {
       clock, day,

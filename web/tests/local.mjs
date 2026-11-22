@@ -36,6 +36,7 @@ export const browserForTest = () => process.env.TEST_BROWSER === "webkit"
 
 export const mobileContext = browser => browser.newContext({
   baseURL: base.href, viewport: { width: 440, height: 956 }, isMobile: true, hasTouch: true,
+  locale: "ru-RU", timezoneId: "Asia/Tashkent",
 });
 
 export const credentials = label => ({

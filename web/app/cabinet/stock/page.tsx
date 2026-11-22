@@ -1,10 +1,13 @@
-import { Field, Input, Row, Section, Stack } from "../../../components/ui";
+import { Input, Row, Section, Stack } from "../../../components/ui";
 import { MutationForm } from "../../../components/ui/mutation-form";
+import { stockEntries } from "../../../lib/ledger-history";
 import { cabinet, dateText, money } from "../../../lib/practice";
+import { ReverseEntry } from "../ledger-controls";
 import { receiveBatch } from "../visit-actions";
 
 export default async function StockPage() {
   const data = await cabinet(async sql => ({
+    entries: await stockEntries(sql),
     products: await sql<{ name: string; unit: string }[]>`select name, unit from glow.products order by name`,
     batches: await sql<{ id: string; name: string; series: string; expiry: string; unit: string; cost: string; quantity: string; value: string }[]>`
       select id, name, series, expires_on::text as expiry, unit, unit_cost_sum as cost, quantity, value_sum as value
@@ -33,6 +36,15 @@ export default async function StockPage() {
         </Row>
         <Input label="Себестоимость единицы, сум" type="number" name="cost" min={0} max={999999999} required />
       </MutationForm>
+    </Section>
+    <Section title="Движения по партиям" id="stock-history">
+      {data.entries.length ? <ul>{data.entries.map(entry => <li key={entry.id}>
+        <p>{dateText(entry.day)} · {entry.reversal ? "Обратная запись" : entry.delta > 0 ? "Приход" : "Списание"}</p>
+        <p>{entry.name} · Партия {entry.series} · {entry.delta > 0 ? "+" : ""}{entry.delta} ({entry.unit}) · {money(entry.amount)}</p>
+        {entry.client && <p>{entry.client}</p>}
+        {entry.reversible ? <ReverseEntry ledger="stock" id={entry.id} /> :
+          !entry.reversal && <p>Исправлено обратной записью.</p>}
+      </li>)}</ul> : <p>Движений пока нет.</p>}
     </Section>
   </Stack>;
 }

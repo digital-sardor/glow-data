@@ -6,7 +6,7 @@ import { MutationForm } from "../../../../components/ui/mutation-form";
 import { clientBalance } from "../../../../lib/balances";
 import { visitHistory } from "../../../../lib/history";
 import type { Photo } from "../../../../lib/photo-metadata";
-import { cabinet, dateText, money, requireId } from "../../../../lib/practice";
+import { cabinet, dateText, money, requireId, windowText } from "../../../../lib/practice";
 import { reschedule } from "../../actions";
 import { closeVisit } from "../../visit-actions";
 import { VisitDetails } from "../../visit-details";
@@ -15,7 +15,7 @@ import { PhotoCapture } from "../photo-capture";
 
 type Appointment = {
   client_id: string; client: string; day: string; time: string; service: string | null; price: string | null;
-  contraindications: string; notes: string; visit: string | null;
+  contraindications: string; notes: string; visit: string | null; step: number | null;
 };
 
 export default async function AppointmentPage({ params }: { params: Promise<{ id: string }> }) {
@@ -24,7 +24,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
     const [appointment] = await sql<Appointment[]>`
       select c.id as client_id, c.name as client, c.contraindications, c.notes, a.scheduled_on::text as day,
         to_char(a.scheduled_at, 'HH24:MI') as time, s.name as service, coalesce(p.estimate_sum, s.price_sum) as price,
-        v.id as visit
+        v.id as visit, p.position as step
       from glow.appointments a join glow.clients c on c.id = a.client_id
       left join glow.plan_steps p on p.id = a.plan_step_id
       left join glow.services s on s.id = coalesce(a.service_id, p.service_id)
@@ -39,7 +39,10 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
     const batches = current ? [] : await sql<BatchChoice[]>`
       select id, name, series, quantity, unit from glow.batch_balances
       where quantity > 0 and expires_on >= glow.business_date() order by expires_on, name, series`;
-    return { appointment, last, current, photos, balance, batches };
+    const [agreement] = current ? await sql<{ note: string; from: string | null; to: string | null }[]>`
+      select note, window_from::text as "from", window_to::text as "to" from glow.agreements
+      where visit_id = ${current.id} order by id limit 1` : [];
+    return { appointment, last, current, photos, balance, batches, agreement };
   });
   const { appointment, last, current, balance } = data;
   const clientPath = `/cabinet/clients/${appointment.client_id}`;
@@ -57,7 +60,13 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
         <VisitDetails visit={current} />
         <p>Аванс <strong data-testid="remaining-advance">{money(balance.advance)}</strong></p>
         <p>Долг <strong data-testid="remaining-debt">{money(balance.debt)}</strong></p>
-        <Row><Link href={`${clientPath}#finances`}>Деньги клиента</Link><Link href="/cabinet">На «Сегодня»</Link></Row>
+        {appointment.step && <p data-testid="finished-step">Шаг {appointment.step} · Сделано</p>}
+        {data.agreement && <p>{data.agreement.note} · {windowText(data.agreement.from, data.agreement.to)}</p>}
+        <Row>
+          <Link href={`${clientPath}#finances`}>Деньги клиента</Link>
+          <Link href={`${clientPath}#plans`}>План клиента</Link>
+          <Link href="/cabinet">На «Сегодня»</Link>
+        </Row>
       </Section>
       <details><summary>Добавить фото после приёма</summary>
         <PhotoCapture appointmentId={id} initial="after" initialPhotos={[]} />

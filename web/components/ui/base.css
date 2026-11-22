@@ -46,6 +46,7 @@
   flex-wrap: wrap;
   align-items: center;
 }
+.ui-row > .ui-field { flex: 1 1 9rem; }
 .ui-button, .ui-field :where(input, select, textarea) {
   box-sizing: border-box;
   font: inherit;

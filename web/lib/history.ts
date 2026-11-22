@@ -8,7 +8,7 @@ export type Visit = {
   photos: Photo[];
 };
 
-export function visitHistory(sql: TransactionSql, clientId: string, visitId: string | null = null, before: string | null = null, limit = 100) {
+export function visitHistory(sql: TransactionSql, clientId: string, visitId: string | null = null, before: string | null = null, limit: number | null = null) {
   return sql<Visit[]>`
     select v.id, v.visited_on::text as day, v.notes, coalesce(s.lines, '[]') as services,
       coalesce(m.lines, '[]') as stock, coalesce(p.lines, '[]') as photos
@@ -32,5 +32,5 @@ export function visitHistory(sql: TransactionSql, clientId: string, visitId: str
     ) p on true
     where v.client_id = ${clientId} and (${visitId}::uuid is null or v.id = ${visitId})
       and (${before}::date is null or v.visited_on <= ${before})
-    order by v.visited_on desc, v.id limit ${limit}`;
+    order by v.visited_on desc, v.created_at desc, v.id limit ${limit}`;
 }
