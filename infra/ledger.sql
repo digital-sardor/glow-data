@@ -117,6 +117,7 @@ declare
   existing glow.visits%rowtype;
   new_visit uuid;
   available bigint;
+  applied bigint;
   net_price bigint := p_price - p_discount;
 begin
   perform glow.lock_cabinet();
@@ -135,8 +136,9 @@ begin
   end if;
   if p_advance > 0 then
     select advance into available from glow.finance_totals(p_date, p_date, appointment.client_id);
-    if p_advance > available or p_advance + p_received > net_price then
-      raise exception 'Указанный аванс превышает доступный остаток или сумму к оплате.' using errcode = 'P0001';
+    applied := least(available, greatest(net_price - p_received, 0));
+    if p_advance <> applied then
+      raise exception 'При такой оплате из аванса засчитывается % сум.', applied using errcode = 'P0001';
     end if;
   end if;
   if not exists (select from glow.services where id = p_service) then

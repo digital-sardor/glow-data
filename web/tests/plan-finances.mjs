@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { authenticate, browserForTest, checkMobile, cleanCabinet, credentials, mobileContext, query } from "./local.mjs";
+import { authenticate, browserForTest, checkAmounts, checkMobile, cleanCabinet, credentials, mobileContext, query } from "./local.mjs";
 
 const user = credentials("plan");
 const browser = await browserForTest();
@@ -8,12 +8,6 @@ try {
   page.setDefaultTimeout(8000);
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
-  const amounts = async expected => {
-    for (const [id, amount] of Object.entries(expected)) {
-      const number = Number(amount).toLocaleString("ru-RU").replace(/\s/g, "\\s");
-      await page.getByTestId(id).filter({ hasText: new RegExp(`^${number} сум$`) }).waitFor();
-    }
-  };
   await authenticate(page, user);
   await page.getByRole("link", { name: "Клиенты", exact: true }).click();
   await page.getByLabel("Имя клиента").fill("Вымышленная клиентка курса");
@@ -50,33 +44,33 @@ try {
   await checkMobile(page, "plan-440");
 
   const clientMoney = page.getByRole("region", { name: "Деньги клиента" });
-  await amounts({ cash: 500000, revenue: 800000, "client-debt": 300000 });
+  await checkAmounts(page, { cash: 500000, revenue: 800000, "client-debt": 300000 });
   await clientMoney.getByText("Корректировка начисления", { exact: true }).click();
   await clientMoney.getByLabel("Сумма корректировки, сум").fill("200000");
   await clientMoney.getByLabel("Причина корректировки").fill("Учебный пересчёт");
   await clientMoney.getByRole("button", { name: "Записать корректировку" }).click();
-  await amounts({ revenue: 1000000, "client-debt": 500000 });
+  await checkAmounts(page, { revenue: 1000000, "client-debt": 500000 });
   const entry = clientMoney.getByRole("listitem").filter({ hasText: "Учебный пересчёт" });
   await entry.getByText("Исправить запись", { exact: true }).click();
   await entry.getByRole("button", { name: "Добавить обратную запись" }).click();
-  await amounts({ revenue: 800000, "client-debt": 300000 });
+  await checkAmounts(page, { revenue: 800000, "client-debt": 300000 });
   await entry.getByText("Исправлено обратной записью.", { exact: true }).waitFor();
 
   await page.getByRole("link", { name: "Финансы", exact: true }).click();
-  await amounts({ receipts: 500000, revenue: 800000, "period-debt": 300000, "after-costs": 800000 });
+  await checkAmounts(page, { receipts: 500000, revenue: 800000, "period-debt": 300000, "after-costs": 800000 });
   await page.getByLabel("По клиенту").selectOption({ label: "Вымышленная клиентка курса" });
   await page.getByLabel("Период с").fill(today);
   await page.getByLabel("Период по").fill(today);
   await page.getByRole("button", { name: "Показать финансы" }).click();
   await page.waitForURL(url => url.searchParams.get("from") === today);
-  await amounts({ cash: 500000, "period-debt": 300000 });
+  await checkAmounts(page, { cash: 500000, "period-debt": 300000 });
   await checkMobile(page, "finances-440");
   const yesterday = query("select glow.business_date() - 1;");
   await page.getByLabel("Период с").fill(yesterday);
   await page.getByLabel("Период по").fill(yesterday);
   await page.getByRole("button", { name: "Показать финансы" }).click();
   await page.waitForURL(url => url.searchParams.get("to") === yesterday);
-  await amounts({ cash: 0, revenue: 0, "period-debt": 0 });
+  await checkAmounts(page, { cash: 0, revenue: 0, "period-debt": 0 });
   assert.deepEqual(errors, []);
   console.log("PASS: план, запись по шагу, отметка выполнения, следующее окно, корректировка и обратная запись, отчёт по диапазону и клиенту на 440 px.");
 } finally {

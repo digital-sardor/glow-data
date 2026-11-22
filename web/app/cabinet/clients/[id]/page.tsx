@@ -60,7 +60,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
       </li>)}</ul> : <p>Записей пока нет.</p>}
     </Section>
     <Section title="История процедур">
-      {data.history.length ? <ol>{data.history.map(visit => <li key={visit.id}><VisitDetails visit={visit} /></li>)}</ol> :
+      {data.history.length ? <ol>{data.history.map(visit => <li key={visit.id}><VisitDetails visit={visit} back={`/cabinet/clients/${id}`} /></li>)}</ol> :
         <p>Завершённых процедур пока нет.</p>}
       {data.unlinkedPhotos.length > 0 && <>
         <h3>Фото без визита</h3>

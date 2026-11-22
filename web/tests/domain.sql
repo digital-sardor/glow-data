@@ -50,6 +50,23 @@ begin
       returning id into appointment;
     update glow.appointments set scheduled_on = fixture.day where id = appointment;
     close_key := gen_random_uuid();
+    if fixture.batch = batch_b then
+      begin
+        perform glow.close_appointment(appointment, close_key, fixture.day, service,
+          1200000, 200000, fixture.batch, 1, 0, 'cash', 900000, '');
+        assert false, 'Подтверждённая сумма зачёта должна совпадать с расчётом';
+      exception when raise_exception then
+        assert sqlerrm = 'При такой оплате из аванса засчитывается 1000000 сум.';
+      end;
+      begin
+        perform glow.close_appointment(appointment, close_key, fixture.day, service,
+          1200000, 200000, batch_a, 1, 500000, 'cash', 500000, '');
+        assert false, 'Нельзя списать препарат из пустой партии';
+      exception when raise_exception then
+        assert sqlerrm = 'В партии недостаточно препарата или истёк срок годности.';
+      end;
+      assert not exists (select from glow.visits where appointment_id = appointment), 'Ошибочный приём откатывается';
+    end if;
     select c.visit_id, c.created into visit, created from glow.close_appointment(
       appointment, close_key, fixture.day, service, 1200000, 200000, fixture.batch, 1, 0, 'cash', 1000000, ''
     ) c;

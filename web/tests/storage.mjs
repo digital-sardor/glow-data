@@ -1,21 +1,14 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { S3Client, DeleteObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
+import { DeleteObjectCommand } from "@aws-sdk/client-s3";
+import { localStorage } from "../scripts/local-s3.mjs";
 import { query } from "./local.mjs";
 
-const { PHOTO_ENDPOINT, PHOTO_REGION, PHOTO_ACCESS_KEY, PHOTO_SECRET_KEY, PHOTO_BUCKET } = process.env;
-assert.equal(PHOTO_ENDPOINT, "http://127.0.0.1:54332");
-assert.equal(PHOTO_BUCKET, "demo-photos");
-export const storage = new S3Client({
-  endpoint: PHOTO_ENDPOINT, region: PHOTO_REGION, forcePathStyle: true,
-  credentials: { accessKeyId: PHOTO_ACCESS_KEY, secretAccessKey: PHOTO_SECRET_KEY },
-});
+const { storage, bucket, endpoint } = localStorage();
+export { storage };
 export const demoImage = await readFile(new URL("./fixtures/demo-photo.png", import.meta.url));
-export const uploadFixture = key => storage.send(new PutObjectCommand({
-  Bucket: PHOTO_BUCKET, Key: key, Body: demoImage, ContentType: "image/png",
-}));
-export const removeObject = key => storage.send(new DeleteObjectCommand({ Bucket: PHOTO_BUCKET, Key: key }));
-export const publicObjectUrl = key => `${PHOTO_ENDPOINT}/${PHOTO_BUCKET}/${key}`;
+export const removeObject = key => storage.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
+export const publicObjectUrl = key => `${endpoint}/${bucket}/${key}`;
 
 export async function removeCabinetPhotos(email) {
   assert.match(email, /^[a-z\d-]+@example\.test$/);

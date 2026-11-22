@@ -38,7 +38,8 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
         </select></Field>
         {batch && <Input label="Количество из партии" type="number" name="quantity" min={1} defaultValue={1} max={100000} required />}
         <p>Доступный аванс <strong>{advance}</strong></p>
-        <Input label="Зачесть из аванса, сум" type="number" name="advance" min={0} />
+        <Input label="Зачесть из аванса, сум" type="number" name="advance" min={0} aria-describedby="advance-rule" />
+        <p id="advance-rule">Аванс покрывает сумму, оставшуюся после оплаты, в пределах доступного остатка.</p>
         <Row>
           <Input label="Получено сейчас, сум" type="number" name="received" min={0} />
           <PaymentMethod />

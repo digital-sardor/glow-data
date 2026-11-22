@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { authenticate, browserForTest, checkMobile, cleanCabinet, credentials, mobileContext, query } from "./local.mjs";
+import { authenticate, browserForTest, checkMobile, cleanCabinet, credentials, doubleSubmit, mobileContext, query } from "./local.mjs";
 import { demoImage, publicObjectUrl, removeCabinetPhotos, storage } from "./storage.mjs";
 
 const user = credentials("visit");
@@ -56,7 +56,7 @@ try {
   await page.getByLabel("Партия", { exact: true }).selectOption({ label: "Препарат курса · Партия B · 5 (шприц)" });
   await page.getByLabel("Получено сейчас, сум").fill("500000");
   await checkMobile(page, "close-440");
-  await page.getByRole("button", { name: "Завершить", exact: true }).click();
+  await doubleSubmit(page, page.getByRole("button", { name: "Завершить", exact: true }));
   await page.getByRole("heading", { name: "Приём завершён" }).waitFor();
   const elapsed = (performance.now() - started) / 1000;
   assert.ok(elapsed < 45);
@@ -64,14 +64,29 @@ try {
   await page.getByText(/Партия B · 1/).waitFor();
   await page.getByRole("link", { name: "Фото до", exact: true }).waitFor();
   await checkMobile(page, "closed-440");
+  await page.getByText("Добавить фото после приёма", { exact: true }).click();
+  assert.equal(await page.getByLabel("Тип фото", { exact: true }).inputValue(), "after");
+  await page.getByLabel("Снять или выбрать фото").setInputFiles(file);
+  await page.getByRole("link", { name: "Фото после", exact: true }).waitFor();
+  const photoKinds = query(`
+    select kind from glow.photos where visit_id is not null and uploaded_at is not null
+    and cabinet_id = (select cabinet_id from glow.accounts where email = '${user.email}') order by kind;`);
+  assert.equal(photoKinds, "after\nbefore", "Оба фото привязаны к завершённому визиту");
   await page.getByRole("link", { name: "Деньги клиента", exact: true }).click();
   await page.getByText("Платёж или возврат", { exact: true }).click();
   await page.getByLabel("Сумма, сум", { exact: true }).fill("300000");
   await page.getByLabel("Способ оплаты").selectOption("transfer");
-  await page.getByRole("button", { name: "Сохранить платёж" }).click();
+  await doubleSubmit(page, page.getByRole("button", { name: "Сохранить платёж" }));
   await page.getByTestId("client-debt").getByText("0 сум", { exact: true }).waitFor();
+  const entries = query(`
+    select count(*), count(*) filter (where visit_id is not null), sum(amount_sum)
+    from glow.payments where cabinet_id = (select cabinet_id from glow.accounts where email = '${user.email}');
+    select count(*) from glow.visits where cabinet_id = (select cabinet_id from glow.accounts where email = '${user.email}');
+    select count(*) from glow.stock_movements where visit_id is not null
+      and cabinet_id = (select cabinet_id from glow.accounts where email = '${user.email}');`);
+  assert.equal(entries, "2|1|800000\n1\n1", "Два разных платежа, ровно один визит и одно списание");
   assert.deepEqual(errors, []);
-  console.log(`PASS: прямой PUT, закрытый просмотр, защита от перезаписи, партия, закрытие за ${elapsed.toFixed(2)} с, частичная оплата и погашение долга на 440 px.`);
+  console.log(`PASS: прямой PUT фото до и после, закрытый просмотр, защита от перезаписи, партия, закрытие за ${elapsed.toFixed(2)} с, частичная оплата и погашение долга без дубликатов на 440 px.`);
 } finally {
   await browser.close();
   await removeCabinetPhotos(user.email);

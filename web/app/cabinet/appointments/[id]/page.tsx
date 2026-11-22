@@ -53,7 +53,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
     {appointment.contraindications && <p><strong>Противопоказания.</strong> {appointment.contraindications}</p>}
     {appointment.notes && <p>{appointment.notes}</p>}
     <Section title="Прошлый визит">
-      {last ? <VisitDetails visit={last} /> : <p>Прошлых визитов пока нет.</p>}
+      {last ? <VisitDetails visit={last} back={`/cabinet/appointments/${id}`} /> : <p>Прошлых визитов пока нет.</p>}
     </Section>
     {current ? <>
       <Section title="Приём завершён">

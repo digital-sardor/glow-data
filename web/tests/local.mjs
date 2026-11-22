@@ -1,20 +1,13 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { chromium, webkit } from "playwright";
 
-export const root = fileURLToPath(new URL("../../", import.meta.url));
+import { query } from "../scripts/local-db.mjs";
+export { query };
 export const base = new URL(process.env.TEST_BASE_URL || "http://127.0.0.1:3000");
 assert.ok(["127.0.0.1", "localhost"].includes(base.hostname));
-
-export function query(input) {
-  return execFileSync("docker", ["compose", "--env-file", "infra/.env.local", "-f", "infra/compose.yaml",
-    "exec", "-T", "db", "psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "glow"],
-    { cwd: root, input, encoding: "utf8" }).trim();
-}
 
 export function cleanCabinet(email) {
   assert.match(email, /^[a-z\d-]+@example\.test$/);
@@ -60,5 +53,44 @@ export async function checkMobile(page, name) {
   if (process.env.TEST_SCREENSHOT_DIR) {
     await mkdir(process.env.TEST_SCREENSHOT_DIR, { recursive: true });
     await page.screenshot({ path: join(process.env.TEST_SCREENSHOT_DIR, `${name}.png`), fullPage: true });
+  }
+}
+
+export async function checkAmounts(page, expected) {
+  for (const [id, amount] of Object.entries(expected)) {
+    const localized = Number(amount).toLocaleString("ru-RU").replace(/\s/g, "\\s");
+    await page.getByTestId(id).filter({ hasText: new RegExp(`^${localized} сум$`) }).waitFor();
+  }
+}
+
+export async function doubleSubmit(page, button) {
+  const pathname = new URL(page.url()).pathname;
+  const samePage = url => url.pathname === pathname;
+  let sendDuplicate;
+  const duplicate = new Promise(resolve => { sendDuplicate = resolve; });
+  let sent = false;
+
+  const handler = async route => {
+    const request = route.request();
+    if (request.method() === "POST" && !sent) {
+      sent = true;
+      const headers = await request.allHeaders();
+      delete headers["content-length"];
+      sendDuplicate(page.context().request.post(request.url(), {
+        headers, data: request.postDataBuffer(), maxRedirects: 0,
+      }).then(response => response.status(), () => 0));
+    }
+    await route.continue();
+  };
+
+  await page.route(samePage, handler);
+  try {
+    await Promise.all([
+      page.waitForRequest(request => request.method() === "POST" && samePage(new URL(request.url())), { timeout: 10000 }),
+      button.dblclick(),
+    ]);
+    assert.ok([200, 303].includes(await duplicate), "Повторный POST должен завершиться успешно");
+  } finally {
+    await page.unroute(samePage, handler);
   }
 }

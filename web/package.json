@@ -12,7 +12,10 @@
     "test:schedule": "node --env-file=.env.local tests/schedule.mjs",
     "setup:storage": "node --env-file=.env.local scripts/setup-local-storage.mjs",
     "test:visit": "node --env-file=.env.local tests/visit.mjs",
-    "test:plan": "node --env-file=.env.local tests/plan-finances.mjs"
+    "test:plan": "node --env-file=.env.local tests/plan-finances.mjs",
+    "demo:dilnoza": "node --env-file=.env.local scripts/seed-control-example.mjs",
+    "test:acceptance": "node --env-file=.env.local tests/acceptance.mjs",
+    "test:local": "npm run test:domain && npm run test:isolation && npm run test:schedule && npm run test:visit && npm run test:plan && npm run test:acceptance"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1175.0",
