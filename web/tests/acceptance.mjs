@@ -30,6 +30,8 @@ try {
   const previous = page.getByRole("region", { name: "Прошлый визит" });
   await previous.getByText(/Препарат курса · Партия A · 1 \(шприц\)/).waitFor();
   await previous.getByRole("link", { name: "Фото после · Учебный кадр", exact: true }).tap();
+  // На экране приёма теперь есть миниатюры фото, поэтому сначала ждём сам переход.
+  await page.waitForURL(url => url.pathname.endsWith(ids.previousPhoto)).catch(() => {});
   await page.waitForFunction(() => document.querySelector("img")?.naturalWidth === 360);
   assert.ok(new URL(page.url()).pathname.endsWith(ids.previousPhoto), "Прошлое фото открывается вторым касанием");
   await checkMobile(page, "02-previous-photo-440");

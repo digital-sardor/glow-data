@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Field, Input, Row, Section, Stack } from "../../../../components/ui";
+import { ActionLink, Avatar, Banner, Disclosure, Empty, Field, Icon, Input, PageHeader, Row, Section, Tag } from "../../../../components/ui";
 import { MutationForm } from "../../../../components/ui/mutation-form";
 import { clientBalance } from "../../../../lib/balances";
 import { visitHistory } from "../../../../lib/history";
@@ -40,43 +40,72 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
     };
   });
 
-  return <Stack>
-    <h1>{data.client.name}</h1>
-    <Section title="Карточка клиента">
-      <dl>
-        <dt>Телефон</dt><dd>{data.client.phone || "—"}</dd>
-        <dt>Источник</dt><dd>{data.client.source || "—"}</dd>
-        <dt>Противопоказания</dt><dd>{data.client.contraindications || "—"}</dd>
-        <dt>Заметки</dt><dd>{data.client.notes || "—"}</dd>
-      </dl>
-      <details><summary>Редактировать карточку</summary>
-        <MutationForm save={saveClient.bind(null, id)} submit="Сохранить карточку"><ClientFields client={data.client} /></MutationForm>
-      </details>
-    </Section>
-    <Section title="Записи">
-      {data.appointments.length ? <ul>{data.appointments.map(appointment => <li key={appointment.id}>
-        <Link href={`/cabinet/appointments/${appointment.id}`}>{dateText(appointment.day)} · {appointment.time}</Link>
-        {appointment.service && ` · ${appointment.service}`}{appointment.visit && " · Завершён"}
-      </li>)}</ul> : <p>Записей пока нет.</p>}
-    </Section>
-    <Section title="История процедур">
-      {data.history.length ? <ol>{data.history.map(visit => <li key={visit.id}><VisitDetails visit={visit} back={`/cabinet/clients/${id}`} /></li>)}</ol> :
-        <p>Завершённых процедур пока нет.</p>}
-      {data.unlinkedPhotos.length > 0 && <>
-        <h3>Фото без визита</h3>
-        <PhotoLinks photos={data.unlinkedPhotos} />
-      </>}
-    </Section>
-    <ClientPlans clientId={id} plans={[...data.plans]} clock={data.clock} />
-    <ClientBalance clientId={id} totals={data.balance} entries={[...data.entries]} />
-    <Section title="Договорённости" id="agreements">
-      {data.agreements.length > 0 && <ul>{data.agreements.map(agreement => <li key={agreement.id}>
-        {agreement.note} · {windowText(agreement.from, agreement.to)}{agreement.done && " · Выполнено"}
-      </li>)}</ul>}
-      <MutationForm save={addAgreement.bind(null, id)} submit="Добавить договорённость">
-        <Field label="О чём договорились"><textarea name="note" maxLength={1000} required /></Field>
-        <Row><Input type="date" label="С" name="from" /><Input type="date" label="По" name="to" /></Row>
-      </MutationForm>
-    </Section>
-  </Stack>;
+  const client = data.client;
+  const open = data.agreements.filter(agreement => !agreement.done);
+  return <div className="page">
+    <PageHeader title={client.name} back="/cabinet/clients" backLabel="К списку клиентов"
+      subtitle={[client.phone, client.source, `визитов: ${data.history.length}`].filter(Boolean).join(" · ")}
+      actions={client.phone ? <ActionLink href={`tel:${client.phone.replace(/[^+\d]/g, "")}`} size="sm" variant="quiet" icon="phone">Позвонить</ActionLink> : undefined} />
+    {client.contraindications && <Banner tone="warn" icon="shield"><strong>Противопоказания.</strong> {client.contraindications}</Banner>}
+    <div className="cols cols-flow">
+      <div className="col">
+        <Section className="order-first" title="Карточка клиента" icon="clients">
+          <div className="client-head">
+            <Avatar name={client.name} size="lg" />
+            <dl className="kv" style={{ flex: 1 }}>
+              <dt>Телефон</dt><dd>{client.phone || "—"}</dd>
+              <dt>Источник</dt><dd>{client.source || "—"}</dd>
+              <dt>Противопоказания</dt><dd>{client.contraindications || "—"}</dd>
+              <dt>Заметки</dt><dd>{client.notes || "—"}</dd>
+            </dl>
+          </div>
+          <Disclosure summary="Редактировать карточку" icon="edit">
+            <MutationForm save={saveClient.bind(null, id)} submit="Сохранить карточку" variant="primary"><ClientFields client={client} /></MutationForm>
+          </Disclosure>
+        </Section>
+        <Section className="order-3" title="История процедур" icon="clock" count={data.history.length}>
+          {data.history.length ? <ol className="timeline">{data.history.map(visit => <li key={visit.id}>
+            <span className="t-dot" aria-hidden="true" />
+            <div className="t-body"><VisitDetails visit={visit} back={`/cabinet/clients/${id}`} /></div>
+          </li>)}</ol> : <Empty icon="sparkle" title="Завершённых процедур пока нет.">Процедура появится здесь после закрытия приёма.</Empty>}
+          {data.unlinkedPhotos.length > 0 && <>
+            <h3>Фото без визита</h3>
+            <PhotoLinks photos={data.unlinkedPhotos} />
+          </>}
+        </Section>
+        <Section className="order-4" title="Записи" icon="today" count={data.appointments.length}>
+          {data.appointments.length ? <ul className="list">{data.appointments.map(appointment => <li key={appointment.id}>
+            <Link className="lrow" href={`/cabinet/appointments/${appointment.id}`}>
+              <span className="lrow-main">
+                <span className="lrow-title">{dateText(appointment.day)} · {appointment.time}</span>
+                <span className="lrow-sub">{appointment.service ?? "Услуга не указана"}</span>
+              </span>
+              <span className="lrow-end">{appointment.visit ? <Tag tone="good" icon="check">Завершён</Tag> :
+                appointment.day >= data.clock.day ? <Tag tone="accent">Впереди</Tag> : <Tag tone="warn">Не закрыт</Tag>}
+                <Icon name="chevron-right" className="lrow-chev" /></span>
+            </Link>
+          </li>)}</ul> : <Empty icon="today" title="Записей пока нет.">Запишите клиента на экране «Сегодня» или из плана.</Empty>}
+        </Section>
+      </div>
+      <div className="col">
+        <ClientBalance clientId={id} totals={data.balance} entries={[...data.entries]} />
+        <ClientPlans clientId={id} plans={[...data.plans]} clock={data.clock} />
+        <Section title="Договорённости" id="agreements" icon="agreement" count={open.length || undefined}>
+          {data.agreements.length > 0 && <ul>{data.agreements.map(agreement => <li key={agreement.id} className="agree" data-state={agreement.done ? "done" : "due"}>
+            <span className="agree-mark" aria-hidden="true"><Icon name={agreement.done ? "check" : "send"} /></span>
+            <div className="agree-body">
+              <p>{agreement.note}</p>
+              <p className="step-meta"><Tag tone={agreement.done ? "good" : "outline"} icon="window">{windowText(agreement.from, agreement.to)}</Tag>{agreement.done && <Tag tone="good">Выполнено</Tag>}</p>
+            </div>
+          </li>)}</ul>}
+          <Disclosure summary="Новая договорённость" icon="plus" open={data.agreements.length === 0}>
+            <MutationForm save={addAgreement.bind(null, id)} submit="Добавить договорённость">
+              <Field label="О чём договорились"><textarea name="note" maxLength={1000} required /></Field>
+              <Row><Input type="date" label="С" name="from" /><Input type="date" label="По" name="to" /></Row>
+            </MutationForm>
+          </Disclosure>
+        </Section>
+      </div>
+    </div>
+  </div>;
 }

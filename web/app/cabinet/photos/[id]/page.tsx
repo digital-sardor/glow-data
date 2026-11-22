@@ -1,6 +1,5 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Stack } from "../../../../components/ui";
+import { PageHeader } from "../../../../components/ui";
 import { cabinet, identifier, requireId } from "../../../../lib/practice";
 import { photoLabels, type Photo } from "../../../../lib/photo-metadata";
 
@@ -20,10 +19,11 @@ export default async function PhotoPage({ params, searchParams }: {
   const parts = typeof back === "string" ? /^\/cabinet\/(?:appointments|clients)\/([a-f0-9-]+)$/i.exec(back) : null;
   const fallback = photo.appointment_id ? `/cabinet/appointments/${photo.appointment_id}` : `/cabinet/clients/${photo.client_id}`;
   const returnTo = parts && identifier(parts[1]) ? back : fallback;
-  return <Stack>
-    <h1>{label}</h1>
-    {photo.angle && <p>{photo.angle}</p>}
-    <img src={`/api/records/photos/${id}`} alt={label} />
-    <Link href={returnTo ?? fallback}>Назад</Link>
-  </Stack>;
+  return <div className="page">
+    <PageHeader title={label} subtitle={photo.angle || "Ракурс не указан"} back={returnTo ?? fallback} backLabel="Назад" />
+    <figure className="photo-view">
+      <div className="photo-frame"><img src={`/api/records/photos/${id}`} alt={`${label}${photo.angle ? ", " + photo.angle : ""}`} /></div>
+      <figcaption className="small muted">Фото выдаётся по короткой ссылке после проверки доступа к кабинету.</figcaption>
+    </figure>
+  </div>;
 }

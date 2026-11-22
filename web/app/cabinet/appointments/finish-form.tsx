@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Field, Input, Row, Section, Stack } from "../../../components/ui";
+import { Field, Icon, Input, MoneyInput, Row, Section } from "../../../components/ui";
 import { MutationForm } from "../../../components/ui/mutation-form";
 import type { FormState } from "../../../lib/practice";
 import type { Photo } from "../../../lib/photo-metadata";
@@ -10,52 +10,106 @@ import { PhotoCapture } from "./photo-capture";
 
 export type BatchChoice = { id: string; name: string; series: string; quantity: string; unit: string };
 
-export function FinishForm({ save, appointmentId, requestKey, service, price, batches, photos, advance }: {
+const number = (value: string) => {
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 0;
+};
+const sum = (value: number) => value.toLocaleString("ru-RU") + " сум";
+
+export function FinishForm({ save, appointmentId, requestKey, service, price, batches, photos, advance, advanceValue }: {
   save: (state: FormState, data: FormData) => Promise<FormState>;
   appointmentId: string; requestKey: string; service: string; price: string; batches: BatchChoice[];
-  photos: Photo[]; advance: string;
+  photos: Photo[]; advance: string; advanceValue: string;
 }) {
   const [uploading, setUploading] = useState(false);
   const [batch, setBatch] = useState("");
   const [nextWindow, setNextWindow] = useState("");
-  return <Stack>
-    <Section title="Фото текущего приёма">
+  const [amounts, setAmounts] = useState({ price, discount: "", received: "", advance: "" });
+  const available = number(advanceValue);
+  const due = Math.max(0, number(amounts.price) - number(amounts.discount));
+  const fromAdvance = number(amounts.advance);
+  const received = number(amounts.received);
+  const rest = due - fromAdvance - received;
+  const suggested = Math.min(available, Math.max(due - received, 0));
+  const update = (key: keyof typeof amounts) => (event: React.ChangeEvent<HTMLInputElement>) =>
+    setAmounts(current => ({ ...current, [key]: event.target.value }));
+  const chosen = batches.find(item => item.id === batch);
+
+  return <>
+    <Section title="Фото текущего приёма" icon="camera" description="Фото «до» лучше снять до начала процедуры.">
       <PhotoCapture appointmentId={appointmentId} initialPhotos={photos} onBusy={setUploading} />
     </Section>
-    <Section title="Закрытие приёма" id="finish">
-      <MutationForm save={save} submit="Завершить" disabled={uploading}>
+    <Section title="Закрытие приёма" id="finish" icon="check" description="Всё на одном экране: услуга, препарат, оплата, следующий шаг.">
+      <MutationForm save={save} submit="Завершить" disabled={uploading} variant="primary" icon="check" dock
+        before={<div className="sumline" aria-live="polite">
+          <div><span>К оплате</span><b>{sum(due)}</b></div>
+          {fromAdvance > 0 && <div className="is-advance"><span>Из аванса</span><b>−{sum(fromAdvance)}</b></div>}
+          {received > 0 && <div><span>Получено сейчас</span><b>−{sum(received)}</b></div>}
+          <div className={`total ${rest > 0 ? "is-debt" : rest < 0 ? "is-advance" : ""}`}>
+            <span>{rest > 0 ? "Останется долг" : rest < 0 ? "Переплата в аванс" : "Останется аванса"}</span>
+            <b>{rest === 0 ? sum(Math.max(available - fromAdvance, 0)) : sum(Math.abs(rest))}</b>
+          </div>
+          {uploading && <p className="note">Фото ещё загружается — кнопка станет доступна после загрузки.</p>}
+        </div>}>
         <input type="hidden" name="key" value={requestKey} />
-        <Input label="Что сделали" name="service" defaultValue={service} maxLength={160} required />
-        <Row>
-          <Input label="Цена, сум" type="number" name="price" min={0} defaultValue={price} required />
-          <Input label="Скидка, сум" type="number" name="discount" min={0} />
-        </Row>
-        <Field label="Партия"><select name="batch" value={batch} onChange={event => setBatch(event.target.value)}>
-          <option value="">Без препарата</option>
-          {batches.map(item => <option key={item.id} value={item.id}>
-            {item.name} · Партия {item.series} · {item.quantity} ({item.unit})
-          </option>)}
-        </select></Field>
-        {batch && <Input label="Количество из партии" type="number" name="quantity" min={1} defaultValue={1} max={100000} required />}
-        <p>Доступный аванс <strong>{advance}</strong></p>
-        <Input label="Зачесть из аванса, сум" type="number" name="advance" min={0} aria-describedby="advance-rule" />
-        <p id="advance-rule">Аванс покрывает сумму, оставшуюся после оплаты, в пределах доступного остатка.</p>
-        <Row>
-          <Input label="Получено сейчас, сум" type="number" name="received" min={0} />
-          <PaymentMethod />
-        </Row>
-        <Field label="Заметка о приёме"><textarea name="notes" maxLength={1000} /></Field>
-        <Field label="Следующий этап"><select name="nextWindow" value={nextWindow} onChange={event => setNextWindow(event.target.value)}>
-          <option value="">Без окна</option>
-          <option value="3-4">Через 3–4 недели</option>
-          <option value="custom">Указать диапазон</option>
-        </select></Field>
-        {nextWindow === "custom" && <Row>
-          <Input label="Окно с" type="date" name="from" required />
-          <Input label="Окно по" type="date" name="to" required />
-        </Row>}
-        <Field label="О чём договорились дальше"><textarea name="agreement" maxLength={1000} /></Field>
+        <div className="form-group">
+          <h3><Icon name="sparkle" />Что сделали</h3>
+          <Input label="Что сделали" name="service" defaultValue={service} maxLength={160} required />
+          <Row>
+            <MoneyInput label="Цена, сум" name="price" required value={amounts.price} onChange={update("price")} />
+            <MoneyInput label="Скидка, сум" name="discount" value={amounts.discount} onChange={update("discount")} placeholder="0" />
+          </Row>
+        </div>
+        <div className="form-group">
+          <h3><Icon name="syringe" />Препарат и партия</h3>
+          <Field label="Партия" hint={batches.length ? "Списываем из партии с ближайшим сроком, если нет причины иначе." : "Партий с остатком нет. Приход — в разделе «Препараты»."}>
+            <select name="batch" value={batch} onChange={event => setBatch(event.target.value)}>
+              <option value="">Без препарата</option>
+              {batches.map(item => <option key={item.id} value={item.id}>
+                {item.name} · Партия {item.series} · {item.quantity} ({item.unit})
+              </option>)}
+            </select>
+          </Field>
+          {chosen && <Input label="Количество из партии" type="number" name="quantity" min={1} defaultValue={1} max={100000} required
+            inputMode="numeric" hint={`В партии осталось ${chosen.quantity} (${chosen.unit}).`} />}
+        </div>
+        <div className="form-group">
+          <h3><Icon name="cash" />Оплата</h3>
+          <div className="spread small"><span className="muted">Доступный аванс</span><strong>{advance}</strong></div>
+          <MoneyInput label="Зачесть из аванса, сум" name="advance" aria-describedby="advance-rule"
+            value={amounts.advance} onChange={update("advance")} placeholder="0" />
+          <p id="advance-rule" className="field-hint">Аванс покрывает сумму, оставшуюся после оплаты, в пределах доступного остатка.</p>
+          {available > 0 && suggested > 0 && fromAdvance !== suggested && <div className="quick">
+            <button type="button" className="chip" onClick={() => setAmounts(current => ({ ...current, advance: String(suggested) }))}>
+              <Icon name="advance" />Зачесть {sum(suggested)}
+            </button>
+          </div>}
+          <Row>
+            <MoneyInput label="Получено сейчас, сум" name="received" value={amounts.received} onChange={update("received")} placeholder="0" />
+            <PaymentMethod />
+          </Row>
+          {due > 0 && received === 0 && fromAdvance === 0 && <div className="quick">
+            <button type="button" className="chip" onClick={() => setAmounts(current => ({ ...current, received: String(due) }))}>
+              <Icon name="cash" />Получено всё: {sum(due)}
+            </button>
+          </div>}
+        </div>
+        <div className="form-group">
+          <h3><Icon name="window" />Следующий этап</h3>
+          <Field label="Следующий этап"><select name="nextWindow" value={nextWindow} onChange={event => setNextWindow(event.target.value)}>
+            <option value="">Без окна</option>
+            <option value="3-4">Через 3–4 недели</option>
+            <option value="custom">Указать диапазон</option>
+          </select></Field>
+          {nextWindow === "3-4" && <p className="field-hint">Окно примерное. Договорённость появится на экране «Сегодня».</p>}
+          {nextWindow === "custom" && <Row>
+            <Input label="Окно с" type="date" name="from" required />
+            <Input label="Окно по" type="date" name="to" required />
+          </Row>}
+          <Field label="О чём договорились дальше"><textarea name="agreement" maxLength={1000} placeholder="Например, написать о следующей процедуре" /></Field>
+          <Field label="Заметка о приёме"><textarea name="notes" maxLength={1000} /></Field>
+        </div>
       </MutationForm>
     </Section>
-  </Stack>;
+  </>;
 }

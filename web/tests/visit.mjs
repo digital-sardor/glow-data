@@ -47,6 +47,7 @@ try {
   const key = query(`select object_key from glow.photos where id='${photoId}';`);
   assert.ok([403, 404].includes((await fetch(publicObjectUrl(key))).status));
   await page.getByRole("link", { name: "Фото до", exact: true }).click();
+  await page.waitForURL(url => url.pathname === path);
   await page.waitForFunction(() => document.querySelector("img")?.naturalWidth === 360);
   await checkMobile(page, "photo-440");
   await page.getByRole("link", { name: "Назад", exact: true }).click();

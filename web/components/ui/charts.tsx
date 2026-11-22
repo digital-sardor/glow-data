@@ -1,0 +1,262 @@
+"use client";
+
+import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from "react";
+
+/* Графики Glow Data. Линии — монотонное сглаживание Фритча — Карлсона (D-023):
+   кривая не выходит за значения соседних точек и не уходит под ноль, где данных ниже нуля нет. */
+
+type Pt = [number, number];
+
+export function monotonePath(points: Pt[]): string {
+  const n = points.length;
+  if (!n) return "";
+  if (n === 1) return `M${points[0][0]},${points[0][1]}`;
+  const dx: number[] = [], slope: number[] = [];
+  for (let i = 0; i < n - 1; i++) {
+    dx[i] = points[i + 1][0] - points[i][0];
+    slope[i] = (points[i + 1][1] - points[i][1]) / (dx[i] || 1);
+  }
+  const tangent: number[] = [slope[0]];
+  for (let i = 1; i < n - 1; i++) tangent[i] = slope[i - 1] * slope[i] <= 0 ? 0 : (slope[i - 1] + slope[i]) / 2;
+  tangent[n - 1] = slope[n - 2];
+  for (let i = 0; i < n - 1; i++) {
+    if (slope[i] === 0) { tangent[i] = 0; tangent[i + 1] = 0; continue; }
+    const a = tangent[i] / slope[i], b = tangent[i + 1] / slope[i];
+    const h = a * a + b * b;
+    if (h > 9) { const t = 3 / Math.sqrt(h); tangent[i] = t * a * slope[i]; tangent[i + 1] = t * b * slope[i]; }
+  }
+  let d = `M${points[0][0].toFixed(1)},${points[0][1].toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const [x0, y0] = points[i], [x1, y1] = points[i + 1], h = dx[i] / 3;
+    d += `C${(x0 + h).toFixed(1)},${(y0 + tangent[i] * h).toFixed(1)} ${(x1 - h).toFixed(1)},${(y1 - tangent[i + 1] * h).toFixed(1)} ${x1.toFixed(1)},${y1.toFixed(1)}`;
+  }
+  return d;
+}
+
+function useWidth(fallback: number, min = 240) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(fallback);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const observer = new ResizeObserver(([entry]) => setWidth(Math.max(min, Math.round(entry.contentRect.width))));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, width] as const;
+}
+
+function niceMax(value: number) {
+  if (value <= 0) return 1;
+  const power = 10 ** Math.floor(Math.log10(value));
+  const step = [1, 2, 2.5, 5, 10].find(item => item * power >= value / 4)! * power;
+  return Math.ceil(value / step) * step;
+}
+
+export const mln = (value: number) => {
+  const abs = Math.abs(value);
+  if (abs >= 1_000_000) return `${value < 0 ? "−" : ""}${(abs / 1_000_000).toLocaleString("ru-RU", { maximumFractionDigits: 1 })}`;
+  if (abs >= 1_000) return `${value < 0 ? "−" : ""}${(abs / 1_000_000).toLocaleString("ru-RU", { maximumFractionDigits: 2 })}`;
+  return value === 0 ? "0" : String(value);
+};
+export const sum = (value: number) => `${value < 0 ? "−" : ""}${Math.abs(value).toLocaleString("ru-RU")} сум`;
+
+type TipRow = { color?: string; dashed?: boolean; label: string; value: string };
+function Tip({ x, y, width, title, rows }: { x: number; y: number; width: number; title: string; rows: TipRow[] }) {
+  const left = Math.min(Math.max(x - 80, 0), width - 170);
+  return <div className="tip" style={{ left, top: Math.max(y - 12, 0), transform: "translateY(-100%)" }} role="status">
+    <b>{title}</b>
+    {rows.map(row => <div className="tip-row" key={row.label}>
+      <span>{row.color && <i style={{ background: row.color }} />}{row.label}</span><span>{row.value}</span>
+    </div>)}
+  </div>;
+}
+
+export function Legend({ items }: { items: { label: string; color: string; kind?: "bar" | "line" | "dashed" }[] }) {
+  return <div className="chart-legend">{items.map(item => <span key={item.label}>
+    <i className={item.kind === "line" ? "line" : item.kind === "dashed" ? "dashed" : undefined} style={{ background: item.kind === "dashed" ? undefined : item.color }} />
+    {item.label}
+  </span>)}</div>;
+}
+
+/** Плавная линия с областью и прошлым периодом пунктиром. */
+export function LineChart({ labels, series, height = 240, unit = "млн сум", caption }: {
+  labels: string[];
+  series: { label: string; color: string; values: (number | null)[]; dashed?: boolean; area?: boolean }[];
+  height?: number; unit?: string; caption: string;
+}) {
+  const [ref, width] = useWidth(640);
+  const [hover, setHover] = useState<number | null>(null);
+  const gradient = useId();
+  const pad = { l: 34, r: 12, t: 14, b: 26 };
+  const all = series.flatMap(item => item.values.filter((value): value is number => value !== null));
+  const max = niceMax(Math.max(0, ...all));
+  const count = labels.length;
+  const x = (index: number) => pad.l + (count <= 1 ? 0 : (index / (count - 1)) * (width - pad.l - pad.r));
+  const y = (value: number) => pad.t + (1 - value / max) * (height - pad.t - pad.b);
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map(part => part * max);
+  const every = Math.max(1, Math.ceil(count / Math.max(2, Math.floor(width / 64))));
+
+  function move(event: PointerEvent<SVGSVGElement>) {
+    const box = event.currentTarget.getBoundingClientRect();
+    const index = Math.round(((event.clientX - box.left - pad.l) / (width - pad.l - pad.r)) * (count - 1));
+    setHover(Math.min(count - 1, Math.max(0, index)));
+  }
+  const main = series[0];
+  const lastIndex = main.values.reduce<number>((last, value, index) => value === null ? last : index, -1);
+
+  return <div className="chart">
+    <Legend items={series.map(item => ({ label: item.label, color: item.color, kind: item.dashed ? "dashed" : "line" }))} />
+    <div className="chart-stage" ref={ref} data-hover={hover !== null ? "" : undefined}>
+      <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={caption}
+        onPointerMove={move} onPointerDown={move} onPointerLeave={event => event.pointerType === "mouse" && setHover(null)}>
+        <defs><linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor={main.color} stopOpacity="0.22" /><stop offset="1" stopColor={main.color} stopOpacity="0" />
+        </linearGradient></defs>
+        <g className="chart-grid">{ticks.map(tick => <line key={tick} x1={pad.l} x2={width - pad.r} y1={y(tick)} y2={y(tick)} />)}</g>
+        <g className="chart-axis">
+          {ticks.map(tick => <text key={tick} x={pad.l - 8} y={y(tick) + 4} textAnchor="end">{mln(tick)}</text>)}
+          {labels.map((label, index) => (index % every === 0 && count - 1 - index >= every * 0.75) || index === count - 1 ?
+            <text key={index} x={x(index)} y={height - 6} textAnchor={index === 0 ? "start" : index === count - 1 ? "end" : "middle"}>{label}</text> : null)}
+        </g>
+        {series.slice().reverse().map(item => {
+          const points = item.values.map((value, index) => value === null ? null : [x(index), y(value)] as Pt).filter((point): point is Pt => point !== null);
+          const path = monotonePath(points);
+          return <g key={item.label}>
+            {item.area && points.length > 1 && <path className="chart-area draw-fade" fill={`url(#${gradient})`}
+              d={`${path}L${points.at(-1)![0]},${y(0)}L${points[0][0]},${y(0)}Z`} />}
+            <path className={item.dashed ? "chart-line-prev" : "chart-line draw-line"} pathLength={item.dashed ? undefined : 1}
+              stroke={item.dashed ? undefined : item.color} d={path} />
+          </g>;
+        })}
+        {lastIndex >= 0 && hover === null && <circle className="chart-dot" cx={x(lastIndex)} cy={y(main.values[lastIndex] ?? 0)} r={4.5} fill={main.color} />}
+        {hover !== null && <g>
+          <line className="chart-cursor" x1={x(hover)} x2={x(hover)} y1={pad.t} y2={height - pad.b} />
+          {series.map(item => item.values[hover] !== null && item.values[hover] !== undefined &&
+            <circle key={item.label} className="chart-dot" cx={x(hover)} cy={y(item.values[hover]!)} r={4} fill={item.dashed ? "var(--ink-3)" : item.color} />)}
+        </g>}
+      </svg>
+      {hover !== null && <Tip x={x(hover)} y={y(Math.max(...series.map(item => item.values[hover] ?? 0)))} width={width}
+        title={labels[hover]} rows={series.map(item => ({ label: item.label, color: item.dashed ? "var(--ink-3)" : item.color,
+          value: item.values[hover] === null || item.values[hover] === undefined ? "—" : sum(item.values[hover]!) }))} />}
+    </div>
+    <p className="visually-hidden">{caption}. Единица шкалы: {unit}.</p>
+  </div>;
+}
+
+/** Столбцы с накоплением по видам поступлений; возвраты вниз штриховкой. */
+export function StackedBars({ columns, keys, height = 240, caption }: {
+  columns: { label: string; full: string; parts: Record<string, number>; negative?: number }[];
+  keys: { key: string; label: string; color: string }[];
+  height?: number; caption: string;
+}) {
+  const [ref, width] = useWidth(640);
+  const [hover, setHover] = useState<number | null>(null);
+  const pattern = useId();
+  const pad = { l: 34, r: 8, t: 12, b: 26 };
+  const totals = columns.map(column => keys.reduce((total, key) => total + (column.parts[key.key] ?? 0), 0));
+  const negMax = Math.max(0, ...columns.map(column => column.negative ?? 0));
+  const max = niceMax(Math.max(1, ...totals));
+  const negSpace = negMax > 0 ? Math.max(18, (negMax / max) * (height - pad.t - pad.b)) : 0;
+  const plot = height - pad.t - pad.b - negSpace;
+  const zero = pad.t + plot;
+  const y = (value: number) => (value / max) * plot;
+  const slot = (width - pad.l - pad.r) / Math.max(1, columns.length);
+  const bar = Math.min(34, slot * 0.62);
+  const ticks = [0, 0.5, 1].map(part => part * max);
+  const every = Math.max(1, Math.ceil(columns.length / Math.max(3, Math.floor(width / 46))));
+
+  return <div className="chart">
+    <Legend items={[...keys.map(key => ({ label: key.label, color: key.color })), ...(negMax > 0 ? [{ label: "Возвраты", color: "var(--bad)" }] : [])]} />
+    <div className="chart-stage" ref={ref} data-hover={hover !== null ? "" : undefined}>
+      <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={caption}
+        onPointerLeave={event => event.pointerType === "mouse" && setHover(null)}>
+        <defs><pattern id={pattern} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="6" height="6" fill="var(--bad-soft)" /><rect width="3" height="6" fill="var(--bad)" />
+        </pattern></defs>
+        <g className="chart-grid">{ticks.map(tick => <line key={tick} x1={pad.l} x2={width - pad.r} y1={zero - y(tick)} y2={zero - y(tick)} />)}</g>
+        <g className="chart-axis">
+          {ticks.map(tick => <text key={tick} x={pad.l - 8} y={zero - y(tick) + 4} textAnchor="end">{mln(tick)}</text>)}
+          {columns.map((column, index) => index % every === 0 || index === columns.length - 1 ?
+            <text key={index} x={pad.l + slot * index + slot / 2} y={height - 6} textAnchor="middle">{column.label}</text> : null)}
+        </g>
+        {columns.map((column, index) => {
+          let top = zero;
+          const cx = pad.l + slot * index + (slot - bar) / 2;
+          return <g key={index} className="chart-bar" data-active={hover === index ? "" : undefined}
+            onPointerEnter={() => setHover(index)} onPointerDown={() => setHover(index)}>
+            <rect x={pad.l + slot * index} y={pad.t} width={slot} height={height - pad.t - pad.b} fill="transparent" />
+            {keys.map((key, part) => {
+              const h = y(column.parts[key.key] ?? 0);
+              top -= h;
+              return h > 0 ? <rect key={key.key} className="draw-bar" style={{ animationDelay: `${index * 18}ms` }}
+                x={cx} y={top} width={bar} height={Math.max(h - (part < keys.length - 1 ? 1 : 0), 0.5)} rx={part === keys.length - 1 ? 4 : 1.5} fill={key.color} /> : null;
+            })}
+            {(column.negative ?? 0) > 0 && <rect className="draw-bar-neg" x={cx} y={zero + 2} width={bar}
+              height={Math.max(3, (column.negative! / Math.max(negMax, 1)) * (negSpace - 6))} rx={2} fill={`url(#${pattern})`} />}
+          </g>;
+        })}
+        <line className="chart-zero" x1={pad.l} x2={width - pad.r} y1={zero} y2={zero} />
+      </svg>
+      {hover !== null && <Tip x={pad.l + slot * hover + slot / 2} y={zero - y(totals[hover])} width={width} title={columns[hover].full}
+        rows={[...keys.map(key => ({ label: key.label, color: key.color, value: sum(columns[hover].parts[key.key] ?? 0) })),
+          ...((columns[hover].negative ?? 0) > 0 ? [{ label: "Возвраты", color: "var(--bad)", value: sum(-(columns[hover].negative ?? 0)) }] : []),
+          { label: "Касса", value: sum(totals[hover] - (columns[hover].negative ?? 0)) }]} />}
+    </div>
+  </div>;
+}
+
+/** Мини-график для плитки: без осей, точка на последнем значении. */
+export function Sparkline({ values, color = "var(--s1)", label }: { values: number[]; color?: string; label: string }) {
+  // Рисуем в настоящих пикселях: без растяжения линия не рвётся, а точка остаётся кругом.
+  const [ref, width] = useWidth(160, 60);
+  const height = 34;
+  const gradient = useId();
+  if (values.length < 2) return null;
+  const max = Math.max(...values), min = Math.min(0, ...values);
+  const x = (index: number) => 3 + (index / (values.length - 1)) * (width - 8);
+  const y = (value: number) => 4 + (1 - (value - min) / (max - min || 1)) * (height - 8);
+  const points = values.map((value, index) => [x(index), y(value)] as Pt);
+  const path = monotonePath(points);
+  return <div ref={ref} className="spark-box">
+    <svg className="spark" viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={label}>
+      <defs><linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
+        <stop offset="0" stopColor={color} stopOpacity="0.18" /><stop offset="1" stopColor={color} stopOpacity="0" />
+      </linearGradient></defs>
+      <path className="draw-fade" d={`${path}L${points.at(-1)![0]},${height}L${points[0][0]},${height}Z`} fill={`url(#${gradient})`} />
+      <path className="draw-line" pathLength={1} d={path} fill="none" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx={points.at(-1)![0]} cy={points.at(-1)![1]} r={2.6} fill={color} />
+    </svg>
+  </div>;
+}
+
+/** Кольцо долей с легендой-списком. */
+export function Donut({ parts, center, caption }: { parts: { label: string; value: number; color: string }[]; center: ReactNode; caption: string }) {
+  const [hover, setHover] = useState<number | null>(null);
+  const total = parts.reduce((all, part) => all + part.value, 0) || 1;
+  const radius = 52, stroke = 16, circumference = 2 * Math.PI * radius;
+  let offset = 0;
+  return <div className="donut-wrap">
+    <svg viewBox="0 0 132 132" width={132} height={132} role="img" aria-label={caption} onPointerLeave={() => setHover(null)}>
+      <g transform="rotate(-90 66 66)">
+        <circle cx={66} cy={66} r={radius} fill="none" stroke="var(--surface-3)" strokeWidth={stroke} />
+        {parts.map((part, index) => {
+          const length = (part.value / total) * circumference;
+          const dash = `${Math.max(length - 2, 0.5)} ${circumference}`;
+          const element = <circle key={part.label} className="draw-arc" style={{ animationDelay: `${index * 70}ms`, transition: "opacity 160ms" }}
+            cx={66} cy={66} r={radius} fill="none" stroke={part.color} strokeWidth={hover === index ? stroke + 4 : stroke}
+            strokeDasharray={dash} strokeDashoffset={-offset} opacity={hover === null || hover === index ? 1 : 0.35}
+            onPointerEnter={() => setHover(index)} />;
+          offset += length;
+          return element;
+        })}
+      </g>
+      <text x={66} y={62} textAnchor="middle" className="donut-center">{hover === null ? "всего" : parts[hover].label.slice(0, 16)}</text>
+      <text x={66} y={80} textAnchor="middle" className="donut-total">{hover === null ? center : `${Math.round((parts[hover].value / total) * 100)} %`}</text>
+    </svg>
+    <ul className="share-list">{parts.map((part, index) => <li key={part.label} onPointerEnter={() => setHover(index)} onPointerLeave={() => setHover(null)}>
+      <i style={{ background: part.color }} /><span>{part.label}</span><span className="num">{mln(part.value)} млн</span>
+      <span className="pct">{Math.round((part.value / total) * 100)} %</span>
+    </li>)}</ul>
+  </div>;
+}

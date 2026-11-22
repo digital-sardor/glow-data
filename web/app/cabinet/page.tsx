@@ -1,23 +1,65 @@
 import Link from "next/link";
-import { Button, Field, Input, Row, Section, Stack } from "../../components/ui";
+import {
+  ActionLink, Button, Disclosure, Empty, Field, Icon, Input, Money, PageHeader, Row, Section, Tag,
+} from "../../components/ui";
 import { MutationForm } from "../../components/ui/mutation-form";
+import { ThemeToggle } from "../../components/ui/shell";
 import { businessClock, cabinet, dateText, validDay, windowText } from "../../lib/practice";
 import { quickAppointment, resolveAgreement } from "./actions";
 
-type Appointment = { id: string; name: string; time: string; service: string | null; visit_id: string | null };
+type Appointment = {
+  id: string; client_id: string; name: string; time: string; service: string | null; minutes: number | null;
+  visit_id: string | null; balance: string;
+};
 type Agreement = { id: string; client_id: string; name: string; note: string; from: string | null; to: string | null };
+
+const ZERO = BigInt(0);
+const weekdays = ["пн", "вт", "ср", "чт", "пт", "сб", "вс"];
+const addDays = (day: string, count: number) => {
+  const date = new Date(day + "T00:00:00Z");
+  date.setUTCDate(date.getUTCDate() + count);
+  return date.toISOString().slice(0, 10);
+};
+const longDate = (day: string) => new Intl.DateTimeFormat("ru-RU", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })
+  .format(new Date(day + "T00:00:00Z")).replace(/^./, letter => letter.toUpperCase());
+const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+
+function AgreementRow({ agreement, day, today }: { agreement: Agreement; day: string; today: string }) {
+  const late = agreement.to !== null && agreement.to < today;
+  const due = !agreement.from || agreement.from <= today;
+  return <li className="agree" data-state={late ? "late" : due ? "due" : "wait"}>
+    <span className="agree-mark" aria-hidden="true"><Icon name={late ? "clock" : due ? "send" : "window"} /></span>
+    <div className="agree-body">
+      <p><Link href={`/cabinet/clients/${agreement.client_id}#agreements`}>{agreement.name}</Link> · {agreement.note}</p>
+    </div>
+    <div className="agree-foot">
+      <Tag tone={late ? "warn" : due ? "accent" : "outline"} icon="window">{late ? "Срок прошёл · " : ""}{windowText(agreement.from, agreement.to)}</Tag>
+      <form action={resolveAgreement.bind(null, agreement.id, day)}>
+        <Button size="sm" variant="quiet" icon="check">Отметить выполненным</Button>
+      </form>
+    </div>
+  </li>;
+}
 
 export default async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: string }> }) {
   const { day: requested } = await searchParams;
   const data = await cabinet(async sql => {
     const clock = await businessClock(sql);
     const day = typeof requested === "string" && validDay(requested) ? requested : clock.day;
+    const monday = addDays(day, -((new Date(day + "T00:00:00Z").getUTCDay() + 6) % 7));
     return {
-      clock, day,
+      clock, day, monday,
       clients: await sql<{ id: string; name: string }[]>`select id, name from glow.clients order by name, id`,
       services: await sql<{ name: string }[]>`select name from glow.services order by name`,
+      week: await sql<{ day: string; count: number }[]>`
+        select scheduled_on::text as day, count(*)::int as count from glow.appointments
+        where scheduled_on between ${monday} and ${addDays(monday, 6)} group by scheduled_on`,
       appointments: await sql<Appointment[]>`
-        select a.id, c.name, to_char(a.scheduled_at, 'HH24:MI') as time, s.name as service, v.id as visit_id
+        select a.id, c.id as client_id, c.name, to_char(a.scheduled_at, 'HH24:MI') as time, s.name as service, s.minutes,
+          v.id as visit_id,
+          (select coalesce(sum(case when p.kind = 'receipt' then p.amount_sum else -p.amount_sum end), 0)
+             from glow.payments p where p.client_id = c.id)
+          - (select coalesce(sum(ch.amount_sum), 0) from glow.charges ch where ch.client_id = c.id) as balance
         from glow.appointments a join glow.clients c on c.id = a.client_id
         left join glow.services s on s.id = a.service_id left join glow.visits v on v.appointment_id = a.id
         where a.scheduled_on = ${day} order by a.scheduled_at, a.created_at`,
@@ -28,43 +70,109 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     };
   });
   const { clock, day } = data;
-  return <Stack>
-    <h1>{day === clock.day ? "Сегодня" : "Расписание"}</h1>
-    <form action="/cabinet" method="get"><Row>
-      <Input type="date" label="День расписания" name="day" defaultValue={day} required />
-      <Button>Показать</Button>
-      {day !== clock.day && <Link href="/cabinet">К сегодняшнему дню</Link>}
-    </Row></form>
-    <Section title={`Записи · ${dateText(day)}`}>
-      {data.appointments.length ? <ul>{data.appointments.map(appointment => <li key={appointment.id}>
-        <Link href={`/cabinet/appointments/${appointment.id}`}>{appointment.time} · {appointment.name}</Link>
-        {appointment.service && ` · ${appointment.service}`}
-        {appointment.visit_id && " · Завершён"}
-      </li>)}</ul> : <p>На этот день записей пока нет.</p>}
-    </Section>
-    <Section title="Быстрая запись" id="quick-appointment">
-      <MutationForm key={day} save={quickAppointment} submit="Записать">
-        <Input label="Имя нового клиента" name="name" maxLength={160} />
-        {data.clients.length > 0 && <Field label="Существующий клиент"><select name="clientId">
-          <option value="">Выберите клиента</option>
-          {data.clients.map(client => <option key={client.id} value={client.id}>{client.name}</option>)}
-        </select></Field>}
-        <Row>
-          <Input type="date" label="Дата записи" name="day" defaultValue={day} required />
-          <Input type="time" label="Время записи" name="time" defaultValue={clock.time} required />
-        </Row>
-        <Input label="Услуга" name="service" list="services" maxLength={160} />
-        <datalist id="services">{data.services.map(service => <option key={service.name} value={service.name} />)}</datalist>
-      </MutationForm>
-    </Section>
-    <Section title="Кому написать" id="agreements">
-      {data.agreements.length ? <ul>{data.agreements.map(agreement => <li key={agreement.id}>
-        <Stack>
-          <p><Link href={`/cabinet/clients/${agreement.client_id}#agreements`}>{agreement.name}</Link> · {agreement.note}</p>
-          <p>{windowText(agreement.from, agreement.to)}</p>
-          <form action={resolveAgreement.bind(null, agreement.id, day)}><Button>Отметить выполненным</Button></form>
-        </Stack>
-      </li>)}</ul> : <p>Открытых договорённостей пока нет.</p>}
-    </Section>
-  </Stack>;
+  const isToday = day === clock.day;
+  const counts = new Map(data.week.map(item => [item.day, item.count]));
+  const done = data.appointments.filter(item => item.visit_id).length;
+  const now = minutesOf(clock.time);
+  const dueAgreements = data.agreements.filter(item => !item.from || item.from <= clock.day);
+  const upcoming = data.agreements.filter(item => item.from && item.from > clock.day);
+  const visibleAgreements = [...dueAgreements, ...upcoming.slice(0, 4)];
+  const laterAgreements = upcoming.slice(4);
+
+  const appointments = data.appointments.length ? <ul className="appts enter-list">{data.appointments.map(appointment => {
+    const start = minutesOf(appointment.time);
+    const state = appointment.visit_id ? "done" : isToday && now >= start && now < start + (appointment.minutes ?? 60) ? "now" : "ahead";
+    const balance = BigInt(appointment.balance);
+    return <li key={appointment.id}>
+      <Link className="appt" data-state={state} href={`/cabinet/appointments/${appointment.id}`}
+        aria-label={`${appointment.time} · ${appointment.name}`}>
+        <span className="appt-time"><b>{appointment.time}</b>{appointment.minutes && <small>{appointment.minutes} мин</small>}</span>
+        <span className="appt-who"><b>{appointment.name}</b><small>{appointment.service ?? "Услуга не указана"}</small></span>
+        <span className="appt-end">
+          {state === "done" ? <Tag tone="good" icon="check">Завершён</Tag> :
+            state === "now" ? <Tag tone="accent" now>Сейчас</Tag> :
+            balance < ZERO ? <Tag tone="bad">Долг {(-balance).toLocaleString("ru-RU")}</Tag> :
+            balance > ZERO ? <Tag tone="accent">Аванс {balance.toLocaleString("ru-RU")}</Tag> :
+            <Tag>Записан</Tag>}
+        </span>
+      </Link>
+    </li>;
+  })}</ul> : <Empty icon="today" title="На этот день записей пока нет.">Запишите клиента ниже — запись появится в списке по времени.</Empty>;
+
+  return <div className="page">
+    <PageHeader title={isToday ? "Сегодня" : "Расписание"} subtitle={longDate(day)}
+      actions={<>
+        <ThemeToggle />
+        <ActionLink href="#quick-appointment" variant="primary" icon="plus" className="only-wide">Записать клиента</ActionLink>
+      </>}>
+      <nav className="week" aria-label="Неделя">
+        {weekdays.map((label, index) => {
+          const date = addDays(data.monday, index);
+          const count = counts.get(date) ?? 0;
+          return <Link key={date} href={date === clock.day ? "/cabinet" : `/cabinet?day=${date}`}
+            aria-current={date === day ? "date" : undefined} data-today={date === clock.day ? "" : undefined}
+            aria-label={`${dateText(date)}, записей: ${count}`}>
+            <small>{label}</small><b>{Number(date.slice(8))}</b>
+            <span className="dots" aria-hidden="true">{Array.from({ length: Math.min(count, 4) }, (_, dot) => <i key={dot} />)}</span>
+          </Link>;
+        })}
+      </nav>
+      <form action="/cabinet" method="get" className="week-nav">
+        <Link className="icon-btn" href={`/cabinet?day=${addDays(data.monday, -7)}`} aria-label="Прошлая неделя"><Icon name="chevron-left" /></Link>
+        <Link className="icon-btn" href={`/cabinet?day=${addDays(data.monday, 7)}`} aria-label="Следующая неделя"><Icon name="chevron-right" /></Link>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <Field label="День расписания"><input type="date" name="day" defaultValue={day} required /></Field>
+        </div>
+        <Button size="sm">Показать</Button>
+        {!isToday && <Link className="link-quiet" href="/cabinet">К сегодняшнему дню</Link>}
+      </form>
+    </PageHeader>
+
+    <div className="cols cols-flow">
+      <div className="col">
+        <Section title={`Записи · ${dateText(day)}`} count={data.appointments.length}
+          description={data.appointments.length ? `Завершено ${done} из ${data.appointments.length}` : undefined}>
+          {appointments}
+        </Section>
+        <Section className="order-3" title="Быстрая запись" id="quick-appointment" icon="plus"
+          description="Новый клиент создаётся сразу вместе с записью.">
+          <MutationForm key={day} save={quickAppointment} submit="Записать" variant="primary" icon="check">
+            <Input label="Имя нового клиента" name="name" maxLength={160} autoComplete="off" placeholder="Например, Севара Рахимова" />
+            {data.clients.length > 0 && <Field label="Существующий клиент"><select name="clientId">
+              <option value="">Выберите клиента</option>
+              {data.clients.map(client => <option key={client.id} value={client.id}>{client.name}</option>)}
+            </select></Field>}
+            <Row>
+              <Input type="date" label="Дата записи" name="day" defaultValue={day} required />
+              <Input type="time" label="Время записи" name="time" defaultValue={clock.time} required />
+            </Row>
+            <Input label="Услуга" name="service" list="services" maxLength={160} autoComplete="off" />
+            <datalist id="services">{data.services.map(service => <option key={service.name} value={service.name} />)}</datalist>
+          </MutationForm>
+        </Section>
+      </div>
+      <div className="col col-sticky">
+        <Section className="order-2" title="Кому написать" id="agreements" icon="agreement" count={data.agreements.length}
+          description={data.agreements.length ? `Срок пришёл: ${dueAgreements.length}` : undefined}>
+          {data.agreements.length ? <>
+            <ul className="enter-list">{visibleAgreements.map(agreement => <AgreementRow key={agreement.id} agreement={agreement} day={day} today={clock.day} />)}</ul>
+            {laterAgreements.length > 0 && <Disclosure summary={`Позже: ещё ${laterAgreements.length}`} icon="window" quiet>
+              <ul>{laterAgreements.map(agreement => <AgreementRow key={agreement.id} agreement={agreement} day={day} today={clock.day} />)}</ul>
+            </Disclosure>}
+          </> : <Empty icon="agreement" title="Открытых договорённостей пока нет.">Договорённость появляется после закрытия приёма или из карты клиента.</Empty>}
+        </Section>
+        {data.appointments.length > 0 && <Section className="order-4" title="День в цифрах" icon="bars">
+          <dl className="kpi-row">
+            <div><dt>Записей</dt><dd>{data.appointments.length}</dd></div>
+            <div><dt>Завершено</dt><dd>{done}</dd></div>
+            <div><dt>Долги у записанных</dt><dd><Money value={data.appointments.filter(item => !item.visit_id)
+              .reduce((sum, item) => sum + (BigInt(item.balance) < ZERO ? -BigInt(item.balance) : ZERO), ZERO)} /></dd></div>
+          </dl>
+        </Section>}
+      </div>
+    </div>
+    <div className="dock only-narrow-block">
+      <ActionLink href="#quick-appointment" variant="primary" size="lg" icon="plus" block>Записать клиента</ActionLink>
+    </div>
+  </div>;
 }

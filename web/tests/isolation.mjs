@@ -67,7 +67,9 @@ try {
     await page.waitForURL("**/cabinet");
     await page.getByRole("link", { name: "Клиенты", exact: true }).click();
     await page.getByRole("link", { name: owner.name, exact: true }).waitFor();
-    assert.equal(await page.getByRole("listitem").allTextContents().then(a => a.join()), owner.name);
+    const rows = page.getByRole("region", { name: "Все клиенты" }).getByRole("listitem");
+    assert.equal(await rows.count(), 1, "В списке клиентов только свой клиент");
+    assert.ok((await rows.first().textContent()).includes(owner.name));
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     for (const kind of ["clients","visits","payments","photos"]) {
       const path = `/api/records/${kind}/${ids[kind]}`;

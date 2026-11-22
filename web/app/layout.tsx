@@ -1,11 +1,37 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
+import localFont from "next/font/local";
 import type { ReactNode } from "react";
+import "../components/ui/tokens.css";
+import "../components/ui/base.css";
+
+const manrope = localFont({
+  src: "./fonts/Manrope-Variable.ttf",
+  weight: "200 800",
+  variable: "--font-manrope",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
-  title: "Glow Data",
+  title: { default: "Glow Data", template: "%s · Glow Data" },
   robots: { index: false, follow: false },
 };
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#FBFBFA" },
+    { media: "(prefers-color-scheme: dark)", color: "#0F0F10" },
+  ],
+};
+
+// Тема выбирается до первой отрисовки, чтобы не было вспышки. Светлая — по умолчанию (D-013).
+const themeScript = `try{var t=localStorage.getItem("glow-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}`;
+
 export default function RootLayout({ children }: { children: ReactNode }) {
-  return <html lang="ru"><body>{children}</body></html>;
+  return <html lang="ru" data-theme="light" className={manrope.variable} suppressHydrationWarning>
+    <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
+    <body>{children}</body>
+  </html>;
 }

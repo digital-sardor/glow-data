@@ -1,17 +1,42 @@
 import type { Totals } from "../../lib/balances";
 import { money } from "../../lib/practice";
 
-export function FinanceValues({ totals, period = false }: { totals: Totals; period?: boolean }) {
-  return <dl>
-    <dt>Поступления</dt><dd data-testid="receipts">{money(totals.receipts)}</dd>
-    <dt>Возвраты</dt><dd data-testid="refunds">{money(totals.refunds)}</dd>
-    <dt>Касса</dt><dd data-testid="cash">{money(totals.cash)}</dd>
-    <dt>Выручка</dt><dd data-testid="revenue">{money(totals.revenue)}</dd>
-    <dt>Себестоимость препаратов</dt><dd data-testid="costs">{money(totals.costs)}</dd>
-    <dt>Остаток после затрат</dt><dd data-testid="after-costs">{money(totals.after_costs)}</dd>
-    <dt>{period ? "Авансы на конец периода" : "Аванс"}</dt>
-    <dd data-testid={period ? "period-advance" : "client-advance"}>{money(totals.advance)}</dd>
-    <dt>{period ? "Долги на конец периода" : "Долг"}</dt>
-    <dd data-testid={period ? "period-debt" : "client-debt"}>{money(totals.debt)}</dd>
+const ZERO = BigInt(0);
+
+/** Деньги клиента: восемь величин сеткой. Текст каждого значения — «N сум», на нём держатся автотесты. */
+export function FinanceValues({ totals }: { totals: Totals }) {
+  const advance = BigInt(totals.advance), debt = BigInt(totals.debt);
+  const cell = (label: string, id: string, value: string, className = "") =>
+    <div className={className + (BigInt(value) === ZERO ? " is-zero" : "")}><dt>{label}</dt><dd data-testid={id}>{money(value)}</dd></div>;
+  return <dl className="ledger-sum">
+    {cell("Аванс", "client-advance", totals.advance, advance > ZERO ? "is-key is-advance" : "is-key")}
+    {cell("Долг", "client-debt", totals.debt, debt > ZERO ? "is-key is-debt" : "is-key")}
+    {cell("Поступления", "receipts", totals.receipts)}
+    {cell("Возвраты", "refunds", totals.refunds)}
+    {cell("Касса", "cash", totals.cash)}
+    {cell("Выручка", "revenue", totals.revenue)}
+    {cell("Себестоимость препаратов", "costs", totals.costs)}
+    {cell("Остаток после затрат", "after-costs", totals.after_costs)}
   </dl>;
+}
+
+/** Полоса аванса и долга: сколько внесено, сколько уже списано услугами, что осталось или чего не хватает. */
+export function BalanceBar({ totals }: { totals: Totals }) {
+  const cash = Number(totals.cash), revenue = Number(totals.revenue), advance = Number(totals.advance), debt = Number(totals.debt);
+  const whole = Math.max(cash, revenue, 1);
+  const used = Math.min(cash, revenue);
+  if (cash === 0 && revenue === 0) return null;
+  const pct = (value: number) => `${(value / whole) * 100}%`;
+  return <div className="bal" aria-hidden="true">
+    <div className="bal-bar">
+      {used > 0 && <i className="used" style={{ width: pct(used) }} />}
+      {advance > 0 && <i className="left" style={{ width: pct(advance) }} />}
+      {debt > 0 && <i className="debt" style={{ width: pct(debt) }} />}
+    </div>
+    <div className="bal-legend">
+      <span><i style={{ background: "var(--seq-3)" }} />Списано услугами</span>
+      {advance > 0 && <span><i style={{ background: "var(--accent)" }} />Остаток аванса</span>}
+      {debt > 0 && <span><i style={{ background: "var(--bad)" }} />Долг</span>}
+    </div>
+  </div>;
 }

@@ -1,7 +1,6 @@
 import { randomUUID } from "node:crypto";
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Input, Row, Section, Stack } from "../../../../components/ui";
+import { ActionLink, Banner, Disclosure, Empty, Icon, Input, PageHeader, Row, Section, Tag } from "../../../../components/ui";
 import { MutationForm } from "../../../../components/ui/mutation-form";
 import { clientBalance } from "../../../../lib/balances";
 import { visitHistory } from "../../../../lib/history";
@@ -12,6 +11,8 @@ import { closeVisit } from "../../visit-actions";
 import { VisitDetails } from "../../visit-details";
 import { FinishForm, type BatchChoice } from "../finish-form";
 import { PhotoCapture } from "../photo-capture";
+
+const ZERO = BigInt(0);
 
 type Appointment = {
   client_id: string; client: string; day: string; time: string; service: string | null; price: string | null;
@@ -46,43 +47,61 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
   });
   const { appointment, last, current, balance } = data;
   const clientPath = `/cabinet/clients/${appointment.client_id}`;
-  return <Stack>
-    <h1>{appointment.client}</h1>
-    <p>{dateText(appointment.day)} · {appointment.time}{appointment.service && ` · ${appointment.service}`}</p>
-    <Link href={clientPath}>Карточка клиента</Link>
-    {appointment.contraindications && <p><strong>Противопоказания.</strong> {appointment.contraindications}</p>}
-    {appointment.notes && <p>{appointment.notes}</p>}
-    <Section title="Прошлый визит">
-      {last ? <VisitDetails visit={last} back={`/cabinet/appointments/${id}`} /> : <p>Прошлых визитов пока нет.</p>}
-    </Section>
-    {current ? <>
-      <Section title="Приём завершён">
-        <VisitDetails visit={current} />
-        <p>Аванс <strong data-testid="remaining-advance">{money(balance.advance)}</strong></p>
-        <p>Долг <strong data-testid="remaining-debt">{money(balance.debt)}</strong></p>
-        {appointment.step && <p data-testid="finished-step">Шаг {appointment.step} · Сделано</p>}
-        {data.agreement && <p>{data.agreement.note} · {windowText(data.agreement.from, data.agreement.to)}</p>}
-        <Row>
-          <Link href={`${clientPath}#finances`}>Деньги клиента</Link>
-          <Link href={`${clientPath}#plans`}>План клиента</Link>
-          <Link href="/cabinet">На «Сегодня»</Link>
-        </Row>
-      </Section>
-      <details><summary>Добавить фото после приёма</summary>
-        <PhotoCapture appointmentId={id} initial="after" initialPhotos={[]} />
-      </details>
-    </> : <>
-      <FinishForm appointmentId={id} requestKey={randomUUID()} save={closeVisit.bind(null, id)}
-        service={appointment.service ?? ""} price={appointment.price ?? ""} batches={[...data.batches]}
-        photos={[...data.photos]} advance={money(balance.advance)} />
-      <details><summary>Перенести запись</summary>
-        <MutationForm save={reschedule.bind(null, id)} submit="Перенести">
-          <Row>
-            <Input type="date" label="Новая дата" name="day" defaultValue={appointment.day} required />
-            <Input type="time" label="Новое время" name="time" defaultValue={appointment.time} required />
-          </Row>
-        </MutationForm>
-      </details>
-    </>}
-  </Stack>;
+  const advance = BigInt(balance.advance), debt = BigInt(balance.debt);
+  return <div className="page">
+    <PageHeader title={appointment.client} back={`/cabinet?day=${appointment.day}`} backLabel="К расписанию"
+      subtitle={<>{dateText(appointment.day)} · {appointment.time}{appointment.service && ` · ${appointment.service}`}{appointment.step && ` · шаг ${appointment.step} плана`}</>}
+      actions={<ActionLink href={clientPath} size="sm" variant="quiet" icon="clients">Карточка клиента</ActionLink>} />
+    {appointment.contraindications && <Banner tone="warn" icon="shield"><strong>Противопоказания.</strong> {appointment.contraindications}</Banner>}
+    <div className="cols cols-flow">
+      <div className="col">
+        {current ? <>
+          <Section title="Приём завершён" icon="success">
+            <div className="receipt-hero">
+              <span className="ok" aria-hidden="true"><Icon name="check" /></span>
+              <div><p className="t-date">Всё сохранено</p><p className="small muted">Визит, списание и оплата записаны один раз.</p></div>
+            </div>
+            <VisitDetails visit={current} />
+            <dl className="ledger-sum">
+              <div className={advance > ZERO ? "is-advance is-key" : "is-zero is-key"}><dt>Аванс</dt><dd data-testid="remaining-advance">{money(balance.advance)}</dd></div>
+              <div className={debt > ZERO ? "is-debt is-key" : "is-zero is-key"}><dt>Долг</dt><dd data-testid="remaining-debt">{money(balance.debt)}</dd></div>
+            </dl>
+            {appointment.step && <p data-testid="finished-step"><Tag tone="good" icon="check">Шаг {appointment.step} · Сделано</Tag></p>}
+            {data.agreement && <Banner tone="accent" icon="agreement">{data.agreement.note} · {windowText(data.agreement.from, data.agreement.to)}</Banner>}
+            <div className="links-row">
+              <ActionLink href={`${clientPath}#finances`} size="sm" variant="quiet" icon="finance">Деньги клиента</ActionLink>
+              <ActionLink href={`${clientPath}#plans`} size="sm" variant="quiet" icon="plan">План клиента</ActionLink>
+              <ActionLink href="/cabinet" size="sm" variant="primary" icon="today">На «Сегодня»</ActionLink>
+            </div>
+          </Section>
+          <Disclosure summary="Добавить фото после приёма" icon="camera">
+            <PhotoCapture appointmentId={id} initial="after" initialPhotos={[]} />
+          </Disclosure>
+        </> : <FinishForm appointmentId={id} requestKey={randomUUID()} save={closeVisit.bind(null, id)}
+          service={appointment.service ?? ""} price={appointment.price ?? ""} batches={[...data.batches]}
+          photos={[...data.photos]} advance={money(balance.advance)} advanceValue={balance.advance} />}
+      </div>
+      <div className="col col-sticky">
+        <Section className="order-first" title="Прошлый визит" icon="clock">
+          {last ? <VisitDetails visit={last} back={`/cabinet/appointments/${id}`} /> :
+            <Empty icon="sparkle" title="Прошлых визитов пока нет.">Это первый визит: фото «до» станет точкой отсчёта.</Empty>}
+        </Section>
+        {!current && <Section className="order-first" title="Деньги клиента сейчас" icon="advance">
+          <dl className="ledger-sum">
+            <div className={advance > ZERO ? "is-advance" : "is-zero"}><dt>Аванс</dt><dd>{money(balance.advance)}</dd></div>
+            <div className={debt > ZERO ? "is-debt" : "is-zero"}><dt>Долг</dt><dd>{money(balance.debt)}</dd></div>
+          </dl>
+        </Section>}
+        {appointment.notes && <Section className="order-first" title="Заметки о клиенте" icon="edit"><p className="small">{appointment.notes}</p></Section>}
+        {!current && <div className="order-4"><Disclosure summary="Перенести запись" icon="clock">
+          <MutationForm save={reschedule.bind(null, id)} submit="Перенести">
+            <Row>
+              <Input type="date" label="Новая дата" name="day" defaultValue={appointment.day} required />
+              <Input type="time" label="Новое время" name="time" defaultValue={appointment.time} required />
+            </Row>
+          </MutationForm>
+        </Disclosure></div>}
+      </div>
+    </div>
+  </div>;
 }

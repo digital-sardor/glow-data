@@ -1,8 +1,8 @@
 "use client";
 
-import { useRef, useState, type ChangeEvent } from "react";
-import Link from "next/link";
-import { Button, Field, Input, Notice, Row, Stack } from "../../../components/ui";
+import { useId, useRef, useState, type ChangeEvent } from "react";
+import { Button, Field, Icon, Input, Notice, Row, Stack } from "../../../components/ui";
+import { PhotoTile } from "../../../components/ui/photo-tile";
 import { photoLabels, photoLimit, type Photo, type PhotoKind } from "../../../lib/photo-metadata";
 import { finishPhoto, reservePhoto } from "../photo-actions";
 
@@ -41,6 +41,8 @@ export function PhotoCapture({ appointmentId, initial = "before", initialPhotos,
   const [saved, setSaved] = useState(false);
   const draft = useRef<Draft | null>(null);
   const sending = useRef(false);
+  const inputId = useId();
+  const hintId = inputId + "-hint";
 
   async function upload(photo: Draft) {
     if (sending.current) return;
@@ -103,17 +105,25 @@ export function PhotoCapture({ appointmentId, initial = "before", initialPhotos,
       <Field label="Тип фото"><select value={kind} onChange={event => setKind(event.target.value as PhotoKind)} disabled={busy}>
         {Object.entries(photoLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
       </select></Field>
-      <Input label="Ракурс" value={angle} onChange={event => setAngle(event.target.value)} maxLength={80} disabled={busy} />
+      <Input label="Ракурс" value={angle} onChange={event => setAngle(event.target.value)} maxLength={80} disabled={busy} placeholder="Например, анфас" />
     </Row>
-    <Input label="Снять или выбрать фото" type="file" accept="image/*" capture="environment" onChange={capture} disabled={busy} />
+    <div className="file-drop">
+      <input id={inputId} type="file" accept="image/*" capture="environment" onChange={capture} disabled={busy} aria-describedby={hintId} />
+      <label className="file-drop-face" htmlFor={inputId}>
+        <span className="file-icon">{busy ? <span className="spinner" /> : <Icon name="camera" />}</span>
+        <span><strong>Снять или выбрать фото</strong><span className="field-hint" id={hintId}>
+          {`${photoLabels[kind]}${angle.trim() ? " · " + angle.trim() : ""} · камера или галерея, до 12 МБ`}
+        </span></span>
+      </label>
+    </div>
     {busy && <Notice>Загружаем фото…</Notice>}
-    {saved && <Notice>Фото сохранено.</Notice>}
+    {saved && <Notice tone="good">Фото сохранено.</Notice>}
     {error && <Notice error>{error}</Notice>}
-    {error && draft.current && <div><Button type="button" onClick={() => {
+    {error && draft.current && <div><Button type="button" icon="refresh" onClick={() => {
       if (draft.current) void upload(draft.current);
     }}>Повторить загрузку</Button></div>}
-    {photos.length > 0 && <ul>{photos.map(photo => <li key={photo.id}>
-      <Link href={`/cabinet/photos/${photo.id}`}>{photoLabels[photo.kind]}{photo.angle && ` · ${photo.angle}`}</Link>
+    {photos.length > 0 && <ul className="photos">{photos.map(photo => <li key={photo.id}>
+      <PhotoTile photo={photo} href={`/cabinet/photos/${photo.id}`} />
     </li>)}</ul>}
   </Stack>;
 }

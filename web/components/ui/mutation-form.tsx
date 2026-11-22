@@ -2,13 +2,20 @@
 
 import { startTransition, useActionState, type FormEvent, type ReactNode } from "react";
 import type { FormState } from "../../lib/practice";
-import { Button, Notice } from ".";
+import { Icon, Notice, type IconName } from ".";
 
-export function MutationForm({ children, submit, save, disabled = false }: {
+export function MutationForm({ children, submit, save, disabled = false, variant = "secondary", icon, dock = false, block = false, before }: {
   children: ReactNode;
   submit: string;
   save: (state: FormState, data: FormData) => Promise<FormState>;
   disabled?: boolean;
+  variant?: "primary" | "secondary" | "danger";
+  icon?: IconName;
+  /** Кнопка закреплена внизу экрана (экраны-задачи на телефоне). */
+  dock?: boolean;
+  block?: boolean;
+  /** Строка над кнопкой (итог, подсказка). */
+  before?: ReactNode;
 }) {
   const [state, action, pending] = useActionState(save, { error: "" });
 
@@ -19,9 +26,16 @@ export function MutationForm({ children, submit, save, disabled = false }: {
     startTransition(() => action(data));
   }
 
+  const className = ["btn", variant !== "secondary" && `btn-${variant}`, (dock || block) && "btn-block", dock && "btn-lg"].filter(Boolean).join(" ");
   return <form className="ui-stack" action={action} onSubmit={submitForm} aria-busy={pending}>
     {children}
     {state.error && <Notice error>{state.error}</Notice>}
-    <div><Button type="submit" disabled={pending || disabled}>{pending ? "Сохраняем…" : submit}</Button></div>
+    <div className={dock ? "form-actions form-actions-dock" : "form-actions"}>
+      {before}
+      <button type="submit" className={className} disabled={pending || disabled} aria-busy={pending || undefined}>
+        {pending ? <span className="spinner" aria-hidden="true" /> : icon && <Icon name={icon} />}
+        {pending ? "Сохраняем…" : submit}
+      </button>
+    </div>
   </form>;
 }

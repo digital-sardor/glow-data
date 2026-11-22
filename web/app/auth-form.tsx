@@ -1,23 +1,42 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
+import { Icon, Notice } from "../components/ui";
 import { login, register } from "./auth-actions";
 
 export function AuthForm({ creating = false }: { creating?: boolean }) {
   const [state, action, pending] = useActionState(creating ? register : login, { error: "" });
-  return <main>
-    <h1>{creating ? "Создать кабинет" : "Вход в Glow Data"}</h1>
-    {creating && <p>Для теста используйте вымышленную почту и новый пароль.</p>}
-    <form action={action}>
-      <p><label>Почта<br /><input type="email" name="email" autoComplete="username" maxLength={254} required /></label></p>
-      <p><label>Пароль<br /><input type="password" name="password"
-        autoComplete={creating ? "new-password" : "current-password"} minLength={12} maxLength={128}
-        aria-describedby={creating ? "password-hint" : undefined} required /></label></p>
-      {creating && <p id="password-hint">От 12 до 128 символов.</p>}
-      {state.error && <p role="alert">{state.error}</p>}
-      <button disabled={pending}>{creating ? "Создать кабинет" : "Войти"}</button>
-    </form>
-    <p><Link href={creating ? "/login" : "/register"}>{creating ? "Уже есть кабинет? Войти" : "Создать кабинет"}</Link></p>
+  const [visible, setVisible] = useState(false);
+  return <main className="auth">
+    <div className="auth-card">
+      <div className="auth-brand"><span className="brand-mark" aria-hidden="true">GD</span>Glow Data</div>
+      <div className="stack-sm">
+        <h1>{creating ? "Создать кабинет" : "Вход в Glow Data"}</h1>
+        <p className="small muted">{creating ? "Для теста используйте вымышленную почту и новый пароль." : "Кабинет косметолога: клиенты, приёмы, препараты и деньги."}</p>
+      </div>
+      <form action={action} className="stack" aria-busy={pending}>
+        <div className="field">
+          <label htmlFor="email">Почта</label>
+          <input id="email" type="email" name="email" autoComplete="username" maxLength={254} required inputMode="email" />
+        </div>
+        <div className="field">
+          <label htmlFor="password">Пароль</label>
+          <div className="password">
+            <input id="password" type={visible ? "text" : "password"} name="password"
+              autoComplete={creating ? "new-password" : "current-password"} minLength={12} maxLength={128}
+              aria-describedby={creating ? "password-hint" : undefined} required />
+            <button type="button" className="password-eye" onClick={() => setVisible(!visible)}
+              aria-label={visible ? "Скрыть пароль" : "Показать пароль"} aria-pressed={visible}><Icon name={visible ? "eye-off" : "eye"} /></button>
+          </div>
+          {creating && <p className="field-hint" id="password-hint">От 12 до 128 символов.</p>}
+        </div>
+        {state.error && <Notice error>{state.error}</Notice>}
+        <button className="btn btn-primary btn-lg btn-block" disabled={pending} aria-busy={pending || undefined}>
+          {pending && <span className="spinner" aria-hidden="true" />}{creating ? "Создать кабинет" : "Войти"}
+        </button>
+      </form>
+      <p className="auth-foot"><Link href={creating ? "/login" : "/register"}>{creating ? "Уже есть кабинет? Войти" : "Создать кабинет"}</Link></p>
+    </div>
   </main>;
 }

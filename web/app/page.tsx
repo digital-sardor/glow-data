@@ -22,5 +22,10 @@ async function readDemoMessage(): Promise<string> {
 
 export default async function Home() {
   const message = await readDemoMessage();
-  return <main><h1>Glow Data</h1><p>{message}</p><p><Link href="/cabinet">Открыть кабинет</Link></p></main>;
+  return <main className="auth"><div className="auth-card">
+    <div className="auth-brand"><span className="brand-mark" aria-hidden="true">GD</span>Glow Data</div>
+    <h1>Glow Data</h1>
+    <p className="small muted">{message}</p>
+    <Link className="btn btn-primary btn-lg btn-block" href="/cabinet">Открыть кабинет</Link>
+  </div></main>;
 }
