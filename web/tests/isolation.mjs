@@ -1,14 +1,9 @@
 // End-to-end regression for the local Docker stack. All fixture IDs belong to this run.
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
-import { fileURLToPath } from "node:url";
-import { chromium } from "playwright";
+import { base, browserForTest, cleanCabinet, mobileContext, query } from "./local.mjs";
 import { S3Client, PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 
-const root = fileURLToPath(new URL("../../", import.meta.url));
-const base = new URL(process.env.TEST_BASE_URL || "http://127.0.0.1:3000");
-assert.ok(["127.0.0.1", "localhost"].includes(base.hostname));
 assert.equal(process.env.PHOTO_ENDPOINT, "http://127.0.0.1:54332");
 const storage = new S3Client({
   endpoint: process.env.PHOTO_ENDPOINT, region: process.env.PHOTO_REGION, forcePathStyle: true,
@@ -18,12 +13,7 @@ const bucket = process.env.PHOTO_BUCKET;
 assert.equal(bucket, "demo-photos");
 const image = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jZusAAAAASUVORK5CYII=", "base64");
 
-function query(input) {
-  return execFileSync("docker", ["compose", "--env-file", "infra/.env.local", "-f", "infra/compose.yaml",
-    "exec", "-T", "db", "psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "glow"],
-    { cwd: root, input, encoding: "utf8" }).trim();
-}
-const browser = await chromium.launch({ channel: "chrome" });
+const browser = await browserForTest();
 const guests = [];
 const anonymous = await browser.newContext({ baseURL: base.href });
 const run = randomUUID();
@@ -38,7 +28,7 @@ try {
   await guest.goto("/cabinet");
   await guest.waitForURL("**/login");
   for (const letter of ["a", "b"]) {
-    const context = await browser.newContext({ baseURL: base.href, viewport: { width: 440, height: 956 }, isMobile: true });
+    const context = await mobileContext(browser);
     const page = await context.newPage();
     const email = `test-${letter}-${run}@example.test`;
     const password = randomBytes(24).toString("hex");
@@ -48,7 +38,8 @@ try {
     await page.goto("/register");
     await submit(page, email, password, "Создать кабинет");
     await page.waitForURL("**/cabinet");
-    assert.match(await page.locator("main").innerText(), /Клиентов пока нет/);
+    await page.getByRole("link", { name: "Клиенты", exact: true }).click();
+    await page.getByText("Клиентов пока нет.", { exact: true }).waitFor();
     const cabinet = query(`select cabinet_id from glow.accounts where email='${email}';`);
     assert.match(cabinet, /^[a-f0-9-]{36}$/);
     query(`begin;
@@ -74,6 +65,8 @@ try {
     await page.getByRole("alert").filter({ hasText: "Не удалось войти"}).waitFor();
     await submit(page, email, password, "Войти");
     await page.waitForURL("**/cabinet");
+    await page.getByRole("link", { name: "Клиенты", exact: true }).click();
+    await page.getByRole("link", { name: owner.name, exact: true }).waitFor();
     assert.equal(await page.getByRole("listitem").allTextContents().then(a => a.join()), owner.name);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     for (const kind of ["clients","visits","payments","photos"]) {
@@ -109,17 +102,7 @@ try {
   await browser.close();
   for (const { email, ids } of guests) {
     await storage.send(new DeleteObjectCommand({ Bucket: bucket, Key: ids.object }));
-    query(`begin;
-      set local session_replication_role = replica;
-      delete from glow.photos where id='${ids.photos}';
-      delete from glow.payments where id='${ids.payments}';
-      delete from glow.visits where id='${ids.visits}';
-      delete from glow.clients where id='${ids.clients}';
-      delete from glow.auth_attempts where email='${email}';
-      delete from glow.sessions where account_id in (select id from glow.accounts where email='${email}');
-      with removed as (delete from glow.accounts where email='${email}' returning cabinet_id)
-        delete from glow.cabinets where id in (select cabinet_id from removed);
-      commit;`);
+    cleanCabinet(email);
   }
   storage.destroy();
 }

@@ -1,0 +1,44 @@
+import assert from "node:assert/strict";
+import { authenticate, browserForTest, checkMobile, cleanCabinet, credentials, mobileContext } from "./local.mjs";
+
+const user = credentials("schedule");
+const browser = await browserForTest();
+try {
+  const page = await (await mobileContext(browser)).newPage();
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await authenticate(page, user);
+  const name = "Быстрая запись · вымышленный клиент";
+  const started = performance.now();
+  await page.getByLabel("Имя нового клиента").fill(name);
+  await page.getByRole("button", { name: "Записать", exact: true }).click();
+  const appointment = page.getByRole("link", { name: new RegExp(name) });
+  await appointment.waitFor();
+  const elapsed = (performance.now() - started) / 1000;
+  assert.ok(elapsed < 10, `Быстрая запись за ${elapsed.toFixed(2)} с`);
+  await checkMobile(page, "today-440");
+  await appointment.click();
+  await page.getByRole("heading", { name, exact: true }).waitFor();
+  await page.getByText("Перенести запись", { exact: true }).click();
+  await page.getByLabel("Новое время").fill("13:30");
+  await page.getByRole("button", { name: "Перенести", exact: true }).click();
+  await page.getByRole("link", { name: new RegExp(`13:30 · ${name}`) }).click();
+  await page.getByRole("link", { name: "Карточка клиента" }).click();
+  await page.getByText("Редактировать карточку").click();
+  await page.getByLabel("Заметки", { exact: true }).fill("Вымышленная заметка");
+  await page.getByRole("button", { name: "Сохранить карточку" }).click();
+  await page.getByRole("definition").filter({ hasText: "Вымышленная заметка" }).waitFor();
+  await page.getByLabel("О чём договорились").fill("Написать после процедуры");
+  await page.getByRole("button", { name: "Добавить договорённость" }).click();
+  await page.getByText(/Написать после процедуры/).waitFor();
+  await checkMobile(page, "client-440");
+  await page.getByRole("link", { name: "Сегодня", exact: true }).click();
+  await page.getByText(/Написать после процедуры/).waitFor();
+  await page.getByRole("button", { name: "Отметить выполненным" }).click();
+  await page.getByText("Открытых договорённостей пока нет.").waitFor();
+  assert.deepEqual(errors, []);
+  console.log(`PASS: запись и новый клиент за ${elapsed.toFixed(2)} с, перенос, карточка и договорённость на 440 px.`);
+} finally {
+  await browser.close();
+  cleanCabinet(user.email);
+}

@@ -1,0 +1,68 @@
+:root {
+  --surface: #fff;
+  --text: #181818;
+  --border: #777;
+  --focus: #1a56a2;
+  --link: #174c91;
+  --space-small: .5rem;
+  --space: 1rem;
+  --space-large: 1.5rem;
+  --control-height: 44px;
+  --control-radius: .2rem;
+  --content-width: 68rem;
+  --body-font: system-ui, sans-serif;
+}
+
+.cabinet-shell {
+  max-width: var(--content-width);
+  margin: auto;
+  padding: var(--space);
+  font-family: var(--body-font);
+  color: var(--text);
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.cabinet-shell :where(h1, h2, h3, p, ul, ol, dl) { margin: 0; }
+.cabinet-shell h1 { font-size: 1.75rem; }
+.cabinet-shell h2 { font-size: 1.2rem; }
+.cabinet-shell h3 { font-size: 1rem; }
+.cabinet-shell a { color: var(--link); }
+.cabinet-shell :focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.ui-stack, .ui-section, .ui-field { display: grid; min-width: 0; }
+.ui-stack, .ui-section { gap: var(--space); }
+.ui-section {
+  padding-block: var(--space);
+  border-top: 1px solid var(--border);
+}
+.ui-field { gap: var(--space-small); }
+.ui-row {
+  display: flex;
+  gap: var(--space-small) var(--space);
+  flex-wrap: wrap;
+  align-items: center;
+}
+.ui-button, .ui-field :where(input, select, textarea) {
+  box-sizing: border-box;
+  font: inherit;
+  min-height: var(--control-height);
+  color: var(--text);
+  background: var(--surface);
+  padding: var(--space-small);
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+}
+.ui-field :where(input, select, textarea) { width: 100%; min-width: 0; }
+.ui-field textarea { resize: vertical; }
+.ui-button { display: inline-flex; align-items: center; text-decoration: none; }
+.ui-button:disabled { opacity: .55; }
+.ui-notice { font-weight: 600; }
+
+.cabinet-shell :where(li + li, dt + dd + dt) { margin-top: var(--space-small); }
+.cabinet-shell dd { margin-inline-start: 0; font-variant-numeric: tabular-nums; }
+.cabinet-shell img { display: block; max-width: 100%; height: auto; }
+.cabinet-shell summary { cursor: pointer; min-height: var(--control-height); align-content: center; }

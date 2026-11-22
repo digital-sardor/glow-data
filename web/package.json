@@ -8,7 +8,8 @@
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "test:isolation": "node --env-file=.env.local tests/isolation.mjs",
-    "test:domain": "sh tests/domain.sh"
+    "test:domain": "sh tests/domain.sh",
+    "test:schedule": "node --env-file=.env.local tests/schedule.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1175.0",

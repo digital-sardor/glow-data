@@ -1,0 +1,77 @@
+"use server";
+
+import { dateWindow, dayField, field, formId, InputError, mutate, serviceByName, timeField, type FormState } from "../../lib/practice";
+
+export async function quickAppointment(_: FormState, data: FormData) {
+  return mutate(async sql => {
+    const existingId = formId(data, "clientId", false);
+    const name = field(data, "name", 160);
+    const serviceName = field(data, "service", 160);
+    const day = dayField(data, "day");
+    const time = timeField(data, "time");
+    if ((!existingId && !name) || (existingId && name)) {
+      throw new InputError("Введите имя нового клиента или выберите клиента из списка.");
+    }
+
+    let clientId = existingId;
+    if (!clientId) {
+      const [created] = await sql<{ id: string }[]>`insert into glow.clients (name) values (${name}) returning id`;
+      clientId = created.id;
+    }
+    const service = await serviceByName(sql, serviceName);
+    await sql`insert into glow.appointments (client_id, service_id, scheduled_on, scheduled_at)
+      values (${clientId}, ${service}, ${day}, ${time})`;
+    return `/cabinet?day=${day}`;
+  });
+}
+
+export async function saveClient(clientId: string | null, _: FormState, data: FormData) {
+  return mutate(async sql => {
+    const name = field(data, "name", 160, true);
+    const phone = field(data, "phone", 64);
+    const source = field(data, "source", 160);
+    const contraindications = field(data, "contraindications");
+    const notes = field(data, "notes");
+
+    if (!clientId) {
+      const [created] = await sql<{ id: string }[]>`
+        insert into glow.clients (name, phone, source, contraindications, notes)
+        values (${name}, ${phone}, ${source}, ${contraindications}, ${notes}) returning id`;
+      return `/cabinet/clients/${created.id}`;
+    }
+    const [updated] = await sql`update glow.clients set name = ${name}, phone = ${phone}, source = ${source},
+      contraindications = ${contraindications}, notes = ${notes} where id = ${clientId} returning id`;
+    if (!updated) throw new InputError("Клиент не найден.");
+    return `/cabinet/clients/${clientId}`;
+  });
+}
+
+export async function reschedule(id: string, _: FormState, data: FormData) {
+  return mutate(async sql => {
+    const day = dayField(data, "day");
+    const time = timeField(data, "time");
+    const [updated] = await sql`update glow.appointments a set scheduled_on = ${day}, scheduled_at = ${time}
+      where a.id = ${id} and not exists (select from glow.visits where appointment_id = a.id) returning id`;
+    if (!updated) throw new InputError("Можно перенести только незавершённую запись.");
+    return `/cabinet?day=${day}`;
+  });
+}
+
+export async function addAgreement(clientId: string, _: FormState, data: FormData) {
+  return mutate(async sql => {
+    const note = field(data, "note", 1000, true);
+    const { from, to } = dateWindow(data);
+    await sql`insert into glow.agreements (client_id, note, window_from, window_to)
+      values (${clientId}, ${note}, ${from}, ${to})`;
+    return `/cabinet/clients/${clientId}#agreements`;
+  });
+}
+
+export async function resolveAgreement(id: string, day: string) {
+  await mutate(async sql => {
+    const [updated] = await sql`update glow.agreements set resolved_on = glow.business_date()
+      where id = ${id} and resolved_on is null returning id`;
+    if (!updated) return `/cabinet?day=${day}`;
+    return `/cabinet?day=${day}#agreements`;
+  });
+}
