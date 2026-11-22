@@ -1,0 +1,33 @@
+import { inCabinet } from "../../../../../lib/session";
+import { photoQuery, readPhoto, validPhotoQuery } from "../../../../../lib/photos";
+
+const headers = { "Cache-Control": "private, no-store" };
+const missing = () => Response.json({ error: "Не найдено" }, { status: 404, headers });
+
+export async function GET(request: Request, context: { params: Promise<{ kind: string; id: string }> }) {
+  const { kind, id } = await context.params;
+  if (!/^[a-f\d]{8}(-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(id)) return missing();
+  const url = new URL(request.url);
+  if (kind === "photos") {
+    const photo = await inCabinet(async (sql, _account, session) => {
+      const [row] = await sql`select object_key from glow.photos where id = ${id}`;
+      if (!row) return null;
+      if (!url.search) return { location: url.pathname + "?" + photoQuery(id, session) };
+      if (validPhotoQuery(id, url.searchParams, session)) return { key: String(row.object_key) };
+      return null;
+    });
+    if (photo?.location) return new Response(null, { status: 307, headers: { ...headers, Location: photo.location } });
+    if (photo?.key) return await readPhoto(photo.key) ?? missing();
+    return missing();
+  }
+
+  const row = await inCabinet(async sql => {
+    switch (kind) {
+      case "clients": return (await sql`select id, name from glow.clients where id = ${id}`)[0];
+      case "visits": return (await sql`select id, client_id, visited_on from glow.visits where id = ${id}`)[0];
+      case "payments": return (await sql`select id, client_id, amount_sum from glow.payments where id = ${id}`)[0];
+      default: return null;
+    }
+  });
+  return row ? Response.json(row, { headers }) : missing();
+}

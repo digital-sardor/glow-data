@@ -11,16 +11,35 @@ services:
       - pgdata:/var/lib/postgresql/data
       - ./local-roles.sh:/docker-entrypoint-initdb.d/01-roles.sh:ro
       - ./demo.sql:/docker-entrypoint-initdb.d/02-demo.sql:ro
+    ports:
+      - "127.0.0.1:54333:5432"
     healthcheck:
       test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-d", "glow", "-U", "postgres"]
       interval: 3s
       timeout: 3s
       retries: 20
+  migrate:
+    image: postgres:17-alpine
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGHOST: db
+      PGDATABASE: glow
+      PGUSER: postgres
+      PGPASSWORD: ${POSTGRES_PASSWORD:?}
+      APP_PASSWORD: ${APP_PASSWORD:?}
+    volumes:
+      - ./cabinets.sql:/schema/cabinets.sql:ro
+      - ./migrate-local.sh:/schema/migrate.sh:ro
+    entrypoint: ["sh", "/schema/migrate.sh"]
   rest:
     image: postgrest/postgrest:v13.0.8
     depends_on:
       db:
         condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
     environment:
       PGRST_DB_URI: postgresql://api_login:${REST_PASSWORD:?}@db/glow
       PGRST_DB_ANON_ROLE: anon

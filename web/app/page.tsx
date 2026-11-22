@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 export const dynamic = "force-dynamic";
 
 async function readDemoMessage(): Promise<string> {
@@ -20,5 +22,5 @@ async function readDemoMessage(): Promise<string> {
 
 export default async function Home() {
   const message = await readDemoMessage();
-  return <main><h1>Glow Data</h1><p>{message}</p></main>;
+  return <main><h1>Glow Data</h1><p>{message}</p><p><Link href="/cabinet">Открыть кабинет</Link></p></main>;
 }
