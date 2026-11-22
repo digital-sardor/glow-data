@@ -13,7 +13,7 @@
   --t-body: 0.9375rem;
   --t-sm: 0.8125rem;
   --t-xs: 0.75rem;
-  --t-micro: 0.6875rem;
+  --t-micro: 0.75rem;
   --t-num-xl: clamp(2.25rem, 5vw, 3.25rem);
   --t-num-lg: 1.75rem;
   --t-num-md: 1.25rem;
@@ -33,7 +33,7 @@
   --d-fast: 160ms;    /* наведение, смена цвета */
   --d-base: 240ms;    /* вкладки, раскрытие, подсказки */
   --d-sheet: 380ms;   /* листы и шторки */
-  --d-draw: 700ms;    /* отрисовка графика */
+  --d-draw: 520ms;    /* отрисовка графика */
   --d-count: 900ms;   /* счёт числа */
   --e-out: cubic-bezier(0.22, 1, 0.36, 1);
   --e-inout: cubic-bezier(0.65, 0, 0.35, 1);
@@ -55,6 +55,7 @@
   --line: #E3E6EB;
   --line-soft: #EFF1F4;
   --line-strong: #C6CCD6;
+  --field-line: #8A93A3;
   --ink: #121826;
   --ink-2: #465163;
   --ink-3: #667182;
@@ -76,6 +77,7 @@
   --bad: #A23248;
   --bad-soft: #FBE9EC;
   --bad-line: #F0C3CB;
+  --today: #6F8FE8;
   --s1: #2F56C8;
   --s2: #C28412;
   --s3: #009FD6;
@@ -113,6 +115,7 @@
   --line: #2D2D2F;
   --line-soft: #242425;
   --line-strong: #454548;
+  --field-line: #7C7C82;
   --ink: #F2F1ED;
   --ink-2: #BFBEBA;
   --ink-3: #979692;
@@ -134,6 +137,7 @@
   --bad: #F0A3B3;
   --bad-soft: #382127;
   --bad-line: #5E343E;
+  --today: #A9BEFF;
   --s1: #6F8FF0;
   --s2: #9B690B;
   --s3: #2F9ECF;

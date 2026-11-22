@@ -2,7 +2,7 @@
 const I = (n, c = '') => `<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const seg = (role, opts, label) => `<div class="seg seg-sm" data-role="${role}" role="group" aria-label="${label}">${opts.map(([v, t], i) => `<button type="button" data-v="${v}" aria-pressed="${i === 0}">${t}</button>`).join('')}</div>`;
 
-const shell = (ctx, active, inner) => {
+const shell = (ctx, active, inner, task = false) => {
   const { d } = ctx;
   const nav = [['today', 'Сегодня', d.today.visits.length], ['clients', 'Клиенты', d.clients.length], ['finance', 'Финансы', '']];
   return `<div class="app">
@@ -10,20 +10,20 @@ const shell = (ctx, active, inner) => {
 <div class="app-status"><span>9:41</span><span><i></i></span></div>
 <nav class="side app-side" aria-label="Разделы"><div class="side-brand">Glow Data</div>${nav.map(([k, l, c]) => `<a href="#screens-list" ${k === active ? 'aria-current="page"' : ''} aria-label="${l}">${I(k)}${l}${c !== '' ? `<span class="count">${c}</span>` : ''}</a>`).join('')}<a href="#screens-list" aria-label="Препараты">${I('stock')}Препараты</a><div class="side-foot"><a href="#screens-list" aria-label="Настройки">${I('settings')}Настройки</a></div></nav>
 <div class="app-main">${inner}</div>
-<nav class="tabbar app-tabbar" aria-label="Разделы">${nav.map(([k, l]) => `<button type="button" ${k === active ? 'aria-current="page"' : ''}>${I(k)}${l}</button>`).join('')}</nav>
+${task ? '<div class="app-nohome"></div>' : `<nav class="tabbar app-tabbar" aria-label="Разделы">${nav.map(([k, l]) => `<button type="button" ${k === active ? 'aria-current="page"' : ''}>${I(k)}${l}</button>`).join('')}</nav>`}
 </div>`;
 };
 const variants = (fn) => ['data', 'empty', 'error'].map((s, i) => `<div data-sstate="${s}" ${i ? 'hidden' : ''} style="height:100%">${fn(s)}</div>`).join('');
 const demo = (ctx, id, fn, labels = ['Данные', 'Пусто', 'Ошибка'], note = '') => `
 <div class="screen-demo">
-  <div class="stage-bar"><span class="stage-label">Состояние экрана</span>${seg('sstate', [['data', labels[0]], ['empty', labels[1]], ['error', labels[2]]], 'Состояние экрана')}<span class="grow"></span><span class="meta"><span>${I('device')}440 × 956</span><span>${I('laptop')}1280 × 800</span></span></div>
-  <div class="stage"><div class="frames">
-    <div class="frame-slot"><div class="frame-cap">${I('device')}iPhone 17 Pro Max</div><div class="frame" data-kind="phone" data-w="440" data-h="956"><div class="frame-in" style="width:440px;height:956px">${variants((s) => fn(ctx, s))}</div></div></div>
-    <div class="frame-slot"><div class="frame-cap">${I('laptop')}Ноутбук 13″</div><div class="frame" data-kind="laptop" data-w="1280" data-h="800"><div class="frame-in" style="width:1280px;height:800px">${variants((s) => fn(ctx, s))}</div></div></div>
+  <div class="stage-bar"><span class="stage-label">Состояние экрана</span>${seg('sstate', [['data', labels[0]], ['empty', labels[1]], ['error', labels[2]]], 'Состояние экрана')}<span class="grow"></span><span class="stage-label">Устройство</span><div class="seg seg-sm" data-role="dev" role="group" aria-label="Устройство"><button type="button" data-v="phone" aria-pressed="true">${I('device')}iPhone · 440</button><button type="button" data-v="laptop" aria-pressed="false">${I('laptop')}Ноутбук · 1280</button></div></div>
+  <div class="stage"><div class="frames" data-dev="phone">
+    <div class="frame-slot slot-phone"><div class="frame" data-kind="phone" data-w="440" data-h="956" data-max="0.86"><div class="frame-in" style="width:440px;height:956px">${variants((s) => fn(ctx, s))}</div></div></div>
+    <div class="frame-slot slot-laptop"><div class="frame" data-kind="laptop" data-w="1280" data-h="800"><div class="frame-in" style="width:1280px;height:800px">${variants((s) => fn(ctx, s))}</div></div></div>
   </div></div>
   ${note ? `<p class="cap">${note}</p>` : ''}
 </div>`;
-const errBanner = (text) => `<div class="banner banner-bad span-all">${I('offline')}<div><b>Нет связи.</b> ${text}</div><button class="btn btn-sm" type="button">Повторить</button></div>`;
+const errBanner = (text) => `<div class="banner banner-bad span-all" role="alert">${I('offline')}<div><b>Нет связи.</b> ${text}</div><button class="btn btn-sm" type="button">Повторить</button></div>`;
 const tagFor = (v, lib) => (v.balanceBefore < 0 ? `<span class="tag tag-bad">Долг ${lib.num(-v.balanceBefore)}</span>` : v.balanceBefore > 0 ? `<span class="tag tag-accent">Аванс ${lib.num(v.balanceBefore)}</span>` : '');
 
 /* ---------- 1. Сегодня ---------- */
@@ -68,7 +68,7 @@ const visitCard = (ctx, state) => {
     <div class="tl-i approx"><span class="tl-d"></span><div><div class="tl-t">Процедура 4</div><div class="tl-s">Ещё не согласована</div></div><span class="tl-e" style="color:var(--ink-3)">${num(1000000)}</span></div></div></div></div>
   <div class="app-cta only-wide" style="display:flex;gap:10px"><button class="btn btn-lg" type="button">${I('camera')}Снять фото «до»</button><button class="btn btn-primary btn-lg" type="button">К закрытию приёма${I('arrow-right')}</button></div>
 </div>`;
-  return shell(ctx, 'today', `${top}<div class="app-body">${body}</div><div class="app-cta only-phone"><button class="btn btn-lg" type="button" style="flex:0 0 auto" aria-label="Снять фото «до»">${I('camera')}Фото «до»</button><button class="btn btn-primary btn-lg" type="button">К закрытию${I('arrow-right')}</button></div>`);
+  return shell(ctx, 'today', `${top}<div class="app-body">${body}</div><div class="app-cta only-phone"><button class="btn btn-lg" type="button" style="flex:0 0 auto" aria-label="Снять фото «до»">${I('camera')}Фото «до»</button><button class="btn btn-primary btn-lg" type="button">К закрытию${I('arrow-right')}</button></div>`, true);
 };
 
 /* ---------- 3. Закрытие приёма ---------- */
@@ -80,7 +80,7 @@ const closeVisit = (ctx, state) => {
     // «пусто» для этого экрана — результат: приём закрыт
     return shell(ctx, 'today', `${top}<div class="app-body one"><div class="app-col app-narrow span-all" style="max-width:560px;margin:0 auto;width:100%"><div class="card done-card"><div class="done-ico">${I('check')}</div><h4 style="font-size:1.375rem;letter-spacing:-.03em">Приём закрыт</h4><p style="color:var(--ink-3);font-size:var(--t-sm);margin-top:4px">Записано в 12:34. Изменить нельзя — только обратной записью.</p></div>
 <div class="card card-pad"><div class="kv">${I('advance')}<div><b>Аванс: ${num(dl.balanceMorning)} → ${num(dl.balanceAfter)} сум</b><small>Списано ${num(1000000)} за процедуру 3</small></div>${I('batch')}<div><b>Партия B: 5 → 4 шприца</b><small>Себестоимость ${num(500000)} сум</small></div>${I('course')}<div><b>Шаг 3 плана отмечен «сделано»</b><small>Осталась 1 процедура</small></div>${I('agreement')}<div><b>Договорённость на ${range(p4.from, p4.to)}</b><small>Появится на экране «Сегодня» 10 декабря</small></div></div></div>
-<div style="display:flex;gap:10px"><button class="btn btn-lg" type="button" style="flex:1">Карта клиента</button><button class="btn btn-primary btn-lg" type="button" style="flex:1">К списку дня</button></div></div></div>`);
+<div style="display:flex;gap:10px"><button class="btn btn-lg" type="button" style="flex:1">Карта клиента</button><button class="btn btn-primary btn-lg" type="button" style="flex:1">К списку дня</button></div></div></div>`, true);
   }
   const err = state === 'error';
   const body = `${err ? errBanner('Приём не сохранён. Всё введённое на месте — нажмите «Завершить приём» ещё раз.') : ''}
@@ -89,6 +89,8 @@ const closeVisit = (ctx, state) => {
   <div><div class="sect"><h4>Препарат и партия</h4>${err ? '<span class="tag tag-bad">Выберите партию</span>' : ''}</div><div class="stack">
     <button type="button" class="batch" aria-pressed="${!err}"><span class="batch-letter">B</span><span style="min-width:0"><span class="appt-name">Ревиталь HA 2 мл · партия B</span><span class="appt-sub" style="display:block">до февраля 2028 · ${num(500000)} сум за шприц</span></span><span class="cells"><i class="${err ? '' : 'now'}"></i><i></i><i></i><i></i><i></i></span></button>
     <div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><span style="font-size:var(--t-sm);color:var(--ink-2);font-weight:600">Израсходовано</span><div class="stepper" data-min="1" data-max="5"><button type="button" data-d="-" aria-label="Меньше" disabled>${I('minus')}</button><output>1</output><small>шприц</small><button type="button" data-d="+" aria-label="Больше">${I('plus')}</button></div></div></div></div>
+  <div><div class="sect"><h4>Оплата</h4></div><div class="stack"><label class="switch" style="justify-content:space-between;flex-direction:row-reverse;width:100%;min-height:44px"><input type="checkbox" role="switch" checked><span class="track"></span>Списать ${num(1000000)} сум из аванса</label>
+    <div class="field"><span class="label">Получено сегодня <em>наличные, карта или перевод</em></span><div class="input input-money"><input type="text" inputmode="numeric" value="0" aria-label="Получено сегодня, сум"><span class="unit">сум</span></div></div></div></div>
   <div><div class="sect"><h4>Следующий этап</h4></div><div class="row" style="gap:8px"><button type="button" class="chip" data-window aria-pressed="false">через 2 недели</button><button type="button" class="chip" data-window aria-pressed="true">через 3–4 недели</button><button type="button" class="chip" data-window aria-pressed="false">${I('today')}точная дата</button><button type="button" class="chip" data-window aria-pressed="false">не планируем</button></div>
     <div class="banner" style="margin-top:10px">${I('window')}<div><b>${range(p4.from, p4.to)}, примерно.</b> Напомним на экране «Сегодня», когда окно откроется.</div></div></div>
   <div><div class="sect"><h4>Фото</h4></div><div class="row" style="gap:8px"><span class="tag tag-good tag-plain">${I('check')}«До» снято в 11:32</span><button type="button" class="chip">${I('camera')}Снять «после»</button></div></div>
@@ -96,12 +98,11 @@ const closeVisit = (ctx, state) => {
 <div class="app-col sticky-col">
   <div class="card card-pad"><div class="hero-cap">${I('advance')}Остаток аванса после визита</div><div class="hero-num"><span data-left data-now="${dl.balanceAfter}">${num(dl.balanceAfter)}</span><i>сум</i></div>
     <div class="bal" style="margin-top:14px"><i class="b-used" style="--v:2"></i><i class="b-now" data-bar-now style="--v:1"></i><i class="b-left" data-bar-left style="--v:1"></i></div>
-    <div class="bal-legend"><span class="key" style="--c:var(--accent)"><i></i>Раньше</span><span class="key" style="--c:var(--s3)"><i></i>Сегодня</span><span class="key" style="--c:var(--accent-soft-2)"><i></i>Останется</span></div>
+    <div class="bal-legend"><span class="key" style="--c:var(--accent)"><i></i>Раньше</span><span class="key" style="--c:var(--today)"><i></i>Сегодня</span><span class="key" style="--c:var(--accent-soft-2)"><i></i>Останется</span></div>
     <div class="ledger" style="margin-top:12px"><div class="ledger-r"><span>Аванс до приёма</span>${money(dl.balanceMorning)}</div><div class="ledger-r"><span>Списать за процедуру</span>${money(-1000000)}</div><div class="ledger-r"><span>Получено сегодня</span>${money(0)}</div><div class="ledger-r total"><span>Останется</span>${money(dl.balanceAfter)}</div></div></div>
-  <label class="switch" style="justify-content:space-between;flex-direction:row-reverse;width:100%"><input type="checkbox" role="switch" checked><span class="track"></span>Списать из аванса</label>
   <div class="app-cta only-wide"><button class="btn btn-primary btn-lg btn-block" type="button" data-async data-busy="Закрываем" data-done="Приём закрыт" data-toast="Приём закрыт. Аванс уменьшен на 1 000 000 сум.">${I('check')}<span class="btn-label">Завершить приём</span></button></div>
 </div>`;
-  return shell(ctx, 'today', `${top}<div class="app-body" data-close data-before="${dl.balanceMorning}" data-price="1000000">${body}</div><div class="app-cta only-phone"><button class="btn btn-primary btn-lg" type="button" data-async data-busy="Закрываем" data-done="Приём закрыт" data-toast="Приём закрыт. Аванс уменьшен на 1 000 000 сум.">${I('check')}<span class="btn-label">Завершить приём</span></button></div>`);
+  return shell(ctx, 'today', `${top}<div class="app-body" data-close data-before="${dl.balanceMorning}" data-price="1000000">${body}</div><div class="app-cta app-cta-sum only-phone"><div class="cta-sum"><span>Останется аванса</span><b>${num(dl.balanceAfter)} <i>сум</i></b></div><button class="btn btn-primary btn-lg" type="button" data-async data-busy="Закрываем" data-done="Приём закрыт" data-toast="Приём закрыт. Аванс уменьшен на 1 000 000 сум.">${I('check')}<span class="btn-label">Завершить приём</span></button></div>`, true);
 };
 
 /* ---------- 4. Карта клиента ---------- */

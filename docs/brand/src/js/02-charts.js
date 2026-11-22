@@ -42,7 +42,7 @@
     const f = raw / p;
     return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p;
   };
-  function scaleY(min, max, top, bottom, ticks = 4) {
+  function scaleY(min, max, top, bottom, ticks = 5) {
     const step = niceStep(max - min || 1, ticks);
     // небольшой минус (возвраты) не тянет ось на целое деление вниз: хватает запаса под знак
     const lo = min < 0 && -min < step * 0.45 ? min * 1.5 : Math.floor(min / step) * step, hi = Math.ceil(max / step) * step;
@@ -85,9 +85,9 @@
     };
     const set = (i, e) => { cur = i; onIndex(i, e); };
     const leave = () => { cur = -1; onLeave(); tip.hide(); };
-    svg.addEventListener('pointermove', (e) => { clearTimeout(hideT); const i = pick(e); if (i !== cur || e.pointerType !== 'touch') set(i, e); });
+    svg.addEventListener('pointermove', (e) => { clearTimeout(hideT); const i = pick(e); if (i !== cur) set(i, e); });
     svg.addEventListener('pointerdown', (e) => { clearTimeout(hideT); set(pick(e), e); });
-    svg.addEventListener('pointerleave', (e) => { if (e.pointerType === 'touch') hideT = setTimeout(leave, 1800); else leave(); });
+    svg.addEventListener('pointerleave', (e) => { if (e.pointerType === 'touch') hideT = setTimeout(leave, 6000); else leave(); });
     host.tabIndex = 0;
     host.onkeydown = (e) => {
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); set(Math.max(0, Math.min(n - 1, (cur < 0 ? (e.key === 'ArrowRight' ? -1 : n) : cur) + (e.key === 'ArrowRight' ? 1 : -1))), null); }
@@ -97,13 +97,22 @@
   }
   const at = (svg, x, y) => { const r = svg.getBoundingClientRect(), vb = svg.viewBox.baseVal; return [r.left + (x / vb.width) * r.width, r.top + (y / vb.height) * r.height]; };
 
+  // точка на кривой при заданном x: указатель сидит на линии, а не рядом с ней
+  function yOn(path, x, fallback) {
+    try {
+      const len = path.getTotalLength(); let lo = 0, hi = len;
+      for (let k = 0; k < 18; k++) { const mid = (lo + hi) / 2; if (path.getPointAtLength(mid).x < x) lo = mid; else hi = mid; }
+      return path.getPointAtLength((lo + hi) / 2).y;
+    } catch (e) { return fallback; }
+  }
   const R = {};
 
   /* 1. Столбцы с накоплением: поступления по способам оплаты, возвраты — вниз от нуля */
   R.stack = (host) => {
     const f = frame(host), ms = GD.months;
+    f.m.b = 40;
     const keys = ['Наличные', 'Карта', 'Перевод'], cols = ['var(--s1)', 'var(--s2)', 'var(--s3)'];
-    const sc = scaleY(-Math.max(...ms.map((m) => m.refunds)), Math.max(...ms.map((m) => m.cashIn)), f.m.t, f.h - f.m.b, f.small ? 3 : 4);
+    const sc = scaleY(-Math.max(...ms.map((m) => m.refunds)), Math.max(...ms.map((m) => m.cashIn)), f.m.t, f.h - f.m.b);
     grid(f, sc);
     const band = (f.w - f.m.l - f.m.r) / ms.length, bw = Math.min(34, band * 0.62);
     const cx = (i) => f.m.l + band * (i + 0.5);
@@ -123,20 +132,19 @@
         el('path', { class: 'a-bar', fill: cols[ki], d: `M${x} ${y0 + hh}V${y0 + r}a${r} ${r} 0 0 1 ${r}-${r}h${bw - 2 * r}a${r} ${r} 0 0 1 ${r} ${r}V${y0 + hh}z` }, g);
       });
       if (m.refunds) {
-        const y0 = sc.y(0) + 2, hh = Math.max(3, sc.y(-m.refunds) - sc.y(0) - 2);
+        const y0 = sc.y(0) + 2, hh = Math.max(6, sc.y(-m.refunds) - sc.y(0) - 2);
         el('rect', { class: 'a-bar neg', x: cx(i) - bw / 2, y: y0, width: bw, height: hh, rx: Math.min(3, hh / 2), fill: `url(#hatch-${host.id})` }, g);
       }
-      const every = f.small ? 2 : 1;
-      if (i % every === (ms.length - 1) % every) {
-        el('text', { x: cx(i), y: f.h - 9, 'text-anchor': 'middle', class: 'ax-t ax-x' }, g).textContent = m.label;
-      }
+      el('text', { x: cx(i), y: f.h - 9, 'text-anchor': 'middle', class: 'ax-t ax-x' }, g).textContent = f.small ? m.label[0] : m.label;
+      if (i === 0 || m.label === 'Янв') el('text', { x: cx(i) - bw / 2, y: f.h - 9 + 13, class: 'ax-t ax-y' }, g).textContent = m.year;
       return g;
     });
     // избирательные подписи: максимум и последний месяц
     const maxI = ms.reduce((b, m, i) => (m.cashIn > ms[b].cashIn ? i : b), 0);
     for (const i of new Set([maxI, ms.length - 1])) {
-      el('text', { x: cx(i), y: sc.y(ms[i].cashIn) - 7, 'text-anchor': 'middle', class: 'lab a-fade', style: `--i:${i + 6}` }, f.svg).textContent = mln(ms[i].cashIn);
+      el('text', { x: cx(i), y: sc.y(ms[i].cashIn) - 7, 'text-anchor': 'middle', class: 'lab a-fade', style: `--i:${i + 6}` }, f.svg).textContent = mln(ms[i].cash);
     }
+    ms.forEach((m, i) => { if (m.refunds) el('text', { x: cx(i) + bw / 2 + 4, y: sc.y(0) + 10, 'text-anchor': 'start', class: 'lab lab-neg a-fade', style: `--i:${i + 6}` }, f.svg).textContent = '−' + mln(m.refunds); });
     pointer(host, f.svg, ms.length, cx, (i) => {
       const m = ms[i];
       groups.forEach((g, k) => g.classList.toggle('dim', k !== i));
@@ -153,8 +161,8 @@
     const f = frame(host, 300, 250), m = GD.months[GD.months.length - 1];
     const steps = [
       { l: 'Касса', v: m.cash, total: true, note: 'Поступления минус возвраты' },
-      { l: 'Авансы', v: -m.dAdvances, note: m.dAdvances < 0 ? 'Оказано услуг в счёт прошлых авансов' : 'Получено авансом, услуги ещё не оказаны' },
-      { l: 'Долги', v: m.dDebts, note: m.dDebts > 0 ? 'Оказано услуг в долг' : 'Погашены прошлые долги' },
+      { l: m.dAdvances < 0 ? 'Из авансов' : 'В авансы', v: -m.dAdvances, note: m.dAdvances < 0 ? 'Оказано услуг в счёт прошлых авансов' : 'Получено авансом, услуги ещё не оказаны' },
+      { l: m.dDebts > 0 ? 'В долг' : 'Погашено', v: m.dDebts, note: m.dDebts > 0 ? 'Оказано услуг в долг' : 'Погашены прошлые долги' },
       { l: 'Выручка', v: m.revenue, total: true, note: 'Оказанные услуги за месяц' },
       { l: 'Препараты', v: -m.cogs, note: 'Себестоимость списанных препаратов' },
       { l: 'После затрат', v: m.margin, total: true, note: 'Выручка минус препараты' },
@@ -168,7 +176,7 @@
     const hi = el('rect', { class: 'col-hi', y: f.m.t - 6, height: f.h - f.m.t - f.m.b + 6, width: band, rx: 8, opacity: 0 }, f.svg);
     const gs = steps.map((s, i) => {
       const g = el('g', { class: 'col', style: `--i:${i * 2}` }, f.svg);
-      const y0 = sc.y(Math.max(s.a, s.b)), y1 = sc.y(Math.min(s.a, s.b)), hh = Math.max(2, y1 - y0);
+      const y0 = sc.y(Math.max(s.a, s.b)), y1 = sc.y(Math.min(s.a, s.b)), hh = Math.max(6, y1 - y0);
       const fill = s.total ? 'var(--s1)' : s.v >= 0 ? 'var(--s6)' : 'var(--s4)';
       el('rect', { class: 'a-bar' + (s.v < 0 && !s.total ? ' neg' : ''), x: cx(i) - bw / 2, y: y0, width: bw, height: hh, rx: Math.min(4, hh / 2), fill }, g);
       if (i < steps.length - 1) el('line', { class: 'wf-link a-fade', x1: cx(i) + bw / 2, x2: cx(i + 1) - bw / 2, y1: Math.round(sc.y(s.b)) + 0.5, y2: Math.round(sc.y(s.b)) + 0.5 }, g);
@@ -196,7 +204,7 @@
     const sc = scaleY(Math.min(0, ...a, ...b), Math.max(...a, ...b), f.m.t, f.h - f.m.b);
     grid(f, sc);
     const x = (i) => f.m.l + 6 + ((f.w - f.m.l - f.m.r - (f.small ? 14 : 46)) * i) / (n - 1);
-    const P = (arr) => arr.map((v, i) => [x(i), sc.y(v)]);
+    const P = (arr) => arr.map((v, i) => [x(i), sc.y(v)]).filter((_, i) => i % 3 === 0 || i === arr.length - 1);
     const defs = el('defs', {}, f.svg), gid = 'ag-' + host.id;
     const lg = el('linearGradient', { id: gid, x1: 0, y1: 0, x2: 0, y2: 1 }, defs);
     el('stop', { offset: 0, 'stop-color': 'var(--s1)', 'stop-opacity': 0.2 }, lg); el('stop', { offset: 1, 'stop-color': 'var(--s1)', 'stop-opacity': 0 }, lg);
@@ -208,7 +216,7 @@
     const last = pa[pa.length - 1];
     el('circle', { class: 'ln-end-halo a-fade', style: '--i:22', cx: last[0], cy: last[1], r: 8 }, f.svg);
     el('circle', { class: 'ln-end a-fade', style: '--i:22', cx: last[0], cy: last[1], r: 4 }, f.svg);
-    if (!f.small) el('text', { x: last[0] + 10, y: last[1] + 4, class: 'lab a-fade', style: '--i:22' }, f.svg).textContent = mln(a[a.length - 1]);
+    if (!f.small) el('text', { x: last[0] + 10, y: last[1] + 4, class: 'lab a-fade', style: '--i:22' }, f.svg).textContent = mln(a[a.length - 1], 2);
     const cross = el('line', { class: 'cross', y1: f.m.t, y2: f.h - f.m.b, opacity: 0 }, f.svg);
     const d1 = el('circle', { class: 'ln-dot', r: 5, opacity: 0 }, f.svg), d2 = el('circle', { class: 'ln-dot prev', r: 4, opacity: 0 }, f.svg);
     host._cmp = (on) => { prev.style.opacity = on ? '' : 0; };
@@ -218,8 +226,8 @@
       const va = a[Math.min(i, a.length - 1)], vb = b[Math.min(i, b.length - 1)];
       const cmp = host.dataset.compare !== 'off';
       cross.setAttribute('x1', x(i)); cross.setAttribute('x2', x(i)); cross.setAttribute('opacity', 1);
-      if (i < a.length) { d1.setAttribute('cx', x(i)); d1.setAttribute('cy', sc.y(va)); d1.setAttribute('opacity', 1); } else d1.setAttribute('opacity', 0);
-      if (cmp && i < b.length) { d2.setAttribute('cx', x(i)); d2.setAttribute('cy', sc.y(vb)); d2.setAttribute('opacity', 1); } else d2.setAttribute('opacity', 0);
+      if (i < a.length) { d1.setAttribute('cx', x(i)); d1.setAttribute('cy', yOn(line, x(i), sc.y(va))); d1.setAttribute('opacity', 1); } else d1.setAttribute('opacity', 0);
+      if (cmp && i < b.length) { d2.setAttribute('cx', x(i)); d2.setAttribute('cy', yOn(prev, x(i), sc.y(vb))); d2.setAttribute('opacity', 1); } else d2.setAttribute('opacity', 0);
       const list = [];
       if (i < a.length) list.push({ c: 'var(--s1)', l: curName, v: money(va) });
       if (cmp && i < b.length) list.push({ c: 'var(--ink-4)', l: prevName, v: money(vb) });
@@ -260,21 +268,21 @@
       center(i >= 0 ? segs[i] : null);
     };
     arcs.forEach((a, i) => { a.addEventListener('pointerenter', () => focus(i)); a.addEventListener('pointerdown', () => focus(i)); });
-    svg.addEventListener('pointerleave', () => focus(-1));
-    items.forEach((b, i) => { b.addEventListener('pointerenter', () => focus(i)); b.addEventListener('focus', () => focus(i)); b.addEventListener('blur', () => focus(-1)); b.addEventListener('pointerleave', () => focus(-1)); });
+    svg.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') focus(-1); });
+    items.forEach((b, i) => { b.addEventListener('pointerenter', () => focus(i)); b.addEventListener('focus', () => focus(i)); b.addEventListener('blur', () => focus(-1)); b.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') focus(-1); }); });
   };
 
   /* 5. Мини-график в плитке показателя */
   function spark(host, vals, o = {}) {
     host.textContent = '';
-    const w = 120, h = 36, pad = 4;
-    const svg = el('svg', { viewBox: `0 0 ${w} ${h}`, preserveAspectRatio: 'none', class: 'spark' }, host);
+    const w = Math.max(60, Math.round(host.clientWidth) || 120), h = Math.max(24, Math.round(host.clientHeight) || 36), pad = 4;
+    const svg = el('svg', { viewBox: `0 0 ${w} ${h}`, class: 'spark' }, host);
     const lo = Math.min(...vals), hi = Math.max(...vals), k = hi - lo || 1;
     const pts = vals.map((v, i) => [pad + ((w - pad * 2) * i) / (vals.length - 1), h - pad - ((v - lo) / k) * (h - pad * 2)]);
     const d = mono(pts);
     el('path', { class: 'spark-a a-fade', d: `${d}L${pts[pts.length - 1][0]} ${h}L${pts[0][0]} ${h}Z` }, svg);
     el('path', { class: 'spark-l a-line', pathLength: 1, d, 'vector-effect': 'non-scaling-stroke' }, svg);
-    if (o.dot !== false) el('circle', { class: 'spark-d a-fade', style: '--i:14', cx: pts[pts.length - 1][0], cy: pts[pts.length - 1][1], r: 2.6 }, svg);
+    if (o.dot !== false) el('circle', { class: 'spark-d a-fade', style: '--i:14', cx: pts[pts.length - 1][0], cy: pts[pts.length - 1][1], r: 3 }, svg);
   }
   GDK.spark = spark;
 
@@ -287,28 +295,28 @@
       { id: 'revenue', l: 'Выручка', k: 'revenue', note: 'Оказанные услуги и пересчёты, независимо от оплаты.', br: ['Услуга', GD.services.cur.rows.map((r) => [r.name, r.revenue])] },
       { id: 'margin', l: 'После затрат', k: 'margin', note: 'Выручка минус себестоимость списанных препаратов.', br: ['Услуга', GD.services.cur.rows.map((r) => [r.name, r.margin]).sort((a, b) => b[1] - a[1])] },
       { id: 'visits', l: 'Визиты', k: 'visits', unit: '', note: 'Закрытые приёмы за месяц.', br: ['Услуга', GD.services.cur.rows.map((r) => [r.name, r.visits]).sort((a, b) => b[1] - a[1])] },
-      { id: 'advances', l: 'Авансы клиентов', k: 'advancesEnd', note: 'Оплачено вперёд: обязательство перед клиентами на конец месяца.', br: ['Клиент', byClient(GD.advances)] },
+      { id: 'advances', l: 'Авансы клиентов', k: 'advancesEnd', neutral: true, note: 'Оплачено вперёд: обязательство перед клиентами на конец месяца.', br: ['Клиент', byClient(GD.advances)] },
       { id: 'debts', l: 'Долги клиентов', k: 'debtsEnd', lower: true, note: 'Услуги оказаны, оплата ещё не получена.', br: ['Клиент', byClient(GD.debtors)] },
     ].map((x) => ({ ...x, cur: c[x.k], prev: p[x.k], series: ms.map((m) => m[x.k]), unit: x.unit ?? 'сум' }));
   };
-  const deltaHtml = (a, b, lower) => {
+  const deltaHtml = (a, b, lower, neutral) => {
     if (!b) return `<span class="delta delta-flat">нет базы</span>`;
     const pc = Math.round(((a - b) / Math.abs(b)) * 100), up = pc > 0, flat = pc === 0;
-    const tone = flat ? 'flat' : up !== !!lower ? 'good' : 'bad';
+    const tone = flat || neutral ? 'flat' : up !== !!lower ? 'good' : 'bad';
     return `<span class="delta delta-${tone}"><svg class="i" aria-hidden="true"><use href="#i-${flat ? 'arrow-right' : up ? 'arrow-up-right' : 'arrow-down-right'}"/></svg>${flat ? '0' : (up ? '+' : '−') + Math.abs(pc)}${NB}%</span>`;
   };
   R.kpi = (host) => {
     if (host._built) return; host._built = true;
     const list = KPI(), ms = GD.months, c = ms[ms.length - 1], p = ms[ms.length - 2];
-    host.innerHTML = `<div class="kpi-grid">${list.map((k, i) => `<button type="button" class="kpi rv" style="--i:${i}" data-k="${k.id}" aria-label="${k.l}: ${fmt(k.cur)} ${k.unit}. Открыть подробности"><span class="kpi-l">${k.l}</span><span class="kpi-v"><b data-n>${fmt(k.cur)}</b>${k.unit ? `<i>${k.unit}</i>` : ''}</span><span class="kpi-d">${deltaHtml(k.cur, k.prev, k.lower)}<small>к ${p.full.toLowerCase().replace(/ь$/, 'ю').replace(/т$/, 'ту').replace(/й$/, 'ю')}</small></span><span class="kpi-s" data-s></span></button>`).join('')}</div><div class="kpi-detail" hidden></div>`;
+    host.innerHTML = `<div class="kpi-grid">${list.map((k, i) => `<button type="button" class="kpi rv" style="--i:${i}" data-k="${k.id}" aria-label="${k.l}: ${fmt(k.cur)} ${k.unit}. Открыть подробности"><span class="kpi-l">${k.l}</span><span class="kpi-v"><b data-n>${fmt(k.cur)}</b>${k.unit ? `<i>${k.unit}</i>` : '<i>приёмов</i>'}</span><span class="kpi-d">${deltaHtml(k.cur, k.prev, k.lower, k.neutral)}<small>к ${p.full.toLowerCase().replace(/ь$/, 'ю').replace(/т$/, 'ту').replace(/й$/, 'ю')}</small></span><span class="kpi-s" data-s data-tip="Ход за 12 месяцев: от ${fmt(Math.min(...k.series))} до ${fmt(Math.max(...k.series))}"></span></button>`).join('')}</div><div class="kpi-detail" hidden></div>`;
     const tiles = $$('.kpi', host), detail = $('.kpi-detail', host);
     tiles.forEach((t, i) => { spark($('[data-s]', t), list[i].series); GDK.observe(t); });
     let open = null;
     const close = () => {
       if (!open) return;
       const t = open; open = null;
-      host.style.minHeight = '';
-      const done = () => { detail.hidden = true; host.classList.remove('is-open'); t.focus({ preventScroll: true }); };
+      host.style.minHeight = ''; host.classList.remove('is-open'); // сетка возвращается сразу, без пустого места
+      const done = () => { detail.hidden = true; t.focus({ preventScroll: true }); };
       if (reduce.matches || document.documentElement.classList.contains('shot')) return done();
       const hr = host.getBoundingClientRect(), tr = t.getBoundingClientRect();
       const an = detail.animate([{ clipPath: 'inset(0 0 0 0 round 16px)', opacity: 1 }, { clipPath: `inset(${tr.top - hr.top}px ${hr.right - tr.right}px ${Math.max(0, hr.bottom - tr.bottom)}px ${tr.left - hr.left}px round 16px)`, opacity: 0.4 }], { duration: 240, easing: 'cubic-bezier(0.22,1,0.36,1)' });
@@ -317,7 +325,7 @@
     const show = (t) => {
       const k = list.find((x) => x.id === t.dataset.k); open = t;
       const total = sum(k.br[1], (r) => Math.abs(r[1])) || 1;
-      detail.innerHTML = `<div class="kd-head"><div><span class="kpi-l">${k.l} · ${c.full.toLowerCase()} ${c.year}</span><div class="kpi-v kd-v"><b>${fmt(k.cur)}</b>${k.unit ? `<i>${k.unit}</i>` : ''}</div><div class="kpi-d">${deltaHtml(k.cur, k.prev, k.lower)}<small>${p.full}: ${fmt(k.prev)}${k.unit ? NB + k.unit : ''}</small></div></div><button type="button" class="icon-btn icon-btn-line" aria-label="Свернуть"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></div><p class="kd-note">${k.note}</p><div class="kd-plot" id="kd-plot-${host.id}"></div><div class="kd-br"><div class="kd-br-h"><span>${k.br[0]}</span><span>Доля</span><span>${k.unit ? 'Сум' : 'Визитов'}</span></div>${k.br[1].map((r, i) => `<div class="kd-br-r" style="--i:${i}"><span>${r[0]}</span><span class="kd-bar"><i style="--v:${Math.round((Math.abs(r[1]) / total) * 100)}"></i><em>${Math.round((Math.abs(r[1]) / total) * 100)}${NB}%</em></span><b class="${r[1] < 0 ? 'neg' : ''}">${fmt(r[1])}</b></div>`).join('') || '<div class="kd-br-r"><span>Нет записей</span></div>'}</div>`;
+      detail.innerHTML = `<div class="kd-head"><div><span class="kpi-l">${k.l} · ${c.full.toLowerCase()} ${c.year}</span><div class="kpi-v kd-v"><b>${fmt(k.cur)}</b>${k.unit ? `<i>${k.unit}</i>` : ''}</div><div class="kpi-d">${deltaHtml(k.cur, k.prev, k.lower, k.neutral)}<small>${p.full}: ${fmt(k.prev)}${k.unit ? NB + k.unit : ''}</small></div></div><button type="button" class="icon-btn icon-btn-line" aria-label="Свернуть"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></div><p class="kd-note">${k.note}</p><div class="kd-plot" id="kd-plot-${host.id}"></div><div class="kd-br"><div class="kd-br-h"><span>${k.br[0]}</span><span>Доля</span><span>${k.unit ? 'Сум' : 'Визитов'}</span></div>${k.br[1].map((r, i) => `<div class="kd-br-r" style="--i:${i}"><span>${r[0]}</span><span class="kd-bar"><i style="--v:${Math.round((Math.abs(r[1]) / total) * 100)}"></i><em>${Math.round((Math.abs(r[1]) / total) * 100)}${NB}%</em></span><b class="${r[1] < 0 ? 'neg' : ''}">${fmt(r[1])}</b></div>`).join('') || '<div class="kd-br-r"><span>Нет записей</span></div>'}</div>`;
       detail.hidden = false; host.classList.add('is-open');
       // подробный график: 12 месяцев, плавная линия, текущий месяц выделен
       const ph = $('.kd-plot', detail), f = frame(ph, 200, 170);

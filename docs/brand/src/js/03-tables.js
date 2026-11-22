@@ -14,10 +14,12 @@
     { k: 'revenue', l: 'Выручка, сум', cls: 'c-rev num', num: true },
   ];
   const PER = 10;
+  const NAME = { 'Начисление': 'Услуга' }; // слово для специалиста; в данных остаётся «начисление»
+  const nm = (k) => NAME[k] || k;
 
   $$('.tbl[data-table="ops"]').forEach((root) => {
     const all = window.GD.ops.map((o, i) => ({ ...o, i }));
-    const st = { q: '', kind: 'Все', sort: 'date', dir: 1, page: 0, sel: new Set(), open: null };
+    const st = { q: '', kind: 'Все', sort: 'date', dir: -1, page: 0, sel: new Set(), open: null };
     const tbody = $('tbody', root), thead = $('thead', root), tfoot = $('tfoot', root);
     const filters = $('.tbl-filters', root), bulk = $('.tbl-bulk', root), rangeEl = $('[data-range]', root), pager = $('.pager', root);
     const kinds = ['Все', ...new Set(all.map((o) => o.kind))];
@@ -34,15 +36,16 @@
       const rows = view(), pages = Math.max(1, Math.ceil(rows.length / PER));
       st.page = Math.min(st.page, pages - 1);
       const slice = rows.slice(st.page * PER, st.page * PER + PER);
-      filters.innerHTML = kinds.map((k) => `<button type="button" class="chip" data-kind="${k}" aria-pressed="${k === st.kind}">${k}<span class="count${k === st.kind ? ' count-accent' : ''}">${k === 'Все' ? all.length : all.filter((o) => o.kind === k).length}</span></button>`).join('');
+      filters.innerHTML = kinds.map((k) => `<button type="button" class="chip" data-kind="${k}" aria-pressed="${k === st.kind}">${nm(k)}<span class="count${k === st.kind ? ' count-accent' : ''}">${k === 'Все' ? all.length : all.filter((o) => o.kind === k).length}</span></button>`).join('');
       const allSel = slice.length && slice.every((o) => st.sel.has(o.id)), someSel = slice.some((o) => st.sel.has(o.id));
       thead.innerHTML = `<tr><th class="c-check"><label class="check"><input type="checkbox" data-all ${allSel ? 'checked' : ''} aria-label="Выбрать все на странице"><span class="box">${ico('check')}</span></label></th>${COLS.map((c) => `<th class="${c.num ? 'num' : ''}" ${st.sort === c.k ? `aria-sort="${st.dir > 0 ? 'ascending' : 'descending'}"` : ''}><button type="button" data-sort="${c.k}">${c.num ? ico('sort-up') : ''}${c.l}${c.num ? '' : ico('sort-up')}</button></th>`).join('')}<th class="c-exp"><span class="sr">Подробности</span></th></tr>`;
       const allBox = $('[data-all]', thead); if (allBox) allBox.indeterminate = someSel && !allSel;
+      tbody.classList.toggle('anim', animate);
       tbody.innerHTML = slice.map((o, i) => `<tr class="r${st.sel.has(o.id) ? ' is-sel' : ''}${st.open === o.id ? ' is-open' : ''}" data-id="${o.id}" style="--i:${animate ? i : 0}" tabindex="0" aria-expanded="${st.open === o.id}">
 <td class="c-check"><label class="check"><input type="checkbox" data-row ${st.sel.has(o.id) ? 'checked' : ''} aria-label="Выбрать: ${o.client}, ${dshort(o.date)}"><span class="box">${ico('check')}</span></label></td>
 <td class="c-date">${dshort(o.date)}</td><td class="c-client strong">${o.client}</td>
-<td class="c-op"><span class="tag ${KIND_TAG[o.kind]}">${o.kind}</span> <span class="op-t">${o.title.length > 34 ? o.title.slice(0, 33) + '…' : o.title}</span></td>
-<td class="c-method">${o.method || '—'}</td>${money(o.cash, 'c-cash num')}${money(o.revenue, 'c-rev num')}
+<td class="c-op"><span class="op-d">${dshort(o.date)} · </span><span class="tag ${KIND_TAG[o.kind]}">${nm(o.kind)}</span> <span class="op-t">${o.title.length > 34 ? o.title.slice(0, 33) + '…' : o.title}</span></td>
+<td class="c-method${o.method ? '' : ' zero'}">${o.method || '—'}</td>${money(o.cash, 'c-cash num')}${money(o.revenue, 'c-rev num')}
 <td class="c-exp">${ico('chevron-down')}</td></tr>
 <tr class="x${st.open === o.id ? ' on' : ''}" data-x="${o.id}"><td colspan="8"><div class="x-in"><div><dl class="x-body">
 <div><dt>Запись</dt><dd>${o.id} · ${dshort(o.date)}.2026</dd></div>
@@ -52,7 +55,7 @@ ${o.method ? `<div><dt>Способ оплаты</dt><dd>${o.method}</dd></div>`
 <div class="x-act"><button type="button" class="btn btn-sm" data-act="client">${ico('clients')}Карта клиента</button><button type="button" class="btn btn-sm btn-danger" data-act="reverse">${ico('reverse')}Обратная запись</button></div>
 </dl></div></div></td></tr>`).join('');
       const tc = rows.reduce((n, o) => n + o.cash, 0), tr = rows.reduce((n, o) => n + o.revenue, 0);
-      tfoot.innerHTML = `<tr><td class="c-check"></td><td colspan="4" class="c-hide">Итого<small>${rows.length} ${plural(rows.length)}${st.kind !== 'Все' || st.q ? ' по фильтру' : ' за ноябрь'}</small></td><td class="num${tc < 0 ? ' neg' : ''}" data-l="Касса">${fmt(tc)}</td><td class="num" data-l="Выручка">${fmt(tr)}</td><td class="c-exp"></td></tr>`;
+      tfoot.innerHTML = `<tr><td class="c-check"></td><td colspan="4" class="c-hide">Итого<small>${st.kind !== 'Все' || st.q ? 'по фильтру: ' : 'по всем записям за ноябрь: '}${rows.length} ${plural(rows.length)}, не только на этой странице</small></td><td class="num${tc < 0 ? ' neg' : ''}" data-l="Касса">${fmt(tc)}</td><td class="num" data-l="Выручка">${fmt(tr)}</td><td class="c-exp"></td></tr>`;
       rangeEl.textContent = rows.length ? `${st.page * PER + 1}–${st.page * PER + slice.length} из ${rows.length}` : '';
       const nums = [];
       for (let p = 0; p < pages; p++) if (p === 0 || p === pages - 1 || Math.abs(p - st.page) <= 1) nums.push(p); else if (nums[nums.length - 1] !== '…') nums.push('…');
@@ -67,7 +70,7 @@ ${o.method ? `<div><dt>Способ оплаты</dt><dd>${o.method}</dd></div>`
     root.addEventListener('click', (e) => {
       const t = e.target;
       const s = t.closest('[data-sort]');
-      if (s) { if (st.sort === s.dataset.sort) st.dir = -st.dir; else { st.sort = s.dataset.sort; st.dir = ['cash', 'revenue'].includes(st.sort) ? -1 : 1; } st.page = 0; return draw(); }
+      if (s) { if (st.sort === s.dataset.sort) st.dir = -st.dir; else { st.sort = s.dataset.sort; st.dir = ['cash', 'revenue', 'date'].includes(st.sort) ? -1 : 1; } st.page = 0; return draw(); }
       const k = t.closest('[data-kind]');
       if (k) { st.kind = k.dataset.kind; st.page = 0; return draw(); }
       const p = t.closest('[data-page]');

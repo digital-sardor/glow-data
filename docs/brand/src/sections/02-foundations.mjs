@@ -5,10 +5,10 @@ export default [
   {
     id: 'color', group: 'Основы', title: 'Цвет и темы',
     lead: 'Бумага и чернила, один насыщенный navy и три цвета состояний. Светлая тема открывается первой. Тёмная — нейтральный графит без синевы, чтобы фото кожи выглядели так же, как при свете.',
-    html: ({ tokens }) => {
+    html: ({ tokens, lib }) => {
       const pane = (t) => {
         const v = tokens[t];
-        const row = (keys) => `<div class="sw-row">${keys.map((k) => `<div style="background:${v[k]}"><span style="color:${['ink', 'accent', 'accent-press', 'good', 'warn', 'bad', 's1', 's4', 's5', 'seq-5', 'seq-6', 'seq-4'].includes(k) || (t === 'dark' && !['ink', 'ink-2', 'accent-ink', 'good', 'warn', 'bad', 'seq-6'].includes(k)) ? (t === 'dark' && ['ink', 'ink-2', 'accent-ink', 'good', 'warn', 'bad', 'seq-6', 'seq-5'].includes(k) ? '#121212' : '#fff') : (t === 'dark' ? '#121212' : '#121826')}">${v[k]}</span></div>`).join('')}</div>`;
+        const row = (keys) => `<div class="sw-row">${keys.map((k) => `<div style="background:${v[k]}"><span style="color:${lib.contrast(v[k], '#FFFFFF') >= lib.contrast(v[k], '#121212') ? '#FFFFFF' : '#121212'}">${v[k]}</span></div>`).join('')}</div>`;
         return `<div data-theme="${t}"><span class="duo-tag">${t === 'light' ? 'Светлая · по умолчанию' : 'Тёмная · графит'}</span>
 <div class="pal-title">Поверхности: фон · карточка · подложка · нажатие</div>${row(['bg', 'surface', 'surface-2', 'surface-3'])}
 <div class="pal-title">Чернила: текст · второй · подпись · неактивно</div>${row(['ink', 'ink-2', 'ink-3', 'ink-4'])}
@@ -37,20 +37,20 @@ ${sw('accent-soft', 'accent-soft', 'Выбранное, текущее')}${sw('g
         ['ink-3', 'surface', 'Подписи и единицы', 4.5], ['ink-3', 'surface-2', 'Подпись на подложке', 4.5], ['on-accent', 'accent', 'Текст на главной кнопке', 4.5],
         ['on-accent', 'accent-press', 'Текст на нажатой кнопке', 4.5], ['accent-ink', 'surface', 'Синий текст и ссылки', 4.5], ['accent-ink', 'accent-soft', 'Синий текст на подложке', 4.5],
         ['good', 'good-soft', 'Метка «оплачено»', 4.5], ['warn', 'warn-soft', 'Метка «внимание»', 4.5], ['bad', 'bad-soft', 'Метка «долг»', 4.5], ['bad', 'surface', 'Отрицательная сумма', 4.5],
-        ['line-strong', 'surface', 'Граница поля ввода', 1.4], ['focus', 'surface', 'Кольцо фокуса', 3],
+        ['field-line', 'surface', 'Граница поля и флажка', 3], ['focus', 'surface', 'Кольцо фокуса', 3],
         ['s1', 'surface', 'Ряд 1 на графике', 3], ['s2', 'surface', 'Ряд 2', 3], ['s3', 'surface', 'Ряд 3', 3], ['s4', 'surface', 'Ряд 4', 3], ['s5', 'surface', 'Ряд 5', 3], ['s6', 'surface', 'Ряд 6', 3],
       ];
       const cell = (t, a, b, need) => {
         const r = contrast(tokens[t][a], tokens[t][b]);
         const cls = r >= 7 ? 'ratio-aaa' : r >= need ? 'ratio-aa' : 'ratio-ui';
-        return `<td><span class="chip-ex" data-theme="${t}" style="background:${tokens[t][b]};color:${tokens[t][a]};border-color:${a === 'line-strong' ? tokens[t][a] : 'transparent'}">${a.startsWith('s') && a.length === 2 ? '●●●' : a === 'line-strong' || a === 'focus' ? '' : 'Аа 123'}</span></td><td class="r"><span class="ratio ${cls}">${r.toFixed(1).replace('.', ',')}</span></td>`;
+        return `<td><span class="chip-ex" data-theme="${t}" style="background:${tokens[t][b]};color:${tokens[t][a]};border-color:${a === 'field-line' ? tokens[t][a] : 'transparent'}">${a.startsWith('s') && a.length === 2 ? '●●●' : a === 'field-line' || a === 'focus' ? '' : 'Аа 123'}</span></td><td class="r"><span class="ratio ${cls}">${r.toFixed(1).replace('.', ',')}</span></td>`;
       };
       const low = [];
       for (const t of ['light', 'dark']) for (const [a, b, l, need] of pairs) if (contrast(tokens[t][a], tokens[t][b]) < need) low.push(`${l} (${t === 'light' ? 'светлая' : 'тёмная'})`);
       return `<div class="spec"><div class="spec-scroll"><table>
 <thead><tr><th>Пара</th><th>Токены</th><th>Светлая</th><th class="r">Отношение</th><th>Тёмная</th><th class="r">Отношение</th><th class="r">Нужно</th></tr></thead>
 <tbody>${pairs.map(([a, b, l, need]) => `<tr><td>${l}</td><td><code>${a} / ${b}</code></td>${cell('light', a, b, need)}${cell('dark', a, b, need)}<td class="r">${String(need).replace('.', ',')}</td></tr>`).join('')}</tbody></table></div></div>
-<p class="cap">${low.length ? 'Ниже порога: ' + low.join('; ') + '. Эти пары сопровождаются подписью или таблицей.' : 'Все пары проходят свой порог в обеих темах. Граница поля намеренно тише текста: поле узнаётся по форме, подписи и фокусу.'}</p>`;
+<p class="cap">${low.length ? 'Ниже порога: ' + low.join('; ') + '. Эти пары сопровождаются подписью или таблицей.' : 'Все пары проходят свой порог в обеих темах.'}</p>`;
     },
   },
   {
@@ -193,7 +193,7 @@ st.addEventListener('click',function(e){var b=e.target.closest('[data-copy]');if
 <div class="stage">
   <div class="stage-bar"><span class="stage-label">Кривые и длительности</span><span class="grow"></span><button type="button" class="btn btn-sm" id="ease-go"><svg class="i" aria-hidden="true"><use href="#i-refresh"/></svg>Проиграть</button></div>
   <div class="ease-demo" id="ease-demo">
-  ${[['Отклик на нажатие', '110 мс · e-out', 110, 'var(--e-out)'], ['Наведение, смена цвета', '160 мс · e-out', 160, 'var(--e-out)'], ['Вкладки, раскрытие', '240 мс · e-out', 240, 'var(--e-out)'], ['Лист и шторка', '380 мс · e-sheet', 380, 'var(--e-sheet)'], ['Отрисовка графика', '700 мс · e-out', 700, 'var(--e-out)'], ['Перемещение на экране', '380 мс · e-inout', 380, 'var(--e-inout)'], ['Так нельзя: ease-in', '380 мс — старт вязкий', 380, 'cubic-bezier(.55,0,1,.45)']].map(([n, s, dur, ease]) => `<div class="ease-r"><div><b>${n}</b><small>${s}</small></div><div class="ease-track" style="--dur:${dur}ms;--ease:${ease}"><i></i></div></div>`).join('')}
+  ${[['Отклик на нажатие', '110 мс · e-out', 110, 'var(--e-out)'], ['Наведение, смена цвета', '160 мс · e-out', 160, 'var(--e-out)'], ['Вкладки, раскрытие', '240 мс · e-out', 240, 'var(--e-out)'], ['Лист и шторка', '380 мс · e-sheet', 380, 'var(--e-sheet)'], ['Отрисовка графика', '520 мс · e-out', 520, 'var(--e-out)'], ['Перемещение на экране', '380 мс · e-inout', 380, 'var(--e-inout)'], ['Так нельзя: ease-in', '380 мс — старт вязкий', 380, 'cubic-bezier(.55,0,1,.45)']].map(([n, s, dur, ease]) => `<div class="ease-r"><div><b>${n}</b><small>${s}</small></div><div class="ease-track" style="--dur:${dur}ms;--ease:${ease}"><i></i></div></div>`).join('')}
   </div>
 </div>
 <script>(function(){var d=document.getElementById('ease-demo');function size(){d.querySelectorAll('.ease-track').forEach(function(t){t.style.setProperty('--tw',t.clientWidth+'px')})}size();addEventListener('resize',size);document.getElementById('ease-go').addEventListener('click',function(){size();d.classList.toggle('go')});d.addEventListener('gd:in',function(){size();d.classList.add('go')},{once:true});d.setAttribute('data-in','')})();</script>
@@ -204,14 +204,14 @@ st.addEventListener('click',function(e){var b=e.target.closest('[data-copy]');if
 <tr><td>Наведение</td><td>Смена фона и границы, стрелка сдвигается на 2 px</td><td>160 мс · e-out</td><td>Не применяется: только при точном указателе</td></tr>
 <tr><td>Смена подписи кнопки</td><td>Перетекание с размытием 3 px: «Завершить» → «Сохраняем» → «Готово»</td><td>160 мс</td><td>То же</td></tr>
 <tr><td>Вкладки и сегменты</td><td>Один бегунок переезжает под выбранный пункт</td><td>240 мс · e-out</td><td>То же</td></tr>
-<tr><td>Появление при прокрутке</td><td>Сдвиг на 14 px и проявление, соседние — с шагом 45 мс</td><td>520–620 мс · e-out</td><td>То же, один раз</td></tr>
-<tr><td>График</td><td>Столбцы растут от нуля, линия прорисовывается слева направо, область проявляется следом</td><td>700–1100 мс · e-out</td><td>То же, один раз за появление</td></tr>
+<tr><td>Появление при прокрутке</td><td>Сдвиг на 8 px и проявление, соседние — с шагом 45 мс, не больше восьми шагов</td><td>320–360 мс · e-out</td><td>То же, один раз</td></tr>
+<tr><td>График</td><td>Столбцы растут от нуля, линия прорисовывается слева направо, область проявляется следом</td><td>520–800 мс · e-out</td><td>То же, один раз за появление</td></tr>
 <tr><td>Число</td><td>Счёт от прошлого значения к новому круглыми шагами</td><td>900 мс, при правке — 500 мс</td><td>То же</td></tr>
-<tr><td>Подсказка графика</td><td>Появляется сразу и следует за пальцем без задержки</td><td>120 мс на появление</td><td>Касание и ведение. Исчезает через 1,8 с</td></tr>
+<tr><td>Подсказка графика</td><td>Появляется сразу и следует за пальцем без задержки</td><td>120 мс на появление</td><td>Касание и ведение. Держится 6 с или до касания в другом месте</td></tr>
 <tr><td>Лист снизу</td><td>Выезжает снизу, тянется пальцем, закрывается рывком вниз. Вверх — с сопротивлением</td><td>380 мс · e-sheet</td><td>Жест смахивания</td></tr>
 <tr><td>Раскрытие показателя</td><td>Плитка вырастает в подробный вид и складывается в то же место</td><td>380 мс / обратно 240 мс</td><td>То же</td></tr>
 <tr><td>Строка таблицы</td><td>Высота раскрывается, стрелка поворачивается</td><td>240 мс · e-out</td><td>То же</td></tr>
-<tr><td>Сообщение</td><td>Поднимается снизу, уходит туда же. Ошибка сама не исчезает</td><td>380 мс / 3,2 с показа</td><td>То же</td></tr>
+<tr><td>Сообщение</td><td>Поднимается снизу, уходит туда же. Ошибка сама не исчезает</td><td>380 мс вход, 200 мс выход · 4 с показа</td><td>То же</td></tr>
 <tr><td>Действия с клавиатуры</td><td>Без анимации: переход по строкам, поиск, смена сортировки</td><td>0 мс</td><td>—</td></tr>
 <tr><td>Уменьшение движения</td><td>Сдвиги, рост и счёт отключены. Остаются смена цвета и мгновенная смена состояния</td><td>—</td><td>—</td></tr>
 </tbody></table></div></div>`,

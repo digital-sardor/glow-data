@@ -31,7 +31,7 @@ export default [
     <div class="cv cv-3 card card-raised rv" style="--i:3">
       <div class="cv-cap">Курс · осталось</div>
       <div class="bal" style="margin:10px 0 0"><i class="b-used" style="--v:2"></i><i class="b-now" style="--v:1"></i><i class="b-left" style="--v:1"></i></div>
-      <div class="bal-legend"><span class="key" style="--c:var(--accent)"><i></i>сделано 2</span><span class="key" style="--c:var(--s3)"><i></i>сегодня</span><span class="key" style="--c:var(--accent-soft-2)"><i></i>впереди 1</span></div>
+      <div class="bal-legend"><span class="key" style="--c:var(--accent)"><i></i>сделано 2</span><span class="key" style="--c:var(--today)"><i></i>сегодня</span><span class="key" style="--c:var(--accent-soft-2)"><i></i>впереди 1</span></div>
       <div class="ledger" style="margin-top:8px"><div class="ledger-r total"><span>Остаток аванса</span>${money(d.dilnoza.balanceAfter)}</div></div>
     </div>
   </div>

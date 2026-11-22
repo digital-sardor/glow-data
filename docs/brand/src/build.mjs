@@ -63,6 +63,7 @@ body = body.replace(/<img([^>]*?)src="(data:image\/webp[^"]+)"([^>]*)>/g, (all, 
   const name = src === assets.before ? 'before' : 'after';
   return `<span class="ph ${cls}" ${alt ? `role="img" aria-label="${alt}"` : 'aria-hidden="true"'} style="background-image:var(--img-${name})"></span>`;
 });
+body = body.replace(/<div class="spec-scroll"/g, '<div class="spec-scroll" tabindex="0" role="region" aria-label="Таблица. Прокручивается вбок"');
 const imgCss = `:root{--img-before:url(${assets.before});--img-after:url(${assets.after})}`;
 
 // данные для графиков и таблиц в браузере: только то, что нужно скриптам
@@ -106,8 +107,8 @@ ${sprite()}
     <div class="crumb"><span class="crumb-book">Glow Data</span><span class="crumb-sep">/</span><span id="crumb-cur">Обложка</span></div>
     <div class="progress" aria-hidden="true"><i id="progress-bar"></i></div>
     <div class="seg seg-sm" role="group" aria-label="Тема оформления" id="theme-seg">
-      <button type="button" data-set-theme="light" aria-pressed="true">${ico('sun')}<span>Светлая</span></button>
-      <button type="button" data-set-theme="dark" aria-pressed="false">${ico('moon')}<span>Тёмная</span></button>
+      <button type="button" data-set-theme="light" aria-pressed="true" aria-label="Светлая тема">${ico('sun')}<span>Светлая</span></button>
+      <button type="button" data-set-theme="dark" aria-pressed="false" aria-label="Тёмная тема">${ico('moon')}<span>Тёмная</span></button>
     </div>
   </div>
   <main>

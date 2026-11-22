@@ -37,6 +37,8 @@
     root.dataset.theme = t;
     try { localStorage.setItem('gd-theme', t); } catch (e) {}
     $$('[data-set-theme]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.setTheme === t)));
+    root.classList.add('no-tr'); // тема меняется разом, без разнобоя переходов
+    setTimeout(() => root.classList.remove('no-tr'), 60);
     $$('.seg').forEach(placeSeg);
     document.dispatchEvent(new CustomEvent('gd:theme', { detail: t }));
   };
@@ -64,6 +66,7 @@
       $$('button', seg).forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
       placeSeg(seg);
       seg.dispatchEvent(new CustomEvent('gd:seg', { bubbles: true, detail: b.dataset.v }));
+      soon(placeAll); // бегунки в только что показанных блоках
     }
     const t = e.target.closest('.tabs button');
     if (t) {
@@ -73,6 +76,7 @@
       const host = tabs.closest('[data-tabs]');
       if (host) $$('[data-panel]', host).forEach((p) => { p.hidden = p.dataset.panel !== t.dataset.v; });
       tabs.dispatchEvent(new CustomEvent('gd:tab', { bubbles: true, detail: t.dataset.v }));
+      soon(placeAll);
     }
     const c = e.target.closest('.chip[data-toggle]');
     if (c) c.setAttribute('aria-pressed', String(c.getAttribute('aria-pressed') !== 'true'));
@@ -84,7 +88,8 @@
     const n = all[(all.indexOf(t) + (e.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length];
     n.focus(); n.click();
   });
-  const placeAll = () => { $$('.seg').forEach(placeSeg); $$('.tabs').forEach(placeTabs); };
+  function placeAll() { $$('.seg').forEach(placeSeg); $$('.tabs').forEach(placeTabs); }
+  GDK.placeAll = placeAll;
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeAll);
   addEventListener('resize', placeAll);
   addEventListener('load', placeAll);
@@ -99,7 +104,7 @@
     if (cur === id) return; cur = id;
     links.forEach((a) => {
       const on = a.dataset.toc === id;
-      if (on) { a.setAttribute('aria-current', 'true'); if (a.scrollIntoView && innerWidth > 900) a.scrollIntoView({ block: 'nearest' }); }
+      if (on) { a.setAttribute('aria-current', 'true'); if (a.scrollIntoView && innerWidth > 900) a.scrollIntoView({ block: 'nearest', behavior: 'auto' }); }
       else a.removeAttribute('aria-current');
     });
     const s = document.getElementById(id);
@@ -120,6 +125,14 @@
   };
   addEventListener('scroll', onScroll, { passive: true }); onScroll();
 
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href^="#"]'); if (!a) return;
+    const t = document.getElementById(a.getAttribute('href').slice(1)); if (!t) return;
+    e.preventDefault();
+    const y = t.getBoundingClientRect().top + scrollY - 64;
+    scrollTo({ top: y, behavior: Math.abs(y - scrollY) < 2200 && !reduce.matches ? 'smooth' : 'auto' });
+    history.replaceState(null, '', '#' + t.id);
+  });
   const search = $('#toc-search');
   if (search) {
     search.addEventListener('input', () => {
@@ -155,6 +168,8 @@
       if (!en.isIntersecting) continue;
       en.target.classList.add('in');
       en.target.dispatchEvent(new CustomEvent('gd:in'));
+      // после появления класс снимается: у элемента снова свои переходы и отклик на нажатие
+      if (en.target.classList.contains('rv')) setTimeout(() => en.target.classList.remove('rv', 'in'), 900);
       seen.unobserve(en.target);
     }
   }, { rootMargin: '0px 0px -8% 0px', threshold: 0.08 });
@@ -163,21 +178,22 @@
   // страховка: если наблюдатель не сработал (печать, снимок страницы), через 2.5 с показать всё
   GDK.revealAll = () => $$('.rv:not(.in), [data-in]:not(.in)').forEach((el) => { el.classList.add('in'); el.dispatchEvent(new CustomEvent('gd:in')); });
   addEventListener('beforeprint', GDK.revealAll);
-  if (q.get('shot')) addEventListener('load', () => { GDK.revealAll(); document.querySelectorAll('.chart, .kpi-detail').forEach((c) => c.classList.add('drawn')); setTimeout(() => { GDK.revealAll(); document.querySelectorAll('.chart').forEach((c) => c.classList.add('drawn')); const s = q.get('state'); if (s) document.querySelectorAll('[data-role="state-all"] [data-v="' + s + '"], [data-role="tstate"] [data-v="' + s + '"], [data-role="sstate"] [data-v="' + s + '"]').forEach((b) => b.click()); const cw = root.clientWidth, bad = []; document.querySelectorAll('body *').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width > 0 && r.right > cw + 1 && !e.closest('.spec-scroll,.atlas-scroll,.tbl-scroll,.tabs,.tbl-filters,.frame,.code-block,.sheet-host,.toc,.rail,.tip,.toasts,.seg')) bad.push((e.id || e.className || e.tagName) + ':' + Math.round(r.right)); }); root.dataset.overflow = root.scrollWidth + '/' + cw + ' ' + [...new Set(bad)].slice(0, 8).join(', '); if (parent !== window) parent.postMessage({ gd: 1, errors: root.dataset.errors || "", overflow: root.dataset.overflow }, "*"); const k = q.get("kpi"); if (k) { const t = document.querySelector('.kpi[data-k="' + k + '"]'); t && t.click(); } }, 300); });
+  if (q.get('shot')) addEventListener('load', () => { GDK.revealAll(); document.querySelectorAll('.chart, .kpi-detail').forEach((c) => c.classList.add('drawn')); setTimeout(() => { GDK.revealAll(); document.querySelectorAll('.chart').forEach((c) => c.classList.add('drawn')); const s = q.get('state'); if (s) document.querySelectorAll('[data-role="state-all"] [data-v="' + s + '"], [data-role="tstate"] [data-v="' + s + '"], [data-role="sstate"] [data-v="' + s + '"]').forEach((b) => b.click()); const cw = root.clientWidth, bad = []; document.querySelectorAll('body *').forEach((e) => { const r = e.getBoundingClientRect(); if (r.width > 0 && r.right > cw + 1 && !e.closest('.spec-scroll,.atlas-scroll,.tbl-scroll,.tabs,.tbl-filters,.frame,.code-block,.sheet-host,.toc,.rail,.tip,.toasts,.seg')) bad.push((e.id || e.className || e.tagName) + ':' + Math.round(r.right)); }); root.dataset.overflow = root.scrollWidth + '/' + cw + ' ' + [...new Set(bad)].slice(0, 8).join(', '); if (parent !== window) parent.postMessage({ gd: 1, errors: root.dataset.errors || "", overflow: root.dataset.overflow }, "*"); const dv = q.get("dev"); if (dv) document.querySelectorAll('[data-role="dev"] [data-v="' + dv + '"]').forEach((b) => b.click()); const k = q.get("kpi"); if (k) { const t = document.querySelector('.kpi[data-k="' + k + '"]'); t && t.click(); } }, 300); });
 
   /* ---------- счёт чисел ---------- */
   const ease = (t) => 1 - Math.pow(1 - t, 4);
   GDK.count = (el, to, o = {}) => {
-    const from = o.from != null ? o.from : Number(el.dataset.now || 0);
+    const from = o.from != null ? o.from : (el._shown != null ? el._shown : Number(el.dataset.now || 0));
     el.dataset.now = to;
     const sign = o.sign && to > 0 ? '+' : '';
-    if (reduce.matches || from === to) { el.textContent = sign + fmt(to); return; }
+    if (reduce.matches || from === to || root.classList.contains('shot')) { el.textContent = sign + fmt(to); el._shown = to; return; }
     const t0 = performance.now(), dur = o.dur || 900;
     const step = (now) => {
       const p = Math.min(1, (now - t0) / dur);
       const v = from + (to - from) * ease(p);
       const k = Math.abs(to - from) > 2e5 ? 1e4 : 1; // крупные суммы идут круглыми шагами, без мельтешения
-      el.textContent = (p < 1 ? (v > 0 && sign ? '+' : '') : sign) + fmt(p < 1 ? Math.round(v / k) * k : to);
+      el._shown = p < 1 ? Math.round(v / k) * k : to;
+      el.textContent = (p < 1 ? (v > 0 && sign ? '+' : '') : sign) + fmt(el._shown);
       if (p < 1 && Number(el.dataset.now) === to) requestAnimationFrame(step);
     };
     requestAnimationFrame(step);
@@ -203,7 +219,7 @@
       tx = Math.max(pad, Math.min(innerWidth - w - pad, tx));
       if (ty < pad) ty = y + 16;
       tip.style.setProperty('--tx', Math.round(tx) + 'px'); tip.style.setProperty('--ty', Math.round(ty) + 'px');
-      requestAnimationFrame(() => tip.classList.add('on'));
+      void tip.offsetWidth; tip.classList.add('on');
     },
     hide() { tip.classList.remove('on'); tipWarm = performance.now(); },
   };
@@ -218,7 +234,10 @@
     const warm = performance.now() - tipWarm < 350;
     tipT = setTimeout(() => tipFor(el), warm ? 0 : 320);
   });
-  document.addEventListener('pointerout', (e) => { if (e.target.closest('[data-tip]')) { clearTimeout(tipT); GDK.tip.hide(); } });
+  document.addEventListener('pointerout', (e) => { const el = e.target.closest('[data-tip]'); if (el && !(e.relatedTarget && el.contains(e.relatedTarget))) { clearTimeout(tipT); GDK.tip.hide(); } });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { clearTimeout(tipT); GDK.tip.hide(); } });
+  // касание: подсказка по нажатию, держится 6 секунд или до касания в другом месте
+  document.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') return; const el = e.target.closest('[data-tip]'); clearTimeout(tipT); if (el) { tipFor(el); tipT = setTimeout(() => GDK.tip.hide(), 6000); } else if (!e.target.closest('.plot')) GDK.tip.hide(); });
   document.addEventListener('focusin', (e) => { const el = e.target.closest('[data-tip]'); if (el && el.matches(':focus-visible')) tipFor(el); });
   document.addEventListener('focusout', (e) => { if (e.target.closest('[data-tip]')) GDK.tip.hide(); });
   addEventListener('scroll', () => { if (tip.classList.contains('on')) GDK.tip.hide(); }, { passive: true });
@@ -227,13 +246,15 @@
   const toasts = $('#toasts');
   GDK.toast = (text, o = {}) => {
     const t = document.createElement('div');
-    t.className = 'toast enter'; t.setAttribute('role', 'status');
+    t.className = 'toast enter';
     t.innerHTML = `<svg class="i" aria-hidden="true"><use href="#i-${o.icon || 'success'}"/></svg><span>${text}</span>${o.action ? `<button type="button">${o.action}</button>` : ''}`;
     toasts.appendChild(t);
     requestAnimationFrame(() => requestAnimationFrame(() => t.classList.remove('enter')));
-    const close = () => { t.classList.add('leave'); setTimeout(() => t.remove(), 380); };
-    const timer = setTimeout(close, o.ms || 3200);
+    const close = () => { t.classList.add('leave'); setTimeout(() => t.remove(), 200); };
+    const timer = o.sticky ? 0 : setTimeout(close, o.ms || 4000);
+    if (o.sticky) { const x = document.createElement('button'); x.type = 'button'; x.textContent = 'Закрыть'; x.addEventListener('click', close); t.appendChild(x); }
     if (o.action) $('button', t).addEventListener('click', () => { clearTimeout(timer); close(); o.onAction && o.onAction(); });
     while (toasts.children.length > 3) toasts.firstChild.remove();
+    return close;
   };
 })();

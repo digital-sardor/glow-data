@@ -9,6 +9,7 @@
     if (!b || b.getAttribute('aria-busy') === 'true' || b.classList.contains('is-done')) return;
     const label = $('.btn-label', b), was = label.textContent;
     const swap = (text) => { b.classList.add('swap'); setTimeout(() => { label.textContent = text; b.classList.remove('swap'); }, 110); };
+    b.style.minWidth = b.offsetWidth + 'px'; // ширина не прыгает при смене подписи
     b.setAttribute('aria-busy', 'true'); swap(b.dataset.busy || 'Сохраняем');
     setTimeout(() => {
       b.removeAttribute('aria-busy'); b.classList.add('is-done'); swap(b.dataset.done || 'Готово');
@@ -19,7 +20,7 @@
   });
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-toast]:not([data-async])');
-    if (b) GDK.toast(b.dataset.toast, { icon: b.dataset.toastIcon, action: b.dataset.toastAction });
+    if (b) GDK.toast(b.dataset.toast, { icon: b.dataset.toastIcon, action: b.dataset.toastAction, sticky: b.hasAttribute('data-toast-sticky') });
   });
 
   /* ---------- счётчик количества ---------- */
@@ -35,25 +36,27 @@
   /* ---------- лист снизу: тянется пальцем, закрывается рывком ---------- */
   $$('.sheet-host').forEach((host) => {
     const sheet = $('.sheet', host), scrim = $('.sheet-scrim', host);
-    const open = (v) => { host.classList.toggle('open', v); sheet.style.transform = ''; sheet.setAttribute('aria-hidden', String(!v)); if (v) { const f = $('button, input', sheet); f && f.focus({ preventScroll: true }); } };
+    let opener = null;
+    sheet.inert = true;
+    const open = (v) => { host.classList.toggle('open', v); sheet.style.transform = ''; sheet.setAttribute('aria-hidden', String(!v)); sheet.inert = !v; if (v) { opener = document.activeElement; const f = $('button:not(:disabled), input', sheet); f && f.focus({ preventScroll: true }); } else if (opener) { opener.focus({ preventScroll: true }); opener = null; } };
     host.addEventListener('click', (e) => { if (e.target.closest('[data-sheet-open]')) open(true); if (e.target.closest('[data-sheet-close]') || e.target === scrim) open(false); });
     host.addEventListener('keydown', (e) => { if (e.key === 'Escape') open(false); });
-    let y0 = 0, t0 = 0, dy = 0, drag = false;
+    let y0 = 0, t0 = 0, dy = 0, drag = false, lastY = 0, lastT = 0, vel = 0;
     const grab = $('.sheet-grab', sheet).parentElement;
     sheet.addEventListener('pointerdown', (e) => {
       if (e.target.closest('button, input, .sheet-body') && !e.target.closest('.sheet-grab')) return;
-      drag = true; y0 = e.clientY; t0 = performance.now(); dy = 0; sheet.classList.add('dragging'); sheet.setPointerCapture(e.pointerId);
+      drag = true; y0 = lastY = e.clientY; t0 = lastT = performance.now(); dy = 0; vel = 0; sheet.classList.add('dragging'); sheet.setPointerCapture(e.pointerId);
     });
     sheet.addEventListener('pointermove', (e) => {
       if (!drag) return;
       dy = e.clientY - y0;
-      const y = dy > 0 ? dy : -Math.pow(-dy, 0.7); // вверх — с сопротивлением
+      const now = performance.now(); if (now - lastT > 16) { vel = (e.clientY - lastY) / (now - lastT); lastY = e.clientY; lastT = now; } // скорость конца жеста
+      const y = dy > 0 ? dy : dy / (1 + -dy / 60); // вверх — с плавным сопротивлением
       sheet.style.transform = `translateY(${y}px)`;
     });
     const end = () => {
       if (!drag) return; drag = false; sheet.classList.remove('dragging');
-      const v = dy / Math.max(1, performance.now() - t0);
-      if (dy > sheet.offsetHeight * 0.35 || v > 0.5) open(false); else sheet.style.transform = '';
+      if (dy > sheet.offsetHeight * 0.35 || (vel > 0.45 && dy > 12)) open(false); else sheet.style.transform = '';
     };
     sheet.addEventListener('pointerup', end); sheet.addEventListener('pointercancel', end);
     void grab;
@@ -61,12 +64,16 @@
 
   /* ---------- сравнение «до и после» ---------- */
   $$('.ba').forEach((ba) => {
-    const set = (p) => { ba.style.setProperty('--p', Math.max(0, Math.min(100, p)) + '%'); ba.setAttribute('aria-valuenow', Math.round(p)); };
+    const set = (p) => { p = Math.max(0, Math.min(100, p)); ba.style.setProperty('--p', p + '%'); ba.setAttribute('aria-valuenow', Math.round(p)); ba.setAttribute('aria-valuetext', `«До» занимает ${Math.round(p)} % ширины`); };
     const fromEvent = (e) => { const r = ba.getBoundingClientRect(); return ((e.clientX - r.left) / r.width) * 100; };
-    let drag = false;
-    ba.addEventListener('pointerdown', (e) => { drag = true; ba.classList.add('drag'); ba.classList.remove('settle'); ba.setPointerCapture(e.pointerId); set(fromEvent(e)); });
-    ba.addEventListener('pointermove', (e) => { if (drag) set(fromEvent(e)); });
-    const up = () => { drag = false; ba.classList.remove('drag'); };
+    let drag = false, armed = null; const timers = [];
+    const start = (e) => { drag = true; armed = null; ba.classList.add('drag'); ba.classList.remove('settle'); try { ba.setPointerCapture(e.pointerId); } catch (x) {} set(fromEvent(e)); };
+    ba.addEventListener('pointerdown', (e) => { timers.forEach(clearTimeout); ba.classList.remove('settle'); if (e.pointerType === 'touch') armed = [e.clientX, e.clientY]; else start(e); });
+    ba.addEventListener('pointermove', (e) => {
+      if (armed) { const dx = Math.abs(e.clientX - armed[0]), dy = Math.abs(e.clientY - armed[1]); if (dx > 6 && dx > dy) start(e); else if (dy > 10) armed = null; }
+      if (drag) set(fromEvent(e));
+    });
+    const up = () => { drag = false; armed = null; ba.classList.remove('drag'); };
     ba.addEventListener('pointerup', up); ba.addEventListener('pointercancel', up);
     ba.addEventListener('keydown', (e) => {
       const cur = Number(ba.getAttribute('aria-valuenow') || 50);
@@ -74,12 +81,12 @@
       if (e.key === 'ArrowRight') set(cur + (e.shiftKey ? 10 : 2));
       if (e.key === 'Home') set(0); if (e.key === 'End') set(100);
     });
-    ba.addEventListener('dblclick', () => { ba.classList.add('settle'); set(50); });
+    ba.addEventListener('dblclick', () => { ba.classList.add('settle'); set(50); timers.push(setTimeout(() => ba.classList.remove('settle'), 300)); });
     // подсказка движением: один раз при первом появлении
     ba.addEventListener('gd:in', () => {
       if (reduce.matches) return;
       ba.classList.add('settle'); set(68);
-      setTimeout(() => set(38), 420); setTimeout(() => { set(50); }, 840); setTimeout(() => ba.classList.remove('settle'), 1200);
+      timers.push(setTimeout(() => set(38), 420), setTimeout(() => set(50), 840), setTimeout(() => ba.classList.remove('settle'), 1200));
     }, { once: true });
     GDK.observe(ba);
   });
@@ -88,7 +95,7 @@
   $$('.zoomer').forEach((z) => {
     const hud = $('[data-zoom]', z);
     let s = 1, x = 0, y = 0;
-    const pts = new Map(); let d0 = 0, s0 = 1, mid0 = null, last = 0;
+    const pts = new Map(); let d0 = 0, s0 = 1, mid0 = null, last = 0, lastP = [0, 0];
     const apply = (anim) => {
       const w = z.clientWidth, h = z.clientHeight;
       s = Math.max(1, Math.min(4, s));
@@ -97,14 +104,14 @@
       z.style.setProperty('--zs', s); z.style.setProperty('--zx', x + 'px'); z.style.setProperty('--zy', y + 'px');
       if (hud) hud.textContent = `×${s.toFixed(1).replace('.', ',')}`;
     };
-    const zoomAt = (ns, cx, cy, anim) => { const r = z.getBoundingClientRect(), px = cx - r.left, py = cy - r.top; x = px - ((px - x) / s) * ns; y = py - ((py - y) / s) * ns; s = ns; apply(anim); };
+    const zoomAt = (ns, cx, cy, anim) => { ns = Math.max(1, Math.min(4, ns)); const r = z.getBoundingClientRect(), px = cx - r.left, py = cy - r.top; x = px - ((px - x) / s) * ns; y = py - ((py - y) / s) * ns; s = ns; apply(anim); };
     z.addEventListener('wheel', (e) => { if (!e.ctrlKey && !e.metaKey && s <= 1.01) return; e.preventDefault(); zoomAt(s * (e.deltaY < 0 ? 1.12 : 0.89), e.clientX, e.clientY); }, { passive: false });
     z.addEventListener('pointerdown', (e) => {
       z.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); z.classList.remove('anim');
       if (pts.size === 2) { const [a, b] = [...pts.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); s0 = s; mid0 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }
       const now = performance.now();
-      if (pts.size === 1 && now - last < 300) zoomAt(s > 1.01 ? 1 : 2.5, e.clientX, e.clientY, true);
-      last = now;
+      if (pts.size === 1 && now - last < 300 && Math.hypot(e.clientX - lastP[0], e.clientY - lastP[1]) < 30) zoomAt(s > 1.01 ? 1 : 2.5, e.clientX, e.clientY, true);
+      last = pts.size === 1 ? now : 0; lastP = [e.clientX, e.clientY];
     });
     z.addEventListener('pointermove', (e) => {
       if (!pts.has(e.pointerId)) return;
@@ -154,6 +161,11 @@
     fit(frame);
   });
   document.addEventListener('gd:seg', (e) => {
+    if (e.target.dataset.role !== 'dev') return;
+    $('.frames', e.target.closest('.screen-demo')).dataset.dev = e.detail;
+    fitAll(); GDK.placeAll();
+  });
+  document.addEventListener('gd:seg', (e) => {
     if (e.target.dataset.role !== 'sstate') return;
     $$('[data-sstate]', e.target.closest('.screen-demo')).forEach((n) => { n.hidden = n.dataset.sstate !== e.detail; });
   });
@@ -167,7 +179,7 @@
       const fromAdvance = Math.min(before, price), due = Math.max(0, price - before - state.paid), left = before - fromAdvance;
       GDK.count(leftEl, left, { dur: 500 });
       if (dueEl) dueEl.textContent = fmt(due);
-      if (barUsed) barUsed.style.setProperty('--v', fromAdvance); if (barLeft) barLeft.style.setProperty('--v', Math.max(left, 0.0001));
+      if (barUsed) barUsed.style.setProperty('--v', fromAdvance / 1e6); if (barLeft) barLeft.style.setProperty('--v', Math.max(left / 1e6, 0.0001));
     };
     box.addEventListener('click', (e) => {
       const b = e.target.closest('.batch'); if (b && !b.disabled) { $$('.batch', box).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }
