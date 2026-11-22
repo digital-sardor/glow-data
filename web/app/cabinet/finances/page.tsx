@@ -27,6 +27,9 @@ const monthStart = (day: string, offset = 0) => {
 };
 const monthEnd = (day: string) => shift(monthStart(day, 1), -1);
 const span = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
+// Отрезок дат одним тире: «1–23 окт 2026» или «28 сен – 4 окт 2026».
+const range = (from: string, to: string) => from.slice(0, 7) === to.slice(0, 7)
+  ? `${Number(from.slice(8))}–${short(to)} ${to.slice(0, 4)}` : `${short(from)} – ${short(to)} ${to.slice(0, 4)}`;
 const short = (day: string) => `${Number(day.slice(8))} ${monthShort[Number(day.slice(5, 7)) - 1]}`;
 
 async function monthly(sql: TransactionSql, client: string | null, to: string, cut: string) {
@@ -167,7 +170,7 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
   const previous = data.previous as Totals;
   const months = data.months!;
   const empty = [totals.receipts, totals.refunds, totals.revenue, totals.costs].every(value => value === "0");
-  const length = span(data.from, data.to);
+  const noCompare = (["receipts", "refunds", "revenue", "costs", "advance", "debt"] as const).every(key => previous[key] === "0");
   const kpis: { label: string; id: string; key: keyof Totals; series: number[]; good: "up" | "down" | null; color: string; note?: string }[] = [
     { label: "Касса", id: "cash", key: "cash", series: months.map(item => Number(item.totals.cash)), good: "up", color: "var(--s1)", note: "поступления − возвраты" },
     { label: "Выручка", id: "revenue", key: "revenue", series: months.map(item => Number(item.totals.revenue)), good: "up", color: "var(--s1)", note: "оказанные услуги" },
@@ -189,7 +192,7 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
     <PageHeader title="Финансы" subtitle={<>{period}{clientName && <> · {clientName}</>}</>} />
     {filter}
     {empty && <Banner tone="accent" icon="info">За этот период движений нет. Выберите другой период или весь кабинет.</Banner>}
-    <Section title="Сводка за период" icon="finance" description={`Проценты — к ${short(data.prevFrom!)} – ${short(data.prevTo!)} ${data.prevTo!.slice(0, 4)}`}>
+    <Section title="Сводка за период" icon="finance" description={noCompare ? "Прошлого периода для сравнения нет" : `Проценты — к ${range(data.prevFrom!, data.prevTo!)}`}>
       <dl className="kpis enter-list">
         {kpis.map((kpi, index) => {
           const value = Number(totals[kpi.key]), before = Number(previous[kpi.key]);
@@ -202,7 +205,7 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
               <p className="kpi-value">{shown.number}<span className="unit"> {shown.unit}</span></p>
               <p className="kpi-exact" data-testid={kpi.id}>{money(totals[kpi.key])}</p>
               <p className="kpi-delta" data-good={good === undefined ? undefined : String(good)}>
-                {delta === null ? "нет сравнения" : <><Icon name={delta > 0 ? "arrow-up-right" : delta < 0 ? "arrow-down-right" : "arrow-right"} />
+                {delta === null ? (noCompare ? null : "нет сравнения") : <><Icon name={delta > 0 ? "arrow-up-right" : delta < 0 ? "arrow-down-right" : "arrow-right"} />
                   {delta > 0 ? "+" : delta < 0 ? "−" : ""}{Math.abs(delta)} %<span className="visually-hidden"> к прошлому периоду</span></>}
               </p>
               <Sparkline values={kpi.series} color={kpi.color} label={`${kpi.label} по месяцам`} />
@@ -219,12 +222,12 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
 
     <div className="cols cols-flow">
       <div className="col">
-        <Section title="Выручка накопленным итогом" icon="line" description={`${period} · пунктир — ${short(data.prevFrom!)} – ${short(data.prevTo!)} · млн сум`}>
+        <Section title="Выручка накопленным итогом" icon="line" description={`${period} · пунктир — ${range(data.prevFrom!, data.prevTo!)} · млн сум`}>
           {cumulative.length > 1 && !empty ? <LineChart caption="Выручка накопленным итогом по дням"
             labels={cumulative.map(item => short(item.day))}
             series={[
               { label: "Этот период", color: "var(--s1)", values: cumulative.map(item => item.day <= today ? item.now : null), area: true },
-              ...(earlier > 0 ? [{ label: `${short(data.prevFrom!)} – ${short(data.prevTo!)}`, color: "var(--ink-3)", values: cumulative.map(item => item.before), dashed: true }] : []),
+              ...(earlier > 0 ? [{ label: range(data.prevFrom!, data.prevTo!), color: "var(--ink-3)", values: cumulative.map(item => item.before), dashed: true }] : []),
             ]} /> : <div className="chart-empty"><Icon name="line" />График появится, когда в периоде будет больше одного дня.</div>}
         </Section>
         <Section title="Поступления по месяцам" icon="bars" description={`${months[0].full.toLowerCase()} — ${months.at(-1)!.full.toLowerCase()} по ${short(data.to)} · по способу оплаты, млн сум`}>

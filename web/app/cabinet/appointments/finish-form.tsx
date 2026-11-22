@@ -83,7 +83,8 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
           <MoneyInput label="Зачесть из аванса, сум" name="advance" aria-describedby="advance-rule"
             value={amounts.advance} onChange={update("advance")} placeholder="0" aria-invalid={advanceWrong || undefined} />
           {advanceWrong && <p className="field-hint field-error" role="alert">
-            {available === 0 ? "У клиента нет аванса." : `Из аванса можно зачесть ${sum(suggested)}: остаток к оплате в пределах аванса ${sum(available)}.`}
+            {available === 0 ? "У клиента нет аванса." : suggested === 0 ? "Оплачено полностью — из аванса зачитывать нечего."
+              : suggested < available ? `Зачитывается ровно остаток к оплате: ${sum(suggested)}.` : `Зачитывается весь аванс: ${sum(available)}.`}
           </p>}
           <p id="advance-rule" className="field-hint">Аванс покрывает сумму, оставшуюся после оплаты, в пределах доступного остатка.</p>
           {available > 0 && suggested > 0 && fromAdvance !== suggested && <div className="quick">
@@ -95,9 +96,9 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
             <MoneyInput label="Получено сейчас, сум" name="received" value={amounts.received} onChange={update("received")} placeholder="0" />
             <PaymentMethod />
           </Row>
-          {due > 0 && received === 0 && fromAdvance === 0 && <div className="quick">
-            <button type="button" className="chip" onClick={() => setAmounts(current => ({ ...current, received: String(due) }))}>
-              <Icon name="cash" />Получено всё: {sum(due)}
+          {due - fromAdvance > 0 && received === 0 && <div className="quick">
+            <button type="button" className="chip" onClick={() => setAmounts(current => ({ ...current, received: String(due - fromAdvance) }))}>
+              <Icon name="cash" />{fromAdvance > 0 ? "Остальное получено" : "Получено всё"}: {sum(due - fromAdvance)}
             </button>
           </div>}
         </div>

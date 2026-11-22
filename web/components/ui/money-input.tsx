@@ -2,7 +2,8 @@
 
 import { useId, useLayoutEffect, useRef, useState, type ChangeEvent, type InputHTMLAttributes, type ReactNode } from "react";
 
-const digitsOf = (value: unknown) => String(value ?? "").replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 10);
+// Дробная часть («1500,50», «1,5») отбрасывается целиком: суммы — целые сумы. Точки и пробелы разрядов просто убираются.
+const digitsOf = (value: unknown) => String(value ?? "").replace(/[.,]\d{1,2}$/, "").replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 10);
 const group = (digits: string) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 
 /** Денежное поле: число с разрядами справа, «сум» внутри поля. На сервер уходит чистое целое число без пробелов. */

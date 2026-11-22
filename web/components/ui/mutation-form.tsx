@@ -29,8 +29,9 @@ export function MutationForm({ children, submit, save, disabled = false, variant
   const className = ["btn", variant !== "secondary" && `btn-${variant}`, (dock || block) && "btn-block", dock && "btn-lg"].filter(Boolean).join(" ");
   return <form className="ui-stack" action={action} onSubmit={submitForm} aria-busy={pending}>
     {children}
-    {state.error && !pending && <Notice error>{state.error}</Notice>}
     <div className={dock ? "form-actions form-actions-dock" : "form-actions"}>
+      {/* Ошибка стоит у кнопки: в закреплённой панели телефона её видно сразу, без прокрутки. */}
+      {state.error && !pending && <Notice error>{state.error}</Notice>}
       {before}
       <button type="submit" className={className} disabled={pending || disabled} aria-busy={pending || undefined}>
         {pending ? <span className="spinner" aria-hidden="true" /> : icon && <Icon name={icon} />}

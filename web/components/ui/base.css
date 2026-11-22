@@ -918,3 +918,14 @@ h1, h2, h3 { text-wrap: balance; }
 .donut-wrap { display: flex; flex-wrap: wrap; align-items: center; }
 .donut-wrap > svg { flex: none; }
 .donut-wrap > .share-list { flex: 1 1 220px; min-width: 0; }
+/* Круг 2: четыре раздела и «Выйти» — пять равных ячеек (раньше список и выход делили ширину пополам). */
+@media (max-width: 999px) {
+  .nav-list { flex: 4 1 0; min-width: 0; }
+  .nav-logout { flex: 1 1 0; }
+}
+@media (max-width: 380px) { .nav-link, .nav-logout .btn { font-size: 0.6875rem; letter-spacing: -0.015em; } }
+/* Панель закрытия приёма — плотный фон: поля под ней не просвечивают, мягкая тень сверху остаётся. */
+@media (max-width: 999px) { .form-actions-dock { background: var(--surface); border-top: 1px solid var(--line); } }
+.entry-row { flex-wrap: wrap; }
+.entry-date { white-space: normal; overflow: visible; text-overflow: clip; }
+.auth-foot a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px; }

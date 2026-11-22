@@ -59,6 +59,8 @@ export const mln = (value: number) => {
   if (abs >= 1_000) return `${value < 0 ? "−" : ""}${(abs / 1_000_000).toLocaleString("ru-RU", { maximumFractionDigits: 2 })}`;
   return value === 0 ? "0" : String(value);
 };
+// Деления оси — до двух знаков, чтобы шаг читался ровным (0,75 · 1,5 · 2,25).
+const tickText = (value: number) => value === 0 ? "0" : (value / 1_000_000).toLocaleString("ru-RU", { maximumFractionDigits: 2 });
 export const sum = (value: number) => `${value < 0 ? "−" : ""}${Math.abs(value).toLocaleString("ru-RU")} сум`;
 
 /** Наведение и касание: открыта одна подсказка на странице, касание мимо графика её закрывает. */
@@ -137,7 +139,7 @@ export function LineChart({ labels, series, height = 240, unit = "млн сум"
         </linearGradient></defs>
         <g className="chart-grid">{ticks.map(tick => <line key={tick} x1={pad.l} x2={width - pad.r} y1={y(tick)} y2={y(tick)} />)}</g>
         <g className="chart-axis">
-          {ticks.map(tick => <text key={tick} x={pad.l - 8} y={y(tick) + 4} textAnchor="end">{mln(tick)}</text>)}
+          {ticks.map(tick => <text key={tick} x={pad.l - 8} y={y(tick) + 4} textAnchor="end">{tickText(tick)}</text>)}
           {labels.map((label, index) => (index % every === 0 && count - 1 - index >= every) || index === count - 1 ?
             <text key={index} x={x(index)} y={height - 6} textAnchor={index === 0 ? "start" : index === count - 1 ? "end" : "middle"}>{label}</text> : null)}
         </g>

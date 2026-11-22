@@ -43,7 +43,8 @@ export function ClientBalance({ clientId, totals, entries, pay = false }: { clie
             <option value="receipt">Поступление</option>
             <option value="refund">Возврат</option>
           </select></Field>
-          <MoneyInput label="Сумма, сум" name="amount" min={1} required />
+          <MoneyInput label="Сумма, сум" name="amount" min={1} required autoFocus={pay}
+            defaultValue={pay && totals.debt !== "0" ? totals.debt : undefined} />
           <PaymentMethod />
           <Input label="Примечание" name="note" maxLength={1000} />
         </MutationForm>

@@ -71,7 +71,7 @@ export default async function StockPage() {
               </li>;
             };
             return <div key={name} className="stack-sm">
-              <div className="spread"><h3>{name}</h3><Tag tone={left > 0 ? "accent" : "outline"}>{left} {batches[0].unit} в наличии</Tag></div>
+              <div className="spread"><h3>{name}</h3><Tag tone={left > 0 ? "accent" : "outline"}>{left > 0 ? `В наличии: ${left}` : "Нет в наличии"}</Tag></div>
               {active.length > 0 && <ul className="batches">{active.map(card)}</ul>}
               {empty.length > 0 && <Disclosure summary={`Израсходованные партии: ${empty.length}`} icon="batch" quiet>
                 <ul className="batches">{empty.map(card)}</ul>
