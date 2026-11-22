@@ -2,7 +2,7 @@
 export default [
   {
     id: 'cover', group: 'Бренд', title: 'Обложка', bare: true,
-    html: ({ d, lib, version }) => {
+    html: ({ d, lib, version, assets }) => {
       const { money, ico, dm, num } = lib;
       const dil = d.today.visits.find((v) => v.firstName === 'Дилноза');
       const m = d.months.at(-1), p = d.months.at(-2);
@@ -32,7 +32,12 @@ export default [
       <div class="cv-cap">Курс · осталось</div>
       <div class="bal" style="margin:10px 0 0"><i class="b-used" style="--v:2"></i><i class="b-now" style="--v:1"></i><i class="b-left" style="--v:1"></i></div>
       <div class="bal-legend"><span class="key" style="--c:var(--accent)"><i></i>сделано 2</span><span class="key" style="--c:var(--today)"><i></i>сегодня</span><span class="key" style="--c:var(--accent-soft-2)"><i></i>впереди 1</span></div>
-      <div class="ledger" style="margin-top:8px"><div class="ledger-r total"><span>Остаток аванса</span>${money(d.dilnoza.balanceAfter)}</div></div>
+      <div class="ledger" style="margin-top:8px"><div class="ledger-r total"><span>Остаток</span>${money(d.dilnoza.balanceAfter)}</div></div>
+    </div>
+    <div class="cv cv-4 card card-raised rv" style="--i:4">
+      <div class="cv-cap">До и после</div>
+      <div class="pair"><span class="photo" style="aspect-ratio:1"><img src="${assets.before}" alt="Учебный снимок «до»"><span class="photo-tag">До</span></span><span class="photo" style="aspect-ratio:1"><img src="${assets.after}" alt="Учебный снимок «после»"><span class="photo-tag">После</span></span></div>
+      <div class="meta" style="margin-top:12px"><span>${ico('syringe')}Ревиталь HA 2 мл</span><span>${ico('batch')}Партия B</span></div>
     </div>
   </div>
   <div class="cover-foot">

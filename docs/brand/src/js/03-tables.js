@@ -33,6 +33,7 @@
     const money = (v, cls) => `<td class="${cls}${v === 0 ? ' zero' : v < 0 ? ' neg' : ''}">${v === 0 ? '—' : fmt(v)}</td>`;
 
     function draw(animate = true) {
+      const af = document.activeElement, keep = af && root.contains(af) ? ['sort', 'kind', 'page'].map((k) => af.dataset[k] != null && `[data-${k}="${af.dataset[k]}"]`).find(Boolean) : null;
       const rows = view(), pages = Math.max(1, Math.ceil(rows.length / PER));
       st.page = Math.min(st.page, pages - 1);
       const slice = rows.slice(st.page * PER, st.page * PER + PER);
@@ -64,13 +65,14 @@ ${o.method ? `<div><dt>Способ оплаты</dt><dd>${o.method}</dd></div>`
       bulk.classList.toggle('on', selRows.length > 0);
       bulk.innerHTML = selRows.length ? `<span>Выбрано <b>${selRows.length}</b></span><span>касса <b>${fmt(selRows.reduce((n, o) => n + o.cash, 0))}</b></span><span class="hide-narrow">выручка <b>${fmt(selRows.reduce((n, o) => n + o.revenue, 0))}</b></span><button type="button" class="btn btn-sm btn-ghost" data-clear>Снять выбор</button>` : '';
       if (root.dataset.forced !== '1') root.dataset.state = rows.length ? 'data' : 'empty';
+      if (keep) { const n = root.querySelector(keep); n && n.focus({ preventScroll: true }); }
     }
     const plural = (n) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? 'запись' : a >= 2 && a <= 4 && (b < 10 || b >= 20) ? 'записи' : 'записей'; };
 
     root.addEventListener('click', (e) => {
       const t = e.target;
       const s = t.closest('[data-sort]');
-      if (s) { if (st.sort === s.dataset.sort) st.dir = -st.dir; else { st.sort = s.dataset.sort; st.dir = ['cash', 'revenue', 'date'].includes(st.sort) ? -1 : 1; } st.page = 0; return draw(); }
+      if (s) { if (st.sort === s.dataset.sort) st.dir = -st.dir; else { st.sort = s.dataset.sort; st.dir = ['cash', 'revenue', 'date'].includes(st.sort) ? -1 : 1; } st.page = 0; return draw(false); }
       const k = t.closest('[data-kind]');
       if (k) { st.kind = k.dataset.kind; st.page = 0; return draw(); }
       const p = t.closest('[data-page]');
@@ -83,6 +85,14 @@ ${o.method ? `<div><dt>Способ оплаты</dt><dd>${o.method}</dd></div>`
       const r = t.closest('tr.r');
       if (r) toggle(r.dataset.id);
     });
+    // выбор меняется на месте: галочка успевает прорисоваться, фокус остаётся
+    const syncSel = () => {
+      const rows = $$('tr.r', tbody), on = rows.filter((r) => st.sel.has(r.dataset.id)).length, all = $('[data-all]', thead);
+      if (all) { all.checked = rows.length > 0 && on === rows.length; all.indeterminate = on > 0 && on < rows.length; }
+      const sel = window.GD.ops.filter((o) => st.sel.has(o.id));
+      bulk.classList.toggle('on', sel.length > 0);
+      bulk.innerHTML = sel.length ? `<span>Выбрано <b>${sel.length}</b></span><span>касса <b>${fmt(sel.reduce((n, o) => n + o.cash, 0))}</b></span><span class="hide-narrow">выручка <b>${fmt(sel.reduce((n, o) => n + o.revenue, 0))}</b></span><button type="button" class="btn btn-sm btn-ghost" data-clear>Снять выбор</button>` : '';
+    };
     const toggle = (id) => {
       const was = st.open; st.open = was === id ? null : id;
       $$('tr.r', tbody).forEach((r) => { const on = r.dataset.id === st.open; r.classList.toggle('is-open', on); r.setAttribute('aria-expanded', String(on)); });
@@ -90,8 +100,8 @@ ${o.method ? `<div><dt>Способ оплаты</dt><dd>${o.method}</dd></div>`
     };
     root.addEventListener('change', (e) => {
       const t = e.target;
-      if (t.matches('[data-row]')) { const id = t.closest('tr').dataset.id; t.checked ? st.sel.add(id) : st.sel.delete(id); draw(false); }
-      if (t.matches('[data-all]')) { const rows = view().slice(st.page * PER, st.page * PER + PER); rows.forEach((o) => (t.checked ? st.sel.add(o.id) : st.sel.delete(o.id))); draw(false); }
+      if (t.matches('[data-row]')) { const tr = t.closest('tr'), id = tr.dataset.id; t.checked ? st.sel.add(id) : st.sel.delete(id); tr.classList.toggle('is-sel', t.checked); syncSel(); }
+      if (t.matches('[data-all]')) { const rows = view().slice(st.page * PER, st.page * PER + PER); rows.forEach((o) => (t.checked ? st.sel.add(o.id) : st.sel.delete(o.id))); $$('tr.r', tbody).forEach((r) => { r.classList.toggle('is-sel', t.checked); $('[data-row]', r).checked = t.checked; }); syncSel(); }
     });
     root.addEventListener('keydown', (e) => {
       const r = e.target.closest && e.target.closest('tr.r');
@@ -99,7 +109,7 @@ ${o.method ? `<div><dt>Способ оплаты</dt><dd>${o.method}</dd></div>`
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(r.dataset.id); }
       if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const rs = $$('tr.r', tbody); const n = rs[rs.indexOf(r) + (e.key === 'ArrowDown' ? 1 : -1)]; n && n.focus(); }
     });
-    $('[data-q]', root).addEventListener('input', (e) => { st.q = e.target.value.trim().toLowerCase(); st.page = 0; root.dataset.forced = ''; draw(); });
+    $('[data-q]', root).addEventListener('input', (e) => { st.q = e.target.value.trim().toLowerCase(); st.page = 0; root.dataset.forced = ''; draw(false); });
     // переключатели плотности и состояния стоят в панели сцены над таблицей
     const stage = root.closest('.sec') || document;
     stage.addEventListener('gd:seg', (e) => {
@@ -111,7 +121,7 @@ ${o.method ? `<div><dt>Способ оплаты</dt><dd>${o.method}</dd></div>`
       }
     });
     root.addEventListener('click', (e) => {
-      const b = e.target.closest('[data-tretry]'); if (!b) return;
+      const b = e.target.closest('[data-tretry]'); if (!b || b.getAttribute('aria-busy') === 'true') return;
       b.setAttribute('aria-busy', 'true');
       setTimeout(() => { b.removeAttribute('aria-busy'); root.dataset.forced = ''; draw(); const seg = $('[data-role="tstate"]', stage); if (seg) { $$('button', seg).forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.v === 'data'))); GDK.placeSeg(seg); } }, 900);
     });

@@ -297,3 +297,63 @@ html { scroll-behavior: auto !important; }
   .screen-demo .stage { padding: 0; border: 0; background: none; }
   .screen-demo.stage { padding: 12px 0; border: 0; }
 }
+
+/* ===== издание 06 ===== */
+.cover { min-height: 0; }
+.cover-title { letter-spacing: -0.055em; }
+.lbl-b { background: var(--ink); color: var(--bg); border-color: transparent; box-shadow: var(--shadow-3); }
+.cover-collage { grid-template-columns: 1.3fr 1fr 1fr 1.05fr; }
+.cover-foot { margin-top: 0; }
+@media (max-width: 1180px) { .cover-collage { grid-template-columns: repeat(2, minmax(0, 1fr)); } .cv-1 { grid-column: auto; } }
+@media (max-width: 560px) { .cover-collage { grid-template-columns: minmax(0, 1fr); } }
+.app-cta-sum .btn { flex: 0 0 auto; width: 100%; }
+.app-top .btn { flex: none; }
+.app .rank .rank-bar i, .cv .bal i { transform: none !important; }
+.dd-body { justify-items: start; }
+.wm-miss .dd-body { justify-items: center; }
+.weights { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.ico-c span { white-space: normal; line-height: 1.25; overflow: visible; }
+.ico-c { justify-content: flex-start; }
+.input select { appearance: none; -webkit-appearance: none; }
+.toc-n, .sec-n, .ax-y { color: var(--ink-3); fill: var(--ink-3); }
+.ax-t { font-size: 12px; }
+.ax-y, .lab-neg { font-size: 11.5px; }
+.lab { font-size: 12px; }
+.plan-row .plan-track { background: none; }
+.plan { padding-bottom: 20px; }
+.plan-today { top: 0; }
+.plan-today::before { top: auto; bottom: -18px; left: 0; transform: translateX(-50%); font-size: 12px; }
+.plan-axis .plan-track span { font-size: 12px; }
+.cc-state-error { align-items: flex-start; }
+.cc-state-error .banner { width: 100%; box-shadow: var(--shadow-2); }
+.cc[data-state="error"] .cc-data { opacity: 0.5; filter: grayscale(0.6); padding-top: 64px; }
+.cc[data-state="empty"] .cc-foot, .cc[data-state="loading"] .cc-foot { visibility: hidden; }
+.unit-c.left { border-style: solid; border-color: var(--accent-soft-2); background: var(--accent-soft); }
+.unit-c.used b { color: var(--ink-2); }
+[data-theme="dark"] .bal .b-left { box-shadow: inset 0 0 0 1px var(--accent-ink); }
+@container (max-width: 620px) { .tbl tr.r .c-cash:not(.zero)::before { content: "касса "; font-size: var(--t-xs); font-weight: 550; color: var(--ink-3); } .tbl tr.r .c-cash.zero { display: none; } .tbl tr.r .c-rev { grid-area: cash; font-size: var(--t-body); color: var(--ink); font-weight: 650; } .tbl tr.r .c-rev::before { font-size: var(--t-xs); font-weight: 550; color: var(--ink-3); } .tbl tr.r .c-rev.zero { display: none; } }
+@media (max-width: 420px) { .lrow-t { white-space: normal; } .lrow-end .tag { font-size: 11.5px; padding: 0 7px; } }
+@media (pointer: coarse) { .check, .radio { min-width: 44px; } .btn-sm { min-width: 44px; } }
+.ax-x.tight { font-size: 10.5px; letter-spacing: -0.02em; }
+.cover-collage { grid-template-columns: 1.55fr 1fr 1fr 1fr; }
+.app-cta-sum { background: var(--bg); border-top: 1px solid var(--line); padding-top: 12px; }
+/* издание 06: движение */
+.zoomer.anim img, .zoomer.anim .ph { transition: transform var(--d-base) var(--e-out); }
+.sheet { touch-action: none; }
+.tbl tr.x .x-in { visibility: hidden; transition: grid-template-rows var(--d-base) var(--e-out), visibility 0s linear var(--d-base); }
+.tbl tr.x.on .x-in { visibility: visible; transition: grid-template-rows var(--d-base) var(--e-out), visibility 0s; }
+.can-hover .btn:active:not(:disabled, [aria-busy="true"]) { --_bg: var(--surface-3); }
+.can-hover .btn-primary:active:not(:disabled, [aria-busy="true"]) { --_bg: var(--accent-press); --_bd: var(--accent-press); }
+.can-hover .btn-ghost:active:not(:disabled, [aria-busy="true"]) { --_bg: var(--wash-press); }
+.can-hover .tbl tbody tr.r:active td { background: var(--wash-press); }
+.can-hover .heat-c:active { transform: scale(0.96); }
+.no-tr .seg::before { transition: transform var(--d-base) var(--e-out), width var(--d-base) var(--e-out) !important; }
+.col-hi { transition: x var(--d-fast) var(--e-out), opacity var(--d-fast) var(--e-out); }
+.ln-prev.a-fade { transition: opacity var(--d-base) var(--e-out); transition-delay: 0s; }
+.kpi-host.is-open .kpi-detail { overflow: hidden; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-delay: 0s !important; animation-delay: 0s !important; }
+  .js .rv { transform: none !important; }
+}
+@media (max-width: 1180px) { .cover-collage { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .cover-collage { grid-template-columns: minmax(0, 1fr); } }

@@ -153,8 +153,11 @@
   const rail = $('#rail'), scrim = $('#rail-scrim'), opener = $('#rail-open');
   function openRail(v) {
     if (innerWidth > 900) return;
-    rail.classList.toggle('open', v); scrim.hidden = !v; opener.setAttribute('aria-expanded', String(v));
+    rail.classList.toggle('open', v); scrim.hidden = !v; opener.setAttribute('aria-expanded', String(v)); rail.inert = !v;
+    if (v) { const f = $('#toc a[aria-current], #toc a'); f && f.focus({ preventScroll: true }); } else opener.focus({ preventScroll: true });
   }
+  const syncRail = () => { rail.inert = innerWidth <= 900 && !rail.classList.contains('open'); };
+  syncRail(); addEventListener('resize', syncRail);
   if (opener) {
     opener.addEventListener('click', () => openRail(!rail.classList.contains('open')));
     scrim.addEventListener('click', () => openRail(false));
@@ -234,7 +237,7 @@
     const warm = performance.now() - tipWarm < 350;
     tipT = setTimeout(() => tipFor(el), warm ? 0 : 320);
   });
-  document.addEventListener('pointerout', (e) => { const el = e.target.closest('[data-tip]'); if (el && !(e.relatedTarget && el.contains(e.relatedTarget))) { clearTimeout(tipT); GDK.tip.hide(); } });
+  document.addEventListener('pointerout', (e) => { if (e.pointerType === 'touch') return; const el = e.target.closest('[data-tip]'); if (el && !(e.relatedTarget && el.contains(e.relatedTarget))) { clearTimeout(tipT); GDK.tip.hide(); } });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') { clearTimeout(tipT); GDK.tip.hide(); } });
   // касание: подсказка по нажатию, держится 6 секунд или до касания в другом месте
   document.addEventListener('pointerdown', (e) => { if (e.pointerType !== 'touch') return; const el = e.target.closest('[data-tip]'); clearTimeout(tipT); if (el) { tipFor(el); tipT = setTimeout(() => GDK.tip.hide(), 6000); } else if (!e.target.closest('.plot')) GDK.tip.hide(); });
@@ -249,12 +252,14 @@
     t.className = 'toast enter';
     t.innerHTML = `<svg class="i" aria-hidden="true"><use href="#i-${o.icon || 'success'}"/></svg><span>${text}</span>${o.action ? `<button type="button">${o.action}</button>` : ''}`;
     toasts.appendChild(t);
-    requestAnimationFrame(() => requestAnimationFrame(() => t.classList.remove('enter')));
+    void t.offsetWidth; soon(() => t.classList.remove('enter'));
+    if (o.sticky) t.dataset.sticky = '1';
     const close = () => { t.classList.add('leave'); setTimeout(() => t.remove(), 200); };
     const timer = o.sticky ? 0 : setTimeout(close, o.ms || 4000);
     if (o.sticky) { const x = document.createElement('button'); x.type = 'button'; x.textContent = 'Закрыть'; x.addEventListener('click', close); t.appendChild(x); }
     if (o.action) $('button', t).addEventListener('click', () => { clearTimeout(timer); close(); o.onAction && o.onAction(); });
-    while (toasts.children.length > 3) toasts.firstChild.remove();
+    const loose = [...toasts.children].filter((x) => !x.dataset.sticky && !x.classList.contains('leave'));
+    while (loose.length > 2) { const old = loose.shift(); old.classList.add('leave'); setTimeout(() => old.remove(), 200); }
     return close;
   };
 })();

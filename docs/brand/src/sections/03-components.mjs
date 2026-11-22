@@ -130,7 +130,7 @@ export default [
     <div class="sheet-host" style="max-width:380px;height:440px;margin:14px auto 0;border:1px solid var(--line);border-radius:28px;background:var(--surface)">
       <div style="padding:22px 18px"><div class="label">Клиент</div><h4 style="font-size:var(--t-h2);margin:4px 0 16px">${d.dilnoza.name}</h4><button class="btn btn-block" type="button" data-sheet-open>${I('batch')}Выбрать партию</button><p class="cap">Лист занимает до 86 % высоты. Фон затемняется, но остаётся виден.</p></div>
       <div class="sheet-scrim"></div>
-      <div class="sheet" role="dialog" aria-label="Выбор партии" aria-hidden="true">
+      <div class="sheet" role="dialog" aria-modal="true" aria-label="Выбор партии" aria-hidden="true">
         <div class="sheet-grab"></div><h4>Партия препарата</h4><p style="font-size:var(--t-sm);color:var(--ink-3)">Ревиталь HA 2 мл</p>
         <div class="sheet-body col" style="gap:8px;padding-top:6px">
           <button type="button" class="batch" aria-pressed="true" data-sheet-close><span class="batch-letter">B</span><span><span class="appt-name">Партия B</span><span class="appt-sub" style="display:block">до февраля 2028 · 500 000 за шприц</span></span><span class="tag tag-accent">4 из 5</span></button>
@@ -194,7 +194,7 @@ export default [
   <div class="stage stage-plain"><span class="stage-label">Договорённости: кому обещали написать</span>
     <div style="margin-top:6px">${d.today.agreements.slice(-3).reverse().map((a, i) => `<div class="agree ${i === 2 ? 'is-done' : ''}"><label class="check"><input type="checkbox" ${i === 2 ? 'checked' : ''} aria-label="Отметить сделанным"><span class="box">${I('check')}</span></label><div style="flex:1;min-width:0"><div class="agree-t">${a.client}</div><div class="agree-s">${a.text} · ${range(a.from, a.to)}</div></div>${a.overdue && i !== 2 ? '<span class="tag tag-warn">Срок прошёл</span>' : i === 2 ? '' : '<span class="tag tag-accent">Сегодня</span>'}</div>`).join('')}</div></div>
   <div class="stage stage-plain"><span class="stage-label">Партия: буква, срок, остаток</span>
-    <div class="col" style="gap:8px;margin-top:12px">${bs.map((b, i) => `<button type="button" class="batch" aria-pressed="${i === 0}"><span class="batch-letter">${b.label}</span><span style="min-width:0"><span class="appt-name">${b.prep}</span><span class="appt-sub" style="display:block">серия ${b.series} · до ${dm(b.expires)} ${b.expires.slice(0, 4)}</span></span><span class="cells" data-tip="Осталось ${b.left} из ${b.qty}">${Array.from({ length: b.qty }, (_, k) => `<i class="${k < b.qty - b.left ? 'u' : ''}"></i>`).join('')}</span></button>`).join('')}</div></div>
+    <div class="col" style="gap:8px;margin-top:12px">${bs.map((b, i) => `<button type="button" class="batch" aria-pressed="${i === 0}"><span class="batch-letter">${b.label}</span><span style="min-width:0"><span class="appt-name">${b.prep}</span><span class="appt-sub" style="display:block">серия ${b.series} · до ${dm(b.expires)} ${b.expires.slice(0, 4)}</span></span>${b.qty > 6 ? `<span class="tag tag-accent">${b.left} из ${b.qty}</span>` : `<span class="cells" data-tip="Осталось ${b.left} из ${b.qty}">${Array.from({ length: b.qty }, (_, k) => `<i class="${k < b.qty - b.left ? 'u' : ''}"></i>`).join('')}</span>`}</button>`).join('')}</div></div>
 </div></div>
 <div class="sub"><h3>Клиент в списке и шаг плана</h3></div>
 <div class="g2" style="align-items:start">

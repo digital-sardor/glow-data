@@ -7,7 +7,7 @@
   document.addEventListener('click', (e) => {
     const b = e.target.closest('[data-async]');
     if (!b || b.getAttribute('aria-busy') === 'true' || b.classList.contains('is-done')) return;
-    const label = $('.btn-label', b), was = label.textContent;
+    const label = $('.btn-label', b); if (!b.dataset.label) b.dataset.label = label.textContent; const was = b.dataset.label;
     const swap = (text) => { b.classList.add('swap'); setTimeout(() => { label.textContent = text; b.classList.remove('swap'); }, 110); };
     b.style.minWidth = b.offsetWidth + 'px'; // ширина не прыгает при смене подписи
     b.setAttribute('aria-busy', 'true'); swap(b.dataset.busy || 'Сохраняем');
@@ -56,7 +56,8 @@
     });
     const end = () => {
       if (!drag) return; drag = false; sheet.classList.remove('dragging');
-      if (dy > sheet.offsetHeight * 0.35 || (vel > 0.45 && dy > 12)) open(false); else sheet.style.transform = '';
+      if (performance.now() - lastT > 80) vel = 0;
+      if (dy > sheet.offsetHeight * 0.35 || (vel > 0.5 && dy > 12)) open(false); else sheet.style.transform = '';
     };
     sheet.addEventListener('pointerup', end); sheet.addEventListener('pointercancel', end);
     void grab;
@@ -68,7 +69,7 @@
     const fromEvent = (e) => { const r = ba.getBoundingClientRect(); return ((e.clientX - r.left) / r.width) * 100; };
     let drag = false, armed = null; const timers = [];
     const start = (e) => { drag = true; armed = null; ba.classList.add('drag'); ba.classList.remove('settle'); try { ba.setPointerCapture(e.pointerId); } catch (x) {} set(fromEvent(e)); };
-    ba.addEventListener('pointerdown', (e) => { timers.forEach(clearTimeout); ba.classList.remove('settle'); if (e.pointerType === 'touch') armed = [e.clientX, e.clientY]; else start(e); });
+    ba.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && e.button !== 0) return; timers.forEach(clearTimeout); ba.classList.remove('settle'); if (e.pointerType === 'touch') armed = [e.clientX, e.clientY]; else start(e); });
     ba.addEventListener('pointermove', (e) => {
       if (armed) { const dx = Math.abs(e.clientX - armed[0]), dy = Math.abs(e.clientY - armed[1]); if (dx > 6 && dx > dy) start(e); else if (dy > 10) armed = null; }
       if (drag) set(fromEvent(e));
@@ -77,9 +78,9 @@
     ba.addEventListener('pointerup', up); ba.addEventListener('pointercancel', up);
     ba.addEventListener('keydown', (e) => {
       const cur = Number(ba.getAttribute('aria-valuenow') || 50);
-      if (e.key === 'ArrowLeft') set(cur - (e.shiftKey ? 10 : 2));
-      if (e.key === 'ArrowRight') set(cur + (e.shiftKey ? 10 : 2));
-      if (e.key === 'Home') set(0); if (e.key === 'End') set(100);
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') { e.preventDefault(); set(cur - (e.shiftKey ? 10 : 2)); }
+      if (e.key === 'ArrowRight' || e.key === 'ArrowUp') { e.preventDefault(); set(cur + (e.shiftKey ? 10 : 2)); }
+      if (e.key === 'Home') { e.preventDefault(); set(0); } if (e.key === 'End') { e.preventDefault(); set(100); }
     });
     ba.addEventListener('dblclick', () => { ba.classList.add('settle'); set(50); timers.push(setTimeout(() => ba.classList.remove('settle'), 300)); });
     // подсказка движением: один раз при первом появлении
@@ -105,7 +106,13 @@
       if (hud) hud.textContent = `×${s.toFixed(1).replace('.', ',')}`;
     };
     const zoomAt = (ns, cx, cy, anim) => { ns = Math.max(1, Math.min(4, ns)); const r = z.getBoundingClientRect(), px = cx - r.left, py = cy - r.top; x = px - ((px - x) / s) * ns; y = py - ((py - y) / s) * ns; s = ns; apply(anim); };
-    z.addEventListener('wheel', (e) => { if (!e.ctrlKey && !e.metaKey && s <= 1.01) return; e.preventDefault(); zoomAt(s * (e.deltaY < 0 ? 1.12 : 0.89), e.clientX, e.clientY); }, { passive: false });
+    z.addEventListener('wheel', (e) => {
+      const pinch = e.ctrlKey || e.metaKey;
+      if (!pinch && s <= 1.01) return; // обычная прокрутка страницы не перехватывается
+      e.preventDefault();
+      if (pinch) zoomAt(s * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.003)), e.clientX, e.clientY);
+      else { x -= e.deltaX; y -= e.deltaY; apply(); } // увеличенный снимок двигается двумя пальцами
+    }, { passive: false });
     z.addEventListener('pointerdown', (e) => {
       z.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); z.classList.remove('anim');
       if (pts.size === 2) { const [a, b] = [...pts.values()]; d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); s0 = s; mid0 = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]; }
@@ -123,10 +130,10 @@
     z.addEventListener('pointerup', up); z.addEventListener('pointercancel', up);
     z.addEventListener('keydown', (e) => {
       const r = z.getBoundingClientRect(), c = [r.left + r.width / 2, r.top + r.height / 2];
-      if (e.key === '+' || e.key === '=') zoomAt(s * 1.4, c[0], c[1], true);
-      if (e.key === '-') zoomAt(s / 1.4, c[0], c[1], true);
+      if (e.key === '+' || e.key === '=') zoomAt(s * 1.4, c[0], c[1]);
+      if (e.key === '-') zoomAt(s / 1.4, c[0], c[1]);
       if (e.key === 'Escape' || e.key === '0') { s = 1; x = 0; y = 0; apply(true); }
-      const step = 40; if (s > 1.01 && e.key.startsWith('Arrow')) { e.preventDefault(); if (e.key === 'ArrowLeft') x += step; if (e.key === 'ArrowRight') x -= step; if (e.key === 'ArrowUp') y += step; if (e.key === 'ArrowDown') y -= step; apply(true); }
+      const step = 40; if (s > 1.01 && e.key.startsWith('Arrow')) { e.preventDefault(); if (e.key === 'ArrowLeft') x += step; if (e.key === 'ArrowRight') x -= step; if (e.key === 'ArrowUp') y += step; if (e.key === 'ArrowDown') y -= step; apply(); }
     });
     const host = z.closest('.zoom-wrap') || z.parentElement;
     host.addEventListener('click', (e) => {
@@ -170,6 +177,11 @@
     $$('[data-sstate]', e.target.closest('.screen-demo')).forEach((n) => { n.hidden = n.dataset.sstate !== e.detail; });
   });
 
+  /* закрытие приёма: при завершении остаток досчитывается от «было» к «стало» */
+  document.addEventListener('gd:done', (e) => {
+    const app = e.target.closest('.app'); const el = app && $('[data-left]', app);
+    if (el) { const box = $('[data-close]', app); GDK.count(el, Number(el.dataset.now), { from: Number(box.dataset.before), dur: 500 }); }
+  });
   /* ---------- закрытие приёма: живая арифметика аванса ---------- */
   $$('[data-close]').forEach((box) => {
     const before = Number(box.dataset.before), price = Number(box.dataset.price);
@@ -185,7 +197,6 @@
       const b = e.target.closest('.batch'); if (b && !b.disabled) { $$('.batch', box).forEach((x) => x.setAttribute('aria-pressed', String(x === b))); }
       const w = e.target.closest('[data-window]'); if (w) { $$('[data-window]', box).forEach((x) => x.setAttribute('aria-pressed', String(x === w))); }
     });
-    box.addEventListener('gd:done', () => { if (!state.done) { state.done = true; box.classList.add('is-closed'); } });
     upd();
   });
 })();

@@ -4,8 +4,8 @@ const seg = (role, opts, label, cls = 'seg-sm') => `<div class="seg ${cls}" data
 const key = (c, t, cls = '') => `<span class="key ${cls}" style="--c:${c}"><i></i>${t}</span>`;
 const states = (kind = 'bars') => `
 <div class="cc-state cc-state-loading" aria-label="Загрузка"><div class="sk-bars">${[42, 58, 50, 66, 74, 88, 70, 62, 80, 96, 100, 84].map((h) => `<i class="sk" style="--h:${kind === 'line' ? Math.round(h * 0.6 + 20) : h}%"></i>`).join('')}</div></div>
-<div class="cc-state cc-state-empty"><div class="state"><div class="state-ico">${I('empty', 'i-24')}</div><h5>За этот период записей нет</h5><p>Закройте первый приём — и здесь появятся поступления.</p><button type="button" class="btn btn-sm">${I('plus')}Записать клиента</button></div></div>
-<div class="cc-state cc-state-error"><div class="state state-bad"><div class="state-ico">${I('offline', 'i-24')}</div><h5>Не удалось обновить</h5><p>Нет связи. Показаны данные на 14:02.</p><button type="button" class="btn btn-sm" data-retry>${I('refresh')}<span>Повторить</span></button></div></div>`;
+<div class="cc-state cc-state-empty"><div class="state"><div class="state-ico">${I('empty', 'i-24')}</div><h5>За этот период данных нет</h5><p>График появится после первого закрытого приёма или платежа в этом периоде.</p></div></div>
+<div class="cc-state cc-state-error"><div class="banner banner-bad" role="alert">${I('offline')}<div><b>Нет связи.</b> Показаны данные на 14:02, новые появятся после обновления.</div><button type="button" class="btn btn-sm" data-retry>${I('refresh')}<span>Повторить</span></button></div></div>`;
 // карточка графика: шапка, легенда, сцена с состояниями, таблица, подпись
 const cc = (o) => `<figure class="cc rv" data-state="data" data-view="chart" ${o.attrs || ''}>
 <div class="cc-head"><div><h4>${o.title}</h4><p>${o.sub}</p></div><div class="cc-tools">${o.tools || ''}${o.table ? seg('view', [['chart', 'График'], ['table', 'Таблица']], 'Вид') : ''}</div></div>
@@ -146,7 +146,7 @@ ${cc({ title: 'Клиенты по выручке', sub: 'За 12 месяцев
 <tr><td>Фильтры</td><td>Метки со счётчиками над таблицей, один активный. Поиск по клиенту и операции</td></tr>
 <tr><td>Раскрытие</td><td>Нажатие на строку. Внутри — препарат, партия, себестоимость и действие «Обратная запись»</td></tr>
 <tr><td>Выбор</td><td>Флажки слева. Над таблицей появляется полоса с числом выбранных и их суммой</td></tr>
-<tr><td>Итоги</td><td>Нижняя строка закреплена и считает то, что видно по фильтру</td></tr>
+<tr><td>Итоги</td><td>Нижняя строка закреплена и считает все записи по текущему фильтру, а не только страницу</td></tr>
 <tr><td>Страницы</td><td>По 10 строк. «1–10 из ${d.ops.length}», номера и стрелки</td></tr>
 <tr><td>Телефон</td><td>До 620 px ширины контейнера строка становится карточкой: клиент и касса сверху, операция и выручка снизу</td></tr>
 <tr><td>Клавиатура</td><td>Tab — по строкам, Enter раскрывает, стрелки вверх и вниз переходят между строками</td></tr>

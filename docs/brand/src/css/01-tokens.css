@@ -107,13 +107,13 @@
 /* theme:dark */
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #121212;
-  --surface: #181819;
-  --surface-2: #1E1E1F;
-  --surface-3: #272728;
-  --raised: #222223;
-  --line: #2D2D2F;
-  --line-soft: #242425;
+  --bg: #0F0F10;
+  --surface: #18181A;
+  --surface-2: #1F1F21;
+  --surface-3: #2A2A2D;
+  --raised: #232326;
+  --line: #323236;
+  --line-soft: #28282B;
   --line-strong: #454548;
   --field-line: #7C7C82;
   --ink: #F2F1ED;

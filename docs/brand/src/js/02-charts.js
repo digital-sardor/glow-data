@@ -85,7 +85,7 @@
     };
     const set = (i, e) => { cur = i; onIndex(i, e); };
     const leave = () => { cur = -1; onLeave(); tip.hide(); };
-    svg.addEventListener('pointermove', (e) => { clearTimeout(hideT); const i = pick(e); if (i !== cur) set(i, e); });
+    svg.addEventListener('pointermove', (e) => { clearTimeout(hideT); const i = pick(e); if (i !== cur || !document.getElementById('tip').classList.contains('on')) set(i, e); });
     svg.addEventListener('pointerdown', (e) => { clearTimeout(hideT); set(pick(e), e); });
     svg.addEventListener('pointerleave', (e) => { if (e.pointerType === 'touch') hideT = setTimeout(leave, 6000); else leave(); });
     host.tabIndex = 0;
@@ -135,8 +135,8 @@
         const y0 = sc.y(0) + 2, hh = Math.max(6, sc.y(-m.refunds) - sc.y(0) - 2);
         el('rect', { class: 'a-bar neg', x: cx(i) - bw / 2, y: y0, width: bw, height: hh, rx: Math.min(3, hh / 2), fill: `url(#hatch-${host.id})` }, g);
       }
-      el('text', { x: cx(i), y: f.h - 9, 'text-anchor': 'middle', class: 'ax-t ax-x' }, g).textContent = f.small ? m.label[0] : m.label;
-      if (i === 0 || m.label === 'Янв') el('text', { x: cx(i) - bw / 2, y: f.h - 9 + 13, class: 'ax-t ax-y' }, g).textContent = m.year;
+      if (!f.small || i % 2 === 1) el('text', { x: cx(i), y: f.h - 22, 'text-anchor': 'middle', class: 'ax-t ax-x' }, g).textContent = m.label;
+      if ((i === 0 && !f.small) || m.label === 'Янв') el('text', { x: cx(i) - bw / 2, y: f.h - 6, class: 'ax-t ax-y' }, g).textContent = m.year;
       return g;
     });
     // избирательные подписи: максимум и последний месяц
@@ -182,7 +182,7 @@
       if (i < steps.length - 1) el('line', { class: 'wf-link a-fade', x1: cx(i) + bw / 2, x2: cx(i + 1) - bw / 2, y1: Math.round(sc.y(s.b)) + 0.5, y2: Math.round(sc.y(s.b)) + 0.5 }, g);
       el('text', { x: cx(i), y: y0 - 7, 'text-anchor': 'middle', class: 'lab a-fade' }, g).textContent = (s.total ? '' : s.v > 0 ? '+' : '') + mln(s.v, 2);
       const words = f.small && s.l.includes(' ') ? s.l.split(' ') : [s.l];
-      const t = el('text', { x: cx(i), y: f.h - (words.length > 1 ? 20 : 9), 'text-anchor': 'middle', class: 'ax-t ax-x' + (s.total ? ' strong' : '') }, g);
+      const t = el('text', { x: cx(i), y: f.h - (words.length > 1 ? 20 : 9), 'text-anchor': 'middle', class: 'ax-t ax-x' + (s.total ? ' strong' : '') + (f.small ? ' tight' : '') }, g);
       words.forEach((wd, k) => { el('tspan', { x: cx(i), dy: k ? 12 : 0 }, t).textContent = wd; });
       return g;
     });
@@ -311,21 +311,24 @@
     host.innerHTML = `<div class="kpi-grid">${list.map((k, i) => `<button type="button" class="kpi rv" style="--i:${i}" data-k="${k.id}" aria-label="${k.l}: ${fmt(k.cur)} ${k.unit}. Открыть подробности"><span class="kpi-l">${k.l}</span><span class="kpi-v"><b data-n>${fmt(k.cur)}</b>${k.unit ? `<i>${k.unit}</i>` : '<i>приёмов</i>'}</span><span class="kpi-d">${deltaHtml(k.cur, k.prev, k.lower, k.neutral)}<small>к ${p.full.toLowerCase().replace(/ь$/, 'ю').replace(/т$/, 'ту').replace(/й$/, 'ю')}</small></span><span class="kpi-s" data-s data-tip="Ход за 12 месяцев: от ${fmt(Math.min(...k.series))} до ${fmt(Math.max(...k.series))}"></span></button>`).join('')}</div><div class="kpi-detail" hidden></div>`;
     const tiles = $$('.kpi', host), detail = $('.kpi-detail', host);
     tiles.forEach((t, i) => { spark($('[data-s]', t), list[i].series); GDK.observe(t); });
-    let open = null;
+    let open = null, anim = null;
+    const grid = $('.kpi-grid', host);
     const close = () => {
       if (!open) return;
       const t = open; open = null;
       host.style.minHeight = ''; host.classList.remove('is-open'); // сетка возвращается сразу, без пустого места
-      const done = () => { detail.hidden = true; t.focus({ preventScroll: true }); };
+      grid.inert = false;
+      const done = () => { if (open) return; detail.hidden = true; t.focus({ preventScroll: true }); };
       if (reduce.matches || document.documentElement.classList.contains('shot')) return done();
       const hr = host.getBoundingClientRect(), tr = t.getBoundingClientRect();
-      const an = detail.animate([{ clipPath: 'inset(0 0 0 0 round 16px)', opacity: 1 }, { clipPath: `inset(${tr.top - hr.top}px ${hr.right - tr.right}px ${Math.max(0, hr.bottom - tr.bottom)}px ${tr.left - hr.left}px round 16px)`, opacity: 0.4 }], { duration: 240, easing: 'cubic-bezier(0.22,1,0.36,1)' });
+      const an = anim = detail.animate([{ clipPath: 'inset(0 0 0 0 round 16px)', opacity: 1 }, { clipPath: `inset(${tr.top - hr.top}px ${hr.right - tr.right}px ${Math.max(0, hr.bottom - tr.bottom)}px ${tr.left - hr.left}px round 16px)`, opacity: 0.4 }], { duration: 240, easing: 'cubic-bezier(0.22,1,0.36,1)' });
       an.onfinish = done;
     };
     const show = (t) => {
-      const k = list.find((x) => x.id === t.dataset.k); open = t;
+      if (anim) { anim.onfinish = null; anim.cancel(); anim = null; }
+      const k = list.find((x) => x.id === t.dataset.k); open = t; grid.inert = true;
       const total = sum(k.br[1], (r) => Math.abs(r[1])) || 1;
-      detail.innerHTML = `<div class="kd-head"><div><span class="kpi-l">${k.l} · ${c.full.toLowerCase()} ${c.year}</span><div class="kpi-v kd-v"><b>${fmt(k.cur)}</b>${k.unit ? `<i>${k.unit}</i>` : ''}</div><div class="kpi-d">${deltaHtml(k.cur, k.prev, k.lower, k.neutral)}<small>${p.full}: ${fmt(k.prev)}${k.unit ? NB + k.unit : ''}</small></div></div><button type="button" class="icon-btn icon-btn-line" aria-label="Свернуть"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></div><p class="kd-note">${k.note}</p><div class="kd-plot" id="kd-plot-${host.id}"></div><div class="kd-br"><div class="kd-br-h"><span>${k.br[0]}</span><span>Доля</span><span>${k.unit ? 'Сум' : 'Визитов'}</span></div>${k.br[1].map((r, i) => `<div class="kd-br-r" style="--i:${i}"><span>${r[0]}</span><span class="kd-bar"><i style="--v:${Math.round((Math.abs(r[1]) / total) * 100)}"></i><em>${Math.round((Math.abs(r[1]) / total) * 100)}${NB}%</em></span><b class="${r[1] < 0 ? 'neg' : ''}">${fmt(r[1])}</b></div>`).join('') || '<div class="kd-br-r"><span>Нет записей</span></div>'}</div>`;
+      detail.innerHTML = `<div class="kd-head"><div><span class="kpi-l">${k.l} · ${c.full.toLowerCase()} ${c.year}</span><div class="kpi-v kd-v"><b>${fmt(k.cur)}</b>${k.unit ? `<i>${k.unit}</i>` : ''}</div><div class="kpi-d">${deltaHtml(k.cur, k.prev, k.lower, k.neutral)}<small>${p.full}: ${fmt(k.prev)}${k.unit ? NB + k.unit : ''}</small></div></div><button type="button" class="icon-btn icon-btn-line" aria-label="Свернуть"><svg class="i" aria-hidden="true"><use href="#i-close"/></svg></button></div><p class="kd-note">${k.note} График — 12 месяцев${k.unit ? ', млн сум' : ', приёмов'}.</p><div class="kd-plot" id="kd-plot-${host.id}"></div><div class="kd-br"><div class="kd-br-h"><span>${k.br[0]}</span><span>Доля</span><span>${k.unit ? 'Сум' : 'Визитов'}</span></div>${k.br[1].map((r, i) => `<div class="kd-br-r" style="--i:${i}"><span>${r[0]}</span><span class="kd-bar"><i style="--v:${Math.round((Math.abs(r[1]) / total) * 100)}"></i><em>${Math.round((Math.abs(r[1]) / total) * 100)}${NB}%</em></span><b class="${r[1] < 0 ? 'neg' : ''}">${fmt(r[1])}</b></div>`).join('') || '<div class="kd-br-r"><span>Нет записей</span></div>'}</div>`;
       detail.hidden = false; host.classList.add('is-open');
       // подробный график: 12 месяцев, плавная линия, текущий месяц выделен
       const ph = $('.kd-plot', detail), f = frame(ph, 200, 170);
@@ -414,6 +417,7 @@
     if (b) { const host = $('[data-chart]', b.closest('.cc')); const on = b.getAttribute('aria-pressed') === 'true'; host.dataset.compare = on ? 'on' : 'off'; host._cmp && host._cmp(on); }
     const r = e.target.closest('[data-retry]');
     if (r) {
+      if (r.getAttribute('aria-busy') === 'true') return;
       const card = r.closest('.cc'); r.setAttribute('aria-busy', 'true');
       setTimeout(() => { r.removeAttribute('aria-busy'); const sec = card.closest('.sec'); $$('.cc', sec).forEach((c) => { c.dataset.state = 'data'; }); const seg = $('[data-role="state-all"]', sec); if (seg) { $$('button', seg).forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.v === 'data'))); GDK.placeSeg(seg); } const host = $('[data-chart]', card); host && play(host); GDK.toast('Данные обновлены'); }, 900);
     }
