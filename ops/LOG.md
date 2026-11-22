@@ -5,3 +5,4 @@
 - 2026-11-22 · claude · Оформлена папка проекта: правила, продукт, модель с контрольным примером, ops, локальный git без коммитов · AGENTS.md, PRODUCT.md, docs/domain.md, ops/
 - 2026-11-22 · claude · Первый коммит 31cd6ab. Добавлены анкета владельца, папка примеров, раздел «Дизайн», дорожка бренда в задачах · docs/owner-brief.md, docs/refs/, AGENTS.md, ops/TASKS.md
 - 2026-11-22 · claude · Владелец ответил на вопросы 1–4: решения D-005…D-008. Обновлены состояние и записка для Codex · ops/DECISIONS.md, docs/owner-brief.md, ops/HANDOFF.md
+- 2026-11-22 · Codex · Решения D-009…D-016, тестовая страница Glow Data на Vercel, отдельная база и закрытое хранилище Supabase, локальный Docker, проверенный закрытый GitHub. iPhone проверен при включённом Mac, осталась проверка при выключенном · web/, infra/, README.md, ops/
