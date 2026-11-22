@@ -1,0 +1,51 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { Field, Input, Row, Section, Stack } from "../../../components/ui";
+import { MutationForm } from "../../../components/ui/mutation-form";
+import type { FormState } from "../../../lib/practice";
+import type { Photo } from "../../../lib/photo-metadata";
+import { PaymentMethod } from "../payment-fields";
+import { PhotoCapture } from "./photo-capture";
+
+export type BatchChoice = { id: string; name: string; series: string; quantity: string; unit: string };
+
+export function FinishForm({ save, appointmentId, requestKey, service, price, batches, photos, advance, nextFields }: {
+  save: (state: FormState, data: FormData) => Promise<FormState>;
+  appointmentId: string; requestKey: string; service: string; price: string; batches: BatchChoice[];
+  photos: Photo[]; advance: string; nextFields?: ReactNode;
+}) {
+  const [uploading, setUploading] = useState(false);
+  const [batch, setBatch] = useState("");
+  return <Stack>
+    <Section title="Фото текущего приёма">
+      <PhotoCapture appointmentId={appointmentId} initialPhotos={photos} onBusy={setUploading} />
+    </Section>
+    <Section title="Закрытие приёма" id="finish">
+      <MutationForm save={save} submit="Завершить" disabled={uploading}>
+        <input type="hidden" name="key" value={requestKey} />
+        <Input label="Что сделали" name="service" defaultValue={service} maxLength={160} required />
+        <Row>
+          <Input label="Цена, сум" type="number" name="price" min={0} defaultValue={price} required />
+          <Input label="Скидка, сум" type="number" name="discount" min={0} />
+        </Row>
+        <Field label="Партия"><select name="batch" value={batch} onChange={event => setBatch(event.target.value)}>
+          <option value="">Без препарата</option>
+          {batches.map(item => <option key={item.id} value={item.id}>
+            {item.name} · Партия {item.series} · {item.quantity} ({item.unit})
+          </option>)}
+        </select></Field>
+        {batch && <Input label="Количество из партии" type="number" name="quantity" min={1} defaultValue={1} max={100000} required />}
+        <p>Доступный аванс <strong>{advance}</strong></p>
+        <Input label="Зачесть из аванса, сум" type="number" name="advance" min={0} />
+        <Row>
+          <Input label="Получено сейчас, сум" type="number" name="received" min={0} />
+          <PaymentMethod />
+        </Row>
+        <Field label="Заметка о приёме"><textarea name="notes" maxLength={1000} /></Field>
+        {nextFields ?? <Row><Input label="Окно с" type="date" name="from" /><Input label="Окно по" type="date" name="to" /></Row>}
+        <Field label="О чём договорились дальше"><textarea name="agreement" maxLength={1000} /></Field>
+      </MutationForm>
+    </Section>
+  </Stack>;
+}

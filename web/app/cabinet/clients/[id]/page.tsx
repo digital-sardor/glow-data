@@ -2,8 +2,13 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Field, Input, Row, Section, Stack } from "../../../../components/ui";
 import { MutationForm } from "../../../../components/ui/mutation-form";
+import { clientBalance } from "../../../../lib/balances";
+import { visitHistory } from "../../../../lib/history";
+import type { Photo } from "../../../../lib/photo-metadata";
 import { cabinet, dateText, requireId, windowText } from "../../../../lib/practice";
 import { addAgreement, saveClient } from "../../actions";
+import { ClientBalance } from "../../client-balance";
+import { PhotoLinks, VisitDetails } from "../../visit-details";
 import { ClientFields, type Client } from "../client-fields";
 
 export default async function ClientPage({ params }: { params: Promise<{ id: string }> }) {
@@ -13,6 +18,11 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
     if (!client) notFound();
     return {
       client,
+      balance: await clientBalance(sql, id),
+      history: await visitHistory(sql, id),
+      unlinkedPhotos: await sql<Photo[]>`
+        select id, kind, angle from glow.photos where client_id = ${id}
+          and visit_id is null and appointment_id is null and uploaded_at is not null order by created_at`,
       appointments: await sql<{ id: string; day: string; time: string; service: string | null; visit: string | null }[]>`
         select a.id, a.scheduled_on::text as day, to_char(a.scheduled_at, 'HH24:MI') as time, s.name as service, v.id as visit
         from glow.appointments a left join glow.services s on a.service_id = s.id
@@ -43,6 +53,15 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
         {appointment.service && ` · ${appointment.service}`}{appointment.visit && " · Завершён"}
       </li>)}</ul> : <p>Записей пока нет.</p>}
     </Section>
+    <Section title="История процедур">
+      {data.history.length ? <ol>{data.history.map(visit => <li key={visit.id}><VisitDetails visit={visit} /></li>)}</ol> :
+        <p>Завершённых процедур пока нет.</p>}
+      {data.unlinkedPhotos.length > 0 && <>
+        <h3>Фото без визита</h3>
+        <PhotoLinks photos={data.unlinkedPhotos} />
+      </>}
+    </Section>
+    <ClientBalance clientId={id} totals={data.balance} />
     <Section title="Договорённости" id="agreements">
       {data.agreements.length > 0 && <ul>{data.agreements.map(agreement => <li key={agreement.id}>
         {agreement.note} · {windowText(agreement.from, agreement.to)}{agreement.done && " · Выполнено"}

@@ -1,0 +1,80 @@
+import assert from "node:assert/strict";
+import { authenticate, browserForTest, checkMobile, cleanCabinet, credentials, mobileContext, query } from "./local.mjs";
+import { demoImage, publicObjectUrl, removeCabinetPhotos, storage } from "./storage.mjs";
+
+const user = credentials("visit");
+const browser = await browserForTest();
+try {
+  const context = await mobileContext(browser);
+  const page = await context.newPage();
+  page.setDefaultTimeout(8000);
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await authenticate(page, user);
+  await page.getByRole("link", { name: "Препараты", exact: true }).click();
+  await page.getByLabel("Препарат", { exact: true }).fill("Препарат курса");
+  await page.getByLabel("Единица", { exact: true }).fill("шприц");
+  await page.getByLabel("Серия партии").fill("B");
+  await page.getByLabel("Годен до").fill(query("select glow.business_date() + 365;"));
+  await page.getByLabel("Количество", { exact: true }).fill("5");
+  await page.getByLabel("Себестоимость единицы, сум").fill("500000");
+  await page.getByRole("button", { name: "Записать приход" }).click();
+  await page.getByText(/Остаток 5/).waitFor();
+  await checkMobile(page, "stock-440");
+
+  await page.getByRole("link", { name: "Сегодня", exact: true }).click();
+  await page.getByLabel("Имя нового клиента").fill("Вымышленная клиентка");
+  await page.getByLabel("Услуга", { exact: true }).fill("Процедура курса");
+  await page.getByRole("button", { name: "Записать", exact: true }).click();
+  await page.getByRole("link", { name: /Вымышленная клиентка/ }).click();
+
+  const file = { name: "demo.png", mimeType: "image/png", buffer: demoImage };
+  let upload;
+  page.on("response", response => {
+    if (response.url().startsWith("http://127.0.0.1:54332/") && response.request().method() === "PUT") upload = response;
+  });
+  await page.getByLabel("Снять или выбрать фото").setInputFiles(file);
+  await page.getByText("Фото сохранено.", { exact: true }).waitFor();
+  assert.equal(upload?.status(), 200, "Прямой PUT в хранилище");
+  const signed = new URL(upload.url());
+  assert.equal(signed.searchParams.get("X-Amz-Expires"), "60");
+  assert.equal(signed.searchParams.get("X-Amz-SignedHeaders"), "content-length;content-type;host;if-none-match");
+  assert.equal((await context.request.put(signed.href, {
+    data: demoImage, headers: { "Content-Type": "image/png", "If-None-Match": "*" },
+  })).status(), 412, "Повторная запись файла отклонена");
+  const path = await page.getByRole("link", { name: "Фото до", exact: true }).getAttribute("href");
+  const photoId = path.split("/").at(-1);
+  const key = query(`select object_key from glow.photos where id='${photoId}';`);
+  assert.ok([403, 404].includes((await fetch(publicObjectUrl(key))).status));
+  await page.getByRole("link", { name: "Фото до", exact: true }).click();
+  await page.waitForFunction(() => document.querySelector("img")?.naturalWidth === 360);
+  await checkMobile(page, "photo-440");
+  await page.getByRole("link", { name: "Назад", exact: true }).click();
+
+  const started = performance.now();
+  await page.getByLabel("Цена, сум", { exact: true }).fill("800000");
+  await page.getByLabel("Партия", { exact: true }).selectOption({ label: "Препарат курса · Партия B · 5 (шприц)" });
+  await page.getByLabel("Получено сейчас, сум").fill("500000");
+  await checkMobile(page, "close-440");
+  await page.getByRole("button", { name: "Завершить", exact: true }).click();
+  await page.getByRole("heading", { name: "Приём завершён" }).waitFor();
+  const elapsed = (performance.now() - started) / 1000;
+  assert.ok(elapsed < 45);
+  assert.equal((await page.getByTestId("remaining-debt").textContent()).replace(/\s/g, ""), "300000сум");
+  await page.getByText(/Партия B · 1/).waitFor();
+  await page.getByRole("link", { name: "Фото до", exact: true }).waitFor();
+  await checkMobile(page, "closed-440");
+  await page.getByRole("link", { name: "Деньги клиента", exact: true }).click();
+  await page.getByText("Платёж или возврат", { exact: true }).click();
+  await page.getByLabel("Сумма, сум", { exact: true }).fill("300000");
+  await page.getByLabel("Способ оплаты").selectOption("transfer");
+  await page.getByRole("button", { name: "Сохранить платёж" }).click();
+  await page.getByTestId("client-debt").getByText("0 сум", { exact: true }).waitFor();
+  assert.deepEqual(errors, []);
+  console.log(`PASS: прямой PUT, закрытый просмотр, защита от перезаписи, партия, закрытие за ${elapsed.toFixed(2)} с, частичная оплата и погашение долга на 440 px.`);
+} finally {
+  await browser.close();
+  await removeCabinetPhotos(user.email);
+  cleanCabinet(user.email);
+  storage.destroy();
+}

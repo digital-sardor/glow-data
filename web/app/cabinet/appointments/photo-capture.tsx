@@ -1,0 +1,119 @@
+"use client";
+
+import { useRef, useState, type ChangeEvent } from "react";
+import Link from "next/link";
+import { Button, Field, Input, Notice, Row, Stack } from "../../../components/ui";
+import { photoLabels, photoLimit, type Photo, type PhotoKind } from "../../../lib/photo-metadata";
+import { finishPhoto, reservePhoto } from "../photo-actions";
+
+async function browserPhoto(file: File): Promise<Blob> {
+  if (["image/jpeg", "image/png", "image/webp"].includes(file.type)) return file;
+  const url = URL.createObjectURL(file);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    const scale = Math.min(1, 2560 / Math.max(image.naturalWidth, image.naturalHeight));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    const context = canvas.getContext("2d");
+    if (!context) throw new Error("Устройство не смогло подготовить фото.");
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    return await new Promise<Blob>((resolve, reject) => {
+      canvas.toBlob(result => result ? resolve(result) : reject(new Error("Устройство не смогло подготовить фото.")), "image/jpeg", 0.94);
+    });
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+type Draft = { id: string; file: File; kind: PhotoKind; angle: string; content?: Blob };
+
+export function PhotoCapture({ appointmentId, initial = "before", initialPhotos, onBusy }: {
+  appointmentId: string; initial?: PhotoKind; initialPhotos: Photo[]; onBusy?: (busy: boolean) => void;
+}) {
+  const [kind, setKind] = useState(initial);
+  const [angle, setAngle] = useState("");
+  const [added, setAdded] = useState<Photo[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [saved, setSaved] = useState(false);
+  const draft = useRef<Draft | null>(null);
+  const sending = useRef(false);
+
+  async function upload(photo: Draft) {
+    if (sending.current) return;
+    sending.current = true;
+    setBusy(true);
+    onBusy?.(true);
+    setSaved(false);
+    setError("");
+    try {
+      photo.content ??= await browserPhoto(photo.file);
+      const { type, size } = photo.content;
+      if (size < 16 || size > photoLimit) {
+        setError("Выберите фото размером до 12 МБ.");
+        draft.current = null;
+        return;
+      }
+      const slot = await reservePhoto(appointmentId, photo.id, photo.kind, photo.angle, type, size);
+      if (slot.error) { setError(slot.error); return; }
+      if (slot.upload) {
+        const result = await fetch(slot.upload, {
+          method: "PUT", headers: { "Content-Type": type, "If-None-Match": "*" },
+          body: photo.content, credentials: "omit", referrerPolicy: "no-referrer",
+        });
+        if (!result.ok && result.status !== 412) {
+          setError("Хранилище отклонило загрузку. Повторите попытку.");
+          return;
+        }
+      }
+      const confirmation = await finishPhoto(appointmentId, photo.id);
+      if (!confirmation.photo) {
+        setError(confirmation.error || "Подтвердить фото не удалось.");
+        return;
+      }
+      const ready = confirmation.photo;
+      setAdded(list => [...list, ready]);
+      setSaved(true);
+      draft.current = null;
+    } catch {
+      setError(photo.content ? "Не удалось загрузить фото. Повторите попытку." :
+        "Устройство не смогло открыть файл. Выберите JPEG, PNG или WebP.");
+    } finally {
+      sending.current = false;
+      setBusy(false);
+      onBusy?.(false);
+    }
+  }
+
+  function capture(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    event.target.value = "";
+    if (!file || sending.current) return;
+    const next = { id: crypto.randomUUID(), file, kind, angle: angle.trim() };
+    draft.current = next;
+    void upload(next);
+  }
+
+  const photos = initialPhotos.concat(added.filter(photo => !initialPhotos.some(existing => existing.id === photo.id)));
+  return <Stack>
+    <Row>
+      <Field label="Тип фото"><select value={kind} onChange={event => setKind(event.target.value as PhotoKind)} disabled={busy}>
+        {Object.entries(photoLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+      </select></Field>
+      <Input label="Ракурс" value={angle} onChange={event => setAngle(event.target.value)} maxLength={80} disabled={busy} />
+    </Row>
+    <Input label="Снять или выбрать фото" type="file" accept="image/*" capture="environment" onChange={capture} disabled={busy} />
+    {busy && <Notice>Загружаем фото…</Notice>}
+    {saved && <Notice>Фото сохранено.</Notice>}
+    {error && <Notice error>{error}</Notice>}
+    {error && draft.current && <div><Button type="button" onClick={() => {
+      if (draft.current) void upload(draft.current);
+    }}>Повторить загрузку</Button></div>}
+    {photos.length > 0 && <ul>{photos.map(photo => <li key={photo.id}>
+      <Link href={`/cabinet/photos/${photo.id}`}>{photoLabels[photo.kind]}{photo.angle && ` · ${photo.angle}`}</Link>
+    </li>)}</ul>}
+  </Stack>;
+}

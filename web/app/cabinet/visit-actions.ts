@@ -1,0 +1,80 @@
+"use server";
+
+import {
+  dateWindow, dayField, field, formId, InputError, mutate, paymentMethod, serviceByName, whole, type FormState,
+} from "../../lib/practice";
+
+export async function closeVisit(id: string, _: FormState, data: FormData) {
+  return mutate(async sql => {
+    const [appointment] = await sql<{ client_id: string; visit_id: string | null }[]>`
+      select a.client_id, v.id as visit_id
+      from glow.appointments a left join glow.visits v on v.appointment_id = a.id where a.id = ${id}`;
+    if (!appointment) throw new InputError("Запись не найдена.");
+    const path = `/cabinet/appointments/${id}`;
+    if (appointment.visit_id) return path;
+
+    const key = formId(data, "key");
+    const service = await serviceByName(sql, field(data, "service", 160, true));
+    const price = whole(data, "price");
+    const discount = whole(data, "discount", { optional: true });
+    const batch = formId(data, "batch", false);
+    const quantity = batch ? whole(data, "quantity", { min: 1, max: 100_000 }) : 0;
+    const received = whole(data, "received", { optional: true });
+    const advance = whole(data, "advance", { optional: true });
+    const method = paymentMethod(data);
+    const notes = field(data, "notes");
+    const agreement = field(data, "agreement");
+    const { from, to } = dateWindow(data);
+    const [result] = await sql<{ visit_id: string; created: boolean }[]>`
+      select * from glow.close_appointment(${id}, ${key}, glow.business_date(), ${service}, ${price}, ${discount},
+        ${batch}, ${quantity}, ${received}, ${method}, ${advance}, ${notes})`;
+    if (result.created) {
+      await sql`update glow.photos set visit_id = ${result.visit_id} where appointment_id = ${id} and uploaded_at is not null`;
+      if (agreement) {
+        await sql`insert into glow.agreements (client_id, visit_id, note, window_from, window_to)
+          values (${appointment.client_id}, ${result.visit_id}, ${agreement}, ${from}, ${to})`;
+      }
+    }
+    return path;
+  });
+}
+
+export async function clientPayment(id: string, _: FormState, data: FormData) {
+  return mutate(async sql => {
+    const amount = whole(data, "amount", { min: 1 });
+    const method = paymentMethod(data);
+    const key = formId(data, "key");
+    const note = field(data, "note");
+    const kind = field(data, "kind", 16, true);
+    if (kind !== "receipt" && kind !== "refund") throw new InputError("Выберите платёж или возврат.");
+    await sql`select glow.record_payment(${id}, glow.business_date(), ${amount}, ${method}, ${kind}, ${key}, null, ${note})`;
+    return `/cabinet/clients/${id}#finances`;
+  });
+}
+
+export async function receiveBatch(_: FormState, data: FormData) {
+  return mutate(async sql => {
+    const name = field(data, "product", 160, true);
+    const unit = field(data, "unit", 40, true);
+    const series = field(data, "series", 80, true);
+    const expiry = dayField(data, "expiry");
+    const cost = whole(data, "cost", { max: 999_999_999 });
+    const quantity = whole(data, "quantity", { min: 1, max: 100_000 });
+    let [product] = await sql<{ id: string; unit: string }[]>`select id, unit from glow.products where name = ${name}`;
+    if (product && product.unit !== unit) throw new InputError("Укажите ту же единицу, что у существующего препарата.");
+    if (!product) {
+      [product] = await sql<typeof product[]>`insert into glow.products (name, unit) values (${name}, ${unit}) returning id, unit`;
+    }
+    let [batch] = await sql<{ id: string; expiry: string; cost: string }[]>`
+      select id, expires_on::text as expiry, unit_cost_sum as cost from glow.batches where product_id = ${product.id} and series = ${series}`;
+    if (batch && (batch.expiry !== expiry || BigInt(batch.cost) !== BigInt(cost))) {
+      throw new InputError("Для этой партии уже указаны другие срок или себестоимость.");
+    }
+    if (!batch) {
+      [batch] = await sql<typeof batch[]>`insert into glow.batches (product_id, series, expires_on, unit_cost_sum)
+        values (${product.id}, ${series}, ${expiry}, ${cost}) returning id, expires_on::text as expiry, unit_cost_sum as cost`;
+    }
+    await sql`select glow.move_stock(${batch.id}, glow.business_date(), ${quantity})`;
+    return "/cabinet/stock";
+  });
+}

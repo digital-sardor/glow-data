@@ -9,10 +9,13 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test:isolation": "node --env-file=.env.local tests/isolation.mjs",
     "test:domain": "sh tests/domain.sh",
-    "test:schedule": "node --env-file=.env.local tests/schedule.mjs"
+    "test:schedule": "node --env-file=.env.local tests/schedule.mjs",
+    "setup:storage": "node --env-file=.env.local scripts/setup-local-storage.mjs",
+    "test:visit": "node --env-file=.env.local tests/visit.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1175.0",
+    "@aws-sdk/s3-request-presigner": "3.1175.0",
     "next": "16.4.6",
     "postgres": "^4.1.1",
     "react": "^19.2.0",

@@ -14,6 +14,7 @@ export default async function CabinetLayout({ children }: { children: ReactNode 
       <nav aria-label="Кабинет"><Row>
         <Link href="/cabinet">Сегодня</Link>
         <Link href="/cabinet/clients">Клиенты</Link>
+        <Link href="/cabinet/stock">Препараты</Link>
       </Row></nav>
       <form action={logout}><Button type="submit">Выйти</Button></form>
     </Row></header>

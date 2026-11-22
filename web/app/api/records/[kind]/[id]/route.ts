@@ -10,7 +10,7 @@ export async function GET(request: Request, context: { params: Promise<{ kind: s
   const url = new URL(request.url);
   if (kind === "photos") {
     const photo = await inCabinet(async (sql, _account, session) => {
-      const [row] = await sql`select object_key from glow.photos where id = ${id}`;
+      const [row] = await sql`select object_key from glow.photos where id = ${id} and uploaded_at is not null`;
       if (!row) return null;
       if (!url.search) return { location: url.pathname + "?" + photoQuery(id, session) };
       if (validPhotoQuery(id, url.searchParams, session)) return { key: String(row.object_key) };

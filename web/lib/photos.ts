@@ -1,7 +1,14 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { GetObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 const lifetime = 60;
+const types = ["image/jpeg", "image/png", "image/webp"];
+
+export function isPhotoType(type: string) {
+  return types.includes(type);
+}
+
 function signature(id: string, expiry: string, session: string) {
   return createHmac("sha256", session).update(`photo:${id}:${expiry}`).digest("hex");
 }
@@ -20,25 +27,65 @@ export function validPhotoQuery(id: string, query: URLSearchParams, session: str
 }
 
 let storage: S3Client | undefined;
-export async function readPhoto(key: string) {
+function storageConfig() {
   const { PHOTO_ENDPOINT, PHOTO_REGION, PHOTO_ACCESS_KEY, PHOTO_SECRET_KEY, PHOTO_BUCKET } = process.env;
   if (!PHOTO_ENDPOINT || !PHOTO_REGION || !PHOTO_BUCKET || !PHOTO_ACCESS_KEY || !PHOTO_SECRET_KEY)
     throw new Error("Private photo storage is not configured");
   storage ??= new S3Client({
     endpoint: PHOTO_ENDPOINT, region: PHOTO_REGION, forcePathStyle: true,
+    requestChecksumCalculation: "WHEN_REQUIRED",
     credentials: { accessKeyId: PHOTO_ACCESS_KEY, secretAccessKey: PHOTO_SECRET_KEY },
   });
+  return { storage, bucket: PHOTO_BUCKET };
+}
+
+function missing(error: unknown) {
+  return (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode === 404;
+}
+
+export async function photoUploadUrl(key: string, type: string, size: number) {
+  const { storage, bucket } = storageConfig();
+  return getSignedUrl(storage, new PutObjectCommand({
+    Bucket: bucket, Key: key, ContentType: type, ContentLength: size, IfNoneMatch: "*",
+  }), {
+    expiresIn: lifetime,
+    signableHeaders: new Set(["content-type", "content-length", "if-none-match"]),
+  });
+}
+
+export async function confirmPhotoObject(key: string, type: string, size: number) {
+  const { storage, bucket } = storageConfig();
   try {
-    const object = await storage.send(new GetObjectCommand({ Bucket: PHOTO_BUCKET, Key: key }));
+    const object = await storage.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
+    if (object.ContentType !== type || object.ContentLength !== size) return false;
+    const prefix = await storage.send(new GetObjectCommand({ Bucket: bucket, Key: key, Range: "bytes=0-15" }));
+    if (!prefix.Body) return false;
+    const bytes = Buffer.from(await prefix.Body.transformToByteArray());
+    switch (type) {
+      case "image/jpeg": return bytes.subarray(0, 3).toString("hex") === "ffd8ff";
+      case "image/png": return bytes.subarray(0, 8).toString("hex") === "89504e470d0a1a0a";
+      case "image/webp": return bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP";
+      default: return false;
+    }
+  } catch (error) {
+    if (missing(error)) return false;
+    throw error;
+  }
+}
+
+export async function readPhoto(key: string) {
+  const { storage, bucket } = storageConfig();
+  try {
+    const object = await storage.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
     if (!object.Body) return null;
     const type = object.ContentType ?? "";
     return new Response(object.Body.transformToWebStream(), { headers: {
-      "Content-Type": ["image/jpeg", "image/png", "image/webp"].includes(type) ? type : "application/octet-stream",
+      "Content-Type": isPhotoType(type) ? type : "application/octet-stream",
       "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "no-referrer",
     } });
   } catch (error) {
-    if ((error as { name?: string }).name === "NoSuchKey") return null;
+    if (missing(error)) return null;
     throw error;
   }
 }

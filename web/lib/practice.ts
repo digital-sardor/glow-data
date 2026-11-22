@@ -100,3 +100,24 @@ export function windowText(from: string | null, to: string | null) {
   if (!from || !to) return "Без срока";
   return from === to ? dateText(from) : `${dateText(from)} — ${dateText(to)}`;
 }
+
+export function whole(data: FormData, key: string, options: { min?: number; max?: number; optional?: boolean } = {}) {
+  const value = field(data, key, 16, !options.optional);
+  if (options.optional && !value) return 0;
+  const amount = Number(value);
+  if (!/^[0-9]+$/.test(value) || !Number.isSafeInteger(amount) ||
+      amount < (options.min ?? 0) || amount > (options.max ?? 999_999_999_999)) {
+    throw new InputError("Введите целое число в допустимом диапазоне.");
+  }
+  return amount;
+}
+
+export const money = (sum: string | number | bigint) => `${BigInt(sum).toLocaleString("ru-RU")} сум`;
+
+export const paymentMethods = { cash: "Наличные", transfer: "Перевод", card: "Карта", unspecified: "Не указан" } as const;
+
+export function paymentMethod(data: FormData) {
+  const method = field(data, "method", 20, true);
+  if (!Object.hasOwn(paymentMethods, method)) throw new InputError("Выберите способ оплаты.");
+  return method;
+}
