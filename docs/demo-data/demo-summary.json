@@ -1,0 +1,6042 @@
+{
+ "meta": {
+  "title": "Демонстрационный кабинет Glow Data",
+  "note": "Все люди, телефоны, процедуры и суммы вымышлены. Суммы в сумах, целые числа.",
+  "seed": 20261123,
+  "period": {
+   "from": "2025-12-01",
+   "to": "2026-11-30"
+  },
+  "today": "2026-11-19",
+  "generated": "node docs/demo-data/generate.mjs",
+  "clients": 35,
+  "visits": 422
+ },
+ "year": {
+  "from": "2025-12-01",
+  "to": "2026-11-30",
+  "byMethod": {
+   "Перевод": 73700000,
+   "Карта": 111950000,
+   "Наличные": 181800000
+  },
+  "cashIn": 367450000,
+  "refunds": 1900000,
+  "cash": 365550000,
+  "revenue": 367200000,
+  "cogs": 106230000,
+  "margin": 260970000,
+  "advancesEnd": 1400000,
+  "debtsEnd": 3050000,
+  "dAdvances": 1400000,
+  "dDebts": 3050000,
+  "visits": 422,
+  "clients": 35,
+  "newClients": 35,
+  "avgCheck": 869000
+ },
+ "months": [
+  {
+   "key": "2025-12",
+   "label": "Дек",
+   "full": "Декабрь",
+   "year": "2025",
+   "from": "2025-12-01",
+   "to": "2025-12-31",
+   "byMethod": {
+    "Наличные": 11250000,
+    "Карта": 4550000,
+    "Перевод": 3600000
+   },
+   "cashIn": 19400000,
+   "refunds": 0,
+   "cash": 19400000,
+   "revenue": 19400000,
+   "cogs": 4900000,
+   "margin": 14500000,
+   "advancesEnd": 0,
+   "debtsEnd": 0,
+   "dAdvances": 0,
+   "dDebts": 0,
+   "visits": 26,
+   "clients": 11,
+   "newClients": 11,
+   "avgCheck": 746000
+  },
+  {
+   "key": "2026-01",
+   "label": "Янв",
+   "full": "Январь",
+   "year": "2026",
+   "from": "2026-01-01",
+   "to": "2026-01-31",
+   "byMethod": {
+    "Карта": 5000000,
+    "Наличные": 9400000,
+    "Перевод": 2950000
+   },
+   "cashIn": 17350000,
+   "refunds": 0,
+   "cash": 17350000,
+   "revenue": 18850000,
+   "cogs": 4340000,
+   "margin": 14510000,
+   "advancesEnd": 0,
+   "debtsEnd": 1500000,
+   "dAdvances": 0,
+   "dDebts": 1500000,
+   "visits": 27,
+   "clients": 12,
+   "newClients": 1,
+   "avgCheck": 698000
+  },
+  {
+   "key": "2026-02",
+   "label": "Фев",
+   "full": "Февраль",
+   "year": "2026",
+   "from": "2026-02-01",
+   "to": "2026-02-28",
+   "byMethod": {
+    "Карта": 8150000,
+    "Наличные": 15050000,
+    "Перевод": 3950000
+   },
+   "cashIn": 27150000,
+   "refunds": 0,
+   "cash": 27150000,
+   "revenue": 25200000,
+   "cogs": 7590000,
+   "margin": 17610000,
+   "advancesEnd": 800000,
+   "debtsEnd": 350000,
+   "dAdvances": 800000,
+   "dDebts": -1150000,
+   "visits": 26,
+   "clients": 12,
+   "newClients": 0,
+   "avgCheck": 969000
+  },
+  {
+   "key": "2026-03",
+   "label": "Мар",
+   "full": "Март",
+   "year": "2026",
+   "from": "2026-03-01",
+   "to": "2026-03-31",
+   "byMethod": {
+    "Карта": 9150000,
+    "Перевод": 2550000,
+    "Наличные": 11000000
+   },
+   "cashIn": 22700000,
+   "refunds": 0,
+   "cash": 22700000,
+   "revenue": 25400000,
+   "cogs": 6440000,
+   "margin": 18960000,
+   "advancesEnd": 0,
+   "debtsEnd": 2250000,
+   "dAdvances": -800000,
+   "dDebts": 1900000,
+   "visits": 32,
+   "clients": 12,
+   "newClients": 0,
+   "avgCheck": 794000
+  },
+  {
+   "key": "2026-04",
+   "label": "Апр",
+   "full": "Апрель",
+   "year": "2026",
+   "from": "2026-04-01",
+   "to": "2026-04-30",
+   "byMethod": {
+    "Наличные": 14400000,
+    "Карта": 4450000,
+    "Перевод": 7700000
+   },
+   "cashIn": 26550000,
+   "refunds": 0,
+   "cash": 26550000,
+   "revenue": 27300000,
+   "cogs": 7420000,
+   "margin": 19880000,
+   "advancesEnd": 0,
+   "debtsEnd": 3000000,
+   "dAdvances": 0,
+   "dDebts": 750000,
+   "visits": 33,
+   "clients": 14,
+   "newClients": 2,
+   "avgCheck": 827000
+  },
+  {
+   "key": "2026-05",
+   "label": "Май",
+   "full": "Май",
+   "year": "2026",
+   "from": "2026-05-01",
+   "to": "2026-05-31",
+   "byMethod": {
+    "Наличные": 18950000,
+    "Карта": 10650000,
+    "Перевод": 1950000
+   },
+   "cashIn": 31550000,
+   "refunds": 0,
+   "cash": 31550000,
+   "revenue": 30300000,
+   "cogs": 8480000,
+   "margin": 21820000,
+   "advancesEnd": 2100000,
+   "debtsEnd": 3850000,
+   "dAdvances": 2100000,
+   "dDebts": 850000,
+   "visits": 36,
+   "clients": 16,
+   "newClients": 2,
+   "avgCheck": 842000
+  },
+  {
+   "key": "2026-06",
+   "label": "Июн",
+   "full": "Июнь",
+   "year": "2026",
+   "from": "2026-06-01",
+   "to": "2026-06-30",
+   "byMethod": {
+    "Карта": 9700000,
+    "Перевод": 8800000,
+    "Наличные": 8850000
+   },
+   "cashIn": 27350000,
+   "refunds": 1500000,
+   "cash": 25850000,
+   "revenue": 25050000,
+   "cogs": 7060000,
+   "margin": 17990000,
+   "advancesEnd": 700000,
+   "debtsEnd": 1650000,
+   "dAdvances": -1400000,
+   "dDebts": -2200000,
+   "visits": 33,
+   "clients": 19,
+   "newClients": 3,
+   "avgCheck": 759000
+  },
+  {
+   "key": "2026-07",
+   "label": "Июл",
+   "full": "Июль",
+   "year": "2026",
+   "from": "2026-07-01",
+   "to": "2026-07-31",
+   "byMethod": {
+    "Перевод": 5000000,
+    "Наличные": 17100000,
+    "Карта": 7900000
+   },
+   "cashIn": 30000000,
+   "refunds": 0,
+   "cash": 30000000,
+   "revenue": 31050000,
+   "cogs": 9560000,
+   "margin": 21490000,
+   "advancesEnd": 0,
+   "debtsEnd": 2000000,
+   "dAdvances": -700000,
+   "dDebts": 350000,
+   "visits": 30,
+   "clients": 20,
+   "newClients": 3,
+   "avgCheck": 1035000
+  },
+  {
+   "key": "2026-08",
+   "label": "Авг",
+   "full": "Август",
+   "year": "2026",
+   "from": "2026-08-01",
+   "to": "2026-08-31",
+   "byMethod": {
+    "Перевод": 9550000,
+    "Наличные": 16750000,
+    "Карта": 10400000
+   },
+   "cashIn": 36700000,
+   "refunds": 0,
+   "cash": 36700000,
+   "revenue": 36700000,
+   "cogs": 11770000,
+   "margin": 24930000,
+   "advancesEnd": 0,
+   "debtsEnd": 2000000,
+   "dAdvances": 0,
+   "dDebts": 0,
+   "visits": 35,
+   "clients": 22,
+   "newClients": 2,
+   "avgCheck": 1049000
+  },
+  {
+   "key": "2026-09",
+   "label": "Сен",
+   "full": "Сентябрь",
+   "year": "2026",
+   "from": "2026-09-01",
+   "to": "2026-09-30",
+   "byMethod": {
+    "Перевод": 17100000,
+    "Карта": 8050000,
+    "Наличные": 20000000
+   },
+   "cashIn": 45150000,
+   "refunds": 0,
+   "cash": 45150000,
+   "revenue": 39700000,
+   "cogs": 12100000,
+   "margin": 27600000,
+   "advancesEnd": 5100000,
+   "debtsEnd": 1650000,
+   "dAdvances": 5100000,
+   "dDebts": -350000,
+   "visits": 43,
+   "clients": 26,
+   "newClients": 3,
+   "avgCheck": 923000
+  },
+  {
+   "key": "2026-10",
+   "label": "Окт",
+   "full": "Октябрь",
+   "year": "2026",
+   "from": "2026-10-01",
+   "to": "2026-10-31",
+   "byMethod": {
+    "Перевод": 5900000,
+    "Наличные": 27350000,
+    "Карта": 14100000
+   },
+   "cashIn": 47350000,
+   "refunds": 0,
+   "cash": 47350000,
+   "revenue": 48000000,
+   "cogs": 14920000,
+   "margin": 33080000,
+   "advancesEnd": 4450000,
+   "debtsEnd": 1650000,
+   "dAdvances": -650000,
+   "dDebts": 0,
+   "visits": 53,
+   "clients": 30,
+   "newClients": 4,
+   "avgCheck": 906000
+  },
+  {
+   "key": "2026-11",
+   "label": "Ноя",
+   "full": "Ноябрь",
+   "year": "2026",
+   "from": "2026-11-01",
+   "to": "2026-11-30",
+   "byMethod": {
+    "Карта": 19850000,
+    "Наличные": 11700000,
+    "Перевод": 4650000
+   },
+   "cashIn": 36200000,
+   "refunds": 400000,
+   "cash": 35800000,
+   "revenue": 40250000,
+   "cogs": 11650000,
+   "margin": 28600000,
+   "advancesEnd": 1400000,
+   "debtsEnd": 3050000,
+   "dAdvances": -3050000,
+   "dDebts": 1400000,
+   "visits": 48,
+   "clients": 33,
+   "newClients": 4,
+   "avgCheck": 826000
+  }
+ ],
+ "cur": {
+  "key": "2026-11",
+  "days": [
+   {
+    "d": 1,
+    "revenue": 0,
+    "cash": 0,
+    "cumRevenue": 0,
+    "cumCash": 0,
+    "visits": 0
+   },
+   {
+    "d": 2,
+    "revenue": 4400000,
+    "cash": 4400000,
+    "cumRevenue": 4400000,
+    "cumCash": 4400000,
+    "visits": 2
+   },
+   {
+    "d": 3,
+    "revenue": 300000,
+    "cash": 650000,
+    "cumRevenue": 4700000,
+    "cumCash": 5050000,
+    "visits": 2
+   },
+   {
+    "d": 4,
+    "revenue": 300000,
+    "cash": 300000,
+    "cumRevenue": 5000000,
+    "cumCash": 5350000,
+    "visits": 1
+   },
+   {
+    "d": 5,
+    "revenue": 1500000,
+    "cash": 800000,
+    "cumRevenue": 6500000,
+    "cumCash": 6150000,
+    "visits": 2
+   },
+   {
+    "d": 6,
+    "revenue": 1800000,
+    "cash": 1800000,
+    "cumRevenue": 8300000,
+    "cumCash": 7950000,
+    "visits": 1
+   },
+   {
+    "d": 7,
+    "revenue": 2150000,
+    "cash": 2150000,
+    "cumRevenue": 10450000,
+    "cumCash": 10100000,
+    "visits": 2
+   },
+   {
+    "d": 8,
+    "revenue": 0,
+    "cash": 0,
+    "cumRevenue": 10450000,
+    "cumCash": 10100000,
+    "visits": 0
+   },
+   {
+    "d": 9,
+    "revenue": 0,
+    "cash": 0,
+    "cumRevenue": 10450000,
+    "cumCash": 10100000,
+    "visits": 0
+   },
+   {
+    "d": 10,
+    "revenue": 5200000,
+    "cash": 4900000,
+    "cumRevenue": 15650000,
+    "cumCash": 15000000,
+    "visits": 3
+   },
+   {
+    "d": 11,
+    "revenue": 350000,
+    "cash": 350000,
+    "cumRevenue": 16000000,
+    "cumCash": 15350000,
+    "visits": 1
+   },
+   {
+    "d": 12,
+    "revenue": 1400000,
+    "cash": 700000,
+    "cumRevenue": 17400000,
+    "cumCash": 16050000,
+    "visits": 3
+   },
+   {
+    "d": 13,
+    "revenue": 1950000,
+    "cash": 1950000,
+    "cumRevenue": 19350000,
+    "cumCash": 18000000,
+    "visits": 2
+   },
+   {
+    "d": 14,
+    "revenue": 3400000,
+    "cash": 3400000,
+    "cumRevenue": 22750000,
+    "cumCash": 21400000,
+    "visits": 2
+   },
+   {
+    "d": 15,
+    "revenue": 0,
+    "cash": 0,
+    "cumRevenue": 22750000,
+    "cumCash": 21400000,
+    "visits": 0
+   },
+   {
+    "d": 16,
+    "revenue": 1950000,
+    "cash": 4750000,
+    "cumRevenue": 24700000,
+    "cumCash": 26150000,
+    "visits": 2
+   },
+   {
+    "d": 17,
+    "revenue": 900000,
+    "cash": 1000000,
+    "cumRevenue": 25600000,
+    "cumCash": 27150000,
+    "visits": 2
+   },
+   {
+    "d": 18,
+    "revenue": 2600000,
+    "cash": 0,
+    "cumRevenue": 28200000,
+    "cumCash": 27150000,
+    "visits": 1
+   },
+   {
+    "d": 19,
+    "revenue": 5100000,
+    "cash": 3400000,
+    "cumRevenue": 33300000,
+    "cumCash": 30550000,
+    "visits": 7
+   },
+   {
+    "d": 20,
+    "revenue": 2150000,
+    "cash": 2150000,
+    "cumRevenue": 35450000,
+    "cumCash": 32700000,
+    "visits": 2
+   },
+   {
+    "d": 21,
+    "revenue": 650000,
+    "cash": 650000,
+    "cumRevenue": 36100000,
+    "cumCash": 33350000,
+    "visits": 2
+   },
+   {
+    "d": 22,
+    "revenue": 0,
+    "cash": 0,
+    "cumRevenue": 36100000,
+    "cumCash": 33350000,
+    "visits": 0
+   },
+   {
+    "d": 23,
+    "revenue": 350000,
+    "cash": 350000,
+    "cumRevenue": 36450000,
+    "cumCash": 33700000,
+    "visits": 1
+   },
+   {
+    "d": 24,
+    "revenue": 500000,
+    "cash": 500000,
+    "cumRevenue": 36950000,
+    "cumCash": 34200000,
+    "visits": 2
+   },
+   {
+    "d": 25,
+    "revenue": 700000,
+    "cash": 700000,
+    "cumRevenue": 37650000,
+    "cumCash": 34900000,
+    "visits": 2
+   },
+   {
+    "d": 26,
+    "revenue": 1100000,
+    "cash": 100000,
+    "cumRevenue": 38750000,
+    "cumCash": 35000000,
+    "visits": 2
+   },
+   {
+    "d": 27,
+    "revenue": 800000,
+    "cash": 250000,
+    "cumRevenue": 39550000,
+    "cumCash": 35250000,
+    "visits": 2
+   },
+   {
+    "d": 28,
+    "revenue": 350000,
+    "cash": 350000,
+    "cumRevenue": 39900000,
+    "cumCash": 35600000,
+    "visits": 1
+   },
+   {
+    "d": 29,
+    "revenue": 0,
+    "cash": 200000,
+    "cumRevenue": 39900000,
+    "cumCash": 35800000,
+    "visits": 0
+   },
+   {
+    "d": 30,
+    "revenue": 350000,
+    "cash": 0,
+    "cumRevenue": 40250000,
+    "cumCash": 35800000,
+    "visits": 1
+   }
+  ]
+ },
+ "prev": {
+  "key": "2026-10",
+  "days": [
+   {
+    "d": 1,
+    "revenue": 3400000,
+    "cash": 3400000,
+    "cumRevenue": 3400000,
+    "cumCash": 3400000,
+    "visits": 2
+   },
+   {
+    "d": 2,
+    "revenue": 3450000,
+    "cash": 3450000,
+    "cumRevenue": 6850000,
+    "cumCash": 6850000,
+    "visits": 3
+   },
+   {
+    "d": 3,
+    "revenue": 300000,
+    "cash": 300000,
+    "cumRevenue": 7150000,
+    "cumCash": 7150000,
+    "visits": 2
+   },
+   {
+    "d": 4,
+    "revenue": 0,
+    "cash": 0,
+    "cumRevenue": 7150000,
+    "cumCash": 7150000,
+    "visits": 0
+   },
+   {
+    "d": 5,
+    "revenue": 1000000,
+    "cash": 1000000,
+    "cumRevenue": 8150000,
+    "cumCash": 8150000,
+    "visits": 2
+   },
+   {
+    "d": 6,
+    "revenue": 450000,
+    "cash": 450000,
+    "cumRevenue": 8600000,
+    "cumCash": 8600000,
+    "visits": 1
+   },
+   {
+    "d": 7,
+    "revenue": 2750000,
+    "cash": 2750000,
+    "cumRevenue": 11350000,
+    "cumCash": 11350000,
+    "visits": 2
+   },
+   {
+    "d": 8,
+    "revenue": 4300000,
+    "cash": 2600000,
+    "cumRevenue": 15650000,
+    "cumCash": 13950000,
+    "visits": 4
+   },
+   {
+    "d": 9,
+    "revenue": 150000,
+    "cash": 150000,
+    "cumRevenue": 15800000,
+    "cumCash": 14100000,
+    "visits": 1
+   },
+   {
+    "d": 10,
+    "revenue": 900000,
+    "cash": 900000,
+    "cumRevenue": 16700000,
+    "cumCash": 15000000,
+    "visits": 2
+   },
+   {
+    "d": 11,
+    "revenue": 0,
+    "cash": 0,
+    "cumRevenue": 16700000,
+    "cumCash": 15000000,
+    "visits": 0
+   },
+   {
+    "d": 12,
+    "revenue": 1600000,
+    "cash": 1600000,
+    "cumRevenue": 18300000,
+    "cumCash": 16600000,
+    "visits": 2
+   },
+   {
+    "d": 13,
+    "revenue": 1150000,
+    "cash": 1150000,
+    "cumRevenue": 19450000,
+    "cumCash": 17750000,
+    "visits": 2
+   },
+   {
+    "d": 14,
+    "revenue": 2950000,
+    "cash": 2950000,
+    "cumRevenue": 22400000,
+    "cumCash": 20700000,
+    "visits": 2
+   },
+   {
+    "d": 15,
+    "revenue": 1950000,
+    "cash": 1350000,
+    "cumRevenue": 24350000,
+    "cumCash": 22050000,
+    "visits": 2
+   },
+   {
+    "d": 16,
+    "revenue": 700000,
+    "cash": 700000,
+    "cumRevenue": 25050000,
+    "cumCash": 22750000,
+    "visits": 2
+   },
+   {
+    "d": 17,
+    "revenue": 800000,
+    "cash": 800000,
+    "cumRevenue": 25850000,
+    "cumCash": 23550000,
+    "visits": 1
+   },
+   {
+    "d": 18,
+    "revenue": 0,
+    "cash": 0,
+    "cumRevenue": 25850000,
+    "cumCash": 23550000,
+    "visits": 0
+   },
+   {
+    "d": 19,
+    "revenue": 350000,
+    "cash": 0,
+    "cumRevenue": 26200000,
+    "cumCash": 23550000,
+    "visits": 1
+   },
+   {
+    "d": 20,
+    "revenue": 600000,
+    "cash": 600000,
+    "cumRevenue": 26800000,
+    "cumCash": 24150000,
+    "visits": 2
+   },
+   {
+    "d": 21,
+    "revenue": 1600000,
+    "cash": 1600000,
+    "cumRevenue": 28400000,
+    "cumCash": 25750000,
+    "visits": 1
+   },
+   {
+    "d": 22,
+    "revenue": 3300000,
+    "cash": 2600000,
+    "cumRevenue": 31700000,
+    "cumCash": 28350000,
+    "visits": 3
+   },
+   {
+    "d": 23,
+    "revenue": 1800000,
+    "cash": 2400000,
+    "cumRevenue": 33500000,
+    "cumCash": 30750000,
+    "visits": 1
+   },
+   {
+    "d": 24,
+    "revenue": 3350000,
+    "cash": 3350000,
+    "cumRevenue": 36850000,
+    "cumCash": 34100000,
+    "visits": 3
+   },
+   {
+    "d": 25,
+    "revenue": 0,
+    "cash": 0,
+    "cumRevenue": 36850000,
+    "cumCash": 34100000,
+    "visits": 0
+   },
+   {
+    "d": 26,
+    "revenue": 2400000,
+    "cash": 5200000,
+    "cumRevenue": 39250000,
+    "cumCash": 39300000,
+    "visits": 2
+   },
+   {
+    "d": 27,
+    "revenue": 2700000,
+    "cash": 2700000,
+    "cumRevenue": 41950000,
+    "cumCash": 42000000,
+    "visits": 2
+   },
+   {
+    "d": 28,
+    "revenue": 800000,
+    "cash": 800000,
+    "cumRevenue": 42750000,
+    "cumCash": 42800000,
+    "visits": 2
+   },
+   {
+    "d": 29,
+    "revenue": 1500000,
+    "cash": 800000,
+    "cumRevenue": 44250000,
+    "cumCash": 43600000,
+    "visits": 2
+   },
+   {
+    "d": 30,
+    "revenue": 800000,
+    "cash": 800000,
+    "cumRevenue": 45050000,
+    "cumCash": 44400000,
+    "visits": 1
+   },
+   {
+    "d": 31,
+    "revenue": 2950000,
+    "cash": 2950000,
+    "cumRevenue": 48000000,
+    "cumCash": 47350000,
+    "visits": 3
+   }
+  ]
+ },
+ "services": {
+  "cur": {
+   "total": 40250000,
+   "rows": [
+    {
+     "id": "s-botox",
+     "name": "Ботулинотерапия",
+     "revenue": 14400000,
+     "visits": 8,
+     "cogs": 5600000,
+     "share": 36,
+     "margin": 8800000
+    },
+    {
+     "id": "s-lips",
+     "name": "Контурная пластика губ",
+     "revenue": 10400000,
+     "visits": 4,
+     "cogs": 4000000,
+     "share": 26,
+     "margin": 6400000
+    },
+    {
+     "id": "s-clean",
+     "name": "Чистка лица",
+     "revenue": 6200000,
+     "visits": 18,
+     "cogs": 0,
+     "share": 15,
+     "margin": 6200000
+    },
+    {
+     "id": "s-meso",
+     "name": "Мезотерапия",
+     "revenue": 4500000,
+     "visits": 6,
+     "cogs": 1200000,
+     "share": 11,
+     "margin": 3300000
+    },
+    {
+     "id": "s-peel",
+     "name": "Пилинг",
+     "revenue": 2250000,
+     "visits": 5,
+     "cogs": 350000,
+     "share": 6,
+     "margin": 1900000
+    },
+    {
+     "id": "s-biorev",
+     "name": "Биоревитализация",
+     "revenue": 1600000,
+     "visits": 1,
+     "cogs": 500000,
+     "share": 4,
+     "margin": 1100000
+    },
+    {
+     "id": "s-consult",
+     "name": "Консультация",
+     "revenue": 900000,
+     "visits": 6,
+     "cogs": 0,
+     "share": 2,
+     "margin": 900000
+    }
+   ]
+  },
+  "year": {
+   "total": 367200000,
+   "rows": [
+    {
+     "id": "s-botox",
+     "name": "Ботулинотерапия",
+     "revenue": 137400000,
+     "visits": 77,
+     "cogs": 51900000,
+     "share": 37,
+     "margin": 85500000
+    },
+    {
+     "id": "s-lips",
+     "name": "Контурная пластика губ",
+     "revenue": 87650000,
+     "visits": 34,
+     "cogs": 32800000,
+     "share": 24,
+     "margin": 54850000
+    },
+    {
+     "id": "s-meso",
+     "name": "Мезотерапия",
+     "revenue": 56800000,
+     "visits": 73,
+     "cogs": 14000000,
+     "share": 16,
+     "margin": 42800000
+    },
+    {
+     "id": "s-clean",
+     "name": "Чистка лица",
+     "revenue": 35800000,
+     "visits": 103,
+     "cogs": 0,
+     "share": 10,
+     "margin": 35800000
+    },
+    {
+     "id": "s-peel",
+     "name": "Пилинг",
+     "revenue": 34550000,
+     "visits": 77,
+     "cogs": 5030000,
+     "share": 9,
+     "margin": 29520000
+    },
+    {
+     "id": "s-consult",
+     "name": "Консультация",
+     "revenue": 7800000,
+     "visits": 52,
+     "cogs": 0,
+     "share": 2,
+     "margin": 7800000
+    },
+    {
+     "id": "s-biorev",
+     "name": "Биоревитализация",
+     "revenue": 7200000,
+     "visits": 6,
+     "cogs": 2500000,
+     "share": 2,
+     "margin": 4700000
+    }
+   ]
+  }
+ },
+ "heat": {
+  "slots": [
+   "10:00",
+   "10:30",
+   "11:30",
+   "12:30",
+   "14:00",
+   "15:00",
+   "16:00",
+   "17:00",
+   "18:00",
+   "19:00"
+  ],
+  "days": [
+   "Пн",
+   "Вт",
+   "Ср",
+   "Чт",
+   "Пт",
+   "Сб"
+  ],
+  "cells": [
+   [
+    2,
+    6,
+    7,
+    6,
+    4,
+    4,
+    5,
+    5,
+    7,
+    6
+   ],
+   [
+    5,
+    3,
+    7,
+    6,
+    5,
+    8,
+    7,
+    7,
+    14,
+    6
+   ],
+   [
+    7,
+    4,
+    10,
+    4,
+    5,
+    8,
+    5,
+    10,
+    7,
+    3
+   ],
+   [
+    5,
+    6,
+    10,
+    6,
+    5,
+    11,
+    11,
+    8,
+    17,
+    5
+   ],
+   [
+    1,
+    7,
+    12,
+    10,
+    5,
+    10,
+    5,
+    8,
+    6,
+    5
+   ],
+   [
+    4,
+    4,
+    17,
+    6,
+    5,
+    12,
+    11,
+    10,
+    9,
+    8
+   ]
+  ]
+ },
+ "stock": [
+  {
+   "id": "p-ha",
+   "name": "Ревиталь HA 2 мл",
+   "unit": "шприц",
+   "bought": 4500000,
+   "written": 2500000,
+   "leftAmount": 2000000,
+   "leftQty": 4,
+   "batches": 2,
+   "active": [
+    "B"
+   ]
+  },
+  {
+   "id": "p-btx",
+   "name": "Ботулотоксин 100 ед.",
+   "unit": "флакон",
+   "bought": 54000000,
+   "written": 51900000,
+   "leftAmount": 2100000,
+   "leftQty": 3,
+   "batches": 16,
+   "active": [
+    "P"
+   ]
+  },
+  {
+   "id": "p-fill",
+   "name": "Филлер губ 1 мл",
+   "unit": "шприц",
+   "bought": 34800000,
+   "written": 32800000,
+   "leftAmount": 2000000,
+   "leftQty": 2,
+   "batches": 9,
+   "active": [
+    "I"
+   ]
+  },
+  {
+   "id": "p-meso",
+   "name": "Мезококтейль 5 мл",
+   "unit": "ампула",
+   "bought": 15400000,
+   "written": 14000000,
+   "leftAmount": 1400000,
+   "leftQty": 7,
+   "batches": 8,
+   "active": [
+    "H"
+   ]
+  },
+  {
+   "id": "p-peel",
+   "name": "Пилинг-состав 30 мл",
+   "unit": "флакон",
+   "bought": 5100000,
+   "written": 5030000,
+   "leftAmount": 70000,
+   "leftQty": 1,
+   "batches": 13,
+   "active": [
+    "M"
+   ]
+  }
+ ],
+ "batches": [
+  {
+   "id": "b-0001",
+   "prepId": "p-ha",
+   "prep": "Ревиталь HA 2 мл",
+   "unit": "шприц",
+   "label": "A",
+   "series": "HA-2608-101",
+   "received": "2026-08-25",
+   "expires": "2028-01-23",
+   "qty": 5,
+   "left": 0,
+   "total": 2000000,
+   "unitCost": 400000,
+   "written": 2000000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-08-25",
+     "left": 5
+    },
+    {
+     "date": "2026-09-10",
+     "left": 4,
+     "client": "Дилноза"
+    },
+    {
+     "date": "2026-09-17",
+     "left": 3,
+     "client": "Нигора"
+    },
+    {
+     "date": "2026-10-02",
+     "left": 2,
+     "client": "Севара"
+    },
+    {
+     "date": "2026-10-08",
+     "left": 1,
+     "client": "Дилноза"
+    },
+    {
+     "date": "2026-10-24",
+     "left": 0,
+     "client": "Мадина"
+    }
+   ]
+  },
+  {
+   "id": "b-0002",
+   "prepId": "p-ha",
+   "prep": "Ревиталь HA 2 мл",
+   "unit": "шприц",
+   "label": "B",
+   "series": "HA-2611-102",
+   "received": "2026-11-10",
+   "expires": "2028-02-03",
+   "qty": 5,
+   "left": 4,
+   "total": 2500000,
+   "unitCost": 500000,
+   "written": 500000,
+   "leftAmount": 2000000,
+   "timeline": [
+    {
+     "date": "2026-11-10",
+     "left": 5
+    },
+    {
+     "date": "2026-11-19",
+     "left": 4,
+     "client": "Дилноза"
+    }
+   ]
+  },
+  {
+   "id": "b-0003",
+   "prepId": "p-fill",
+   "prep": "Филлер губ 1 мл",
+   "unit": "шприц",
+   "label": "A",
+   "series": "FILL-2512-103",
+   "received": "2025-12-02",
+   "expires": "2027-01-08",
+   "qty": 4,
+   "left": 0,
+   "total": 3600000,
+   "unitCost": 900000,
+   "written": 3600000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2025-12-02",
+     "left": 4
+    },
+    {
+     "date": "2025-12-05",
+     "left": 3,
+     "client": "Зарина"
+    },
+    {
+     "date": "2025-12-06",
+     "left": 2,
+     "client": "Севара"
+    },
+    {
+     "date": "2025-12-24",
+     "left": 1,
+     "client": "Малика"
+    },
+    {
+     "date": "2026-01-03",
+     "left": 0,
+     "client": "Нодира"
+    }
+   ]
+  },
+  {
+   "id": "b-0004",
+   "prepId": "p-peel",
+   "prep": "Пилинг-состав 30 мл",
+   "unit": "флакон",
+   "label": "A",
+   "series": "PEEL-2512-104",
+   "received": "2025-12-07",
+   "expires": "2026-12-23",
+   "qty": 6,
+   "left": 0,
+   "total": 360000,
+   "unitCost": 60000,
+   "written": 360000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2025-12-07",
+     "left": 6
+    },
+    {
+     "date": "2025-12-10",
+     "left": 5,
+     "client": "Камила"
+    },
+    {
+     "date": "2025-12-16",
+     "left": 4,
+     "client": "Севара"
+    },
+    {
+     "date": "2025-12-16",
+     "left": 3,
+     "client": "Азиза"
+    },
+    {
+     "date": "2026-01-07",
+     "left": 2,
+     "client": "Шахноза"
+    },
+    {
+     "date": "2026-01-13",
+     "left": 1,
+     "client": "Мадина"
+    },
+    {
+     "date": "2026-01-15",
+     "left": 0,
+     "client": "Зарина"
+    }
+   ]
+  },
+  {
+   "id": "b-0005",
+   "prepId": "p-meso",
+   "prep": "Мезококтейль 5 мл",
+   "unit": "ампула",
+   "label": "A",
+   "series": "MESO-2512-105",
+   "received": "2025-12-08",
+   "expires": "2027-04-22",
+   "qty": 10,
+   "left": 0,
+   "total": 1800000,
+   "unitCost": 180000,
+   "written": 1800000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2025-12-08",
+     "left": 10
+    },
+    {
+     "date": "2025-12-11",
+     "left": 9,
+     "client": "Гулноза"
+    },
+    {
+     "date": "2025-12-13",
+     "left": 8,
+     "client": "Малика"
+    },
+    {
+     "date": "2025-12-19",
+     "left": 7,
+     "client": "Мадина"
+    },
+    {
+     "date": "2025-12-26",
+     "left": 6,
+     "client": "Лола"
+    },
+    {
+     "date": "2026-01-02",
+     "left": 5,
+     "client": "Гулноза"
+    },
+    {
+     "date": "2026-01-29",
+     "left": 4,
+     "client": "Гулноза"
+    },
+    {
+     "date": "2026-01-30",
+     "left": 3,
+     "client": "Нодира"
+    },
+    {
+     "date": "2026-02-06",
+     "left": 2,
+     "client": "Феруза"
+    },
+    {
+     "date": "2026-02-12",
+     "left": 1,
+     "client": "Гулноза"
+    },
+    {
+     "date": "2026-02-14",
+     "left": 0,
+     "client": "Малика"
+    }
+   ]
+  },
+  {
+   "id": "b-0006",
+   "prepId": "p-btx",
+   "prep": "Ботулотоксин 100 ед.",
+   "unit": "флакон",
+   "label": "A",
+   "series": "BTX-2512-106",
+   "received": "2025-12-15",
+   "expires": "2027-03-30",
+   "qty": 5,
+   "left": 0,
+   "total": 3250000,
+   "unitCost": 650000,
+   "written": 3250000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2025-12-15",
+     "left": 5
+    },
+    {
+     "date": "2025-12-17",
+     "left": 4,
+     "client": "Феруза"
+    },
+    {
+     "date": "2025-12-23",
+     "left": 3,
+     "client": "Нигора"
+    },
+    {
+     "date": "2026-01-01",
+     "left": 2,
+     "client": "Камила"
+    },
+    {
+     "date": "2026-01-06",
+     "left": 1,
+     "client": "Азиза"
+    },
+    {
+     "date": "2026-01-10",
+     "left": 0,
+     "client": "Севара"
+    }
+   ]
+  },
+  {
+   "id": "b-0007",
+   "prepId": "p-btx",
+   "prep": "Ботулотоксин 100 ед.",
+   "unit": "флакон",
+   "label": "B",
+   "series": "BTX-2601-107",
+   "received": "2026-01-11",
+   "expires": "2027-06-03",
+   "qty": 5,
+   "left": 0,
+   "total": 3250000,
+   "unitCost": 650000,
+   "written": 3250000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-01-11",
+     "left": 5
+    },
+    {
+     "date": "2026-01-17",
+     "left": 4,
+     "client": "Нодира"
+    },
+    {
+     "date": "2026-02-02",
+     "left": 3,
+     "client": "Шахноза"
+    },
+    {
+     "date": "2026-02-03",
+     "left": 2,
+     "client": "Камила"
+    },
+    {
+     "date": "2026-02-05",
+     "left": 1,
+     "client": "Лола"
+    },
+    {
+     "date": "2026-02-07",
+     "left": 0,
+     "client": "Мадина"
+    }
+   ]
+  },
+  {
+   "id": "b-0008",
+   "prepId": "p-peel",
+   "prep": "Пилинг-состав 30 мл",
+   "unit": "флакон",
+   "label": "B",
+   "series": "PEEL-2601-108",
+   "received": "2026-01-18",
+   "expires": "2027-02-09",
+   "qty": 6,
+   "left": 0,
+   "total": 360000,
+   "unitCost": 60000,
+   "written": 360000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-01-18",
+     "left": 6
+    },
+    {
+     "date": "2026-01-23",
+     "left": 5,
+     "client": "Шахноза"
+    },
+    {
+     "date": "2026-01-28",
+     "left": 4,
+     "client": "Мадина"
+    },
+    {
+     "date": "2026-02-11",
+     "left": 3,
+     "client": "Гулноза"
+    },
+    {
+     "date": "2026-02-21",
+     "left": 2,
+     "client": "Нигора"
+    },
+    {
+     "date": "2026-03-06",
+     "left": 1,
+     "client": "Шахноза"
+    },
+    {
+     "date": "2026-03-07",
+     "left": 0,
+     "client": "Феруза"
+    }
+   ]
+  },
+  {
+   "id": "b-0009",
+   "prepId": "p-btx",
+   "prep": "Ботулотоксин 100 ед.",
+   "unit": "флакон",
+   "label": "C",
+   "series": "BTX-2602-109",
+   "received": "2026-02-05",
+   "expires": "2027-07-09",
+   "qty": 5,
+   "left": 0,
+   "total": 3250000,
+   "unitCost": 650000,
+   "written": 3250000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-02-05",
+     "left": 5
+    },
+    {
+     "date": "2026-02-10",
+     "left": 4,
+     "client": "Нодира"
+    },
+    {
+     "date": "2026-02-12",
+     "left": 3,
+     "client": "Севара"
+    },
+    {
+     "date": "2026-02-23",
+     "left": 2,
+     "client": "Камила"
+    },
+    {
+     "date": "2026-02-25",
+     "left": 1,
+     "client": "Нодира"
+    },
+    {
+     "date": "2026-02-28",
+     "left": 0,
+     "client": "Севара"
+    }
+   ]
+  },
+  {
+   "id": "b-0010",
+   "prepId": "p-fill",
+   "prep": "Филлер губ 1 мл",
+   "unit": "шприц",
+   "label": "B",
+   "series": "FILL-2602-110",
+   "received": "2026-02-08",
+   "expires": "2027-02-25",
+   "qty": 4,
+   "left": 0,
+   "total": 3600000,
+   "unitCost": 900000,
+   "written": 3600000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-02-08",
+     "left": 4
+    },
+    {
+     "date": "2026-02-13",
+     "left": 3,
+     "client": "Камила"
+    },
+    {
+     "date": "2026-03-28",
+     "left": 2,
+     "client": "Зарина"
+    },
+    {
+     "date": "2026-03-28",
+     "left": 1,
+     "client": "Севара"
+    },
+    {
+     "date": "2026-04-14",
+     "left": 0,
+     "client": "Мадина"
+    }
+   ]
+  },
+  {
+   "id": "b-0011",
+   "prepId": "p-meso",
+   "prep": "Мезококтейль 5 мл",
+   "unit": "ампула",
+   "label": "B",
+   "series": "MESO-2602-111",
+   "received": "2026-02-24",
+   "expires": "2027-04-09",
+   "qty": 10,
+   "left": 0,
+   "total": 1800000,
+   "unitCost": 180000,
+   "written": 1800000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-02-24",
+     "left": 10
+    },
+    {
+     "date": "2026-02-26",
+     "left": 9,
+     "client": "Гулноза"
+    },
+    {
+     "date": "2026-03-05",
+     "left": 8,
+     "client": "Нигора"
+    },
+    {
+     "date": "2026-03-12",
+     "left": 7,
+     "client": "Гулноза"
+    },
+    {
+     "date": "2026-03-12",
+     "left": 6,
+     "client": "Камила"
+    },
+    {
+     "date": "2026-03-13",
+     "left": 5,
+     "client": "Малика"
+    },
+    {
+     "date": "2026-03-18",
+     "left": 4,
+     "client": "Нодира"
+    },
+    {
+     "date": "2026-03-19",
+     "left": 3,
+     "client": "Феруза"
+    },
+    {
+     "date": "2026-03-20",
+     "left": 2,
+     "client": "Азиза"
+    },
+    {
+     "date": "2026-03-26",
+     "left": 1,
+     "client": "Гулноза"
+    },
+    {
+     "date": "2026-03-26",
+     "left": 0,
+     "client": "Шахноза"
+    }
+   ]
+  },
+  {
+   "id": "b-0012",
+   "prepId": "p-btx",
+   "prep": "Ботулотоксин 100 ед.",
+   "unit": "флакон",
+   "label": "D",
+   "series": "BTX-2602-112",
+   "received": "2026-02-27",
+   "expires": "2027-03-01",
+   "qty": 5,
+   "left": 0,
+   "total": 3250000,
+   "unitCost": 650000,
+   "written": 3250000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-02-27",
+     "left": 5
+    },
+    {
+     "date": "2026-03-04",
+     "left": 4,
+     "client": "Лола"
+    },
+    {
+     "date": "2026-03-07",
+     "left": 3,
+     "client": "Нодира"
+    },
+    {
+     "date": "2026-03-13",
+     "left": 2,
+     "client": "Мадина"
+    },
+    {
+     "date": "2026-03-30",
+     "left": 1,
+     "client": "Феруза"
+    },
+    {
+     "date": "2026-04-01",
+     "left": 0,
+     "client": "Нигора"
+    }
+   ]
+  },
+  {
+   "id": "b-0013",
+   "prepId": "p-peel",
+   "prep": "Пилинг-состав 30 мл",
+   "unit": "флакон",
+   "label": "C",
+   "series": "PEEL-2603-113",
+   "received": "2026-03-08",
+   "expires": "2027-08-13",
+   "qty": 6,
+   "left": 0,
+   "total": 360000,
+   "unitCost": 60000,
+   "written": 360000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-03-08",
+     "left": 6
+    },
+    {
+     "date": "2026-03-14",
+     "left": 5,
+     "client": "Лола"
+    },
+    {
+     "date": "2026-03-16",
+     "left": 4,
+     "client": "Шахноза"
+    },
+    {
+     "date": "2026-03-17",
+     "left": 3,
+     "client": "Нигора"
+    },
+    {
+     "date": "2026-03-27",
+     "left": 2,
+     "client": "Малика"
+    },
+    {
+     "date": "2026-03-28",
+     "left": 1,
+     "client": "Нодира"
+    },
+    {
+     "date": "2026-04-04",
+     "left": 0,
+     "client": "Лола"
+    }
+   ]
+  },
+  {
+   "id": "b-0014",
+   "prepId": "p-btx",
+   "prep": "Ботулотоксин 100 ед.",
+   "unit": "флакон",
+   "label": "E",
+   "series": "BTX-2603-114",
+   "received": "2026-03-31",
+   "expires": "2027-06-20",
+   "qty": 5,
+   "left": 0,
+   "total": 3250000,
+   "unitCost": 650000,
+   "written": 3250000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-03-31",
+     "left": 5
+    },
+    {
+     "date": "2026-04-03",
+     "left": 4,
+     "client": "Камила"
+    },
+    {
+     "date": "2026-04-13",
+     "left": 3,
+     "client": "Камила"
+    },
+    {
+     "date": "2026-04-15",
+     "left": 2,
+     "client": "Умида"
+    },
+    {
+     "date": "2026-04-16",
+     "left": 1,
+     "client": "Лола"
+    },
+    {
+     "date": "2026-04-18",
+     "left": 0,
+     "client": "Малика"
+    }
+   ]
+  },
+  {
+   "id": "b-0015",
+   "prepId": "p-peel",
+   "prep": "Пилинг-состав 30 мл",
+   "unit": "флакон",
+   "label": "D",
+   "series": "PEEL-2604-115",
+   "received": "2026-04-01",
+   "expires": "2027-08-05",
+   "qty": 6,
+   "left": 0,
+   "total": 360000,
+   "unitCost": 60000,
+   "written": 360000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-04-01",
+     "left": 6
+    },
+    {
+     "date": "2026-04-07",
+     "left": 5,
+     "client": "Шахноза"
+    },
+    {
+     "date": "2026-04-11",
+     "left": 4,
+     "client": "Нигора"
+    },
+    {
+     "date": "2026-04-18",
+     "left": 3,
+     "client": "Севара"
+    },
+    {
+     "date": "2026-04-21",
+     "left": 2,
+     "client": "Феруза"
+    },
+    {
+     "date": "2026-04-27",
+     "left": 1,
+     "client": "Умида"
+    },
+    {
+     "date": "2026-04-30",
+     "left": 0,
+     "client": "Нодира"
+    }
+   ]
+  },
+  {
+   "id": "b-0016",
+   "prepId": "p-meso",
+   "prep": "Мезококтейль 5 мл",
+   "unit": "ампула",
+   "label": "C",
+   "series": "MESO-2604-116",
+   "received": "2026-04-04",
+   "expires": "2027-04-29",
+   "qty": 10,
+   "left": 0,
+   "total": 1800000,
+   "unitCost": 180000,
+   "written": 1800000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-04-04",
+     "left": 10
+    },
+    {
+     "date": "2026-04-07",
+     "left": 9,
+     "client": "Севара"
+    },
+    {
+     "date": "2026-04-13",
+     "left": 8,
+     "client": "Азиза"
+    },
+    {
+     "date": "2026-04-17",
+     "left": 7,
+     "client": "Шахноза"
+    },
+    {
+     "date": "2026-04-23",
+     "left": 6,
+     "client": "Гулноза"
+    },
+    {
+     "date": "2026-04-24",
+     "left": 5,
+     "client": "Азиза"
+    },
+    {
+     "date": "2026-05-08",
+     "left": 4,
+     "client": "Дурдона"
+    },
+    {
+     "date": "2026-05-09",
+     "left": 3,
+     "client": "Лола"
+    },
+    {
+     "date": "2026-05-21",
+     "left": 2,
+     "client": "Зарина"
+    },
+    {
+     "date": "2026-06-04",
+     "left": 1,
+     "client": "Зарина"
+    },
+    {
+     "date": "2026-06-05",
+     "left": 0,
+     "client": "Феруза"
+    }
+   ]
+  },
+  {
+   "id": "b-0017",
+   "prepId": "p-btx",
+   "prep": "Ботулотоксин 100 ед.",
+   "unit": "флакон",
+   "label": "F",
+   "series": "BTX-2604-117",
+   "received": "2026-04-15",
+   "expires": "2027-09-01",
+   "qty": 5,
+   "left": 0,
+   "total": 3250000,
+   "unitCost": 650000,
+   "written": 3250000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-04-15",
+     "left": 5
+    },
+    {
+     "date": "2026-04-20",
+     "left": 4,
+     "client": "Нодира"
+    },
+    {
+     "date": "2026-04-27",
+     "left": 3,
+     "client": "Мадина"
+    },
+    {
+     "date": "2026-05-02",
+     "left": 2,
+     "client": "Шахноза"
+    },
+    {
+     "date": "2026-05-08",
+     "left": 1,
+     "client": "Гулноза"
+    },
+    {
+     "date": "2026-05-19",
+     "left": 0,
+     "client": "Лола"
+    }
+   ]
+  },
+  {
+   "id": "b-0018",
+   "prepId": "p-peel",
+   "prep": "Пилинг-состав 30 мл",
+   "unit": "флакон",
+   "label": "E",
+   "series": "PEEL-2604-118",
+   "received": "2026-04-25",
+   "expires": "2027-05-19",
+   "qty": 6,
+   "left": 0,
+   "total": 360000,
+   "unitCost": 60000,
+   "written": 360000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-04-25",
+     "left": 6
+    },
+    {
+     "date": "2026-05-01",
+     "left": 5,
+     "client": "Феруза"
+    },
+    {
+     "date": "2026-05-06",
+     "left": 4,
+     "client": "Нигора"
+    },
+    {
+     "date": "2026-05-11",
+     "left": 3,
+     "client": "Нодира"
+    },
+    {
+     "date": "2026-05-16",
+     "left": 2,
+     "client": "Нигора"
+    },
+    {
+     "date": "2026-05-20",
+     "left": 1,
+     "client": "Камила"
+    },
+    {
+     "date": "2026-05-22",
+     "left": 0,
+     "client": "Сабина"
+    }
+   ]
+  },
+  {
+   "id": "b-0019",
+   "prepId": "p-fill",
+   "prep": "Филлер губ 1 мл",
+   "unit": "шприц",
+   "label": "C",
+   "series": "FILL-2605-119",
+   "received": "2026-05-11",
+   "expires": "2027-07-06",
+   "qty": 4,
+   "left": 0,
+   "total": 3600000,
+   "unitCost": 900000,
+   "written": 3600000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-05-11",
+     "left": 4
+    },
+    {
+     "date": "2026-05-13",
+     "left": 3,
+     "client": "Феруза"
+    },
+    {
+     "date": "2026-06-10",
+     "left": 2,
+     "client": "Лола"
+    },
+    {
+     "date": "2026-07-02",
+     "left": 1,
+     "client": "Лола"
+    },
+    {
+     "date": "2026-07-03",
+     "left": 0,
+     "client": "Ирода"
+    }
+   ]
+  },
+  {
+   "id": "b-0020",
+   "prepId": "p-btx",
+   "prep": "Ботулотоксин 100 ед.",
+   "unit": "флакон",
+   "label": "G",
+   "series": "BTX-2605-120",
+   "received": "2026-05-15",
+   "expires": "2027-08-07",
+   "qty": 5,
+   "left": 0,
+   "total": 3250000,
+   "unitCost": 650000,
+   "written": 3250000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-05-15",
+     "left": 5
+    },
+    {
+     "date": "2026-05-20",
+     "left": 4,
+     "client": "Шахноза"
+    },
+    {
+     "date": "2026-05-21",
+     "left": 3,
+     "client": "Нодира"
+    },
+    {
+     "date": "2026-05-25",
+     "left": 2,
+     "client": "Севара"
+    },
+    {
+     "date": "2026-05-26",
+     "left": 1,
+     "client": "Барно"
+    },
+    {
+     "date": "2026-05-27",
+     "left": 0,
+     "client": "Гулноза"
+    }
+   ]
+  },
+  {
+   "id": "b-0021",
+   "prepId": "p-peel",
+   "prep": "Пилинг-состав 30 мл",
+   "unit": "флакон",
+   "label": "F",
+   "series": "PEEL-2605-121",
+   "received": "2026-05-17",
+   "expires": "2027-09-11",
+   "qty": 6,
+   "left": 0,
+   "total": 360000,
+   "unitCost": 60000,
+   "written": 360000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-05-17",
+     "left": 6
+    },
+    {
+     "date": "2026-05-23",
+     "left": 5,
+     "client": "Феруза"
+    },
+    {
+     "date": "2026-05-23",
+     "left": 4,
+     "client": "Азиза"
+    },
+    {
+     "date": "2026-05-29",
+     "left": 3,
+     "client": "Лола"
+    },
+    {
+     "date": "2026-06-02",
+     "left": 2,
+     "client": "Сабина"
+    },
+    {
+     "date": "2026-06-06",
+     "left": 1,
+     "client": "Гулноза"
+    },
+    {
+     "date": "2026-06-16",
+     "left": 0,
+     "client": "Севара"
+    }
+   ]
+  },
+  {
+   "id": "b-0022",
+   "prepId": "p-btx",
+   "prep": "Ботулотоксин 100 ед.",
+   "unit": "флакон",
+   "label": "H",
+   "series": "BTX-2605-122",
+   "received": "2026-05-26",
+   "expires": "2027-09-20",
+   "qty": 5,
+   "left": 0,
+   "total": 3250000,
+   "unitCost": 650000,
+   "written": 3250000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-05-26",
+     "left": 5
+    },
+    {
+     "date": "2026-05-29",
+     "left": 4,
+     "client": "Умида"
+    },
+    {
+     "date": "2026-05-30",
+     "left": 3,
+     "client": "Шахноза"
+    },
+    {
+     "date": "2026-06-03",
+     "left": 2,
+     "client": "Азиза"
+    },
+    {
+     "date": "2026-06-05",
+     "left": 1,
+     "client": "Мадина"
+    },
+    {
+     "date": "2026-06-06",
+     "left": 0,
+     "client": "Нодира"
+    }
+   ]
+  },
+  {
+   "id": "b-0023",
+   "prepId": "p-btx",
+   "prep": "Ботулотоксин 100 ед.",
+   "unit": "флакон",
+   "label": "I",
+   "series": "BTX-2606-123",
+   "received": "2026-06-03",
+   "expires": "2027-07-06",
+   "qty": 5,
+   "left": 0,
+   "total": 3500000,
+   "unitCost": 700000,
+   "written": 3500000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-06-03",
+     "left": 5
+    },
+    {
+     "date": "2026-06-06",
+     "left": 4,
+     "client": "Дурдона"
+    },
+    {
+     "date": "2026-06-13",
+     "left": 3,
+     "client": "Сабина"
+    },
+    {
+     "date": "2026-06-15",
+     "left": 2,
+     "client": "Мадина"
+    },
+    {
+     "date": "2026-06-27",
+     "left": 1,
+     "client": "Феруза"
+    },
+    {
+     "date": "2026-07-09",
+     "left": 0,
+     "client": "Камила"
+    }
+   ]
+  },
+  {
+   "id": "b-0024",
+   "prepId": "p-meso",
+   "prep": "Мезококтейль 5 мл",
+   "unit": "ампула",
+   "label": "D",
+   "series": "MESO-2606-124",
+   "received": "2026-06-06",
+   "expires": "2027-09-09",
+   "qty": 10,
+   "left": 0,
+   "total": 2000000,
+   "unitCost": 200000,
+   "written": 2000000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-06-06",
+     "left": 10
+    },
+    {
+     "date": "2026-06-09",
+     "left": 9,
+     "client": "Барно"
+    },
+    {
+     "date": "2026-06-12",
+     "left": 8,
+     "client": "Шахноза"
+    },
+    {
+     "date": "2026-06-18",
+     "left": 7,
+     "client": "Зарина"
+    },
+    {
+     "date": "2026-06-23",
+     "left": 6,
+     "client": "Камила"
+    },
+    {
+     "date": "2026-07-02",
+     "left": 5,
+     "client": "Зарина"
+    },
+    {
+     "date": "2026-07-04",
+     "left": 4,
+     "client": "Шахноза"
+    },
+    {
+     "date": "2026-07-13",
+     "left": 3,
+     "client": "Мадина"
+    },
+    {
+     "date": "2026-07-15",
+     "left": 2,
+     "client": "Малика"
+    },
+    {
+     "date": "2026-08-05",
+     "left": 1,
+     "client": "Азиза"
+    },
+    {
+     "date": "2026-08-27",
+     "left": 0,
+     "client": "Райхон"
+    }
+   ]
+  },
+  {
+   "id": "b-0025",
+   "prepId": "p-peel",
+   "prep": "Пилинг-состав 30 мл",
+   "unit": "флакон",
+   "label": "G",
+   "series": "PEEL-2606-125",
+   "received": "2026-06-17",
+   "expires": "2027-09-30",
+   "qty": 6,
+   "left": 0,
+   "total": 420000,
+   "unitCost": 70000,
+   "written": 420000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-06-17",
+     "left": 6
+    },
+    {
+     "date": "2026-06-19",
+     "left": 5,
+     "client": "Умида"
+    },
+    {
+     "date": "2026-07-14",
+     "left": 4,
+     "client": "Лола"
+    },
+    {
+     "date": "2026-07-16",
+     "left": 3,
+     "client": "Феруза"
+    },
+    {
+     "date": "2026-07-22",
+     "left": 2,
+     "client": "Гулноза"
+    },
+    {
+     "date": "2026-07-23",
+     "left": 1,
+     "client": "Севара"
+    },
+    {
+     "date": "2026-07-25",
+     "left": 0,
+     "client": "Мадина"
+    }
+   ]
+  },
+  {
+   "id": "b-0026",
+   "prepId": "p-fill",
+   "prep": "Филлер губ 1 мл",
+   "unit": "шприц",
+   "label": "D",
+   "series": "FILL-2607-126",
+   "received": "2026-07-02",
+   "expires": "2027-11-14",
+   "qty": 4,
+   "left": 0,
+   "total": 4000000,
+   "unitCost": 1000000,
+   "written": 4000000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-07-02",
+     "left": 4
+    },
+    {
+     "date": "2026-07-06",
+     "left": 3,
+     "client": "Наргиза"
+    },
+    {
+     "date": "2026-07-08",
+     "left": 2,
+     "client": "Нигора"
+    },
+    {
+     "date": "2026-07-11",
+     "left": 1,
+     "client": "Мунира"
+    },
+    {
+     "date": "2026-07-17",
+     "left": 0,
+     "client": "Умида"
+    }
+   ]
+  },
+  {
+   "id": "b-0027",
+   "prepId": "p-peel",
+   "prep": "Пилинг-состав 30 мл",
+   "unit": "флакон",
+   "label": "H",
+   "series": "PEEL-2607-127",
+   "received": "2026-07-19",
+   "expires": "2027-08-23",
+   "qty": 6,
+   "left": 0,
+   "total": 420000,
+   "unitCost": 70000,
+   "written": 420000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-07-19",
+     "left": 6
+    },
+    {
+     "date": "2026-07-25",
+     "left": 5,
+     "client": "Юлдуз"
+    },
+    {
+     "date": "2026-07-28",
+     "left": 4,
+     "client": "Нодира"
+    },
+    {
+     "date": "2026-07-30",
+     "left": 3,
+     "client": "Дурдона"
+    },
+    {
+     "date": "2026-08-06",
+     "left": 2,
+     "client": "Феруза"
+    },
+    {
+     "date": "2026-08-11",
+     "left": 1,
+     "client": "Ирода"
+    },
+    {
+     "date": "2026-08-12",
+     "left": 0,
+     "client": "Нодира"
+    }
+   ]
+  },
+  {
+   "id": "b-0028",
+   "prepId": "p-btx",
+   "prep": "Ботулотоксин 100 ед.",
+   "unit": "флакон",
+   "label": "J",
+   "series": "BTX-2607-128",
+   "received": "2026-07-23",
+   "expires": "2027-09-04",
+   "qty": 5,
+   "left": 0,
+   "total": 3500000,
+   "unitCost": 700000,
+   "written": 3500000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-07-23",
+     "left": 5
+    },
+    {
+     "date": "2026-07-27",
+     "left": 4,
+     "client": "Ирода"
+    },
+    {
+     "date": "2026-08-04",
+     "left": 3,
+     "client": "Мадина"
+    },
+    {
+     "date": "2026-08-05",
+     "left": 2,
+     "client": "Нигора"
+    },
+    {
+     "date": "2026-08-07",
+     "left": 1,
+     "client": "Севара"
+    },
+    {
+     "date": "2026-08-13",
+     "left": 0,
+     "client": "Зарина"
+    }
+   ]
+  },
+  {
+   "id": "b-0029",
+   "prepId": "p-fill",
+   "prep": "Филлер губ 1 мл",
+   "unit": "шприц",
+   "label": "E",
+   "series": "FILL-2607-129",
+   "received": "2026-07-26",
+   "expires": "2027-08-22",
+   "qty": 4,
+   "left": 0,
+   "total": 4000000,
+   "unitCost": 1000000,
+   "written": 4000000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-07-26",
+     "left": 4
+    },
+    {
+     "date": "2026-07-31",
+     "left": 3,
+     "client": "Мунира"
+    },
+    {
+     "date": "2026-08-04",
+     "left": 2,
+     "client": "Ситора"
+    },
+    {
+     "date": "2026-08-08",
+     "left": 1,
+     "client": "Умида"
+    },
+    {
+     "date": "2026-08-17",
+     "left": 0,
+     "client": "Гулноза"
+    }
+   ]
+  },
+  {
+   "id": "b-0030",
+   "prepId": "p-peel",
+   "prep": "Пилинг-состав 30 мл",
+   "unit": "флакон",
+   "label": "I",
+   "series": "PEEL-2608-130",
+   "received": "2026-08-11",
+   "expires": "2027-09-02",
+   "qty": 6,
+   "left": 0,
+   "total": 420000,
+   "unitCost": 70000,
+   "written": 420000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-08-11",
+     "left": 6
+    },
+    {
+     "date": "2026-08-14",
+     "left": 5,
+     "client": "Мадина"
+    },
+    {
+     "date": "2026-08-15",
+     "left": 4,
+     "client": "Мунира"
+    },
+    {
+     "date": "2026-08-18",
+     "left": 3,
+     "client": "Лола"
+    },
+    {
+     "date": "2026-08-18",
+     "left": 2,
+     "client": "Сабина"
+    },
+    {
+     "date": "2026-08-22",
+     "left": 1,
+     "client": "Нигора"
+    },
+    {
+     "date": "2026-08-22",
+     "left": 0,
+     "client": "Феруза"
+    }
+   ]
+  },
+  {
+   "id": "b-0031",
+   "prepId": "p-btx",
+   "prep": "Ботулотоксин 100 ед.",
+   "unit": "флакон",
+   "label": "K",
+   "series": "BTX-2608-131",
+   "received": "2026-08-09",
+   "expires": "2028-01-19",
+   "qty": 5,
+   "left": 0,
+   "total": 3500000,
+   "unitCost": 700000,
+   "written": 3500000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-08-09",
+     "left": 5
+    },
+    {
+     "date": "2026-08-14",
+     "left": 4,
+     "client": "Шахноза"
+    },
+    {
+     "date": "2026-08-24",
+     "left": 3,
+     "client": "Нодира"
+    },
+    {
+     "date": "2026-09-03",
+     "left": 2,
+     "client": "Хилола"
+    },
+    {
+     "date": "2026-09-04",
+     "left": 1,
+     "client": "Лола"
+    },
+    {
+     "date": "2026-09-05",
+     "left": 0,
+     "client": "Сабина"
+    }
+   ]
+  },
+  {
+   "id": "b-0032",
+   "prepId": "p-fill",
+   "prep": "Филлер губ 1 мл",
+   "unit": "шприц",
+   "label": "F",
+   "series": "FILL-2608-132",
+   "received": "2026-08-17",
+   "expires": "2027-12-14",
+   "qty": 4,
+   "left": 0,
+   "total": 4000000,
+   "unitCost": 1000000,
+   "written": 4000000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-08-17",
+     "left": 4
+    },
+    {
+     "date": "2026-08-19",
+     "left": 3,
+     "client": "Ситора"
+    },
+    {
+     "date": "2026-08-24",
+     "left": 2,
+     "client": "Малика"
+    },
+    {
+     "date": "2026-08-26",
+     "left": 1,
+     "client": "Камила"
+    },
+    {
+     "date": "2026-09-09",
+     "left": 0,
+     "client": "Элина"
+    }
+   ]
+  },
+  {
+   "id": "b-0033",
+   "prepId": "p-peel",
+   "prep": "Пилинг-состав 30 мл",
+   "unit": "флакон",
+   "label": "J",
+   "series": "PEEL-2608-133",
+   "received": "2026-08-19",
+   "expires": "2027-08-28",
+   "qty": 6,
+   "left": 0,
+   "total": 420000,
+   "unitCost": 70000,
+   "written": 420000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-08-19",
+     "left": 6
+    },
+    {
+     "date": "2026-08-25",
+     "left": 5,
+     "client": "Зарина"
+    },
+    {
+     "date": "2026-08-29",
+     "left": 4,
+     "client": "Шахноза"
+    },
+    {
+     "date": "2026-09-02",
+     "left": 3,
+     "client": "Феруза"
+    },
+    {
+     "date": "2026-09-04",
+     "left": 2,
+     "client": "Малика"
+    },
+    {
+     "date": "2026-09-05",
+     "left": 1,
+     "client": "Юлдуз"
+    },
+    {
+     "date": "2026-09-05",
+     "left": 0,
+     "client": "Зарина"
+    }
+   ]
+  },
+  {
+   "id": "b-0034",
+   "prepId": "p-meso",
+   "prep": "Мезококтейль 5 мл",
+   "unit": "ампула",
+   "label": "E",
+   "series": "MESO-2608-134",
+   "received": "2026-08-22",
+   "expires": "2027-09-01",
+   "qty": 10,
+   "left": 0,
+   "total": 2000000,
+   "unitCost": 200000,
+   "written": 2000000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-08-22",
+     "left": 10
+    },
+    {
+     "date": "2026-08-28",
+     "left": 9,
+     "client": "Гулноза"
+    },
+    {
+     "date": "2026-08-31",
+     "left": 8,
+     "client": "Ситора"
+    },
+    {
+     "date": "2026-09-01",
+     "left": 7,
+     "client": "Чарос"
+    },
+    {
+     "date": "2026-09-03",
+     "left": 6,
+     "client": "Мунира"
+    },
+    {
+     "date": "2026-09-08",
+     "left": 5,
+     "client": "Гулноза"
+    },
+    {
+     "date": "2026-09-18",
+     "left": 4,
+     "client": "Нодира"
+    },
+    {
+     "date": "2026-09-19",
+     "left": 3,
+     "client": "Лола"
+    },
+    {
+     "date": "2026-09-22",
+     "left": 2,
+     "client": "Азиза"
+    },
+    {
+     "date": "2026-09-22",
+     "left": 1,
+     "client": "Дурдона"
+    },
+    {
+     "date": "2026-09-24",
+     "left": 0,
+     "client": "Камила"
+    }
+   ]
+  },
+  {
+   "id": "b-0035",
+   "prepId": "p-btx",
+   "prep": "Ботулотоксин 100 ед.",
+   "unit": "флакон",
+   "label": "L",
+   "series": "BTX-2609-135",
+   "received": "2026-09-05",
+   "expires": "2027-11-05",
+   "qty": 5,
+   "left": 0,
+   "total": 3500000,
+   "unitCost": 700000,
+   "written": 3500000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-09-05",
+     "left": 5
+    },
+    {
+     "date": "2026-09-07",
+     "left": 4,
+     "client": "Камила"
+    },
+    {
+     "date": "2026-09-15",
+     "left": 3,
+     "client": "Мадина"
+    },
+    {
+     "date": "2026-09-19",
+     "left": 2,
+     "client": "Умида"
+    },
+    {
+     "date": "2026-09-21",
+     "left": 1,
+     "client": "Юлдуз"
+    },
+    {
+     "date": "2026-09-30",
+     "left": 0,
+     "client": "Нодира"
+    }
+   ]
+  },
+  {
+   "id": "b-0036",
+   "prepId": "p-fill",
+   "prep": "Филлер губ 1 мл",
+   "unit": "шприц",
+   "label": "G",
+   "series": "FILL-2609-136",
+   "received": "2026-09-07",
+   "expires": "2027-09-28",
+   "qty": 4,
+   "left": 0,
+   "total": 4000000,
+   "unitCost": 1000000,
+   "written": 4000000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-09-07",
+     "left": 4
+    },
+    {
+     "date": "2026-09-10",
+     "left": 3,
+     "client": "Райхон"
+    },
+    {
+     "date": "2026-09-14",
+     "left": 2,
+     "client": "Севара"
+    },
+    {
+     "date": "2026-10-01",
+     "left": 1,
+     "client": "Чарос"
+    },
+    {
+     "date": "2026-10-07",
+     "left": 0,
+     "client": "Наргиза"
+    }
+   ]
+  },
+  {
+   "id": "b-0037",
+   "prepId": "p-peel",
+   "prep": "Пилинг-состав 30 мл",
+   "unit": "флакон",
+   "label": "K",
+   "series": "PEEL-2609-137",
+   "received": "2026-09-09",
+   "expires": "2028-02-08",
+   "qty": 6,
+   "left": 0,
+   "total": 420000,
+   "unitCost": 70000,
+   "written": 420000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-09-09",
+     "left": 6
+    },
+    {
+     "date": "2026-09-11",
+     "left": 5,
+     "client": "Барно"
+    },
+    {
+     "date": "2026-09-17",
+     "left": 4,
+     "client": "Зарина"
+    },
+    {
+     "date": "2026-09-18",
+     "left": 3,
+     "client": "Сабина"
+    },
+    {
+     "date": "2026-09-19",
+     "left": 2,
+     "client": "Шахноза"
+    },
+    {
+     "date": "2026-09-23",
+     "left": 1,
+     "client": "Райхон"
+    },
+    {
+     "date": "2026-09-24",
+     "left": 0,
+     "client": "Ирода"
+    }
+   ]
+  },
+  {
+   "id": "b-0038",
+   "prepId": "p-meso",
+   "prep": "Мезококтейль 5 мл",
+   "unit": "ампула",
+   "label": "F",
+   "series": "MESO-2609-138",
+   "received": "2026-09-18",
+   "expires": "2028-02-16",
+   "qty": 10,
+   "left": 0,
+   "total": 2000000,
+   "unitCost": 200000,
+   "written": 2000000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-09-18",
+     "left": 10
+    },
+    {
+     "date": "2026-09-24",
+     "left": 9,
+     "client": "Элина"
+    },
+    {
+     "date": "2026-09-29",
+     "left": 8,
+     "client": "Сабина"
+    },
+    {
+     "date": "2026-10-01",
+     "left": 7,
+     "client": "Мунира"
+    },
+    {
+     "date": "2026-10-05",
+     "left": 6,
+     "client": "Юлдуз"
+    },
+    {
+     "date": "2026-10-08",
+     "left": 5,
+     "client": "Камила"
+    },
+    {
+     "date": "2026-10-08",
+     "left": 4,
+     "client": "Нигора"
+    },
+    {
+     "date": "2026-10-12",
+     "left": 3,
+     "client": "Хилола"
+    },
+    {
+     "date": "2026-10-12",
+     "left": 2,
+     "client": "Мадина"
+    },
+    {
+     "date": "2026-10-13",
+     "left": 1,
+     "client": "Мунира"
+    },
+    {
+     "date": "2026-10-17",
+     "left": 0,
+     "client": "Райхон"
+    }
+   ]
+  },
+  {
+   "id": "b-0039",
+   "prepId": "p-peel",
+   "prep": "Пилинг-состав 30 мл",
+   "unit": "флакон",
+   "label": "L",
+   "series": "PEEL-2609-139",
+   "received": "2026-09-27",
+   "expires": "2027-11-21",
+   "qty": 6,
+   "left": 0,
+   "total": 420000,
+   "unitCost": 70000,
+   "written": 420000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-09-27",
+     "left": 6
+    },
+    {
+     "date": "2026-10-02",
+     "left": 5,
+     "client": "Барно"
+    },
+    {
+     "date": "2026-10-06",
+     "left": 4,
+     "client": "Лола"
+    },
+    {
+     "date": "2026-10-10",
+     "left": 3,
+     "client": "Ситора"
+    },
+    {
+     "date": "2026-10-10",
+     "left": 2,
+     "client": "Сабина"
+    },
+    {
+     "date": "2026-10-20",
+     "left": 1,
+     "client": "Наргиза"
+    },
+    {
+     "date": "2026-10-28",
+     "left": 0,
+     "client": "Юлдуз"
+    }
+   ]
+  },
+  {
+   "id": "b-0040",
+   "prepId": "p-btx",
+   "prep": "Ботулотоксин 100 ед.",
+   "unit": "флакон",
+   "label": "M",
+   "series": "BTX-2609-140",
+   "received": "2026-09-29",
+   "expires": "2028-01-03",
+   "qty": 5,
+   "left": 0,
+   "total": 3500000,
+   "unitCost": 700000,
+   "written": 3500000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-09-29",
+     "left": 5
+    },
+    {
+     "date": "2026-10-02",
+     "left": 4,
+     "client": "Умида"
+    },
+    {
+     "date": "2026-10-08",
+     "left": 3,
+     "client": "Диёра"
+    },
+    {
+     "date": "2026-10-15",
+     "left": 2,
+     "client": "Чарос"
+    },
+    {
+     "date": "2026-10-21",
+     "left": 1,
+     "client": "Комила"
+    },
+    {
+     "date": "2026-10-22",
+     "left": 0,
+     "client": "Азиза"
+    }
+   ]
+  },
+  {
+   "id": "b-0041",
+   "prepId": "p-fill",
+   "prep": "Филлер губ 1 мл",
+   "unit": "шприц",
+   "label": "H",
+   "series": "FILL-2610-141",
+   "received": "2026-10-12",
+   "expires": "2027-11-06",
+   "qty": 4,
+   "left": 0,
+   "total": 4000000,
+   "unitCost": 1000000,
+   "written": 4000000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-10-12",
+     "left": 4
+    },
+    {
+     "date": "2026-10-14",
+     "left": 3,
+     "client": "Мохира"
+    },
+    {
+     "date": "2026-10-27",
+     "left": 2,
+     "client": "Малика"
+    },
+    {
+     "date": "2026-11-02",
+     "left": 1,
+     "client": "Комила"
+    },
+    {
+     "date": "2026-11-10",
+     "left": 0,
+     "client": "Азиза"
+    }
+   ]
+  },
+  {
+   "id": "b-0042",
+   "prepId": "p-meso",
+   "prep": "Мезококтейль 5 мл",
+   "unit": "ампула",
+   "label": "G",
+   "series": "MESO-2610-142",
+   "received": "2026-10-19",
+   "expires": "2027-11-13",
+   "qty": 10,
+   "left": 0,
+   "total": 2000000,
+   "unitCost": 200000,
+   "written": 2000000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-10-19",
+     "left": 10
+    },
+    {
+     "date": "2026-10-22",
+     "left": 9,
+     "client": "Камила"
+    },
+    {
+     "date": "2026-10-22",
+     "left": 8,
+     "client": "Дурдона"
+    },
+    {
+     "date": "2026-10-26",
+     "left": 7,
+     "client": "Ирода"
+    },
+    {
+     "date": "2026-10-29",
+     "left": 6,
+     "client": "Шахноза"
+    },
+    {
+     "date": "2026-10-29",
+     "left": 5,
+     "client": "Анора"
+    },
+    {
+     "date": "2026-10-30",
+     "left": 4,
+     "client": "Зарина"
+    },
+    {
+     "date": "2026-10-31",
+     "left": 3,
+     "client": "Умида"
+    },
+    {
+     "date": "2026-11-05",
+     "left": 2,
+     "client": "Камила"
+    },
+    {
+     "date": "2026-11-05",
+     "left": 1,
+     "client": "Райхон"
+    },
+    {
+     "date": "2026-11-10",
+     "left": 0,
+     "client": "Нигора"
+    }
+   ]
+  },
+  {
+   "id": "b-0043",
+   "prepId": "p-btx",
+   "prep": "Ботулотоксин 100 ед.",
+   "unit": "флакон",
+   "label": "N",
+   "series": "BTX-2610-143",
+   "received": "2026-10-17",
+   "expires": "2027-12-15",
+   "qty": 5,
+   "left": 0,
+   "total": 3500000,
+   "unitCost": 700000,
+   "written": 3500000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-10-17",
+     "left": 5
+    },
+    {
+     "date": "2026-10-23",
+     "left": 4,
+     "client": "Ситора"
+    },
+    {
+     "date": "2026-10-24",
+     "left": 3,
+     "client": "Шахноза"
+    },
+    {
+     "date": "2026-10-26",
+     "left": 2,
+     "client": "Мунира"
+    },
+    {
+     "date": "2026-10-31",
+     "left": 1,
+     "client": "Барно"
+    },
+    {
+     "date": "2026-11-02",
+     "left": 0,
+     "client": "Наргиза"
+    }
+   ]
+  },
+  {
+   "id": "b-0044",
+   "prepId": "p-btx",
+   "prep": "Ботулотоксин 100 ед.",
+   "unit": "флакон",
+   "label": "O",
+   "series": "BTX-2611-144",
+   "received": "2026-11-04",
+   "expires": "2028-01-02",
+   "qty": 5,
+   "left": 0,
+   "total": 3500000,
+   "unitCost": 700000,
+   "written": 3500000,
+   "leftAmount": 0,
+   "timeline": [
+    {
+     "date": "2026-11-04",
+     "left": 5
+    },
+    {
+     "date": "2026-11-06",
+     "left": 4,
+     "client": "Лола"
+    },
+    {
+     "date": "2026-11-07",
+     "left": 3,
+     "client": "Ирода"
+    },
+    {
+     "date": "2026-11-10",
+     "left": 2,
+     "client": "Элина"
+    },
+    {
+     "date": "2026-11-13",
+     "left": 1,
+     "client": "Мунира"
+    },
+    {
+     "date": "2026-11-16",
+     "left": 0,
+     "client": "Дурдона"
+    }
+   ]
+  },
+  {
+   "id": "b-0045",
+   "prepId": "p-meso",
+   "prep": "Мезококтейль 5 мл",
+   "unit": "ампула",
+   "label": "H",
+   "series": "MESO-2611-145",
+   "received": "2026-11-06",
+   "expires": "2027-12-10",
+   "qty": 10,
+   "left": 7,
+   "total": 2000000,
+   "unitCost": 200000,
+   "written": 600000,
+   "leftAmount": 1400000,
+   "timeline": [
+    {
+     "date": "2026-11-06",
+     "left": 10
+    },
+    {
+     "date": "2026-11-12",
+     "left": 9,
+     "client": "Шахноза"
+    },
+    {
+     "date": "2026-11-14",
+     "left": 8,
+     "client": "Чарос"
+    },
+    {
+     "date": "2026-11-19",
+     "left": 7,
+     "client": "Феруза"
+    }
+   ]
+  },
+  {
+   "id": "b-0046",
+   "prepId": "p-fill",
+   "prep": "Филлер губ 1 мл",
+   "unit": "шприц",
+   "label": "I",
+   "series": "FILL-2611-146",
+   "received": "2026-11-10",
+   "expires": "2027-11-24",
+   "qty": 4,
+   "left": 2,
+   "total": 4000000,
+   "unitCost": 1000000,
+   "written": 2000000,
+   "leftAmount": 2000000,
+   "timeline": [
+    {
+     "date": "2026-11-10",
+     "left": 4
+    },
+    {
+     "date": "2026-11-14",
+     "left": 3,
+     "client": "Озода"
+    },
+    {
+     "date": "2026-11-18",
+     "left": 2,
+     "client": "Феруза"
+    }
+   ]
+  },
+  {
+   "id": "b-0047",
+   "prepId": "p-peel",
+   "prep": "Пилинг-состав 30 мл",
+   "unit": "флакон",
+   "label": "M",
+   "series": "PEEL-2611-147",
+   "received": "2026-11-15",
+   "expires": "2027-11-22",
+   "qty": 6,
+   "left": 1,
+   "total": 420000,
+   "unitCost": 70000,
+   "written": 350000,
+   "leftAmount": 70000,
+   "timeline": [
+    {
+     "date": "2026-11-15",
+     "left": 6
+    },
+    {
+     "date": "2026-11-17",
+     "left": 5,
+     "client": "Севара"
+    },
+    {
+     "date": "2026-11-17",
+     "left": 4,
+     "client": "Гулноза"
+    },
+    {
+     "date": "2026-11-19",
+     "left": 3,
+     "client": "Малика"
+    },
+    {
+     "date": "2026-11-19",
+     "left": 2,
+     "client": "Анора"
+    },
+    {
+     "date": "2026-11-27",
+     "left": 1,
+     "client": "Озода"
+    }
+   ]
+  },
+  {
+   "id": "b-0048",
+   "prepId": "p-btx",
+   "prep": "Ботулотоксин 100 ед.",
+   "unit": "флакон",
+   "label": "P",
+   "series": "BTX-2611-148",
+   "received": "2026-11-17",
+   "expires": "2027-12-07",
+   "qty": 5,
+   "left": 3,
+   "total": 3500000,
+   "unitCost": 700000,
+   "written": 1400000,
+   "leftAmount": 2100000,
+   "timeline": [
+    {
+     "date": "2026-11-17",
+     "left": 5
+    },
+    {
+     "date": "2026-11-19",
+     "left": 4,
+     "client": "Мадина"
+    },
+    {
+     "date": "2026-11-20",
+     "left": 3,
+     "client": "Барно"
+    }
+   ]
+  }
+ ],
+ "clients": [
+  {
+   "id": "c-01",
+   "name": "Дилноза Юсупова",
+   "firstName": "Дилноза",
+   "phone": "+998 90 555-01-01",
+   "source": "Рекомендация",
+   "since": "2026-09-01",
+   "visits": 3,
+   "lastVisit": "2026-11-19",
+   "lastService": "Биоревитализация",
+   "revenue": 3600000,
+   "balance": 0,
+   "next": {
+    "text": "Написать о четвёртой процедуре",
+    "from": "2026-12-10",
+    "to": "2026-12-17",
+    "label": "через 3–4 недели"
+   }
+  },
+  {
+   "id": "c-02",
+   "name": "Нигора Каримова",
+   "firstName": "Нигора",
+   "phone": "+998 90 555-01-02",
+   "source": "Рекомендация",
+   "since": "2025-12-03",
+   "visits": 24,
+   "lastVisit": "2026-11-21",
+   "lastService": "Чистка лица",
+   "revenue": 16550000,
+   "balance": 0,
+   "next": {
+    "text": "Напомнить о контрольном осмотре",
+    "from": "2026-12-31",
+    "to": "2027-01-08",
+    "label": "через полгода"
+   }
+  },
+  {
+   "id": "c-03",
+   "name": "Севара Рахимова",
+   "firstName": "Севара",
+   "phone": "+998 90 555-01-03",
+   "source": "Instagram",
+   "since": "2025-12-05",
+   "visits": 26,
+   "lastVisit": "2026-11-19",
+   "lastService": "Чистка лица",
+   "revenue": 24500000,
+   "balance": 0,
+   "next": null
+  },
+  {
+   "id": "c-04",
+   "name": "Мадина Абдуллаева",
+   "firstName": "Мадина",
+   "phone": "+998 90 555-01-04",
+   "source": "Рекомендация",
+   "since": "2025-12-09",
+   "visits": 26,
+   "lastVisit": "2026-11-19",
+   "lastService": "Ботулинотерапия",
+   "revenue": 24700000,
+   "balance": 0,
+   "next": null
+  },
+  {
+   "id": "c-05",
+   "name": "Гулноза Каримова",
+   "firstName": "Гулноза",
+   "phone": "+998 90 555-01-05",
+   "source": "Instagram",
+   "since": "2025-12-01",
+   "visits": 24,
+   "lastVisit": "2026-11-27",
+   "lastService": "Чистка лица",
+   "revenue": 17650000,
+   "balance": -1300000,
+   "next": {
+    "text": "Написать о следующей процедуре",
+    "from": "2026-12-11",
+    "to": "2026-12-19",
+    "label": "через 3–4 недели"
+   }
+  },
+  {
+   "id": "c-06",
+   "name": "Феруза Юсупова",
+   "firstName": "Феруза",
+   "phone": "+998 90 555-01-06",
+   "source": "Instagram",
+   "since": "2025-12-03",
+   "visits": 24,
+   "lastVisit": "2026-11-19",
+   "lastService": "Мезотерапия",
+   "revenue": 19150000,
+   "balance": -500000,
+   "next": {
+    "text": "Напомнить о контрольном осмотре",
+    "from": "2027-05-13",
+    "to": "2027-05-21",
+    "label": "через полгода"
+   }
+  },
+  {
+   "id": "c-07",
+   "name": "Зарина Рахимова",
+   "firstName": "Зарина",
+   "phone": "+998 90 555-01-07",
+   "source": "Рекомендация",
+   "since": "2025-12-05",
+   "visits": 23,
+   "lastVisit": "2026-11-16",
+   "lastService": "Консультация",
+   "revenue": 15550000,
+   "balance": 0,
+   "next": null
+  },
+  {
+   "id": "c-08",
+   "name": "Камила Абдуллаева",
+   "firstName": "Камила",
+   "phone": "+998 90 555-01-08",
+   "source": "Instagram",
+   "since": "2025-12-07",
+   "visits": 28,
+   "lastVisit": "2026-11-28",
+   "lastService": "Чистка лица",
+   "revenue": 26750000,
+   "balance": -350000,
+   "next": {
+    "text": "Напомнить о контрольном осмотре",
+    "from": "2027-02-18",
+    "to": "2027-02-26",
+    "label": "через полгода"
+   }
+  },
+  {
+   "id": "c-09",
+   "name": "Шахноза Турсунова",
+   "firstName": "Шахноза",
+   "phone": "+998 90 555-01-09",
+   "source": "Рекомендация",
+   "since": "2025-12-09",
+   "visits": 24,
+   "lastVisit": "2026-11-12",
+   "lastService": "Мезотерапия",
+   "revenue": 20050000,
+   "balance": 1400000,
+   "next": {
+    "text": "Написать о коррекции",
+    "from": "2026-12-08",
+    "to": "2026-12-16",
+    "label": "через 4 месяца"
+   }
+  },
+  {
+   "id": "c-10",
+   "name": "Малика Исмаилова",
+   "firstName": "Малика",
+   "phone": "+998 90 555-01-10",
+   "source": "Instagram",
+   "since": "2025-12-11",
+   "visits": 23,
+   "lastVisit": "2026-11-19",
+   "lastService": "Пилинг",
+   "revenue": 17450000,
+   "balance": -350000,
+   "next": {
+    "text": "Напомнить о контрольном осмотре",
+    "from": "2027-02-16",
+    "to": "2027-02-24",
+    "label": "через полгода"
+   }
+  },
+  {
+   "id": "c-11",
+   "name": "Азиза Назарова",
+   "firstName": "Азиза",
+   "phone": "+998 90 555-01-11",
+   "source": "2GIS",
+   "since": "2025-12-16",
+   "visits": 22,
+   "lastVisit": "2026-11-24",
+   "lastService": "Чистка лица",
+   "revenue": 15900000,
+   "balance": 0,
+   "next": {
+    "text": "Написать о коррекции",
+    "from": "2027-02-15",
+    "to": "2027-02-23",
+    "label": "через 4 месяца"
+   }
+  },
+  {
+   "id": "c-12",
+   "name": "Лола Хасанова",
+   "firstName": "Лола",
+   "phone": "+998 90 555-01-12",
+   "source": "Рекомендация",
+   "since": "2025-12-26",
+   "visits": 22,
+   "lastVisit": "2026-11-06",
+   "lastService": "Ботулинотерапия",
+   "revenue": 22450000,
+   "balance": 0,
+   "next": null
+  },
+  {
+   "id": "c-13",
+   "name": "Нодира Мирзаева",
+   "firstName": "Нодира",
+   "phone": "+998 90 555-01-13",
+   "source": "Telegram",
+   "since": "2026-01-03",
+   "visits": 23,
+   "lastVisit": "2026-11-25",
+   "lastService": "Чистка лица",
+   "revenue": 25000000,
+   "balance": 0,
+   "next": {
+    "text": "Написать о коррекции",
+    "from": "2027-01-24",
+    "to": "2027-02-01",
+    "label": "через 4 месяца"
+   }
+  },
+  {
+   "id": "c-14",
+   "name": "Умида Алиева",
+   "firstName": "Умида",
+   "phone": "+998 90 555-01-14",
+   "source": "Telegram",
+   "since": "2026-04-15",
+   "visits": 14,
+   "lastVisit": "2026-10-31",
+   "lastService": "Мезотерапия",
+   "revenue": 14800000,
+   "balance": 0,
+   "next": {
+    "text": "Напомнить о контрольном осмотре",
+    "from": "2027-01-09",
+    "to": "2027-01-17",
+    "label": "через полгода"
+   }
+  },
+  {
+   "id": "c-15",
+   "name": "Дурдона Саидова",
+   "firstName": "Дурдона",
+   "phone": "+998 90 555-01-15",
+   "source": "Instagram",
+   "since": "2026-04-18",
+   "visits": 11,
+   "lastVisit": "2026-11-16",
+   "lastService": "Ботулинотерапия",
+   "revenue": 7800000,
+   "balance": 0,
+   "next": {
+    "text": "Написать о следующей процедуре",
+    "from": "2026-11-15",
+    "to": "2026-11-23",
+    "label": "через 3–4 недели"
+   }
+  },
+  {
+   "id": "c-16",
+   "name": "Сабина Ганиева",
+   "firstName": "Сабина",
+   "phone": "+998 90 555-01-16",
+   "source": "Telegram",
+   "since": "2026-05-12",
+   "visits": 10,
+   "lastVisit": "2026-10-27",
+   "lastService": "Чистка лица",
+   "revenue": 7150000,
+   "balance": 0,
+   "next": {
+    "text": "Написать о коррекции",
+    "from": "2026-12-30",
+    "to": "2027-01-07",
+    "label": "через 4 месяца"
+   }
+  },
+  {
+   "id": "c-17",
+   "name": "Барно Умарова",
+   "firstName": "Барно",
+   "phone": "+998 90 555-01-17",
+   "source": "Instagram",
+   "since": "2026-05-16",
+   "visits": 8,
+   "lastVisit": "2026-11-20",
+   "lastService": "Ботулинотерапия",
+   "revenue": 7400000,
+   "balance": 0,
+   "next": {
+    "text": "Написать о коррекции",
+    "from": "2027-02-24",
+    "to": "2027-03-04",
+    "label": "через 4 месяца"
+   }
+  },
+  {
+   "id": "c-18",
+   "name": "Ирода Садыкова",
+   "firstName": "Ирода",
+   "phone": "+998 90 555-01-18",
+   "source": "Рекомендация",
+   "since": "2026-06-13",
+   "visits": 10,
+   "lastVisit": "2026-11-25",
+   "lastService": "Чистка лица",
+   "revenue": 8900000,
+   "balance": 0,
+   "next": {
+    "text": "Написать о коррекции",
+    "from": "2026-11-20",
+    "to": "2026-11-28",
+    "label": "через 4 месяца"
+   }
+  },
+  {
+   "id": "c-19",
+   "name": "Мунира Ташпулатова",
+   "firstName": "Мунира",
+   "phone": "+998 90 555-01-19",
+   "source": "Telegram",
+   "since": "2026-06-24",
+   "visits": 10,
+   "lastVisit": "2026-11-26",
+   "lastService": "Чистка лица",
+   "revenue": 11950000,
+   "balance": 0,
+   "next": {
+    "text": "Написать о коррекции",
+    "from": "2027-02-19",
+    "to": "2027-02-27",
+    "label": "через 4 месяца"
+   }
+  },
+  {
+   "id": "c-20",
+   "name": "Наргиза Эргашева",
+   "firstName": "Наргиза",
+   "phone": "+998 90 555-01-20",
+   "source": "Рекомендация",
+   "since": "2026-06-25",
+   "visits": 7,
+   "lastVisit": "2026-11-02",
+   "lastService": "Ботулинотерапия",
+   "revenue": 8100000,
+   "balance": 0,
+   "next": null
+  },
+  {
+   "id": "c-21",
+   "name": "Райхон Холматова",
+   "firstName": "Райхон",
+   "phone": "+998 90 555-01-21",
+   "source": "Instagram",
+   "since": "2026-07-07",
+   "visits": 7,
+   "lastVisit": "2026-11-23",
+   "lastService": "Чистка лица",
+   "revenue": 5950000,
+   "balance": 0,
+   "next": null
+  },
+  {
+   "id": "c-22",
+   "name": "Ситора Бабаева",
+   "firstName": "Ситора",
+   "phone": "+998 90 555-01-22",
+   "source": "Рекомендация",
+   "since": "2026-07-24",
+   "visits": 10,
+   "lastVisit": "2026-11-21",
+   "lastService": "Чистка лица",
+   "revenue": 9600000,
+   "balance": 0,
+   "next": {
+    "text": "Написать о коррекции",
+    "from": "2027-02-16",
+    "to": "2027-02-24",
+    "label": "через 4 месяца"
+   }
+  },
+  {
+   "id": "c-23",
+   "name": "Юлдуз Каримова",
+   "firstName": "Юлдуз",
+   "phone": "+998 90 555-01-23",
+   "source": "Instagram",
+   "since": "2026-07-25",
+   "visits": 6,
+   "lastVisit": "2026-11-12",
+   "lastService": "Чистка лица",
+   "revenue": 4200000,
+   "balance": 0,
+   "next": {
+    "text": "Написать о следующей процедуре",
+    "from": "2026-11-21",
+    "to": "2026-11-29",
+    "label": "через 3–4 недели"
+   }
+  },
+  {
+   "id": "c-24",
+   "name": "Хилола Юсупова",
+   "firstName": "Хилола",
+   "phone": "+998 90 555-01-24",
+   "source": "Instagram",
+   "since": "2026-08-20",
+   "visits": 5,
+   "lastVisit": "2026-11-04",
+   "lastService": "Чистка лица",
+   "revenue": 3400000,
+   "balance": 0,
+   "next": null
+  },
+  {
+   "id": "c-25",
+   "name": "Чарос Рахимова",
+   "firstName": "Чарос",
+   "phone": "+998 90 555-01-25",
+   "source": "Рекомендация",
+   "since": "2026-08-21",
+   "visits": 7,
+   "lastVisit": "2026-11-26",
+   "lastService": "Консультация",
+   "revenue": 6650000,
+   "balance": 0,
+   "next": {
+    "text": "Написать о коррекции",
+    "from": "2027-02-08",
+    "to": "2027-02-16",
+    "label": "через 4 месяца"
+   }
+  },
+  {
+   "id": "c-26",
+   "name": "Элина Абдуллаева",
+   "firstName": "Элина",
+   "phone": "+998 90 555-01-26",
+   "source": "Рекомендация",
+   "since": "2026-09-09",
+   "visits": 5,
+   "lastVisit": "2026-11-10",
+   "lastService": "Ботулинотерапия",
+   "revenue": 5900000,
+   "balance": 0,
+   "next": {
+    "text": "Напомнить о контрольном осмотре",
+    "from": "2027-03-04",
+    "to": "2027-03-12",
+    "label": "через полгода"
+   }
+  },
+  {
+   "id": "c-27",
+   "name": "Диёра Турсунова",
+   "firstName": "Диёра",
+   "phone": "+998 90 555-01-27",
+   "source": "Рекомендация",
+   "since": "2026-09-28",
+   "visits": 3,
+   "lastVisit": "2026-11-11",
+   "lastService": "Чистка лица",
+   "revenue": 2500000,
+   "balance": 0,
+   "next": null
+  },
+  {
+   "id": "c-28",
+   "name": "Мохира Исмаилова",
+   "firstName": "Мохира",
+   "phone": "+998 90 555-01-28",
+   "source": "2GIS",
+   "since": "2026-10-03",
+   "visits": 4,
+   "lastVisit": "2026-11-30",
+   "lastService": "Чистка лица",
+   "revenue": 3450000,
+   "balance": -350000,
+   "next": null
+  },
+  {
+   "id": "c-29",
+   "name": "Озода Назарова",
+   "firstName": "Озода",
+   "phone": "+998 90 555-01-29",
+   "source": "Рекомендация",
+   "since": "2026-10-20",
+   "visits": 4,
+   "lastVisit": "2026-11-27",
+   "lastService": "Пилинг",
+   "revenue": 3550000,
+   "balance": -200000,
+   "next": {
+    "text": "Написать о следующей процедуре",
+    "from": "2026-12-21",
+    "to": "2026-12-29",
+    "label": "через 3–4 недели"
+   }
+  },
+  {
+   "id": "c-30",
+   "name": "Комила Хасанова",
+   "firstName": "Комила",
+   "phone": "+998 90 555-01-30",
+   "source": "Рекомендация",
+   "since": "2026-10-21",
+   "visits": 2,
+   "lastVisit": "2026-11-02",
+   "lastService": "Контурная пластика губ",
+   "revenue": 4200000,
+   "balance": 0,
+   "next": null
+  },
+  {
+   "id": "c-31",
+   "name": "Анора Мирзаева",
+   "firstName": "Анора",
+   "phone": "+998 90 555-01-31",
+   "source": "Рекомендация",
+   "since": "2026-10-29",
+   "visits": 2,
+   "lastVisit": "2026-11-19",
+   "lastService": "Пилинг",
+   "revenue": 1250000,
+   "balance": 0,
+   "next": null
+  },
+  {
+   "id": "c-32",
+   "name": "Васила Алиева",
+   "firstName": "Васила",
+   "phone": "+998 90 555-01-32",
+   "source": "Instagram",
+   "since": "2026-11-03",
+   "visits": 2,
+   "lastVisit": "2026-11-19",
+   "lastService": "Чистка лица",
+   "revenue": 500000,
+   "balance": 0,
+   "next": null
+  },
+  {
+   "id": "c-33",
+   "name": "Гавхар Саидова",
+   "firstName": "Гавхар",
+   "phone": "+998 90 555-01-33",
+   "source": "Instagram",
+   "since": "2026-11-13",
+   "visits": 1,
+   "lastVisit": "2026-11-13",
+   "lastService": "Консультация",
+   "revenue": 150000,
+   "balance": 0,
+   "next": null
+  },
+  {
+   "id": "c-34",
+   "name": "Жасмина Ганиева",
+   "firstName": "Жасмина",
+   "phone": "+998 90 555-01-34",
+   "source": "Telegram",
+   "since": "2026-11-20",
+   "visits": 1,
+   "lastVisit": "2026-11-20",
+   "lastService": "Чистка лица",
+   "revenue": 350000,
+   "balance": 0,
+   "next": null
+  },
+  {
+   "id": "c-35",
+   "name": "Лайло Умарова",
+   "firstName": "Лайло",
+   "phone": "+998 90 555-01-35",
+   "source": "Рекомендация",
+   "since": "2026-11-24",
+   "visits": 1,
+   "lastVisit": "2026-11-24",
+   "lastService": "Консультация",
+   "revenue": 150000,
+   "balance": 0,
+   "next": null
+  }
+ ],
+ "ops": [
+  {
+   "date": "2026-11-02",
+   "client": "Комила Хасанова",
+   "cid": "c-30",
+   "kind": "Начисление",
+   "title": "Контурная пластика губ",
+   "method": "",
+   "cash": 0,
+   "revenue": 2600000,
+   "cogs": 1000000,
+   "batch": "Филлер губ 1 мл, партия H",
+   "id": "acc-0377"
+  },
+  {
+   "date": "2026-11-02",
+   "client": "Наргиза Эргашева",
+   "cid": "c-20",
+   "kind": "Начисление",
+   "title": "Ботулинотерапия",
+   "method": "",
+   "cash": 0,
+   "revenue": 1800000,
+   "cogs": 700000,
+   "batch": "Ботулотоксин 100 ед., партия N",
+   "id": "acc-0378"
+  },
+  {
+   "date": "2026-11-02",
+   "client": "Комила Хасанова",
+   "cid": "c-30",
+   "kind": "Оплата",
+   "title": "Контурная пластика губ",
+   "method": "Карта",
+   "cash": 2600000,
+   "revenue": 0,
+   "id": "pay-0387"
+  },
+  {
+   "date": "2026-11-02",
+   "client": "Наргиза Эргашева",
+   "cid": "c-20",
+   "kind": "Оплата",
+   "title": "Ботулинотерапия",
+   "method": "Карта",
+   "cash": 1800000,
+   "revenue": 0,
+   "id": "pay-0388"
+  },
+  {
+   "date": "2026-11-03",
+   "client": "Чарос Рахимова",
+   "cid": "c-25",
+   "kind": "Начисление",
+   "title": "Консультация",
+   "method": "",
+   "cash": 0,
+   "revenue": 150000,
+   "cogs": 0,
+   "batch": "",
+   "id": "acc-0379"
+  },
+  {
+   "date": "2026-11-03",
+   "client": "Васила Алиева",
+   "cid": "c-32",
+   "kind": "Начисление",
+   "title": "Консультация",
+   "method": "",
+   "cash": 0,
+   "revenue": 150000,
+   "cogs": 0,
+   "batch": "",
+   "id": "acc-0380"
+  },
+  {
+   "date": "2026-11-03",
+   "client": "Мадина Абдуллаева",
+   "cid": "c-04",
+   "kind": "Оплата",
+   "title": "Доплата за визит",
+   "method": "Наличные",
+   "cash": 350000,
+   "revenue": 0,
+   "id": "pay-0389"
+  },
+  {
+   "date": "2026-11-03",
+   "client": "Чарос Рахимова",
+   "cid": "c-25",
+   "kind": "Оплата",
+   "title": "Консультация",
+   "method": "Наличные",
+   "cash": 150000,
+   "revenue": 0,
+   "id": "pay-0390"
+  },
+  {
+   "date": "2026-11-03",
+   "client": "Васила Алиева",
+   "cid": "c-32",
+   "kind": "Оплата",
+   "title": "Консультация",
+   "method": "Карта",
+   "cash": 150000,
+   "revenue": 0,
+   "id": "pay-0391"
+  },
+  {
+   "date": "2026-11-04",
+   "client": "Хилола Юсупова",
+   "cid": "c-24",
+   "kind": "Начисление",
+   "title": "Чистка лица",
+   "method": "",
+   "cash": 0,
+   "revenue": 300000,
+   "cogs": 0,
+   "batch": "",
+   "id": "acc-0381"
+  },
+  {
+   "date": "2026-11-04",
+   "client": "Хилола Юсупова",
+   "cid": "c-24",
+   "kind": "Оплата",
+   "title": "Чистка лица",
+   "method": "Карта",
+   "cash": 300000,
+   "revenue": 0,
+   "id": "pay-0392"
+  },
+  {
+   "date": "2026-11-05",
+   "client": "Камила Абдуллаева",
+   "cid": "c-08",
+   "kind": "Начисление",
+   "title": "Мезотерапия",
+   "method": "",
+   "cash": 0,
+   "revenue": 700000,
+   "cogs": 200000,
+   "batch": "Мезококтейль 5 мл, партия G",
+   "id": "acc-0382"
+  },
+  {
+   "date": "2026-11-05",
+   "client": "Райхон Холматова",
+   "cid": "c-21",
+   "kind": "Начисление",
+   "title": "Мезотерапия",
+   "method": "",
+   "cash": 0,
+   "revenue": 800000,
+   "cogs": 200000,
+   "batch": "Мезококтейль 5 мл, партия G",
+   "id": "acc-0383"
+  },
+  {
+   "date": "2026-11-05",
+   "client": "Райхон Холматова",
+   "cid": "c-21",
+   "kind": "Оплата",
+   "title": "Мезотерапия",
+   "method": "Наличные",
+   "cash": 800000,
+   "revenue": 0,
+   "id": "pay-0393"
+  },
+  {
+   "date": "2026-11-06",
+   "client": "Лола Хасанова",
+   "cid": "c-12",
+   "kind": "Начисление",
+   "title": "Ботулинотерапия",
+   "method": "",
+   "cash": 0,
+   "revenue": 1800000,
+   "cogs": 700000,
+   "batch": "Ботулотоксин 100 ед., партия O",
+   "id": "acc-0384"
+  },
+  {
+   "date": "2026-11-06",
+   "client": "Лола Хасанова",
+   "cid": "c-12",
+   "kind": "Оплата",
+   "title": "Ботулинотерапия",
+   "method": "Карта",
+   "cash": 1800000,
+   "revenue": 0,
+   "id": "pay-0394"
+  },
+  {
+   "date": "2026-11-07",
+   "client": "Ситора Бабаева",
+   "cid": "c-22",
+   "kind": "Начисление",
+   "title": "Чистка лица",
+   "method": "",
+   "cash": 0,
+   "revenue": 350000,
+   "cogs": 0,
+   "batch": "",
+   "id": "acc-0385"
+  },
+  {
+   "date": "2026-11-07",
+   "client": "Ирода Садыкова",
+   "cid": "c-18",
+   "kind": "Начисление",
+   "title": "Ботулинотерапия",
+   "method": "",
+   "cash": 0,
+   "revenue": 1800000,
+   "cogs": 700000,
+   "batch": "Ботулотоксин 100 ед., партия O",
+   "id": "acc-0386"
+  },
+  {
+   "date": "2026-11-07",
+   "client": "Ситора Бабаева",
+   "cid": "c-22",
+   "kind": "Оплата",
+   "title": "Чистка лица",
+   "method": "Перевод",
+   "cash": 350000,
+   "revenue": 0,
+   "id": "pay-0395"
+  },
+  {
+   "date": "2026-11-07",
+   "client": "Ирода Садыкова",
+   "cid": "c-18",
+   "kind": "Оплата",
+   "title": "Ботулинотерапия",
+   "method": "Наличные",
+   "cash": 1800000,
+   "revenue": 0,
+   "id": "pay-0396"
+  },
+  {
+   "date": "2026-11-10",
+   "client": "Нигора Каримова",
+   "cid": "c-02",
+   "kind": "Начисление",
+   "title": "Мезотерапия",
+   "method": "",
+   "cash": 0,
+   "revenue": 800000,
+   "cogs": 200000,
+   "batch": "Мезококтейль 5 мл, партия G",
+   "id": "acc-0387"
+  },
+  {
+   "date": "2026-11-10",
+   "client": "Азиза Назарова",
+   "cid": "c-11",
+   "kind": "Начисление",
+   "title": "Контурная пластика губ",
+   "method": "",
+   "cash": 0,
+   "revenue": 2600000,
+   "cogs": 1000000,
+   "batch": "Филлер губ 1 мл, партия H",
+   "id": "acc-0388"
+  },
+  {
+   "date": "2026-11-10",
+   "client": "Элина Абдуллаева",
+   "cid": "c-26",
+   "kind": "Начисление",
+   "title": "Ботулинотерапия",
+   "method": "",
+   "cash": 0,
+   "revenue": 1800000,
+   "cogs": 700000,
+   "batch": "Ботулотоксин 100 ед., партия O",
+   "id": "acc-0389"
+  },
+  {
+   "date": "2026-11-10",
+   "client": "Нигора Каримова",
+   "cid": "c-02",
+   "kind": "Оплата",
+   "title": "Мезотерапия",
+   "method": "Наличные",
+   "cash": 500000,
+   "revenue": 0,
+   "id": "pay-0397"
+  },
+  {
+   "date": "2026-11-10",
+   "client": "Азиза Назарова",
+   "cid": "c-11",
+   "kind": "Оплата",
+   "title": "Контурная пластика губ",
+   "method": "Наличные",
+   "cash": 2600000,
+   "revenue": 0,
+   "id": "pay-0398"
+  },
+  {
+   "date": "2026-11-10",
+   "client": "Элина Абдуллаева",
+   "cid": "c-26",
+   "kind": "Оплата",
+   "title": "Ботулинотерапия",
+   "method": "Карта",
+   "cash": 1800000,
+   "revenue": 0,
+   "id": "pay-0399"
+  },
+  {
+   "date": "2026-11-11",
+   "client": "Диёра Турсунова",
+   "cid": "c-27",
+   "kind": "Начисление",
+   "title": "Чистка лица",
+   "method": "",
+   "cash": 0,
+   "revenue": 350000,
+   "cogs": 0,
+   "batch": "",
+   "id": "acc-0390"
+  },
+  {
+   "date": "2026-11-11",
+   "client": "Диёра Турсунова",
+   "cid": "c-27",
+   "kind": "Оплата",
+   "title": "Чистка лица",
+   "method": "Наличные",
+   "cash": 350000,
+   "revenue": 0,
+   "id": "pay-0400"
+  },
+  {
+   "date": "2026-11-12",
+   "client": "Шахноза Турсунова",
+   "cid": "c-09",
+   "kind": "Начисление",
+   "title": "Мезотерапия",
+   "method": "",
+   "cash": 0,
+   "revenue": 700000,
+   "cogs": 200000,
+   "batch": "Мезококтейль 5 мл, партия H",
+   "id": "acc-0391"
+  },
+  {
+   "date": "2026-11-12",
+   "client": "Юлдуз Каримова",
+   "cid": "c-23",
+   "kind": "Начисление",
+   "title": "Чистка лица",
+   "method": "",
+   "cash": 0,
+   "revenue": 350000,
+   "cogs": 0,
+   "batch": "",
+   "id": "acc-0392"
+  },
+  {
+   "date": "2026-11-12",
+   "client": "Мохира Исмаилова",
+   "cid": "c-28",
+   "kind": "Начисление",
+   "title": "Чистка лица",
+   "method": "",
+   "cash": 0,
+   "revenue": 350000,
+   "cogs": 0,
+   "batch": "",
+   "id": "acc-0393"
+  },
+  {
+   "date": "2026-11-12",
+   "client": "Юлдуз Каримова",
+   "cid": "c-23",
+   "kind": "Оплата",
+   "title": "Чистка лица",
+   "method": "Карта",
+   "cash": 350000,
+   "revenue": 0,
+   "id": "pay-0401"
+  },
+  {
+   "date": "2026-11-12",
+   "client": "Мохира Исмаилова",
+   "cid": "c-28",
+   "kind": "Оплата",
+   "title": "Чистка лица",
+   "method": "Перевод",
+   "cash": 350000,
+   "revenue": 0,
+   "id": "pay-0402"
+  },
+  {
+   "date": "2026-11-13",
+   "client": "Гавхар Саидова",
+   "cid": "c-33",
+   "kind": "Начисление",
+   "title": "Консультация",
+   "method": "",
+   "cash": 0,
+   "revenue": 150000,
+   "cogs": 0,
+   "batch": "",
+   "id": "acc-0394"
+  },
+  {
+   "date": "2026-11-13",
+   "client": "Мунира Ташпулатова",
+   "cid": "c-19",
+   "kind": "Начисление",
+   "title": "Ботулинотерапия",
+   "method": "",
+   "cash": 0,
+   "revenue": 1800000,
+   "cogs": 700000,
+   "batch": "Ботулотоксин 100 ед., партия O",
+   "id": "acc-0395"
+  },
+  {
+   "date": "2026-11-13",
+   "client": "Гавхар Саидова",
+   "cid": "c-33",
+   "kind": "Оплата",
+   "title": "Консультация",
+   "method": "Карта",
+   "cash": 150000,
+   "revenue": 0,
+   "id": "pay-0403"
+  },
+  {
+   "date": "2026-11-13",
+   "client": "Мунира Ташпулатова",
+   "cid": "c-19",
+   "kind": "Оплата",
+   "title": "Ботулинотерапия",
+   "method": "Карта",
+   "cash": 1800000,
+   "revenue": 0,
+   "id": "pay-0404"
+  },
+  {
+   "date": "2026-11-14",
+   "client": "Озода Назарова",
+   "cid": "c-29",
+   "kind": "Начисление",
+   "title": "Контурная пластика губ",
+   "method": "",
+   "cash": 0,
+   "revenue": 2600000,
+   "cogs": 1000000,
+   "batch": "Филлер губ 1 мл, партия I",
+   "id": "acc-0396"
+  },
+  {
+   "date": "2026-11-14",
+   "client": "Чарос Рахимова",
+   "cid": "c-25",
+   "kind": "Начисление",
+   "title": "Мезотерапия",
+   "method": "",
+   "cash": 0,
+   "revenue": 800000,
+   "cogs": 200000,
+   "batch": "Мезококтейль 5 мл, партия H",
+   "id": "acc-0397"
+  },
+  {
+   "date": "2026-11-14",
+   "client": "Озода Назарова",
+   "cid": "c-29",
+   "kind": "Оплата",
+   "title": "Контурная пластика губ",
+   "method": "Карта",
+   "cash": 2600000,
+   "revenue": 0,
+   "id": "pay-0405"
+  },
+  {
+   "date": "2026-11-14",
+   "client": "Чарос Рахимова",
+   "cid": "c-25",
+   "kind": "Оплата",
+   "title": "Мезотерапия",
+   "method": "Перевод",
+   "cash": 800000,
+   "revenue": 0,
+   "id": "pay-0406"
+  },
+  {
+   "date": "2026-11-16",
+   "client": "Дурдона Саидова",
+   "cid": "c-15",
+   "kind": "Начисление",
+   "title": "Ботулинотерапия",
+   "method": "",
+   "cash": 0,
+   "revenue": 1800000,
+   "cogs": 700000,
+   "batch": "Ботулотоксин 100 ед., партия O",
+   "id": "acc-0398"
+  },
+  {
+   "date": "2026-11-16",
+   "client": "Зарина Рахимова",
+   "cid": "c-07",
+   "kind": "Начисление",
+   "title": "Консультация",
+   "method": "",
+   "cash": 0,
+   "revenue": 150000,
+   "cogs": 0,
+   "batch": "",
+   "id": "acc-0399"
+  },
+  {
+   "date": "2026-11-16",
+   "client": "Феруза Юсупова",
+   "cid": "c-06",
+   "kind": "Аванс",
+   "title": "Аванс за курс мезотерапии, 4 процедуры",
+   "method": "Карта",
+   "cash": 2800000,
+   "revenue": 0,
+   "id": "pay-0007"
+  },
+  {
+   "date": "2026-11-16",
+   "client": "Дурдона Саидова",
+   "cid": "c-15",
+   "kind": "Оплата",
+   "title": "Ботулинотерапия",
+   "method": "Перевод",
+   "cash": 1800000,
+   "revenue": 0,
+   "id": "pay-0407"
+  },
+  {
+   "date": "2026-11-16",
+   "client": "Зарина Рахимова",
+   "cid": "c-07",
+   "kind": "Оплата",
+   "title": "Консультация",
+   "method": "Карта",
+   "cash": 150000,
+   "revenue": 0,
+   "id": "pay-0408"
+  },
+  {
+   "date": "2026-11-17",
+   "client": "Севара Рахимова",
+   "cid": "c-03",
+   "kind": "Начисление",
+   "title": "Пилинг",
+   "method": "",
+   "cash": 0,
+   "revenue": 450000,
+   "cogs": 70000,
+   "batch": "Пилинг-состав 30 мл, партия M",
+   "id": "acc-0400"
+  },
+  {
+   "date": "2026-11-17",
+   "client": "Гулноза Каримова",
+   "cid": "c-05",
+   "kind": "Начисление",
+   "title": "Пилинг",
+   "method": "",
+   "cash": 0,
+   "revenue": 450000,
+   "cogs": 70000,
+   "batch": "Пилинг-состав 30 мл, партия M",
+   "id": "acc-0401"
+  },
+  {
+   "date": "2026-11-17",
+   "client": "Нигора Каримова",
+   "cid": "c-02",
+   "kind": "Оплата",
+   "title": "Доплата за визит",
+   "method": "Перевод",
+   "cash": 300000,
+   "revenue": 0,
+   "id": "pay-0409"
+  },
+  {
+   "date": "2026-11-17",
+   "client": "Севара Рахимова",
+   "cid": "c-03",
+   "kind": "Оплата",
+   "title": "Пилинг",
+   "method": "Наличные",
+   "cash": 250000,
+   "revenue": 0,
+   "id": "pay-0410"
+  },
+  {
+   "date": "2026-11-17",
+   "client": "Гулноза Каримова",
+   "cid": "c-05",
+   "kind": "Оплата",
+   "title": "Пилинг",
+   "method": "Карта",
+   "cash": 450000,
+   "revenue": 0,
+   "id": "pay-0411"
+  },
+  {
+   "date": "2026-11-18",
+   "client": "Феруза Юсупова",
+   "cid": "c-06",
+   "kind": "Начисление",
+   "title": "Контурная пластика губ",
+   "method": "",
+   "cash": 0,
+   "revenue": 2600000,
+   "cogs": 1000000,
+   "batch": "Филлер губ 1 мл, партия I",
+   "id": "acc-0402"
+  },
+  {
+   "date": "2026-11-19",
+   "client": "Дилноза Юсупова",
+   "cid": "c-01",
+   "kind": "Начисление",
+   "title": "Биоревитализация",
+   "method": "",
+   "cash": 0,
+   "revenue": 1000000,
+   "cogs": 500000,
+   "batch": "Ревиталь HA 2 мл, партия B",
+   "id": "acc-0003"
+  },
+  {
+   "date": "2026-11-19",
+   "client": "Феруза Юсупова",
+   "cid": "c-06",
+   "kind": "Начисление",
+   "title": "Мезотерапия",
+   "method": "",
+   "cash": 0,
+   "revenue": 700000,
+   "cogs": 200000,
+   "batch": "Мезококтейль 5 мл, партия H",
+   "id": "acc-0403"
+  },
+  {
+   "date": "2026-11-19",
+   "client": "Севара Рахимова",
+   "cid": "c-03",
+   "kind": "Начисление",
+   "title": "Чистка лица",
+   "method": "",
+   "cash": 0,
+   "revenue": 350000,
+   "cogs": 0,
+   "batch": "",
+   "id": "acc-0404"
+  },
+  {
+   "date": "2026-11-19",
+   "client": "Малика Исмаилова",
+   "cid": "c-10",
+   "kind": "Начисление",
+   "title": "Пилинг",
+   "method": "",
+   "cash": 0,
+   "revenue": 450000,
+   "cogs": 70000,
+   "batch": "Пилинг-состав 30 мл, партия M",
+   "id": "acc-0405"
+  },
+  {
+   "date": "2026-11-19",
+   "client": "Мадина Абдуллаева",
+   "cid": "c-04",
+   "kind": "Начисление",
+   "title": "Ботулинотерапия",
+   "method": "",
+   "cash": 0,
+   "revenue": 1800000,
+   "cogs": 700000,
+   "batch": "Ботулотоксин 100 ед., партия P",
+   "id": "acc-0406"
+  },
+  {
+   "date": "2026-11-19",
+   "client": "Анора Мирзаева",
+   "cid": "c-31",
+   "kind": "Начисление",
+   "title": "Пилинг",
+   "method": "",
+   "cash": 0,
+   "revenue": 450000,
+   "cogs": 70000,
+   "batch": "Пилинг-состав 30 мл, партия M",
+   "id": "acc-0407"
+  },
+  {
+   "date": "2026-11-19",
+   "client": "Васила Алиева",
+   "cid": "c-32",
+   "kind": "Начисление",
+   "title": "Чистка лица",
+   "method": "",
+   "cash": 0,
+   "revenue": 350000,
+   "cogs": 0,
+   "batch": "",
+   "id": "acc-0408"
+  },
+  {
+   "date": "2026-11-19",
+   "client": "Севара Рахимова",
+   "cid": "c-03",
+   "kind": "Оплата",
+   "title": "Чистка лица",
+   "method": "Наличные",
+   "cash": 350000,
+   "revenue": 0,
+   "id": "pay-0412"
+  },
+  {
+   "date": "2026-11-19",
+   "client": "Малика Исмаилова",
+   "cid": "c-10",
+   "kind": "Оплата",
+   "title": "Пилинг",
+   "method": "Наличные",
+   "cash": 450000,
+   "revenue": 0,
+   "id": "pay-0413"
+  },
+  {
+   "date": "2026-11-19",
+   "client": "Мадина Абдуллаева",
+   "cid": "c-04",
+   "kind": "Оплата",
+   "title": "Ботулинотерапия",
+   "method": "Наличные",
+   "cash": 1800000,
+   "revenue": 0,
+   "id": "pay-0414"
+  },
+  {
+   "date": "2026-11-19",
+   "client": "Анора Мирзаева",
+   "cid": "c-31",
+   "kind": "Оплата",
+   "title": "Пилинг",
+   "method": "Наличные",
+   "cash": 450000,
+   "revenue": 0,
+   "id": "pay-0415"
+  },
+  {
+   "date": "2026-11-19",
+   "client": "Васила Алиева",
+   "cid": "c-32",
+   "kind": "Оплата",
+   "title": "Чистка лица",
+   "method": "Перевод",
+   "cash": 350000,
+   "revenue": 0,
+   "id": "pay-0416"
+  },
+  {
+   "date": "2026-11-20",
+   "client": "Жасмина Ганиева",
+   "cid": "c-34",
+   "kind": "Начисление",
+   "title": "Чистка лица",
+   "method": "",
+   "cash": 0,
+   "revenue": 350000,
+   "cogs": 0,
+   "batch": "",
+   "id": "acc-0409"
+  },
+  {
+   "date": "2026-11-20",
+   "client": "Барно Умарова",
+   "cid": "c-17",
+   "kind": "Начисление",
+   "title": "Ботулинотерапия",
+   "method": "",
+   "cash": 0,
+   "revenue": 1800000,
+   "cogs": 700000,
+   "batch": "Ботулотоксин 100 ед., партия P",
+   "id": "acc-0410"
+  },
+  {
+   "date": "2026-11-20",
+   "client": "Жасмина Ганиева",
+   "cid": "c-34",
+   "kind": "Оплата",
+   "title": "Чистка лица",
+   "method": "Перевод",
+   "cash": 350000,
+   "revenue": 0,
+   "id": "pay-0417"
+  },
+  {
+   "date": "2026-11-20",
+   "client": "Барно Умарова",
+   "cid": "c-17",
+   "kind": "Оплата",
+   "title": "Ботулинотерапия",
+   "method": "Карта",
+   "cash": 1800000,
+   "revenue": 0,
+   "id": "pay-0418"
+  },
+  {
+   "date": "2026-11-21",
+   "client": "Ситора Бабаева",
+   "cid": "c-22",
+   "kind": "Начисление",
+   "title": "Чистка лица",
+   "method": "",
+   "cash": 0,
+   "revenue": 350000,
+   "cogs": 0,
+   "batch": "",
+   "id": "acc-0411"
+  },
+  {
+   "date": "2026-11-21",
+   "client": "Нигора Каримова",
+   "cid": "c-02",
+   "kind": "Начисление",
+   "title": "Чистка лица",
+   "method": "",
+   "cash": 0,
+   "revenue": 300000,
+   "cogs": 0,
+   "batch": "",
+   "id": "acc-0412"
+  },
+  {
+   "date": "2026-11-21",
+   "client": "Ситора Бабаева",
+   "cid": "c-22",
+   "kind": "Оплата",
+   "title": "Чистка лица",
+   "method": "Перевод",
+   "cash": 350000,
+   "revenue": 0,
+   "id": "pay-0419"
+  },
+  {
+   "date": "2026-11-21",
+   "client": "Нигора Каримова",
+   "cid": "c-02",
+   "kind": "Оплата",
+   "title": "Чистка лица",
+   "method": "Карта",
+   "cash": 300000,
+   "revenue": 0,
+   "id": "pay-0420"
+  },
+  {
+   "date": "2026-11-23",
+   "client": "Райхон Холматова",
+   "cid": "c-21",
+   "kind": "Начисление",
+   "title": "Чистка лица",
+   "method": "",
+   "cash": 0,
+   "revenue": 350000,
+   "cogs": 0,
+   "batch": "",
+   "id": "acc-0413"
+  },
+  {
+   "date": "2026-11-23",
+   "client": "Райхон Холматова",
+   "cid": "c-21",
+   "kind": "Оплата",
+   "title": "Чистка лица",
+   "method": "Наличные",
+   "cash": 350000,
+   "revenue": 0,
+   "id": "pay-0421"
+  },
+  {
+   "date": "2026-11-24",
+   "client": "Лайло Умарова",
+   "cid": "c-35",
+   "kind": "Начисление",
+   "title": "Консультация",
+   "method": "",
+   "cash": 0,
+   "revenue": 150000,
+   "cogs": 0,
+   "batch": "",
+   "id": "acc-0414"
+  },
+  {
+   "date": "2026-11-24",
+   "client": "Азиза Назарова",
+   "cid": "c-11",
+   "kind": "Начисление",
+   "title": "Чистка лица",
+   "method": "",
+   "cash": 0,
+   "revenue": 350000,
+   "cogs": 0,
+   "batch": "",
+   "id": "acc-0415"
+  },
+  {
+   "date": "2026-11-24",
+   "client": "Лайло Умарова",
+   "cid": "c-35",
+   "kind": "Оплата",
+   "title": "Консультация",
+   "method": "Карта",
+   "cash": 150000,
+   "revenue": 0,
+   "id": "pay-0422"
+  },
+  {
+   "date": "2026-11-24",
+   "client": "Азиза Назарова",
+   "cid": "c-11",
+   "kind": "Оплата",
+   "title": "Чистка лица",
+   "method": "Наличные",
+   "cash": 350000,
+   "revenue": 0,
+   "id": "pay-0423"
+  },
+  {
+   "date": "2026-11-25",
+   "client": "Нодира Мирзаева",
+   "cid": "c-13",
+   "kind": "Начисление",
+   "title": "Чистка лица",
+   "method": "",
+   "cash": 0,
+   "revenue": 350000,
+   "cogs": 0,
+   "batch": "",
+   "id": "acc-0416"
+  },
+  {
+   "date": "2026-11-25",
+   "client": "Ирода Садыкова",
+   "cid": "c-18",
+   "kind": "Начисление",
+   "title": "Чистка лица",
+   "method": "",
+   "cash": 0,
+   "revenue": 350000,
+   "cogs": 0,
+   "batch": "",
+   "id": "acc-0417"
+  },
+  {
+   "date": "2026-11-25",
+   "client": "Нодира Мирзаева",
+   "cid": "c-13",
+   "kind": "Оплата",
+   "title": "Чистка лица",
+   "method": "Наличные",
+   "cash": 350000,
+   "revenue": 0,
+   "id": "pay-0424"
+  },
+  {
+   "date": "2026-11-25",
+   "client": "Ирода Садыкова",
+   "cid": "c-18",
+   "kind": "Оплата",
+   "title": "Чистка лица",
+   "method": "Карта",
+   "cash": 350000,
+   "revenue": 0,
+   "id": "pay-0425"
+  },
+  {
+   "date": "2026-11-26",
+   "client": "Дилноза Юсупова",
+   "cid": "c-01",
+   "kind": "Пересчёт",
+   "title": "Пересчёт 3 × 200 000: курс прерван, сделанное по разовой цене",
+   "method": "",
+   "cash": 0,
+   "revenue": 600000,
+   "cogs": 0,
+   "batch": "",
+   "id": "acc-0004"
+  },
+  {
+   "date": "2026-11-26",
+   "client": "Чарос Рахимова",
+   "cid": "c-25",
+   "kind": "Начисление",
+   "title": "Консультация",
+   "method": "",
+   "cash": 0,
+   "revenue": 150000,
+   "cogs": 0,
+   "batch": "",
+   "id": "acc-0418"
+  },
+  {
+   "date": "2026-11-26",
+   "client": "Мунира Ташпулатова",
+   "cid": "c-19",
+   "kind": "Начисление",
+   "title": "Чистка лица",
+   "method": "",
+   "cash": 0,
+   "revenue": 350000,
+   "cogs": 0,
+   "batch": "",
+   "id": "acc-0419"
+  },
+  {
+   "date": "2026-11-26",
+   "client": "Дилноза Юсупова",
+   "cid": "c-01",
+   "kind": "Возврат",
+   "title": "Возврат остатка аванса",
+   "method": "Перевод",
+   "cash": -400000,
+   "revenue": 0,
+   "id": "pay-0002"
+  },
+  {
+   "date": "2026-11-26",
+   "client": "Чарос Рахимова",
+   "cid": "c-25",
+   "kind": "Оплата",
+   "title": "Консультация",
+   "method": "Карта",
+   "cash": 150000,
+   "revenue": 0,
+   "id": "pay-0426"
+  },
+  {
+   "date": "2026-11-26",
+   "client": "Мунира Ташпулатова",
+   "cid": "c-19",
+   "kind": "Оплата",
+   "title": "Чистка лица",
+   "method": "Наличные",
+   "cash": 350000,
+   "revenue": 0,
+   "id": "pay-0427"
+  },
+  {
+   "date": "2026-11-27",
+   "client": "Озода Назарова",
+   "cid": "c-29",
+   "kind": "Начисление",
+   "title": "Пилинг",
+   "method": "",
+   "cash": 0,
+   "revenue": 450000,
+   "cogs": 70000,
+   "batch": "Пилинг-состав 30 мл, партия M",
+   "id": "acc-0420"
+  },
+  {
+   "date": "2026-11-27",
+   "client": "Гулноза Каримова",
+   "cid": "c-05",
+   "kind": "Начисление",
+   "title": "Чистка лица",
+   "method": "",
+   "cash": 0,
+   "revenue": 350000,
+   "cogs": 0,
+   "batch": "",
+   "id": "acc-0421"
+  },
+  {
+   "date": "2026-11-27",
+   "client": "Озода Назарова",
+   "cid": "c-29",
+   "kind": "Оплата",
+   "title": "Пилинг",
+   "method": "Наличные",
+   "cash": 250000,
+   "revenue": 0,
+   "id": "pay-0428"
+  },
+  {
+   "date": "2026-11-28",
+   "client": "Камила Абдуллаева",
+   "cid": "c-08",
+   "kind": "Начисление",
+   "title": "Чистка лица",
+   "method": "",
+   "cash": 0,
+   "revenue": 350000,
+   "cogs": 0,
+   "batch": "",
+   "id": "acc-0422"
+  },
+  {
+   "date": "2026-11-28",
+   "client": "Камила Абдуллаева",
+   "cid": "c-08",
+   "kind": "Оплата",
+   "title": "Чистка лица",
+   "method": "Карта",
+   "cash": 350000,
+   "revenue": 0,
+   "id": "pay-0429"
+  },
+  {
+   "date": "2026-11-29",
+   "client": "Севара Рахимова",
+   "cid": "c-03",
+   "kind": "Оплата",
+   "title": "Доплата за визит",
+   "method": "Наличные",
+   "cash": 200000,
+   "revenue": 0,
+   "id": "pay-0430"
+  },
+  {
+   "date": "2026-11-30",
+   "client": "Мохира Исмаилова",
+   "cid": "c-28",
+   "kind": "Начисление",
+   "title": "Чистка лица",
+   "method": "",
+   "cash": 0,
+   "revenue": 350000,
+   "cogs": 0,
+   "batch": "",
+   "id": "acc-0423"
+  }
+ ],
+ "today": {
+  "date": "2026-11-19",
+  "visits": [
+   {
+    "time": "10:00",
+    "client": "Севара Рахимова",
+    "firstName": "Севара",
+    "cid": "c-03",
+    "service": "Чистка лица",
+    "minutes": 75,
+    "amount": 350000,
+    "note": "",
+    "balanceBefore": -200000,
+    "batch": null,
+    "visitsBefore": 25
+   },
+   {
+    "time": "10:30",
+    "client": "Анора Мирзаева",
+    "firstName": "Анора",
+    "cid": "c-31",
+    "service": "Пилинг",
+    "minutes": 40,
+    "amount": 450000,
+    "note": "",
+    "balanceBefore": 0,
+    "batch": {
+     "label": "M",
+     "prep": "Пилинг-состав 30 мл"
+    },
+    "visitsBefore": 1
+   },
+   {
+    "time": "11:30",
+    "client": "Дилноза Юсупова",
+    "firstName": "Дилноза",
+    "cid": "c-01",
+    "service": "Биоревитализация",
+    "minutes": 60,
+    "amount": 1000000,
+    "note": "Процедура 3 курса. Перенос с 05.11.",
+    "balanceBefore": 2000000,
+    "batch": {
+     "label": "B",
+     "prep": "Ревиталь HA 2 мл"
+    },
+    "visitsBefore": 2
+   },
+   {
+    "time": "14:00",
+    "client": "Малика Исмаилова",
+    "firstName": "Малика",
+    "cid": "c-10",
+    "service": "Пилинг",
+    "minutes": 40,
+    "amount": 450000,
+    "note": "",
+    "balanceBefore": -350000,
+    "batch": {
+     "label": "M",
+     "prep": "Пилинг-состав 30 мл"
+    },
+    "visitsBefore": 22
+   },
+   {
+    "time": "15:00",
+    "client": "Васила Алиева",
+    "firstName": "Васила",
+    "cid": "c-32",
+    "service": "Чистка лица",
+    "minutes": 75,
+    "amount": 350000,
+    "note": "",
+    "balanceBefore": 0,
+    "batch": null,
+    "visitsBefore": 1
+   },
+   {
+    "time": "16:00",
+    "client": "Мадина Абдуллаева",
+    "firstName": "Мадина",
+    "cid": "c-04",
+    "service": "Ботулинотерапия",
+    "minutes": 45,
+    "amount": 1800000,
+    "note": "",
+    "balanceBefore": 0,
+    "batch": {
+     "label": "P",
+     "prep": "Ботулотоксин 100 ед."
+    },
+    "visitsBefore": 25
+   },
+   {
+    "time": "18:00",
+    "client": "Феруза Юсупова",
+    "firstName": "Феруза",
+    "cid": "c-06",
+    "service": "Мезотерапия",
+    "minutes": 45,
+    "amount": 700000,
+    "note": "",
+    "balanceBefore": 200000,
+    "batch": {
+     "label": "H",
+     "prep": "Мезококтейль 5 мл"
+    },
+    "visitsBefore": 23
+   }
+  ],
+  "agreements": [
+   {
+    "client": "Мунира Ташпулатова",
+    "cid": "c-19",
+    "text": "Написать о следующей процедуре",
+    "from": "2026-10-25",
+    "to": "2026-11-02",
+    "label": "через 3–4 недели",
+    "overdue": true
+   },
+   {
+    "client": "Лола Хасанова",
+    "cid": "c-12",
+    "text": "Написать о следующей процедуре",
+    "from": "2026-10-30",
+    "to": "2026-11-07",
+    "label": "через 3–4 недели",
+    "overdue": true
+   },
+   {
+    "client": "Нигора Каримова",
+    "cid": "c-02",
+    "text": "Написать о следующей процедуре",
+    "from": "2026-11-01",
+    "to": "2026-11-09",
+    "label": "через 3–4 недели",
+    "overdue": true
+   },
+   {
+    "client": "Камила Абдуллаева",
+    "cid": "c-08",
+    "text": "Написать о коррекции",
+    "from": "2026-11-02",
+    "to": "2026-11-10",
+    "label": "через 4 месяца",
+    "overdue": true
+   },
+   {
+    "client": "Хилола Юсупова",
+    "cid": "c-24",
+    "text": "Написать о следующей процедуре",
+    "from": "2026-11-05",
+    "to": "2026-11-13",
+    "label": "через 3–4 недели",
+    "overdue": true
+   },
+   {
+    "client": "Дурдона Саидова",
+    "cid": "c-15",
+    "text": "Написать о следующей процедуре",
+    "from": "2026-11-15",
+    "to": "2026-11-23",
+    "label": "через 3–4 недели",
+    "overdue": false
+   }
+  ],
+  "week": [
+   {
+    "date": "2026-11-16",
+    "visits": 2
+   },
+   {
+    "date": "2026-11-17",
+    "visits": 2
+   },
+   {
+    "date": "2026-11-18",
+    "visits": 1
+   },
+   {
+    "date": "2026-11-19",
+    "visits": 7
+   },
+   {
+    "date": "2026-11-20",
+    "visits": 2
+   },
+   {
+    "date": "2026-11-21",
+    "visits": 2
+   },
+   {
+    "date": "2026-11-22",
+    "visits": 0
+   }
+  ]
+ },
+ "dilnoza": {
+  "id": "c-01",
+  "name": "Дилноза Юсупова",
+  "phone": "+998 90 555-01-01",
+  "notes": "Курс из 4 процедур. Чувствительная кожа, после процедуры — без солнца 3 дня.",
+  "contraindications": "Аллергия на лидокаин",
+  "ledger": [
+   {
+    "date": "2026-09-01",
+    "o": 0,
+    "title": "Аванс",
+    "cash": 4000000,
+    "revenue": 0,
+    "cogs": null,
+    "liability": 4000000,
+    "margin": null
+   },
+   {
+    "date": "2026-09-10",
+    "o": 1,
+    "title": "Процедура 1 курса, партия A",
+    "cash": 0,
+    "revenue": 1000000,
+    "cogs": 400000,
+    "liability": 3000000,
+    "margin": 600000
+   },
+   {
+    "date": "2026-10-08",
+    "o": 1,
+    "title": "Процедура 2 курса, партия A",
+    "cash": 0,
+    "revenue": 1000000,
+    "cogs": 400000,
+    "liability": 2000000,
+    "margin": 600000
+   },
+   {
+    "date": "2026-11-19",
+    "o": 1,
+    "title": "Процедура 3 курса, партия B",
+    "cash": 0,
+    "revenue": 1000000,
+    "cogs": 500000,
+    "liability": 1000000,
+    "margin": 500000
+   },
+   {
+    "date": "2026-11-26",
+    "o": 2,
+    "title": "Пересчёт 3 × 200 000",
+    "cash": 0,
+    "revenue": 600000,
+    "cogs": null,
+    "liability": 400000,
+    "margin": 600000
+   },
+   {
+    "date": "2026-11-26",
+    "o": 3,
+    "title": "Возврат",
+    "cash": -400000,
+    "revenue": 0,
+    "cogs": null,
+    "liability": 0,
+    "margin": null
+   }
+  ],
+  "months": [
+   {
+    "key": "2026-09",
+    "full": "Сентябрь",
+    "cash": 4000000,
+    "revenue": 1000000,
+    "cogs": 400000,
+    "margin": 600000,
+    "liability": 3000000
+   },
+   {
+    "key": "2026-10",
+    "full": "Октябрь",
+    "cash": 0,
+    "revenue": 1000000,
+    "cogs": 400000,
+    "margin": 600000,
+    "liability": 2000000
+   },
+   {
+    "key": "2026-11",
+    "full": "Ноябрь",
+    "cash": -400000,
+    "revenue": 1600000,
+    "cogs": 500000,
+    "margin": 1100000,
+    "liability": 0
+   }
+  ],
+  "plan": {
+   "id": "pl-0001",
+   "clientId": "c-01",
+   "name": "Курс биоревитализации",
+   "status": "прерван 26.11",
+   "steps": [
+    {
+     "n": 1,
+     "serviceId": "s-biorev",
+     "from": "2026-09-08",
+     "to": "2026-09-12",
+     "price": 1000000,
+     "status": "сделано",
+     "visitId": "v-0001"
+    },
+    {
+     "n": 2,
+     "serviceId": "s-biorev",
+     "from": "2026-10-06",
+     "to": "2026-10-10",
+     "price": 1000000,
+     "status": "сделано",
+     "visitId": "v-0002"
+    },
+    {
+     "n": 3,
+     "serviceId": "s-biorev",
+     "from": "2026-11-03",
+     "to": "2026-11-19",
+     "price": 1000000,
+     "status": "сделано",
+     "visitId": "v-0003",
+     "moved": "Перенос с 05.11 на 19.11"
+    },
+    {
+     "n": 4,
+     "serviceId": "s-biorev",
+     "from": "2026-12-10",
+     "to": "2026-12-17",
+     "price": 1000000,
+     "status": "отказ",
+     "statusOnToday": "согласовано",
+     "visitId": null
+    }
+   ]
+  },
+  "balanceMorning": 2000000,
+  "balanceAfter": 1000000
+ },
+ "plans": [
+  {
+   "id": "pl-0001",
+   "clientId": "c-01",
+   "name": "Курс биоревитализации",
+   "status": "прерван 26.11",
+   "steps": [
+    {
+     "n": 1,
+     "serviceId": "s-biorev",
+     "from": "2026-09-08",
+     "to": "2026-09-12",
+     "price": 1000000,
+     "status": "сделано",
+     "visitId": "v-0001"
+    },
+    {
+     "n": 2,
+     "serviceId": "s-biorev",
+     "from": "2026-10-06",
+     "to": "2026-10-10",
+     "price": 1000000,
+     "status": "сделано",
+     "visitId": "v-0002"
+    },
+    {
+     "n": 3,
+     "serviceId": "s-biorev",
+     "from": "2026-11-03",
+     "to": "2026-11-19",
+     "price": 1000000,
+     "status": "сделано",
+     "visitId": "v-0003",
+     "moved": "Перенос с 05.11 на 19.11"
+    },
+    {
+     "n": 4,
+     "serviceId": "s-biorev",
+     "from": "2026-12-10",
+     "to": "2026-12-17",
+     "price": 1000000,
+     "status": "отказ",
+     "statusOnToday": "согласовано",
+     "visitId": null
+    }
+   ],
+   "client": "Дилноза Юсупова"
+  },
+  {
+   "id": "pl-0002",
+   "clientId": "c-05",
+   "name": "Курс мезотерапии",
+   "status": "завершён",
+   "steps": [
+    {
+     "n": 1,
+     "serviceId": "s-meso",
+     "from": "2026-02-10",
+     "to": "2026-02-15",
+     "price": 700000,
+     "status": "сделано",
+     "visitId": "v-0067"
+    },
+    {
+     "n": 2,
+     "serviceId": "s-meso",
+     "from": "2026-02-24",
+     "to": "2026-03-01",
+     "price": 700000,
+     "status": "сделано",
+     "visitId": "v-0079"
+    },
+    {
+     "n": 3,
+     "serviceId": "s-meso",
+     "from": "2026-03-10",
+     "to": "2026-03-15",
+     "price": 700000,
+     "status": "сделано",
+     "visitId": "v-0092"
+    },
+    {
+     "n": 4,
+     "serviceId": "s-meso",
+     "from": "2026-03-24",
+     "to": "2026-03-29",
+     "price": 700000,
+     "status": "сделано",
+     "visitId": "v-0107"
+    }
+   ],
+   "client": "Гулноза Каримова"
+  },
+  {
+   "id": "pl-0003",
+   "clientId": "c-07",
+   "name": "Курс мезотерапии",
+   "status": "завершён",
+   "steps": [
+    {
+     "n": 1,
+     "serviceId": "s-meso",
+     "from": "2026-05-19",
+     "to": "2026-05-24",
+     "price": 700000,
+     "status": "сделано",
+     "visitId": "v-0170"
+    },
+    {
+     "n": 2,
+     "serviceId": "s-meso",
+     "from": "2026-06-02",
+     "to": "2026-06-07",
+     "price": 700000,
+     "status": "сделано",
+     "visitId": "v-0187"
+    },
+    {
+     "n": 3,
+     "serviceId": "s-meso",
+     "from": "2026-06-16",
+     "to": "2026-06-21",
+     "price": 700000,
+     "status": "сделано",
+     "visitId": "v-0206"
+    },
+    {
+     "n": 4,
+     "serviceId": "s-meso",
+     "from": "2026-06-30",
+     "to": "2026-07-05",
+     "price": 700000,
+     "status": "сделано",
+     "visitId": "v-0218"
+    }
+   ],
+   "client": "Зарина Рахимова"
+  },
+  {
+   "id": "pl-0004",
+   "clientId": "c-08",
+   "name": "Курс мезотерапии",
+   "status": "завершён",
+   "steps": [
+    {
+     "n": 1,
+     "serviceId": "s-meso",
+     "from": "2026-09-22",
+     "to": "2026-09-27",
+     "price": 700000,
+     "status": "сделано",
+     "visitId": "v-0314"
+    },
+    {
+     "n": 2,
+     "serviceId": "s-meso",
+     "from": "2026-10-06",
+     "to": "2026-10-11",
+     "price": 700000,
+     "status": "сделано",
+     "visitId": "v-0336"
+    },
+    {
+     "n": 3,
+     "serviceId": "s-meso",
+     "from": "2026-10-20",
+     "to": "2026-10-25",
+     "price": 700000,
+     "status": "сделано",
+     "visitId": "v-0357"
+    },
+    {
+     "n": 4,
+     "serviceId": "s-meso",
+     "from": "2026-11-03",
+     "to": "2026-11-08",
+     "price": 700000,
+     "status": "сделано",
+     "visitId": "v-0381"
+    }
+   ],
+   "client": "Камила Абдуллаева"
+  },
+  {
+   "id": "pl-0005",
+   "clientId": "c-09",
+   "name": "Курс мезотерапии",
+   "status": "идёт",
+   "steps": [
+    {
+     "n": 1,
+     "serviceId": "s-meso",
+     "from": "2026-10-27",
+     "to": "2026-11-01",
+     "price": 700000,
+     "status": "сделано",
+     "visitId": "v-0370"
+    },
+    {
+     "n": 2,
+     "serviceId": "s-meso",
+     "from": "2026-11-10",
+     "to": "2026-11-15",
+     "price": 700000,
+     "status": "сделано",
+     "visitId": "v-0390"
+    },
+    {
+     "n": 3,
+     "serviceId": "s-meso",
+     "from": "2026-11-24",
+     "to": "2026-11-29",
+     "price": 700000,
+     "status": "согласовано",
+     "visitId": null
+    },
+    {
+     "n": 4,
+     "serviceId": "s-meso",
+     "from": "2026-12-08",
+     "to": "2026-12-13",
+     "price": 700000,
+     "status": "предложено",
+     "visitId": null
+    }
+   ],
+   "client": "Шахноза Турсунова"
+  },
+  {
+   "id": "pl-0006",
+   "clientId": "c-06",
+   "name": "Курс мезотерапии",
+   "status": "идёт",
+   "steps": [
+    {
+     "n": 1,
+     "serviceId": "s-meso",
+     "from": "2026-11-17",
+     "to": "2026-11-22",
+     "price": 700000,
+     "status": "сделано",
+     "visitId": "v-0402"
+    },
+    {
+     "n": 2,
+     "serviceId": "s-meso",
+     "from": "2026-12-01",
+     "to": "2026-12-06",
+     "price": 700000,
+     "status": "согласовано",
+     "visitId": null
+    },
+    {
+     "n": 3,
+     "serviceId": "s-meso",
+     "from": "2026-12-15",
+     "to": "2026-12-20",
+     "price": 700000,
+     "status": "предложено",
+     "visitId": null
+    },
+    {
+     "n": 4,
+     "serviceId": "s-meso",
+     "from": "2026-12-29",
+     "to": "2027-01-03",
+     "price": 700000,
+     "status": "предложено",
+     "visitId": null
+    }
+   ],
+   "client": "Феруза Юсупова"
+  }
+ ],
+ "debtors": [
+  {
+   "id": "c-05",
+   "name": "Гулноза Каримова",
+   "firstName": "Гулноза",
+   "phone": "+998 90 555-01-05",
+   "source": "Instagram",
+   "since": "2025-12-01",
+   "visits": 24,
+   "lastVisit": "2026-11-27",
+   "lastService": "Чистка лица",
+   "revenue": 17650000,
+   "balance": -1300000,
+   "next": {
+    "text": "Написать о следующей процедуре",
+    "from": "2026-12-11",
+    "to": "2026-12-19",
+    "label": "через 3–4 недели"
+   }
+  },
+  {
+   "id": "c-06",
+   "name": "Феруза Юсупова",
+   "firstName": "Феруза",
+   "phone": "+998 90 555-01-06",
+   "source": "Instagram",
+   "since": "2025-12-03",
+   "visits": 24,
+   "lastVisit": "2026-11-19",
+   "lastService": "Мезотерапия",
+   "revenue": 19150000,
+   "balance": -500000,
+   "next": {
+    "text": "Напомнить о контрольном осмотре",
+    "from": "2027-05-13",
+    "to": "2027-05-21",
+    "label": "через полгода"
+   }
+  },
+  {
+   "id": "c-08",
+   "name": "Камила Абдуллаева",
+   "firstName": "Камила",
+   "phone": "+998 90 555-01-08",
+   "source": "Instagram",
+   "since": "2025-12-07",
+   "visits": 28,
+   "lastVisit": "2026-11-28",
+   "lastService": "Чистка лица",
+   "revenue": 26750000,
+   "balance": -350000,
+   "next": {
+    "text": "Напомнить о контрольном осмотре",
+    "from": "2027-02-18",
+    "to": "2027-02-26",
+    "label": "через полгода"
+   }
+  },
+  {
+   "id": "c-10",
+   "name": "Малика Исмаилова",
+   "firstName": "Малика",
+   "phone": "+998 90 555-01-10",
+   "source": "Instagram",
+   "since": "2025-12-11",
+   "visits": 23,
+   "lastVisit": "2026-11-19",
+   "lastService": "Пилинг",
+   "revenue": 17450000,
+   "balance": -350000,
+   "next": {
+    "text": "Напомнить о контрольном осмотре",
+    "from": "2027-02-16",
+    "to": "2027-02-24",
+    "label": "через полгода"
+   }
+  },
+  {
+   "id": "c-28",
+   "name": "Мохира Исмаилова",
+   "firstName": "Мохира",
+   "phone": "+998 90 555-01-28",
+   "source": "2GIS",
+   "since": "2026-10-03",
+   "visits": 4,
+   "lastVisit": "2026-11-30",
+   "lastService": "Чистка лица",
+   "revenue": 3450000,
+   "balance": -350000,
+   "next": null
+  },
+  {
+   "id": "c-29",
+   "name": "Озода Назарова",
+   "firstName": "Озода",
+   "phone": "+998 90 555-01-29",
+   "source": "Рекомендация",
+   "since": "2026-10-20",
+   "visits": 4,
+   "lastVisit": "2026-11-27",
+   "lastService": "Пилинг",
+   "revenue": 3550000,
+   "balance": -200000,
+   "next": {
+    "text": "Написать о следующей процедуре",
+    "from": "2026-12-21",
+    "to": "2026-12-29",
+    "label": "через 3–4 недели"
+   }
+  }
+ ],
+ "advances": [
+  {
+   "id": "c-09",
+   "name": "Шахноза Турсунова",
+   "firstName": "Шахноза",
+   "phone": "+998 90 555-01-09",
+   "source": "Рекомендация",
+   "since": "2025-12-09",
+   "visits": 24,
+   "lastVisit": "2026-11-12",
+   "lastService": "Мезотерапия",
+   "revenue": 20050000,
+   "balance": 1400000,
+   "next": {
+    "text": "Написать о коррекции",
+    "from": "2026-12-08",
+    "to": "2026-12-16",
+    "label": "через 4 месяца"
+   }
+  }
+ ]
+}
