@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from "react";
 
 /* Графики Glow Data. Линии — монотонное сглаживание Фритча — Карлсона (D-023):
    кривая не выходит за значения соседних точек и не уходит под ноль, где данных ниже нуля нет. */
@@ -61,10 +61,32 @@ export const mln = (value: number) => {
 };
 export const sum = (value: number) => `${value < 0 ? "−" : ""}${Math.abs(value).toLocaleString("ru-RU")} сум`;
 
+/** Наведение и касание: открыта одна подсказка на странице, касание мимо графика её закрывает. */
+function useHover(stage: RefObject<HTMLDivElement | null>) {
+  const id = useId();
+  const [hover, setHover] = useState<number | null>(null);
+  useEffect(() => {
+    if (hover === null) return;
+    const outside = (event: Event) => { if (!stage.current?.contains(event.target as Node)) setHover(null); };
+    const other = (event: Event) => { if ((event as CustomEvent<string>).detail !== id) setHover(null); };
+    document.addEventListener("pointerdown", outside);
+    window.addEventListener("glow-tip", other);
+    return () => { document.removeEventListener("pointerdown", outside); window.removeEventListener("glow-tip", other); };
+  }, [hover, id, stage]);
+  const set = (value: number | null) => {
+    if (value !== null) window.dispatchEvent(new CustomEvent("glow-tip", { detail: id }));
+    setHover(value);
+  };
+  return [hover, set] as const;
+}
+
 type TipRow = { color?: string; dashed?: boolean; label: string; value: string };
 function Tip({ x, y, width, title, rows }: { x: number; y: number; width: number; title: string; rows: TipRow[] }) {
-  const left = Math.min(Math.max(x - 80, 0), width - 170);
-  return <div className="tip" style={{ left, top: Math.max(y - 12, 0), transform: "translateY(-100%)" }} role="status">
+  const ref = useRef<HTMLDivElement>(null);
+  const [own, setOwn] = useState(190);
+  useLayoutEffect(() => { if (ref.current) setOwn(ref.current.offsetWidth); }, [title, rows.length]);
+  const left = Math.max(0, Math.min(x - own / 2, width - own));
+  return <div ref={ref} className="tip" style={{ left, top: Math.max(y - 12, 0), transform: "translateY(-100%)" }} role="status">
     <b>{title}</b>
     {rows.map(row => <div className="tip-row" key={row.label}>
       <span>{row.color && <i style={{ background: row.color }} />}{row.label}</span><span>{row.value}</span>
@@ -86,7 +108,7 @@ export function LineChart({ labels, series, height = 240, unit = "млн сум"
   height?: number; unit?: string; caption: string;
 }) {
   const [ref, width] = useWidth(640);
-  const [hover, setHover] = useState<number | null>(null);
+  const [hover, setHover] = useHover(ref);
   const gradient = useId();
   const pad = { l: 34, r: 12, t: 14, b: 26 };
   const all = series.flatMap(item => item.values.filter((value): value is number => value !== null));
@@ -151,7 +173,7 @@ export function StackedBars({ columns, keys, height = 240, caption }: {
   height?: number; caption: string;
 }) {
   const [ref, width] = useWidth(640);
-  const [hover, setHover] = useState<number | null>(null);
+  const [hover, setHover] = useHover(ref);
   const pattern = useId();
   const pad = { l: 34, r: 8, t: 12, b: 26 };
   const totals = columns.map(column => keys.reduce((total, key) => total + (column.parts[key.key] ?? 0), 0));

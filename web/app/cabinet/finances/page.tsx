@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { TransactionSql } from "postgres";
-import { Avatar, Banner, Button, Empty, Field, Icon, Input, Notice, PageHeader, Row, Section, Tag, shortMoney } from "../../../components/ui";
+import { Avatar, Banner, Button, Disclosure, Empty, Field, Icon, Input, Notice, PageHeader, Row, Section, Tag, shortMoney } from "../../../components/ui";
 import { Donut, LineChart, Sparkline, StackedBars } from "../../../components/ui/charts";
 import { totalsFor, type Totals } from "../../../lib/balances";
 import { businessClock, cabinet, dateText, identifier, money, paymentMethods, validDay } from "../../../lib/practice";
@@ -29,14 +29,16 @@ const monthEnd = (day: string) => shift(monthStart(day, 1), -1);
 const span = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
 const short = (day: string) => `${Number(day.slice(8))} ${monthShort[Number(day.slice(5, 7)) - 1]}`;
 
-async function monthly(sql: TransactionSql, client: string | null, to: string) {
+async function monthly(sql: TransactionSql, client: string | null, to: string, cut: string) {
+  // Последний месяц считаем по концу выбранного периода, чтобы столбик совпадал с «Кассой».
+  const end = (month: string) => (monthEnd(month) < cut ? monthEnd(month) : cut);
   const first = monthStart(to, -11);
   const months = Array.from({ length: 12 }, (_, index) => monthStart(first, index));
   const payments = await sql<{ month: string; method: string; kind: string; amount: string }[]>`
     select to_char(recorded_on, 'YYYY-MM') as month, method, kind, sum(amount_sum)::text as amount
-    from glow.payments where recorded_on between ${first} and ${monthEnd(to)} and (${client}::uuid is null or client_id = ${client})
+    from glow.payments where recorded_on between ${first} and ${cut} and (${client}::uuid is null or client_id = ${client})
     group by 1, 2, 3`;
-  const totals = await Promise.all(months.map(month => totalsFor(sql, client, month, monthEnd(month))));
+  const totals = await Promise.all(months.map(month => totalsFor(sql, client, month, end(month))));
   return months.map((month, index) => {
     const parts: Record<string, number> = {};
     let refunds = 0;
@@ -50,6 +52,27 @@ async function monthly(sql: TransactionSql, client: string | null, to: string) {
     const label = monthShort[Number(month.slice(5, 7)) - 1];
     return { month, label, full: `${monthNames[Number(month.slice(5, 7)) - 1]} ${month.slice(0, 4)}`, parts, refunds, totals: totals[index] };
   });
+}
+
+/** Должники или авансы: первые строки сразу, остальные по раскрытию, внизу итог. */
+function MoneyList({ items, kind }: { items: { id: string; name: string; balance: string }[]; kind: "debt" | "advance" }) {
+  const shown = 6;
+  const amount = (item: { balance: string }) => kind === "debt" ? -BigInt(item.balance) : BigInt(item.balance);
+  const total = items.reduce((all, item) => all + (kind === "debt" ? -BigInt(item.balance) : BigInt(item.balance)), BigInt(0));
+  const row = (item: { id: string; name: string; balance: string }) => <li key={item.id}>
+    <Link className="lrow" href={`/cabinet/clients/${item.id}#finances`} aria-label={`${item.name}, ${kind === "debt" ? "долг" : "аванс"} ${money(amount(item))}`}>
+      <Avatar name={item.name} size="sm" />
+      <span className="lrow-main"><span className="lrow-title">{item.name}</span></span>
+      <span className="lrow-end"><b className={kind === "debt" ? "money-neg num" : "num"} style={kind === "advance" ? { color: "var(--accent-ink)" } : undefined}>{money(amount(item))}</b><Icon name="chevron-right" className="lrow-chev" /></span>
+    </Link>
+  </li>;
+  return <>
+    <ul className="list">{items.slice(0, shown).map(row)}</ul>
+    {items.length > shown && <div style={{ padding: "0 18px" }}><Disclosure summary={`Ещё ${items.length - shown}`} quiet>
+      <ul className="list">{items.slice(shown).map(row)}</ul>
+    </Disclosure></div>}
+    <p className="list-total"><span>Итого · {items.length}</span><b className={kind === "debt" ? "money-neg num" : "num"}>{money(total)}</b></p>
+  </>;
 }
 
 export default async function FinancesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -66,17 +89,26 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
     const valid = Boolean(validFrom && validTo && validFrom <= validTo && span(validFrom, validTo) <= 1100);
     if (!valid) return { day, from: validFrom, to: validTo, client, clients, totals: null };
     const length = span(validFrom, validTo);
-    const prevTo = shift(validFrom, -1), prevFrom = shift(validFrom, -length);
+    // Период с первого числа сравниваем с теми же днями прошлых месяцев (1–23 нояб. → 1–23 окт.),
+    // иначе — с предыдущим отрезком той же длины.
+    const monthsTouched = (Number(validTo.slice(0, 4)) * 12 + Number(validTo.slice(5, 7))) - (Number(validFrom.slice(0, 4)) * 12 + Number(validFrom.slice(5, 7))) + 1;
+    let prevFrom = shift(validFrom, -length), prevTo = shift(validFrom, -1);
+    if (validFrom.endsWith("-01")) {
+      prevFrom = monthStart(validFrom, -monthsTouched);
+      const lastMonth = monthStart(validTo, -monthsTouched);
+      const sameDay = lastMonth.slice(0, 8) + validTo.slice(8);
+      prevTo = validDay(sameDay) && sameDay <= monthEnd(lastMonth) ? sameDay : monthEnd(lastMonth);
+    }
     const daily = await sql<{ day: string; revenue: string; previous: string }[]>`
       select d::date::text as day,
         (select coalesce(sum(amount_sum), 0) from glow.charges c where c.recorded_on = d::date and (${client}::uuid is null or c.client_id = ${client}))::text as revenue,
-        (select coalesce(sum(amount_sum), 0) from glow.charges c where c.recorded_on = (d::date - ${length}::int) and (${client}::uuid is null or c.client_id = ${client}))::text as previous
+        (select coalesce(sum(amount_sum), 0) from glow.charges c where c.recorded_on = (${prevFrom}::date + (d::date - ${validFrom}::date)) and c.recorded_on <= ${prevTo}::date and (${client}::uuid is null or c.client_id = ${client}))::text as previous
       from generate_series(${validFrom}::date, ${validTo}::date, interval '1 day') d order by d`;
     return {
       day, from: validFrom, to: validTo, client, clients, prevFrom, prevTo,
       totals: await totalsFor(sql, client, validFrom, validTo),
       previous: await totalsFor(sql, client, prevFrom, prevTo),
-      months: await monthly(sql, client, validTo),
+      months: await monthly(sql, client, validTo, validTo),
       daily,
       services: await sql<{ name: string; amount: string }[]>`
         select coalesce(s.name, 'Без услуги') as name, sum(c.amount_sum)::text as amount
@@ -157,7 +189,7 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
     <PageHeader title="Финансы" subtitle={<>{period}{clientName && <> · {clientName}</>}</>} />
     {filter}
     {empty && <Banner tone="accent" icon="info">За этот период движений нет. Выберите другой период или весь кабинет.</Banner>}
-    <Section title="Сводка за период" icon="finance" description={`Сравнение — с предыдущими ${length} дн.: ${dateText(data.prevFrom!)} — ${dateText(data.prevTo!)}`}>
+    <Section title="Сводка за период" icon="finance" description={`Проценты — к ${short(data.prevFrom!)} – ${short(data.prevTo!)} ${data.prevTo!.slice(0, 4)}`}>
       <dl className="kpis enter-list">
         {kpis.map((kpi, index) => {
           const value = Number(totals[kpi.key]), before = Number(previous[kpi.key]);
@@ -187,15 +219,15 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
 
     <div className="cols cols-flow">
       <div className="col">
-        <Section title="Выручка накопленным итогом" icon="line" description={`${period} и предыдущий период того же размера · млн сум`}>
+        <Section title="Выручка накопленным итогом" icon="line" description={`${period} · пунктир — ${short(data.prevFrom!)} – ${short(data.prevTo!)} · млн сум`}>
           {cumulative.length > 1 && !empty ? <LineChart caption="Выручка накопленным итогом по дням"
             labels={cumulative.map(item => short(item.day))}
             series={[
               { label: "Этот период", color: "var(--s1)", values: cumulative.map(item => item.day <= today ? item.now : null), area: true },
-              { label: "Прошлый период", color: "var(--ink-3)", values: cumulative.map(item => item.before), dashed: true },
-            ]} /> : <div className="chart-empty"><Icon name="line" />Для линии нужно хотя бы два дня с данными.</div>}
+              ...(earlier > 0 ? [{ label: `${short(data.prevFrom!)} – ${short(data.prevTo!)}`, color: "var(--ink-3)", values: cumulative.map(item => item.before), dashed: true }] : []),
+            ]} /> : <div className="chart-empty"><Icon name="line" />График появится, когда в периоде будет больше одного дня.</div>}
         </Section>
-        <Section title="Поступления по месяцам" icon="bars" description={`12 месяцев до ${monthNames[Number(data.to.slice(5, 7)) - 1].toLowerCase()} · по способу оплаты, млн сум`}>
+        <Section title="Поступления по месяцам" icon="bars" description={`${months[0].full.toLowerCase()} — ${months.at(-1)!.full.toLowerCase()} по ${short(data.to)} · по способу оплаты, млн сум`}>
           {months.some(item => Object.keys(item.parts).length) ? <StackedBars caption="Поступления по месяцам по способам оплаты" keys={methodKeys}
             columns={months.map(item => ({ label: item.label, full: item.full, parts: item.parts, negative: item.refunds }))} /> :
             <div className="chart-empty"><Icon name="bars" />Поступлений за 12 месяцев нет.</div>}
@@ -216,22 +248,10 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
       </div>
       <div className="col">
         <Section title="Должники" icon="debt" count={debtors.length} description={`На ${dateText(data.to)}`} flush>
-          {debtors.length ? <ul className="list">{debtors.slice(0, 8).map(item => <li key={item.id}>
-            <Link className="lrow" href={`/cabinet/clients/${item.id}#finances`} aria-label={`${item.name}, долг ${money(-BigInt(item.balance))}`}>
-              <Avatar name={item.name} size="sm" />
-              <span className="lrow-main"><span className="lrow-title">{item.name}</span></span>
-              <span className="lrow-end"><b className="money-neg num">{money(-BigInt(item.balance))}</b><Icon name="chevron-right" className="lrow-chev" /></span>
-            </Link>
-          </li>)}</ul> : <div style={{ padding: "0 18px 18px" }}><Empty icon="success" title="Долгов нет." /></div>}
+          {debtors.length ? <MoneyList items={debtors} kind="debt" /> : <div style={{ padding: "0 18px 18px" }}><Empty icon="success" title="Долгов нет." /></div>}
         </Section>
         <Section title="Авансы клиентов" icon="advance" count={advances.length} description="Деньги, за которые ещё не оказаны услуги" flush>
-          {advances.length ? <ul className="list">{advances.slice(0, 6).map(item => <li key={item.id}>
-            <Link className="lrow" href={`/cabinet/clients/${item.id}#finances`} aria-label={`${item.name}, аванс ${money(item.balance)}`}>
-              <Avatar name={item.name} size="sm" />
-              <span className="lrow-main"><span className="lrow-title">{item.name}</span></span>
-              <span className="lrow-end"><b className="num" style={{ color: "var(--accent-ink)" }}>{money(item.balance)}</b><Icon name="chevron-right" className="lrow-chev" /></span>
-            </Link>
-          </li>)}</ul> : <div style={{ padding: "0 18px 18px" }}><Empty icon="advance" title="Авансов нет." /></div>}
+          {advances.length ? <MoneyList items={advances} kind="advance" /> : <div style={{ padding: "0 18px 18px" }}><Empty icon="advance" title="Авансов нет." /></div>}
         </Section>
         <Section title="Выручка по услугам" icon="donut" description={period}>
           {top.length ? <Donut caption="Доли выручки по услугам" parts={top} center={`${shortMoney(Number(totals.revenue)).number} ${shortMoney(Number(totals.revenue)).unit}`} /> :

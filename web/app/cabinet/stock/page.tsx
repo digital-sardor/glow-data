@@ -17,7 +17,7 @@ function Movement({ entry }: { entry: StockEntry }) {
       <span className="entry-date">{dateText(entry.day)}{entry.client && ` · ${entry.client}`}</span>
       <b className="entry-sum">{money(entry.amount)}</b>
     </div>
-    <p className="small">{entry.name} · Партия {entry.series} · {entry.delta > 0 ? "+" : ""}{entry.delta} ({entry.unit})</p>
+    <p className="small">{entry.name} · Партия {entry.series} · {entry.delta > 0 ? "+" : entry.delta < 0 ? "−" : ""}{Math.abs(entry.delta)} ({entry.unit})</p>
     {entry.reversible ? <ReverseEntry ledger="stock" id={entry.id} /> :
       !entry.reversal && <p className="small muted">Исправлено обратной записью.</p>}
   </li>;
@@ -77,7 +77,7 @@ export default async function StockPage() {
                 <ul className="batches">{empty.map(card)}</ul>
               </Disclosure>}
             </div>;
-          }) : <Empty icon="vial" title="Партий пока нет.">Запишите первый приход справа: препарат, серию, срок и себестоимость.</Empty>}
+          }) : <Empty icon="vial" title="Партий пока нет.">Запишите первый приход в форме «Поступление препарата»: препарат, серию, срок и себестоимость.</Empty>}
         </Section>
         <Section title="Движения по партиям" id="stock-history" icon="reverse" count={data.entries.length}
           description="Записи не удаляются: ошибка исправляется обратной записью.">

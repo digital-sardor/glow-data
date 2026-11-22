@@ -62,7 +62,7 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
         </div>
         <div className="form-group">
           <h3><Icon name="syringe" />Препарат и партия</h3>
-          <Field label="Партия" hint={batches.length ? "Списываем из партии с ближайшим сроком, если нет причины иначе." : "Партий с остатком нет. Приход — в разделе «Препараты»."}>
+          <Field label="Партия" hint={batches.length ? "Списываем из партии с ближайшим сроком, если нет причины иначе." : <>Партий с остатком нет. Приход — в разделе <a href="/cabinet/stock">«Препараты»</a>.</>}>
             <select name="batch" value={batch} onChange={event => setBatch(event.target.value)}>
               <option value="">Без препарата</option>
               {batches.map(item => <option key={item.id} value={item.id}>

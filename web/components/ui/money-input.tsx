@@ -1,0 +1,46 @@
+"use client";
+
+import { useId, useLayoutEffect, useRef, useState, type ChangeEvent, type InputHTMLAttributes, type ReactNode } from "react";
+
+const digitsOf = (value: unknown) => String(value ?? "").replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 15);
+const group = (digits: string) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+
+/** Денежное поле: число с разрядами справа, «сум» внутри поля. На сервер уходит чистое целое число без пробелов. */
+export function MoneyInput({ label, hint, name, value, defaultValue, onChange, id: givenId, ...props }:
+  Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & { label: string; hint?: ReactNode }) {
+  const generatedId = useId();
+  const id = givenId ?? generatedId;
+  const controlled = value !== undefined;
+  const [own, setOwn] = useState(() => digitsOf(defaultValue));
+  const digits = controlled ? digitsOf(value) : own;
+  const input = useRef<HTMLInputElement>(null);
+  const caret = useRef<number | null>(null);
+
+  useLayoutEffect(() => {
+    // Курсор остаётся после того же числа цифр, что и до форматирования.
+    const node = input.current;
+    if (!node || caret.current === null || document.activeElement !== node) return;
+    let seen = 0, position = 0;
+    while (position < node.value.length && seen < caret.current) { if (/\d/.test(node.value[position])) seen++; position++; }
+    node.setSelectionRange(position, position);
+    caret.current = null;
+  });
+
+  function change(event: ChangeEvent<HTMLInputElement>) {
+    const raw = event.target.value;
+    caret.current = digitsOf(raw.slice(0, event.target.selectionStart ?? raw.length)).length;
+    const next = digitsOf(raw);
+    if (!controlled) setOwn(next);
+    onChange?.({ ...event, target: { ...event.target, value: next }, currentTarget: { ...event.currentTarget, value: next } } as ChangeEvent<HTMLInputElement>);
+  }
+
+  const described = [props["aria-describedby"], hint ? id + "-hint" : ""].filter(Boolean).join(" ") || undefined;
+  return <div className="field ui-field field-money">
+    <label htmlFor={id}>{label}</label>
+    <input ref={input} id={id} type="text" inputMode="numeric" autoComplete="off" enterKeyHint="next" {...props}
+      min={undefined} max={undefined} step={undefined} value={group(digits)} onChange={change} aria-describedby={described} />
+    {name && <input type="hidden" name={name} value={digits} />}
+    <span className="unit-in" aria-hidden="true" style={hint ? { bottom: "auto", top: 24 } : undefined}>сум</span>
+    {hint && <p className="field-hint" id={id + "-hint"}>{hint}</p>}
+  </div>;
+}

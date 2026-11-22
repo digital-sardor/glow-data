@@ -49,7 +49,7 @@ try {
 
   const finish = page.getByRole("region", { name: "Закрытие приёма" });
   const closing = performance.now();
-  assert.equal(await finish.getByLabel("Цена, сум", { exact: true }).inputValue(), "1000000");
+  assert.equal((await finish.getByLabel("Цена, сум", { exact: true }).inputValue()).replace(/\s/g, ""), "1000000");
   await finish.getByLabel("Партия", { exact: true }).selectOption({ label: "Препарат курса · Партия B · 5 (шприц)" });
   assert.equal(await finish.getByLabel("Количество из партии").inputValue(), "1");
   await finish.getByLabel("Зачесть из аванса, сум").fill("1000000");

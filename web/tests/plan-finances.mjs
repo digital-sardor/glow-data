@@ -33,7 +33,7 @@ try {
   await plan.getByRole("button", { name: "Записать на процедуру" }).click();
 
   await page.getByRole("heading", { name: "Закрытие приёма" }).waitFor();
-  assert.equal(await page.getByLabel("Цена, сум", { exact: true }).inputValue(), "800000");
+  assert.equal((await page.getByLabel("Цена, сум", { exact: true }).inputValue()).replace(/\s/g, ""), "800000");
   await page.getByLabel("Получено сейчас, сум").fill("500000");
   await page.getByLabel("Следующий этап", { exact: true }).selectOption("3-4");
   await page.getByRole("button", { name: "Завершить", exact: true }).click();

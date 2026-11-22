@@ -14,7 +14,8 @@ import { ClientBalance } from "../../client-balance";
 import { PhotoLinks, VisitDetails } from "../../visit-details";
 import { ClientFields, type Client } from "../client-fields";
 
-export default async function ClientPage({ params }: { params: Promise<{ id: string }> }) {
+export default async function ClientPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const pay = (await searchParams).pay === "1";
   const id = requireId((await params).id);
   const data = await cabinet(async sql => {
     const [client] = await sql<Client[]>`select id, name, phone, source, contraindications, notes from glow.clients where id = ${id}`;
@@ -88,7 +89,7 @@ export default async function ClientPage({ params }: { params: Promise<{ id: str
         </Section>
       </div>
       <div className="col">
-        <ClientBalance clientId={id} totals={data.balance} entries={[...data.entries]} />
+        <ClientBalance clientId={id} totals={data.balance} entries={[...data.entries]} pay={pay} />
         <ClientPlans clientId={id} plans={[...data.plans]} clock={data.clock} />
         <Section title="Договорённости" id="agreements" icon="agreement" count={open.length || undefined}>
           {data.agreements.length > 0 && <ul>{data.agreements.map(agreement => <li key={agreement.id} className="agree" data-state={agreement.done ? "done" : "due"}>

@@ -52,18 +52,7 @@ export function Input({ label, hint, ...props }: InputHTMLAttributes<HTMLInputEl
   return <Field label={label} hint={hint}><input {...props} /></Field>;
 }
 
-/** Денежное поле: число справа, «сум» внутри поля. */
-export function MoneyInput({ label, hint, ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: ReactNode }) {
-  const generatedId = useId();
-  const id = props.id ?? generatedId;
-  return <div className="field ui-field field-money">
-    <label htmlFor={id}>{label}</label>
-    <input id={id} type="number" inputMode="numeric" min={0} step={1} {...props}
-      aria-describedby={[props["aria-describedby"], hint ? id + "-hint" : ""].filter(Boolean).join(" ") || undefined} />
-    <span className="unit-in" aria-hidden="true" style={hint ? { bottom: "auto", top: 24 } : undefined}>сум</span>
-    {hint && <p className="field-hint" id={id + "-hint"}>{hint}</p>}
-  </div>;
-}
+export { MoneyInput } from "./money-input";
 
 export function Section({ title, children, id, count, description, action, icon, className, flush }: {
   title: string; children: ReactNode; id?: string; count?: number; description?: ReactNode; action?: ReactNode;

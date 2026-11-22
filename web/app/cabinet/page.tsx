@@ -41,6 +41,13 @@ function AgreementRow({ agreement, day, today }: { agreement: Agreement; day: st
   </li>;
 }
 
+// Время новой записи по умолчанию — ближайшие ровные 15 минут, не позже 23:45.
+const nextSlot = (time: string) => {
+  const [hours, minutes] = time.split(":").map(Number);
+  const total = Math.min(23 * 60 + 45, Math.ceil((hours * 60 + minutes) / 15) * 15);
+  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+};
+
 export default async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: string }> }) {
   const { day: requested } = await searchParams;
   const data = await cabinet(async sql => {
@@ -144,7 +151,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             </select></Field>}
             <Row>
               <Input type="date" label="Дата записи" name="day" defaultValue={day} required />
-              <Input type="time" label="Время записи" name="time" defaultValue={clock.time} required />
+              <Input type="time" label="Время записи" name="time" defaultValue={nextSlot(clock.time)} required />
             </Row>
             <Input label="Услуга" name="service" list="services" maxLength={160} autoComplete="off" />
             <datalist id="services">{data.services.map(service => <option key={service.name} value={service.name} />)}</datalist>
@@ -165,7 +172,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           <dl className="kpi-row">
             <div><dt>Записей</dt><dd>{data.appointments.length}</dd></div>
             <div><dt>Завершено</dt><dd>{done}</dd></div>
-            <div><dt>Долги у записанных</dt><dd><Money value={data.appointments.filter(item => !item.visit_id)
+            <div><dt>Долги клиентов дня</dt><dd><Money value={data.appointments
               .reduce((sum, item) => sum + (BigInt(item.balance) < ZERO ? -BigInt(item.balance) : ZERO), ZERO)} /></dd></div>
           </dl>
         </Section>}

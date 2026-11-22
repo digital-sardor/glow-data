@@ -56,7 +56,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
     <div className="cols cols-flow">
       <div className="col">
         {current ? <>
-          <Section title="Приём завершён" icon="success">
+          <Section className="order-top" title="Приём завершён" icon="success">
             <div className="receipt-hero">
               <span className="ok" aria-hidden="true"><Icon name="check" /></span>
               <div><p className="t-date">Всё сохранено</p><p className="small muted">Визит, списание и оплата записаны один раз.</p></div>
@@ -68,6 +68,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
             </dl>
             {appointment.step && <p data-testid="finished-step"><Tag tone="good" icon="check">Шаг {appointment.step} · Сделано</Tag></p>}
             {data.agreement && <Banner tone="accent" icon="agreement">{data.agreement.note} · {windowText(data.agreement.from, data.agreement.to)}</Banner>}
+            {debt > ZERO && <ActionLink href={`${clientPath}?pay=1#payment`} variant="secondary" icon="cash" block>Принять оплату долга</ActionLink>}
             <div className="links-row">
               <ActionLink href={`${clientPath}#finances`} size="sm" variant="quiet" icon="finance">Деньги клиента</ActionLink>
               <ActionLink href={`${clientPath}#plans`} size="sm" variant="quiet" icon="plan">План клиента</ActionLink>

@@ -19,7 +19,7 @@ export default async function ClientsPage() {
     <div className="cols">
       <Section title="Все клиенты" icon="clients" count={clients.length}>
         {clients.length ? <ClientList clients={[...clients]} /> :
-          <Empty icon="clients" title="Клиентов пока нет.">Добавьте первого клиента справа или сразу запишите его на экране «Сегодня».</Empty>}
+          <Empty icon="clients" title="Клиентов пока нет.">Добавьте первого клиента в форме «Новый клиент» или сразу запишите его на экране «Сегодня».</Empty>}
       </Section>
       <Section title="Новый клиент" id="new-client" icon="plus" className="col-sticky">
         <MutationForm save={saveClient.bind(null, null)} submit="Добавить клиента" variant="primary" icon="check"><ClientFields /></MutationForm>

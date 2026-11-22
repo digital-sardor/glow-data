@@ -13,12 +13,30 @@ import { clientPayment } from "./visit-actions";
 const entryLabels = { receipt: "Поступление", refund: "Возврат", charge: "Начисление" };
 const entryTone = { receipt: "good", refund: "bad", charge: "neutral" } as const;
 
-export function ClientBalance({ clientId, totals, entries }: { clientId: string; totals: Totals; entries: ClientEntry[] }) {
+// Последние операции видны сразу, остальные — по раскрытию: карточка не растягивается на десятки экранов.
+const VISIBLE = 6;
+const plural = (count: number) => count % 10 === 1 && count % 100 !== 11 ? "операция"
+  : [2, 3, 4].includes(count % 10) && ![12, 13, 14].includes(count % 100) ? "операции" : "операций";
+
+function EntryItem({ entry, clientId }: { entry: ClientEntry; clientId: string }) {
+  return <li className="entry">
+    <div className="entry-row">
+      <Tag tone={entry.reversal ? "outline" : entryTone[entry.kind]}>{entry.reversal ? "Обратная запись" : entryLabels[entry.kind]}</Tag>
+      <span className="entry-date">{dateText(entry.day)}{entry.method && entry.method !== "unspecified" && ` · ${paymentMethods[entry.method]}`}</span>
+      <b className={`entry-sum ${entry.kind === "refund" ? "money-neg" : ""}`}>{money(entry.kind === "refund" ? -BigInt(entry.amount) : entry.amount)}</b>
+    </div>
+    {entry.note && entry.note !== "Обратная запись" && <p className="small muted">{entry.note}</p>}
+    {entry.reversible ? <ReverseEntry ledger={entry.ledger} id={entry.id} clientId={clientId} /> :
+      !entry.reversal && <p className="small muted">Исправлено обратной записью.</p>}
+  </li>;
+}
+
+export function ClientBalance({ clientId, totals, entries, pay = false }: { clientId: string; totals: Totals; entries: ClientEntry[]; pay?: boolean }) {
   return <Section title="Деньги клиента" id="finances" icon="advance" description="Аванс — обязательство перед клиентом, а не доход.">
     <BalanceBar totals={totals} />
     <FinanceValues totals={totals} />
     <div className="disclosures">
-      <Disclosure summary="Платёж или возврат" icon="cash">
+      <Disclosure summary="Платёж или возврат" icon="cash" open={pay} id="payment">
         <MutationForm save={clientPayment.bind(null, clientId)} submit="Сохранить платёж" variant="primary" icon="check">
           <input type="hidden" name="key" value={randomUUID()} />
           <Field label="Операция"><select name="kind">
@@ -44,16 +62,12 @@ export function ClientBalance({ clientId, totals, entries }: { clientId: string;
     </div>
     <div id="client-ledger" className="stack-sm">
       <h3>Платежи и начисления</h3>
-      {entries.length ? <ul className="list">{entries.map(entry => <li key={entry.id} className="entry">
-        <div className="entry-row">
-          <Tag tone={entry.reversal ? "outline" : entryTone[entry.kind]}>{entry.reversal ? "Обратная запись" : entryLabels[entry.kind]}</Tag>
-          <span className="entry-date">{dateText(entry.day)}{entry.method && entry.method !== "unspecified" && ` · ${paymentMethods[entry.method]}`}</span>
-          <b className={`entry-sum ${entry.kind === "refund" ? "money-neg" : ""}`}>{money(entry.kind === "refund" ? -BigInt(entry.amount) : entry.amount)}</b>
-        </div>
-        {entry.note && entry.note !== "Обратная запись" && <p className="small muted">{entry.note}</p>}
-        {entry.reversible ? <ReverseEntry ledger={entry.ledger} id={entry.id} clientId={clientId} /> :
-          !entry.reversal && <p className="small muted">Исправлено обратной записью.</p>}
-      </li>)}</ul> : <Empty icon="cash" title="Операций пока нет.">Платёж появится после приёма или из формы выше.</Empty>}
+      {entries.length ? <>
+        <ul className="list">{entries.slice(0, VISIBLE).map(entry => <EntryItem key={entry.id} entry={entry} clientId={clientId} />)}</ul>
+        {entries.length > VISIBLE && <Disclosure summary={`Ещё ${entries.length - VISIBLE} ${plural(entries.length - VISIBLE)}`} icon="clock" quiet>
+          <ul className="list">{entries.slice(VISIBLE).map(entry => <EntryItem key={entry.id} entry={entry} clientId={clientId} />)}</ul>
+        </Disclosure>}
+      </> : <Empty icon="cash" title="Операций пока нет.">Платёж появится после приёма или из формы выше.</Empty>}
     </div>
   </Section>;
 }
