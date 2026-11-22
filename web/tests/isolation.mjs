@@ -110,11 +110,13 @@ try {
   for (const { email, ids } of guests) {
     await storage.send(new DeleteObjectCommand({ Bucket: bucket, Key: ids.object }));
     query(`begin;
+      set local session_replication_role = replica;
       delete from glow.photos where id='${ids.photos}';
       delete from glow.payments where id='${ids.payments}';
       delete from glow.visits where id='${ids.visits}';
       delete from glow.clients where id='${ids.clients}';
       delete from glow.auth_attempts where email='${email}';
+      delete from glow.sessions where account_id in (select id from glow.accounts where email='${email}');
       with removed as (delete from glow.accounts where email='${email}' returning cabinet_id)
         delete from glow.cabinets where id in (select cabinet_id from removed);
       commit;`);
