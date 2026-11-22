@@ -1,0 +1,30 @@
+# macOS
+.DS_Store
+
+# Секреты: в git идёт только образец без значений
+.env
+.env.*
+!.env.example
+
+# Зависимости и сборка
+node_modules/
+.next/
+out/
+dist/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.pnpm-store/
+
+# Vercel
+.vercel/
+
+# Локальные данные Docker (база и хранилище)
+infra/.data/
+
+# Журналы и временные файлы
+*.log
+tmp/
+
+# Настройки агента: общие версионируем, личные разрешения этой машины — нет
+.claude/settings.local.json
