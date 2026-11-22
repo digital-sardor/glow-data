@@ -1,0 +1,42 @@
+name: glow-data
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_DB: glow
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+      REST_PASSWORD: ${REST_PASSWORD:?}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./local-roles.sh:/docker-entrypoint-initdb.d/01-roles.sh:ro
+      - ./demo.sql:/docker-entrypoint-initdb.d/02-demo.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-d", "glow", "-U", "postgres"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+  rest:
+    image: postgrest/postgrest:v13.0.8
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGRST_DB_URI: postgresql://api_login:${REST_PASSWORD:?}@db/glow
+      PGRST_DB_ANON_ROLE: anon
+      PGRST_DB_SCHEMAS: public
+    ports:
+      - "127.0.0.1:54331:3000"
+  storage:
+    image: ghcr.io/versity/versitygw:v1.11.0
+    environment:
+      ROOT_ACCESS_KEY: glow_admin
+      ROOT_SECRET_KEY: ${STORAGE_PASSWORD:?}
+      VGW_BACKEND: posix
+      VGW_BACKEND_ARGS: /data
+    ports:
+      - "127.0.0.1:54332:7070"
+    volumes:
+      - ./.data/storage:/data
+volumes:
+  pgdata:

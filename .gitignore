@@ -28,3 +28,6 @@ tmp/
 
 # Настройки агента: общие версионируем, личные разрешения этой машины — нет
 .claude/settings.local.json
+
+# Локальные настройки Supabase CLI
+supabase/.temp/
