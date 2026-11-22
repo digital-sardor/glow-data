@@ -309,7 +309,7 @@ button.appt:active, .appt.is-press { transform: scale(0.985); background: var(--
 .cells { display: flex; gap: 4px; }
 .cells i { width: 10px; height: 18px; border-radius: 3px; background: var(--accent); }
 .cells i.u { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line-strong); }
-.cells i.now { background: var(--warn); }
+.cells i.now { background: var(--s3); }
 .photo { position: relative; display: block; border-radius: var(--r-md); overflow: hidden; background: var(--surface-3); aspect-ratio: 4 / 5; }
 .ph { display: block; width: 100%; height: 100%; background-size: cover; background-position: center; }
 .photo img, .photo .ph { width: 100%; height: 100%; object-fit: cover; transition: transform var(--d-sheet) var(--e-out); }

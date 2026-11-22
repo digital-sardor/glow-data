@@ -28,7 +28,9 @@
 
   const NB = ' ';
   const fmt = (n) => (n < 0 ? '−' : '') + Math.abs(Math.round(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, NB);
-  const GDK = (window.GDK = { $, $$, fmt, reduce, NB });
+  // «скоро»: следующий кадр, а если вкладка в фоне и кадров нет — через 60 мс
+  const soon = (fn) => { let done = false; const run = () => { if (!done) { done = true; fn(); } }; requestAnimationFrame(run); setTimeout(run, 60); };
+  const GDK = (window.GDK = { $, $$, fmt, reduce, NB, soon });
 
   /* ---------- тема ---------- */
   const setTheme = (t) => {

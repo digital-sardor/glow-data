@@ -700,7 +700,7 @@ button.appt:active, .appt.is-press { transform: scale(0.985); background: var(--
 .cells { display: flex; gap: 4px; }
 .cells i { width: 10px; height: 18px; border-radius: 3px; background: var(--accent); }
 .cells i.u { background: transparent; box-shadow: inset 0 0 0 1.5px var(--line-strong); }
-.cells i.now { background: var(--warn); }
+.cells i.now { background: var(--s3); }
 .photo { position: relative; display: block; border-radius: var(--r-md); overflow: hidden; background: var(--surface-3); aspect-ratio: 4 / 5; }
 .ph { display: block; width: 100%; height: 100%; background-size: cover; background-position: center; }
 .photo img, .photo .ph { width: 100%; height: 100%; object-fit: cover; transition: transform var(--d-sheet) var(--e-out); }
@@ -829,7 +829,7 @@ button.appt:active, .appt.is-press { transform: scale(0.985); background: var(--
 @container (max-width: 520px) { [data-chart="donut"] { grid-template-columns: minmax(0, 1fr); } }
 
 /* показатели */
-.kpi-host { position: relative; container-type: inline-size; }
+.kpi-host { position: relative; container-type: inline-size; transition: min-height var(--d-sheet) var(--e-out); }
 .kpi-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; transition: opacity var(--d-base) var(--e-out); }
 .kpi-host.is-open .kpi-grid { opacity: 0.0; pointer-events: none; }
 @container (max-width: 760px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -2654,7 +2654,9 @@ st.addEventListener('click',function(e){var b=e.target.closest('[data-copy]');if
 
   const NB = ' ';
   const fmt = (n) => (n < 0 ? '−' : '') + Math.abs(Math.round(n)).toString().replace(/\B(?=(\d{3})+(?!\d))/g, NB);
-  const GDK = (window.GDK = { $, $$, fmt, reduce, NB });
+  // «скоро»: следующий кадр, а если вкладка в фоне и кадров нет — через 60 мс
+  const soon = (fn) => { let done = false; const run = () => { if (!done) { done = true; fn(); } }; requestAnimationFrame(run); setTimeout(run, 60); };
+  const GDK = (window.GDK = { $, $$, fmt, reduce, NB, soon });
 
   /* ---------- тема ---------- */
   const setTheme = (t) => {
@@ -3172,8 +3174,9 @@ st.addEventListener('click',function(e){var b=e.target.closest('[data-copy]');if
     const close = () => {
       if (!open) return;
       const t = open; open = null;
+      host.style.minHeight = '';
       const done = () => { detail.hidden = true; host.classList.remove('is-open'); t.focus({ preventScroll: true }); };
-      if (reduce.matches) return done();
+      if (reduce.matches || document.documentElement.classList.contains('shot')) return done();
       const hr = host.getBoundingClientRect(), tr = t.getBoundingClientRect();
       const an = detail.animate([{ clipPath: 'inset(0 0 0 0 round 16px)', opacity: 1 }, { clipPath: `inset(${tr.top - hr.top}px ${hr.right - tr.right}px ${Math.max(0, hr.bottom - tr.bottom)}px ${tr.left - hr.left}px round 16px)`, opacity: 0.4 }], { duration: 240, easing: 'cubic-bezier(0.22,1,0.36,1)' });
       an.onfinish = done;
@@ -3202,10 +3205,12 @@ st.addEventListener('click',function(e){var b=e.target.closest('[data-copy]');if
         const [px, py] = at(f.svg, x(i), pts[i][1]);
         tip.show(rows(`${ms[i].full} ${ms[i].year}`, [{ c: 'var(--s1)', l: k.l, v: fmt(k.series[i]) + (k.unit ? NB + k.unit : '') }]), px, py - 6, { follow: true });
       }, () => { cross.setAttribute('opacity', 0); dot.setAttribute('opacity', 0); });
-      ph.classList.add('chart'); requestAnimationFrame(() => requestAnimationFrame(() => { ph.classList.add('drawn'); detail.classList.add('drawn'); }));
+      ph.classList.add('chart'); GDK.soon(() => GDK.soon(() => { ph.classList.add('drawn'); detail.classList.add('drawn'); }));
+      // блок растёт под подробный вид, а не прячет его в прокрутку
+      host.style.minHeight = Math.max(host.offsetHeight, detail.scrollHeight + 2) + 'px';
       $('.icon-btn', detail).addEventListener('click', close);
       detail.classList.remove('drawn');
-      if (!reduce.matches) {
+      if (!reduce.matches && !document.documentElement.classList.contains('shot')) {
         const hr = host.getBoundingClientRect(), tr = t.getBoundingClientRect();
         detail.animate([{ clipPath: `inset(${tr.top - hr.top}px ${hr.right - tr.right}px ${Math.max(0, hr.bottom - tr.bottom)}px ${tr.left - hr.left}px round 16px)`, opacity: 0.5 }, { clipPath: 'inset(0 0 0 0 round 16px)', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(0.22,1,0.36,1)' });
       }
@@ -3222,9 +3227,9 @@ st.addEventListener('click',function(e){var b=e.target.closest('[data-copy]');if
     if (!host.id) host.id = 'c' + Math.random().toString(36).slice(2, 8);
     R[type](host);
   }
-  const play = (host) => { host.classList.remove('drawn'); void host.offsetWidth; requestAnimationFrame(() => host.classList.add('drawn')); };
+  const play = (host) => { host.classList.remove('drawn'); void host.offsetWidth; GDK.soon(() => host.classList.add('drawn')); };
   GDK.chart = { render, play };
-  const ro = new ResizeObserver((entries) => requestAnimationFrame(() => {
+  const ro = new ResizeObserver((entries) => GDK.soon(() => {
     for (const en of entries) {
       const host = en.target, w = Math.round(en.contentRect.width);
       if (!w || host._w === w) continue;
@@ -3235,8 +3240,11 @@ st.addEventListener('click',function(e){var b=e.target.closest('[data-copy]');if
     }
   }));
   $$('[data-chart]').forEach((host) => {
-    host.classList.add('chart'); ro.observe(host);
-    host.addEventListener('gd:in', () => requestAnimationFrame(() => host.classList.add('drawn')), { once: true });
+    host.classList.add('chart');
+    const w0 = Math.round(host.clientWidth);
+    if (w0) { host._w = w0; render(host); } // первая отрисовка сразу, не дожидаясь наблюдателя
+    ro.observe(host);
+    host.addEventListener('gd:in', () => GDK.soon(() => host.classList.add('drawn')), { once: true });
     GDK.observe(host);
   });
   $$('[data-spark]').forEach((host) => {
@@ -3538,7 +3546,7 @@ ${o.method ? `<div><dt>Способ оплаты</dt><dd>${o.method}</dd></div>`
   const frames = $$('.frame[data-w]');
   const fitAll = () => frames.forEach(fit);
   fitAll(); addEventListener('resize', fitAll);
-  if (window.ResizeObserver) { const ro = new ResizeObserver(() => requestAnimationFrame(fitAll)); $$('.frame-slot').forEach((s) => ro.observe(s)); }
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => GDK.soon(fitAll)); $$('.frame-slot').forEach((s) => ro.observe(s)); }
   // переключатель ширины у экрана
   document.addEventListener('gd:seg', (e) => {
     if (e.target.dataset.role !== 'device') return;

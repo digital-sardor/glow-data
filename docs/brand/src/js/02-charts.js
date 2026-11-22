@@ -307,8 +307,9 @@
     const close = () => {
       if (!open) return;
       const t = open; open = null;
+      host.style.minHeight = '';
       const done = () => { detail.hidden = true; host.classList.remove('is-open'); t.focus({ preventScroll: true }); };
-      if (reduce.matches) return done();
+      if (reduce.matches || document.documentElement.classList.contains('shot')) return done();
       const hr = host.getBoundingClientRect(), tr = t.getBoundingClientRect();
       const an = detail.animate([{ clipPath: 'inset(0 0 0 0 round 16px)', opacity: 1 }, { clipPath: `inset(${tr.top - hr.top}px ${hr.right - tr.right}px ${Math.max(0, hr.bottom - tr.bottom)}px ${tr.left - hr.left}px round 16px)`, opacity: 0.4 }], { duration: 240, easing: 'cubic-bezier(0.22,1,0.36,1)' });
       an.onfinish = done;
@@ -337,10 +338,12 @@
         const [px, py] = at(f.svg, x(i), pts[i][1]);
         tip.show(rows(`${ms[i].full} ${ms[i].year}`, [{ c: 'var(--s1)', l: k.l, v: fmt(k.series[i]) + (k.unit ? NB + k.unit : '') }]), px, py - 6, { follow: true });
       }, () => { cross.setAttribute('opacity', 0); dot.setAttribute('opacity', 0); });
-      ph.classList.add('chart'); requestAnimationFrame(() => requestAnimationFrame(() => { ph.classList.add('drawn'); detail.classList.add('drawn'); }));
+      ph.classList.add('chart'); GDK.soon(() => GDK.soon(() => { ph.classList.add('drawn'); detail.classList.add('drawn'); }));
+      // блок растёт под подробный вид, а не прячет его в прокрутку
+      host.style.minHeight = Math.max(host.offsetHeight, detail.scrollHeight + 2) + 'px';
       $('.icon-btn', detail).addEventListener('click', close);
       detail.classList.remove('drawn');
-      if (!reduce.matches) {
+      if (!reduce.matches && !document.documentElement.classList.contains('shot')) {
         const hr = host.getBoundingClientRect(), tr = t.getBoundingClientRect();
         detail.animate([{ clipPath: `inset(${tr.top - hr.top}px ${hr.right - tr.right}px ${Math.max(0, hr.bottom - tr.bottom)}px ${tr.left - hr.left}px round 16px)`, opacity: 0.5 }, { clipPath: 'inset(0 0 0 0 round 16px)', opacity: 1 }], { duration: 380, easing: 'cubic-bezier(0.22,1,0.36,1)' });
       }
@@ -357,9 +360,9 @@
     if (!host.id) host.id = 'c' + Math.random().toString(36).slice(2, 8);
     R[type](host);
   }
-  const play = (host) => { host.classList.remove('drawn'); void host.offsetWidth; requestAnimationFrame(() => host.classList.add('drawn')); };
+  const play = (host) => { host.classList.remove('drawn'); void host.offsetWidth; GDK.soon(() => host.classList.add('drawn')); };
   GDK.chart = { render, play };
-  const ro = new ResizeObserver((entries) => requestAnimationFrame(() => {
+  const ro = new ResizeObserver((entries) => GDK.soon(() => {
     for (const en of entries) {
       const host = en.target, w = Math.round(en.contentRect.width);
       if (!w || host._w === w) continue;
@@ -370,8 +373,11 @@
     }
   }));
   $$('[data-chart]').forEach((host) => {
-    host.classList.add('chart'); ro.observe(host);
-    host.addEventListener('gd:in', () => requestAnimationFrame(() => host.classList.add('drawn')), { once: true });
+    host.classList.add('chart');
+    const w0 = Math.round(host.clientWidth);
+    if (w0) { host._w = w0; render(host); } // первая отрисовка сразу, не дожидаясь наблюдателя
+    ro.observe(host);
+    host.addEventListener('gd:in', () => GDK.soon(() => host.classList.add('drawn')), { once: true });
     GDK.observe(host);
   });
   $$('[data-spark]').forEach((host) => {

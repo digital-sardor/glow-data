@@ -143,7 +143,7 @@
   const frames = $$('.frame[data-w]');
   const fitAll = () => frames.forEach(fit);
   fitAll(); addEventListener('resize', fitAll);
-  if (window.ResizeObserver) { const ro = new ResizeObserver(() => requestAnimationFrame(fitAll)); $$('.frame-slot').forEach((s) => ro.observe(s)); }
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => GDK.soon(fitAll)); $$('.frame-slot').forEach((s) => ro.observe(s)); }
   // переключатель ширины у экрана
   document.addEventListener('gd:seg', (e) => {
     if (e.target.dataset.role !== 'device') return;
