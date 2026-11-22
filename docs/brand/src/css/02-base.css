@@ -1,0 +1,66 @@
+/* ============ Основа ============ */
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-top: 76px; scrollbar-color: var(--line-strong) transparent; scrollbar-width: thin; }
+body {
+  margin: 0; background: var(--bg); color: var(--ink);
+  font: 500 var(--t-body)/1.55 var(--font); letter-spacing: -0.006em;
+  font-feature-settings: "tnum" 1, "cv11" 1; font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility;
+  transition: background-color var(--d-base) var(--e-out), color var(--d-base) var(--e-out);
+}
+::selection { background: var(--accent-soft-2); color: var(--ink); }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 10px; border: 3px solid transparent; background-clip: content-box; }
+::-webkit-scrollbar-track { background: transparent; }
+h1, h2, h3, h4, p, figure, ul, ol, dl, dd { margin: 0; }
+ul, ol { padding: 0; list-style: none; }
+h1, h2, h3, h4 { font-weight: 650; letter-spacing: -0.028em; line-height: 1.15; text-wrap: balance; }
+p { text-wrap: pretty; }
+a { color: var(--accent-ink); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+button { cursor: pointer; background: none; border: 0; padding: 0; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:disabled { cursor: not-allowed; }
+img, svg { display: block; max-width: 100%; }
+table { border-collapse: collapse; width: 100%; }
+kbd { font: 600 var(--t-micro)/1 var(--font); color: var(--ink-3); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 5px; padding: 3px 5px; background: var(--surface); }
+:focus { outline: none; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: var(--r-xs); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: fixed; left: 12px; top: -60px; z-index: 99; background: var(--accent); color: var(--on-accent); padding: 10px 14px; border-radius: var(--r-sm); text-decoration: none; transition: top var(--d-fast) var(--e-out); }
+.skip:focus { top: 12px; }
+[hidden] { display: none !important; }
+
+/* пиктограммы */
+.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; overflow: visible; }
+.i .f, symbol .f, .f { fill: var(--i-fill, none); fill-opacity: var(--i-fill-o, 0.18); }
+.d { fill: currentColor; stroke: none; }
+.i-fill { --i-fill: currentColor; }
+.i-16 { width: 16px; height: 16px; stroke-width: 1.7; }
+.i-18 { width: 18px; height: 18px; }
+.i-24 { width: 24px; height: 24px; stroke-width: 1.55; }
+.i-32 { width: 32px; height: 32px; stroke-width: 1.4; }
+
+/* деньги: число — прибор, единица тише числа */
+.m { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.m b { font-weight: inherit; }
+.m i { font-style: normal; font-size: 0.72em; font-weight: 550; color: var(--ink-3); letter-spacing: 0; }
+.m-neg b { color: var(--bad); }
+.m-pos b { color: var(--good); }
+.delta { display: inline-flex; align-items: center; gap: 3px; font-size: var(--t-xs); font-weight: 650; white-space: nowrap; }
+.delta .i { width: 14px; height: 14px; stroke-width: 2; }
+.delta-good { color: var(--good); }
+.delta-bad { color: var(--bad); }
+.delta-flat { color: var(--ink-3); }
+
+/* движение: появление при прокрутке. Без скрипта и при reduce всё видно сразу. */
+.js .rv { opacity: 0; transform: translateY(14px); transition: opacity 520ms var(--e-out), transform 620ms var(--e-out); transition-delay: calc(var(--i, 0) * var(--stagger)); }
+.js .rv.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
+  .js .rv { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+@keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }

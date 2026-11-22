@@ -1,0 +1,162 @@
+/* Glow Data — токены обеих тем. Создано сборкой книги (издание 04). Правки вносить в docs/brand/src/css/01-tokens.css. */
+/* ============ Glow Data · токены ============
+   Три слоя: шкалы (не зависят от темы) → смысловые цвета темы → компоненты.
+   Компоненты читают только смысловые имена. Светлая тема открывается первой (D-013). */
+
+:root {
+  /* шрифт */
+  --font: Manrope, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --t-hero: clamp(3.25rem, 9.2vw, 8.5rem);
+  --t-display: clamp(2rem, 4.2vw, 3.25rem);
+  --t-h1: clamp(1.625rem, 2.6vw, 2.125rem);
+  --t-h2: 1.375rem;
+  --t-h3: 1.0625rem;
+  --t-body: 0.9375rem;
+  --t-sm: 0.8125rem;
+  --t-xs: 0.75rem;
+  --t-micro: 0.6875rem;
+  --t-num-xl: clamp(2.25rem, 5vw, 3.25rem);
+  --t-num-lg: 1.75rem;
+  --t-num-md: 1.25rem;
+
+  /* шаг 4 px */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px;
+  --s-8: 32px; --s-10: 40px; --s-12: 48px; --s-16: 64px; --s-20: 80px; --s-24: 96px;
+
+  /* радиусы: метка → элемент управления → карточка → лист */
+  --r-xs: 6px; --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 22px; --r-pill: 999px;
+
+  /* размеры касания и управления */
+  --h-sm: 32px; --h-md: 40px; --h-lg: 48px; --h-touch: 44px;
+
+  /* движение */
+  --d-press: 110ms;   /* отклик на нажатие */
+  --d-fast: 160ms;    /* наведение, смена цвета */
+  --d-base: 240ms;    /* вкладки, раскрытие, подсказки */
+  --d-sheet: 380ms;   /* листы и шторки */
+  --d-draw: 700ms;    /* отрисовка графика */
+  --d-count: 900ms;   /* счёт числа */
+  --e-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --e-inout: cubic-bezier(0.65, 0, 0.35, 1);
+  --e-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --stagger: 45ms;
+
+  /* слои */
+  --z-sticky: 10; --z-rail: 30; --z-sheet: 40; --z-tip: 60; --z-toast: 70;
+}
+
+/* theme:light */
+:root, [data-theme="light"] {
+  color-scheme: light;
+  --bg: #FBFBFA;
+  --surface: #FFFFFF;
+  --surface-2: #F6F7F9;
+  --surface-3: #ECEEF2;
+  --raised: #FFFFFF;
+  --line: #E3E6EB;
+  --line-soft: #EFF1F4;
+  --line-strong: #C6CCD6;
+  --ink: #121826;
+  --ink-2: #465163;
+  --ink-3: #667182;
+  --ink-4: #9AA3B0;
+  --accent: #2347A8;
+  --accent-hover: #1C3C93;
+  --accent-press: #16327E;
+  --accent-ink: #2347A8;
+  --accent-soft: #EEF2FC;
+  --accent-soft-2: #DCE4F9;
+  --on-accent: #FFFFFF;
+  --focus: #3B66D9;
+  --good: #1D6A50;
+  --good-soft: #E5F2EC;
+  --good-line: #BFDFD0;
+  --warn: #85560F;
+  --warn-soft: #FAF0DB;
+  --warn-line: #EBD5A8;
+  --bad: #A23248;
+  --bad-soft: #FBE9EC;
+  --bad-line: #F0C3CB;
+  --s1: #2F56C8;
+  --s2: #C28412;
+  --s3: #009FD6;
+  --s4: #A84811;
+  --s5: #7652AC;
+  --s6: #399D57;
+  --s-other: #9AA3B0;
+  --seq-1: #EEF2FC;
+  --seq-2: #C9D6F6;
+  --seq-3: #95AEEC;
+  --seq-4: #5B80DC;
+  --seq-5: #2F56C8;
+  --seq-6: #1B3788;
+  --wash-hover: rgba(18, 24, 38, 0.045);
+  --wash-press: rgba(18, 24, 38, 0.085);
+  --scrim: rgba(18, 24, 38, 0.38);
+  --grid: rgba(18, 24, 38, 0.07);
+  --shadow-1: 0 1px 2px rgba(18, 24, 38, 0.05);
+  --shadow-2: 0 1px 2px rgba(18, 24, 38, 0.05), 0 10px 28px -6px rgba(18, 24, 38, 0.10);
+  --shadow-3: 0 2px 6px rgba(18, 24, 38, 0.06), 0 28px 64px -12px rgba(18, 24, 38, 0.22);
+  --tip-bg: #121826;
+  --tip-ink: #F4F5F7;
+  --tip-ink-2: #AEB6C2;
+}
+/* end */
+
+/* theme:dark */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #121212;
+  --surface: #181819;
+  --surface-2: #1E1E1F;
+  --surface-3: #272728;
+  --raised: #222223;
+  --line: #2D2D2F;
+  --line-soft: #242425;
+  --line-strong: #454548;
+  --ink: #F2F1ED;
+  --ink-2: #BFBEBA;
+  --ink-3: #979692;
+  --ink-4: #6B6B69;
+  --accent: #3D62D0;
+  --accent-hover: #4A6FDB;
+  --accent-press: #3354BA;
+  --accent-ink: #A9BEFF;
+  --accent-soft: #1D2540;
+  --accent-soft-2: #27335C;
+  --on-accent: #FFFFFF;
+  --focus: #8FAAFF;
+  --good: #8FD0B4;
+  --good-soft: #1B2B25;
+  --good-line: #2F4A3E;
+  --warn: #E3BE84;
+  --warn-soft: #30271A;
+  --warn-line: #54432A;
+  --bad: #F0A3B3;
+  --bad-soft: #382127;
+  --bad-line: #5E343E;
+  --s1: #6F8FF0;
+  --s2: #9B690B;
+  --s3: #2F9ECF;
+  --s4: #AD5B33;
+  --s5: #8062B0;
+  --s6: #56A76A;
+  --s-other: #6B6B69;
+  --seq-1: #1D2540;
+  --seq-2: #26356A;
+  --seq-3: #33499A;
+  --seq-4: #4967CC;
+  --seq-5: #6F8FF0;
+  --seq-6: #A9BEFF;
+  --wash-hover: rgba(255, 255, 255, 0.055);
+  --wash-press: rgba(255, 255, 255, 0.095);
+  --scrim: rgba(0, 0, 0, 0.6);
+  --grid: rgba(255, 255, 255, 0.075);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-2: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 30px -8px rgba(0, 0, 0, 0.5);
+  --shadow-3: 0 2px 6px rgba(0, 0, 0, 0.35), 0 30px 70px -14px rgba(0, 0, 0, 0.7);
+  --tip-bg: #F2F1ED;
+  --tip-ink: #161616;
+  --tip-ink-2: #5E5E5B;
+}
+/* end */
