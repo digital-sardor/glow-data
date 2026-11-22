@@ -52,7 +52,8 @@ try {
   assert.equal((await finish.getByLabel("Цена, сум", { exact: true }).inputValue()).replace(/\s/g, ""), "1000000");
   await finish.getByLabel("Партия", { exact: true }).selectOption({ label: "Препарат курса · Партия B · 5 (шприц)" });
   assert.equal(await finish.getByLabel("Количество из партии").inputValue(), "1");
-  await finish.getByLabel("Зачесть из аванса, сум").fill("1000000");
+  await finish.getByRole("switch", { name: /из аванса/ }).tap();
+  assert.equal(await finish.getByRole("switch", { name: /из аванса/ }).getAttribute("aria-checked"), "true");
   await finish.getByLabel("Следующий этап").selectOption({ label: "Через 3–4 недели" });
   await checkMobile(page, "03-close-440");
   await doubleSubmit(page, finish.getByRole("button", { name: "Завершить", exact: true }));
@@ -69,6 +70,7 @@ try {
   const plan = page.getByRole("region", { name: "План процедур" });
   await plan.getByText(/Процедура курса · Согласовано/).waitFor();
   assert.equal(await plan.getByText(/Процедура курса · Сделано/).count(), 3);
+  await page.getByRole("tab", { name: "Расчёты" }).tap();
   await checkAmounts(page, { cash: 4000000, revenue: 3000000, costs: 1300000, "after-costs": 1700000, "client-advance": 1000000 });
   await checkMobile(page, "05-client-plan-440");
   await page.getByRole("link", { name: "Сегодня", exact: true }).tap();

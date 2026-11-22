@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Disclosure, Empty, Field, Input, MoneyInput, Row, Section, Tag } from "../../components/ui";
+import { Disclosure, Empty, Field, Input, MoneyInput, Row, Section, Select, Tag } from "../../components/ui";
 import { MutationForm } from "../../components/ui/mutation-form";
 import { editableSteps, planLabels, stepLabels, type Plan, type PlanStep } from "../../lib/plans";
 import { money, windowText } from "../../lib/practice";
@@ -15,9 +15,9 @@ function StepFields({ step }: { step?: PlanStep }) {
       <Input label="Окно по" name="to" type="date" defaultValue={step?.to ?? ""} />
     </Row>
     <MoneyInput label="Цена-ориентир, сум" name="estimate" defaultValue={step?.estimate ?? ""} />
-    <Field label="Статус шага"><select name="status" defaultValue={step?.status ?? "proposed"}>
+    <Field label="Статус шага"><Select name="status" defaultValue={step?.status ?? "proposed"}>
       {editableSteps.map(value => <option key={value} value={value}>{stepLabels[value]}</option>)}
-    </select></Field>
+    </Select></Field>
   </>;
 }
 
@@ -67,9 +67,9 @@ export function ClientPlans({ clientId, plans, clock }: {
           </Disclosure>}
           <Disclosure summary="Статус плана" icon="settings">
             <MutationForm save={setPlanStatus.bind(null, clientId, plan.id)} submit="Сохранить статус">
-              <Field label="Статус плана"><select name="status" defaultValue={plan.status}>
+              <Field label="Статус плана"><Select name="status" defaultValue={plan.status}>
                 {Object.entries(planLabels).map(([value, title]) => <option value={value} key={value}>{title}</option>)}
-              </select></Field>
+              </Select></Field>
             </MutationForm>
           </Disclosure>
         </div>

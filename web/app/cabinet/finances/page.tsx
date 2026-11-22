@@ -1,9 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { TransactionSql } from "postgres";
-import { Avatar, Banner, Button, Disclosure, Empty, Field, Icon, Input, Notice, PageHeader, Row, Section, Tag, shortMoney } from "../../../components/ui";
+import { Avatar, Banner, Button, Disclosure, Empty, Field, Icon, Input, Notice, PageHeader, Row, Section, Select, shortMoney, Tag } from "../../../components/ui";
 import { Donut, LineChart, Sparkline, StackedBars } from "../../../components/ui/charts";
 import { totalsFor, type Totals } from "../../../lib/balances";
+import { PeriodFilter } from "./period-filter";
 import { businessClock, cabinet, dateText, identifier, money, paymentMethods, validDay } from "../../../lib/practice";
 
 const monthNames = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
@@ -28,6 +29,7 @@ const monthStart = (day: string, offset = 0) => {
 const monthEnd = (day: string) => shift(monthStart(day, 1), -1);
 const span = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
 // Отрезок дат одним тире: «1–23 окт 2026» или «28 сен – 4 окт 2026».
+const monthName = (day: string) => ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"][Number(day.slice(5, 7)) - 1];
 const range = (from: string, to: string) => from.slice(0, 7) === to.slice(0, 7)
   ? `${Number(from.slice(8))}–${short(to)} ${to.slice(0, 4)}` : `${short(from)} – ${short(to)} ${to.slice(0, 4)}`;
 const short = (day: string) => `${Number(day.slice(8))} ${monthShort[Number(day.slice(5, 7)) - 1]}`;
@@ -137,28 +139,18 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
   const query = (from: string, to: string) => `/cabinet/finances?${new URLSearchParams({ from, to, ...(data.client ? { client: data.client } : {}) })}`;
   const today = data.day;
   const presets = [
-    { label: "Этот месяц", from: monthStart(today), to: today },
-    { label: "Прошлый месяц", from: monthStart(today, -1), to: monthEnd(monthStart(today, -1)) },
-    { label: "3 месяца", from: monthStart(today, -2), to: today },
-    { label: "12 месяцев", from: monthStart(today, -11), to: today },
+    // Месяцы — по имени, как в книге: «Ноябрь», «Октябрь»; длинные периоды коротко, чтобы строка помещалась на 375.
+    { label: monthName(today), from: monthStart(today), to: today },
+    { label: monthName(monthStart(today, -1)), from: monthStart(today, -1), to: monthEnd(monthStart(today, -1)) },
+    { label: "3 мес", from: monthStart(today, -2), to: today },
+    { label: "12 мес", from: monthStart(today, -11), to: today },
   ];
   const clientName = data.client ? data.clients.find(item => item.id === data.client)?.name : null;
 
-  const filter = <form action="/cabinet/finances" method="get" className="card stack">
-    <nav className="chips" aria-label="Быстрый выбор периода">
-      {presets.map(preset => <Link key={preset.label} className="chip" href={query(preset.from, preset.to)}
-        aria-current={preset.from === data.from && preset.to === data.to ? "true" : undefined}>{preset.label}</Link>)}
-    </nav>
-    <Row>
-      <Input label="Период с" type="date" name="from" defaultValue={data.from} required />
-      <Input label="Период по" type="date" name="to" defaultValue={data.to} required />
-      {data.clients.length > 0 && <Field label="По клиенту"><select name="client" defaultValue={data.client ?? ""}>
-        <option value="">Весь кабинет</option>
-        {data.clients.map(client => <option key={client.id} value={client.id}>{client.name}</option>)}
-      </select></Field>}
-      <Button icon="filter">Показать финансы</Button>
-    </Row>
-  </form>;
+  const preset = presets.find(item => item.from === data.from && item.to === data.to);
+  const custom = [preset ? null : range(data.from, data.to), clientName].filter(Boolean).join(" · ") || null;
+  const filter = <PeriodFilter from={data.from} to={data.to} client={data.client ?? null} clients={[...data.clients]} custom={custom}
+    presets={presets.map(item => ({ label: item.label, href: query(item.from, item.to), current: item === preset }))} />;
 
   if (!data.totals || !("months" in data)) return <div className="page">
     <PageHeader title="Финансы" subtitle="Деньги кабинета за выбранный период" />

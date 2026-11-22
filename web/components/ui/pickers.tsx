@@ -1,0 +1,300 @@
+"use client";
+
+/* Свои выпадающий список, календарь и лист снизу (ui-kit-spec: «Лист снизу», «Меню»).
+   Настоящие <select> и <input type="date"> остаются в разметке: они отправляют форму, держат подпись поля
+   и работают с клавиатурой и экранным диктором. Своё — только лицо и всплывающий выбор:
+   на ноутбуке — меню под полем, на телефоне — лист снизу. */
+
+import {
+  Children, isValidElement, useCallback, useEffect, useId, useRef, useState,
+  type InputHTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode, type SelectHTMLAttributes,
+} from "react";
+import { createPortal } from "react-dom";
+import { Icon } from "./index";
+
+const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(" ");
+/** Телефон: касание или узкий экран — выбор листом снизу. */
+const touchLike = () => typeof window !== "undefined" &&
+  (window.matchMedia("(pointer: coarse)").matches || window.innerWidth < 700);
+
+/** Записывает значение в настоящее поле так, чтобы React и форма увидели обычное изменение. */
+function setNative(element: HTMLInputElement | HTMLSelectElement, value: string) {
+  const proto = element instanceof HTMLSelectElement ? HTMLSelectElement.prototype : HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(element, value);
+  element.dispatchEvent(new Event("input", { bubbles: true }));
+  element.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+/* ---------- лист снизу ---------- */
+export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+  const panel = useRef<HTMLDivElement>(null);
+  const opener = useRef<Element | null>(null);
+  const drag = useRef<{ y: number; t: number; dy: number } | null>(null);
+  const [leaving, setLeaving] = useState(false);
+  const headingId = useId();
+
+  const close = useCallback(() => {
+    setLeaving(true);
+    window.setTimeout(() => { setLeaving(false); onClose(); }, 200);
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!open) return;
+    opener.current = document.activeElement;
+    // Фокус — на выбранный пункт списка или на сам лист: поле ввода не открывает клавиатуру само.
+    (panel.current?.querySelector<HTMLElement>("[data-autofocus], [role='option'][aria-selected='true'], [role='gridcell'] [tabindex='0']") ?? panel.current)?.focus({ preventScroll: true });
+    const scroll = document.documentElement.style.overflow;
+    document.documentElement.style.overflow = "hidden";
+    return () => {
+      document.documentElement.style.overflow = scroll;
+      (opener.current as HTMLElement | null)?.focus?.({ preventScroll: true });
+    };
+  }, [open]);
+
+  if (!open || typeof document === "undefined") return null;
+
+  function keys(event: KeyboardEvent) {
+    if (event.key === "Escape") { event.stopPropagation(); close(); }
+    if (event.key === "Tab" && panel.current) {
+      // Фокус не уходит из листа, пока он открыт.
+      const items = [...panel.current.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled), select:not(:disabled), [tabindex='0']")];
+      const [first, last] = [items[0], items.at(-1)];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+    }
+  }
+  // Тянется пальцем за шапку: вниз — свободно, вверх — с сопротивлением; закрытие после 35 % высоты или быстрого рывка.
+  function down(event: PointerEvent) {
+    if (event.pointerType === "mouse") return;
+    drag.current = { y: event.clientY, t: performance.now(), dy: 0 };
+    (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+  }
+  function move(event: PointerEvent) {
+    if (!drag.current || !panel.current) return;
+    const dy = event.clientY - drag.current.y;
+    drag.current.dy = dy;
+    panel.current.style.transition = "none";
+    panel.current.style.transform = `translateY(${dy > 0 ? dy : dy * 0.2}px)`;
+  }
+  function up() {
+    if (!drag.current || !panel.current) return;
+    const { dy, t } = drag.current;
+    drag.current = null;
+    const speed = dy / Math.max(1, performance.now() - t);
+    panel.current.style.transition = "";
+    panel.current.style.transform = "";
+    if (dy > panel.current.offsetHeight * 0.35 || speed > 0.5) close();
+  }
+
+  return createPortal(<div className={cx("sheet-layer", leaving && "is-leaving")} onKeyDown={keys}>
+    <button type="button" className="sheet-backdrop" aria-label="Закрыть" tabIndex={-1} onClick={close} data-close />
+    <div ref={panel} className="sheet" role="dialog" aria-modal="true" aria-labelledby={headingId} tabIndex={-1}>
+      <div className="sheet-head" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+        <span className="sheet-grip" aria-hidden="true" />
+        <h2 id={headingId}>{title}</h2>
+        <button type="button" className="icon-btn" aria-label="Закрыть" onClick={close} data-close><Icon name="close" /></button>
+      </div>
+      <div className="sheet-body">{children}</div>
+    </div>
+  </div>, document.body);
+}
+
+/* ---------- выпадающий список ---------- */
+type Choice = { value: string; label: string; disabled: boolean };
+const textOf = (node: ReactNode): string => Children.toArray(node).map(item =>
+  typeof item === "string" || typeof item === "number" ? String(item) : isValidElement<{ children?: ReactNode }>(item) ? textOf(item.props.children) : "").join("");
+
+export function Select({ children, face, wrap, className, onChange, onKeyDown, onMouseDown, ...props }:
+  SelectHTMLAttributes<HTMLSelectElement> & {
+    /** Своё лицо поля (например, карточка партии); настоящий список тогда прозрачен поверх него. Без лица видно само поле. */
+    face?: ReactNode; wrap?: string;
+  }) {
+  const select = useRef<HTMLSelectElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const choices: Choice[] = Children.toArray(children).filter(isValidElement).map(item => {
+    const option = item as React.ReactElement<{ value?: string | number; children?: ReactNode; disabled?: boolean }>;
+    const label = textOf(option.props.children);
+    return { value: String(option.props.value ?? label), label, disabled: Boolean(option.props.disabled) };
+  });
+  const [current, setCurrent] = useState("");
+  const [mode, setMode] = useState<"menu" | "sheet" | null>(null);
+  const [active, setActive] = useState(0);
+  const listId = useId();
+  const typed = useRef({ text: "", at: 0 });
+
+  const sync = useCallback(() => setCurrent(select.current?.value ?? ""), []);
+  useEffect(sync, [sync, props.value, children]);
+
+  const open = () => {
+    if (props.disabled) return;
+    const index = Math.max(0, choices.findIndex(item => item.value === (select.current?.value ?? "")));
+    setActive(index);
+    setMode(touchLike() ? "sheet" : "menu");
+  };
+  const choose = (value: string) => {
+    if (select.current && select.current.value !== value) setNative(select.current, value);
+    setMode(null);
+    select.current?.focus({ preventScroll: true });
+  };
+
+  useEffect(() => {
+    if (mode !== "menu") return;
+    const outside = (event: Event) => { if (!box.current?.contains(event.target as Node)) setMode(null); };
+    document.addEventListener("pointerdown", outside);
+    box.current?.querySelector(`[data-index="${active}"]`)?.scrollIntoView({ block: "nearest" });
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [mode, active]);
+
+  function step(from: number, delta: number) {
+    for (let index = from + delta; index >= 0 && index < choices.length; index += delta)
+      if (!choices[index].disabled) return index;
+    return from;
+  }
+  function keys(event: KeyboardEvent<HTMLSelectElement>) {
+    onKeyDown?.(event);
+    if (event.defaultPrevented) return;
+    const key = event.key;
+    if (mode !== "menu") {
+      if ([" ", "Enter", "ArrowDown", "ArrowUp", "F4"].includes(key)) { event.preventDefault(); open(); }
+      return;
+    }
+    if (key === "Escape" || key === "Tab") { if (key === "Escape") event.preventDefault(); setMode(null); return; }
+    event.preventDefault();
+    if (key === "ArrowDown") setActive(index => step(index, 1));
+    else if (key === "ArrowUp") setActive(index => step(index, -1));
+    else if (key === "Home") setActive(step(-1, 1));
+    else if (key === "End") setActive(step(choices.length, -1));
+    else if (key === "Enter" || key === " ") { if (choices[active] && !choices[active].disabled) choose(choices[active].value); }
+    else if (key.length === 1) {
+      // Набор первых букв переводит к подходящему пункту.
+      const now = performance.now();
+      typed.current = { text: (now - typed.current.at < 700 ? typed.current.text : "") + key.toLowerCase(), at: now };
+      const found = choices.findIndex(item => !item.disabled && item.label.toLowerCase().startsWith(typed.current.text));
+      if (found >= 0) setActive(found);
+    }
+  }
+
+  const label = select.current?.labels?.[0]?.textContent || props["aria-label"] || "Выбор";
+  const list = (sheet: boolean) => <ul className={sheet ? "select-list" : "select-menu"} role="listbox" id={listId} aria-label={label}>
+    {choices.map((item, index) => <li key={item.value} role="option" data-index={index} aria-selected={item.value === current}
+      aria-disabled={item.disabled || undefined} className={cx(index === active && "is-active")}
+      tabIndex={sheet ? (item.value === current ? 0 : -1) : undefined}
+      onMouseDown={event => event.preventDefault()} onMouseEnter={() => !sheet && setActive(index)}
+      onClick={() => !item.disabled && choose(item.value)}
+      onKeyDown={event => {
+        if (!sheet) return;
+        if (event.key === "Enter" || event.key === " ") { event.preventDefault(); if (!item.disabled) choose(item.value); }
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          event.preventDefault();
+          const next = (event.currentTarget.parentElement?.children[step(index, event.key === "ArrowDown" ? 1 : -1)] as HTMLElement | undefined);
+          next?.focus();
+        }
+      }}>
+      <span>{item.label}</span>{item.value === current && <Icon name="check" />}
+    </li>)}
+  </ul>;
+
+  return <div ref={box} className={cx("select", wrap, mode === "menu" && "is-open")}>
+    {face}
+    <select ref={select} {...props} className={cx("select-native", face !== undefined && "is-overlay", className)}
+      aria-expanded={mode !== null} aria-controls={mode ? listId : undefined}
+      onChange={event => { sync(); onChange?.(event); }}
+      onKeyDown={keys}
+      onMouseDown={event => { onMouseDown?.(event); if (event.defaultPrevented) return; event.preventDefault(); select.current?.focus(); mode ? setMode(null) : open(); }}
+      onBlur={() => mode === "menu" && setMode(null)}>
+      {children}
+    </select>
+    {mode === "menu" && list(false)}
+    <Sheet open={mode === "sheet"} onClose={() => setMode(null)} title={label}>{list(true)}</Sheet>
+  </div>;
+}
+
+/* ---------- календарь ---------- */
+const months = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
+const weekdays = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+const iso = (date: Date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+const parse = (value: string) => { const [y, m, d] = value.split("-").map(Number); return y && m && d ? new Date(y, m - 1, d) : null; };
+const shift = (date: Date, days: number) => new Date(date.getFullYear(), date.getMonth(), date.getDate() + days);
+const addMonths = (date: Date, count: number) => {
+  const target = new Date(date.getFullYear(), date.getMonth() + count, 1);
+  const last = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+  return new Date(target.getFullYear(), target.getMonth(), Math.min(date.getDate(), last));
+};
+
+function Calendar({ value, min, max, onPick, onCancel }: { value: string; min?: string; max?: string; onPick: (value: string) => void; onCancel: () => void }) {
+  const [focus, setFocus] = useState(() => parse(value) ?? new Date());
+  const grid = useRef<HTMLDivElement>(null);
+  const today = iso(new Date());
+  const allowed = (date: Date) => (!min || iso(date) >= min) && (!max || iso(date) <= max);
+  const start = new Date(focus.getFullYear(), focus.getMonth(), 1);
+  const lead = (start.getDay() + 6) % 7;
+  const days = Array.from({ length: 42 }, (_, index) => shift(start, index - lead));
+  const weeks = Array.from({ length: days[35].getMonth() === focus.getMonth() ? 6 : 5 }, (_, row) => days.slice(row * 7, row * 7 + 7));
+
+  useEffect(() => { grid.current?.querySelector<HTMLElement>("[tabindex='0']")?.focus({ preventScroll: true }); }, [focus]);
+
+  function keys(event: KeyboardEvent) {
+    const moves: Record<string, () => Date> = {
+      ArrowLeft: () => shift(focus, -1), ArrowRight: () => shift(focus, 1), ArrowUp: () => shift(focus, -7), ArrowDown: () => shift(focus, 7),
+      PageUp: () => addMonths(focus, event.shiftKey ? -12 : -1), PageDown: () => addMonths(focus, event.shiftKey ? 12 : 1),
+      Home: () => shift(focus, -((focus.getDay() + 6) % 7)), End: () => shift(focus, 6 - (focus.getDay() + 6) % 7),
+    };
+    if (moves[event.key]) { event.preventDefault(); setFocus(moves[event.key]()); }
+    else if (event.key === "Enter" || event.key === " ") { event.preventDefault(); if (allowed(focus)) onPick(iso(focus)); }
+    else if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); onCancel(); }
+  }
+
+  return <div className="cal">
+    <div className="cal-head">
+      <button type="button" className="icon-btn" aria-label="Прошлый месяц" onClick={() => setFocus(addMonths(focus, -1))}><Icon name="chevron-left" /></button>
+      <b aria-live="polite">{months[focus.getMonth()]} {focus.getFullYear()}</b>
+      <button type="button" className="icon-btn" aria-label="Следующий месяц" onClick={() => setFocus(addMonths(focus, 1))}><Icon name="chevron-right" /></button>
+    </div>
+    <div ref={grid} className="cal-grid" role="grid" aria-label={`${months[focus.getMonth()]} ${focus.getFullYear()}`} onKeyDown={keys}>
+      <div role="row" className="cal-row">{weekdays.map(day => <span role="columnheader" key={day} className="cal-wd">{day}</span>)}</div>
+      {weeks.map((week, row) => <div role="row" className="cal-row" key={row}>{week.map(day => {
+        const key = iso(day);
+        return <span role="gridcell" key={key} aria-selected={key === value}>
+          <button type="button" tabIndex={key === iso(focus) ? 0 : -1} disabled={!allowed(day)}
+            className={cx("cal-day", day.getMonth() !== focus.getMonth() && "is-out", key === today && "is-today")}
+            aria-label={`${day.getDate()} ${months[day.getMonth()].toLowerCase()} ${day.getFullYear()}`}
+            onClick={() => onPick(key)} onFocus={() => key !== iso(focus) && setFocus(day)}>{day.getDate()}</button>
+        </span>;
+      })}</div>)}
+    </div>
+    <div className="cal-foot">
+      <button type="button" className="btn btn-sm" onClick={() => allowed(new Date()) && onPick(today)} disabled={!allowed(new Date())}>Сегодня</button>
+    </div>
+  </div>;
+}
+
+/** Поле даты: печатать можно как в обычном поле, кнопка открывает свой календарь; на телефоне касание открывает лист. */
+export function DateInput({ className, onMouseDown, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+  const input = useRef<HTMLInputElement>(null);
+  const box = useRef<HTMLDivElement>(null);
+  const [mode, setMode] = useState<"pop" | "sheet" | null>(null);
+  const open = () => { if (!props.disabled && !props.readOnly) setMode(touchLike() ? "sheet" : "pop"); };
+  const pick = (value: string) => {
+    if (input.current) setNative(input.current, value);
+    setMode(null);
+    input.current?.focus({ preventScroll: true });
+  };
+  useEffect(() => {
+    if (mode !== "pop") return;
+    const outside = (event: Event) => { if (!box.current?.contains(event.target as Node)) setMode(null); };
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [mode]);
+  const calendar = mode && <Calendar value={input.current?.value ?? ""} min={props.min as string | undefined} max={props.max as string | undefined}
+    onPick={pick} onCancel={() => { setMode(null); input.current?.focus(); }} />;
+  return <div ref={box} className="date-field">
+    <input ref={input} type="date" {...props} className={className}
+      onMouseDown={event => { onMouseDown?.(event); if (!event.defaultPrevented && touchLike()) { event.preventDefault(); open(); } }}
+      onKeyDown={event => { if (event.key === "ArrowDown" && event.altKey) { event.preventDefault(); open(); } }} />
+    <button type="button" className="date-btn" aria-label="Открыть календарь" onClick={() => mode ? setMode(null) : open()} disabled={props.disabled}>
+      <Icon name="today" />
+    </button>
+    {mode === "pop" && <div className="cal-pop" role="dialog" aria-label="Календарь">{calendar}</div>}
+    <Sheet open={mode === "sheet"} onClose={() => setMode(null)} title={input.current?.labels?.[0]?.textContent || "Дата"}>{mode === "sheet" && calendar}</Sheet>
+  </div>;
+}

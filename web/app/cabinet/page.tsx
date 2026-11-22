@@ -1,15 +1,14 @@
 import Link from "next/link";
-import {
-  ActionLink, Button, Disclosure, Empty, Field, Icon, Input, Money, PageHeader, Row, Section, Tag,
-} from "../../components/ui";
+import { ActionLink, Button, Disclosure, Empty, Field, Icon, Input, Money, PageHeader, Row, Section, Select, Tag } from "../../components/ui";
 import { MutationForm } from "../../components/ui/mutation-form";
 import { ThemeToggle } from "../../components/ui/shell";
 import { businessClock, cabinet, dateText, validDay, windowText } from "../../lib/practice";
 import { quickAppointment, resolveAgreement } from "./actions";
+import { DayJump } from "./day-jump";
 
 type Appointment = {
   id: string; client_id: string; name: string; time: string; service: string | null; minutes: number | null;
-  visit_id: string | null; balance: string;
+  visit_id: string | null; balance: string; price: string | null;
 };
 type Agreement = { id: string; client_id: string; name: string; note: string; from: string | null; to: string | null };
 
@@ -27,19 +26,27 @@ const minutesOf = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.
 function AgreementRow({ agreement, day, today }: { agreement: Agreement; day: string; today: string }) {
   const late = agreement.to !== null && agreement.to < today;
   const due = !agreement.from || agreement.from <= today;
-  return <li className="agree" data-state={late ? "late" : due ? "due" : "wait"}>
-    <span className="agree-mark" aria-hidden="true"><Icon name={late ? "clock" : due ? "send" : "window"} /></span>
+  // Компактно: кто и о чём одной строкой, окно — второй; действие — значком (на ноутбуке проявляется при наведении).
+  return <li className="agree agree-compact" data-state={late ? "late" : due ? "due" : "wait"}>
     <div className="agree-body">
       <p><Link href={`/cabinet/clients/${agreement.client_id}#agreements`}>{agreement.name}</Link> · {agreement.note}</p>
+      <small className="agree-window"><Icon name="window" />{windowText(agreement.from, agreement.to)}</small>
     </div>
-    <div className="agree-foot">
-      <Tag tone={late ? "warn" : due ? "accent" : "outline"} icon="window">{late ? "Срок прошёл · " : ""}{windowText(agreement.from, agreement.to)}</Tag>
-      <form action={resolveAgreement.bind(null, agreement.id, day)}>
-        <Button size="sm" variant="quiet" icon="check">Отметить выполненным</Button>
-      </form>
-    </div>
+    <form action={resolveAgreement.bind(null, agreement.id, day)} className="agree-act">
+      <button className="icon-btn" aria-label="Отметить выполненным" title="Отметить выполненным"><Icon name="check" /></button>
+    </form>
   </li>;
 }
+
+function AgreementGroup({ title, items, day, today, tone }: { title: string; items: Agreement[]; day: string; today: string; tone?: string }) {
+  if (!items.length) return null;
+  return <div className="agree-group" data-tone={tone}>
+    <h3>{title}<span className="count" aria-hidden="true">{items.length}</span></h3>
+    <ul className="enter-list">{items.map(agreement => <AgreementRow key={agreement.id} agreement={agreement} day={day} today={today} />)}</ul>
+  </div>;
+}
+
+const hourLabel = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:00`;
 
 // Время новой записи по умолчанию — ближайшие ровные 15 минут, не позже 23:45.
 const nextSlot = (time: string) => {
@@ -62,7 +69,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         select scheduled_on::text as day, count(*)::int as count from glow.appointments
         where scheduled_on between ${monday} and ${addDays(monday, 6)} group by scheduled_on`,
       appointments: await sql<Appointment[]>`
-        select a.id, c.id as client_id, c.name, to_char(a.scheduled_at, 'HH24:MI') as time, s.name as service, s.minutes,
+        select a.id, c.id as client_id, c.name, to_char(a.scheduled_at, 'HH24:MI') as time, s.name as service, s.minutes, s.price_sum::text as price,
           v.id as visit_id,
           (select coalesce(sum(case when p.kind = 'receipt' then p.amount_sum else -p.amount_sum end), 0)
              from glow.payments p where p.client_id = c.id)
@@ -82,29 +89,58 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const done = data.appointments.filter(item => item.visit_id).length;
   const now = minutesOf(clock.time);
   const dueAgreements = data.agreements.filter(item => !item.from || item.from <= clock.day);
+  const lateAgreements = dueAgreements.filter(item => item.to !== null && item.to < clock.day);
+  const nowAgreements = dueAgreements.filter(item => !(item.to !== null && item.to < clock.day));
   const upcoming = data.agreements.filter(item => item.from && item.from > clock.day);
-  const visibleAgreements = [...dueAgreements, ...upcoming.slice(0, 4)];
+  const soonAgreements = upcoming.slice(0, 4);
   const laterAgreements = upcoming.slice(4);
+  // Текущая запись и следующая за ней выделяются; завершённые — тише.
+  const states = data.appointments.map(item => {
+    const start = minutesOf(item.time);
+    return item.visit_id ? "done" : isToday && now >= start && now < start + (item.minutes ?? 60) ? "now" : "ahead";
+  });
+  const nextIndex = isToday ? data.appointments.findIndex((item, index) => states[index] === "ahead" && minutesOf(item.time) >= now) : -1;
+  const spans = data.appointments.map((item, index) => ({ start: minutesOf(item.time), end: minutesOf(item.time) + (item.minutes ?? 60), state: index === nextIndex ? "next" : states[index], name: item.name }));
+  const scaleFrom = Math.min(9 * 60, ...spans.map(span => Math.floor(span.start / 60) * 60));
+  const scaleTo = Math.max(20 * 60, ...spans.map(span => Math.ceil(span.end / 60) * 60));
+  const at = (minutes: number) => `${((minutes - scaleFrom) / (scaleTo - scaleFrom)) * 100}%`;
 
-  const appointments = data.appointments.length ? <ul className="appts enter-list">{data.appointments.map(appointment => {
-    const start = minutesOf(appointment.time);
-    const state = appointment.visit_id ? "done" : isToday && now >= start && now < start + (appointment.minutes ?? 60) ? "now" : "ahead";
-    const balance = BigInt(appointment.balance);
-    return <li key={appointment.id}>
-      <Link className="appt" data-state={state} href={`/cabinet/appointments/${appointment.id}`}
-        aria-label={`${appointment.time} · ${appointment.name}`}>
-        <span className="appt-time"><b>{appointment.time}</b>{appointment.minutes && <small>{appointment.minutes} мин</small>}</span>
-        <span className="appt-who"><b>{appointment.name}</b><small>{appointment.service ?? "Услуга не указана"}</small></span>
-        <span className="appt-end">
-          {state === "done" ? <Tag tone="good" icon="check">Завершён</Tag> :
-            state === "now" ? <Tag tone="accent" now>Сейчас</Tag> :
-            balance < ZERO ? <Tag tone="bad">Долг {(-balance).toLocaleString("ru-RU")}</Tag> :
-            balance > ZERO ? <Tag tone="accent">Аванс {balance.toLocaleString("ru-RU")}</Tag> :
-            <Tag>Записан</Tag>}
-        </span>
-      </Link>
-    </li>;
-  })}</ul> : <Empty icon="today" title="На этот день записей пока нет.">Запишите клиента ниже — запись появится в списке по времени.</Empty>;
+  const appointments = data.appointments.length ? <>
+    <div className="day-scale" aria-hidden="true">
+      <div className="day-scale-track">
+        {Array.from({ length: (scaleTo - scaleFrom) / 60 + 1 }, (_, index) => scaleFrom + index * 60).map(minutes =>
+          <span key={minutes} className="day-tick" style={{ left: at(minutes) }}>{(minutes - scaleFrom) % 120 === 0 ? hourLabel(minutes) : ""}</span>)}
+        {spans.map((span, index) => <i key={index} className="day-slot" data-state={span.state}
+          style={{ left: at(span.start), width: `calc(${at(span.end)} - ${at(span.start)} - 2px)` }} title={span.name} />)}
+        {isToday && now >= scaleFrom && now <= scaleTo && <b className="day-now" style={{ left: at(now) }} />}
+      </div>
+    </div>
+    <ul className="appts enter-list">{data.appointments.map((appointment, index) => {
+      const state = index === nextIndex ? "next" : states[index];
+      const balance = BigInt(appointment.balance);
+      return <li key={appointment.id}>
+        <Link className="appt" data-state={state} href={`/cabinet/appointments/${appointment.id}`}
+          aria-label={`${appointment.time} · ${appointment.name}`}>
+          <span className="appt-time"><b>{appointment.time}</b>{appointment.minutes && <small>{appointment.minutes} мин</small>}</span>
+          <span className="appt-who"><b>{appointment.name}</b><small>{appointment.service ?? "Услуга не указана"}</small></span>
+          <span className="appt-money">
+            {appointment.price && <b>{BigInt(appointment.price).toLocaleString("ru-RU")} <i>сум</i></b>}
+            <small data-tone={balance < ZERO ? "bad" : balance > ZERO ? "accent" : undefined}>
+              {balance < ZERO ? `долг ${(-balance).toLocaleString("ru-RU")}` : balance > ZERO ? `аванс ${balance.toLocaleString("ru-RU")}` : state === "done" ? "оплачено" : "без аванса"}
+            </small>
+          </span>
+          <span className="appt-end">
+            {state === "done" ? <Tag tone="good" icon="check">Завершён</Tag> :
+              state === "now" ? <Tag tone="accent" now>Сейчас</Tag> :
+              state === "next" ? <Tag tone="accent">Следующая</Tag> :
+              balance < ZERO ? <Tag tone="bad">Долг {(-balance).toLocaleString("ru-RU")}</Tag> :
+              balance > ZERO ? <Tag tone="accent">Аванс {balance.toLocaleString("ru-RU")}</Tag> :
+              <Tag>Записан</Tag>}
+          </span>
+        </Link>
+      </li>;
+    })}</ul>
+  </> : <Empty icon="today" title="На этот день записей пока нет.">Запишите клиента ниже — запись появится в списке по времени.</Empty>;
 
   return <div className="page">
     <PageHeader title={isToday ? "Сегодня" : "Расписание"} subtitle={longDate(day)}
@@ -124,15 +160,12 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           </Link>;
         })}
       </nav>
-      <form action="/cabinet" method="get" className="week-nav">
+      <div className="week-nav">
         <Link className="icon-btn" href={`/cabinet?day=${addDays(data.monday, -7)}`} aria-label="Прошлая неделя"><Icon name="chevron-left" /></Link>
         <Link className="icon-btn" href={`/cabinet?day=${addDays(data.monday, 7)}`} aria-label="Следующая неделя"><Icon name="chevron-right" /></Link>
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <Field label="День расписания"><input type="date" name="day" defaultValue={day} required /></Field>
-        </div>
-        <Button size="sm">Показать</Button>
+        <DayJump day={day} />
         {!isToday && <Link className="link-quiet" href="/cabinet">К сегодняшнему дню</Link>}
-      </form>
+      </div>
     </PageHeader>
 
     <div className="cols cols-flow">
@@ -142,13 +175,14 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           {appointments}
         </Section>
         <Section className="order-3" title="Быстрая запись" id="quick-appointment" icon="plus"
-          description="Новый клиент создаётся сразу вместе с записью.">
+          description="Новый клиент создаётся сразу вместе с записью."
+          action={<ActionLink href="#quick-appointment" size="sm" variant="secondary" icon="plus" className="quick-open">Открыть форму</ActionLink>}>
           <MutationForm key={day} save={quickAppointment} submit="Записать" variant="primary" icon="check">
             <Input label="Имя нового клиента" name="name" maxLength={160} autoComplete="off" placeholder="Например, Севара Рахимова" />
-            {data.clients.length > 0 && <Field label="Существующий клиент"><select name="clientId">
+            {data.clients.length > 0 && <Field label="Существующий клиент"><Select name="clientId">
               <option value="">Выберите клиента</option>
               {data.clients.map(client => <option key={client.id} value={client.id}>{client.name}</option>)}
-            </select></Field>}
+            </Select></Field>}
             <Row>
               <Input type="date" label="Дата записи" name="day" defaultValue={day} required />
               <Input type="time" label="Время записи" name="time" defaultValue={nextSlot(clock.time)} required />
@@ -160,9 +194,11 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       </div>
       <div className="col col-sticky">
         <Section className="order-2" title="Кому написать" id="agreements" icon="agreement" count={data.agreements.length}
-          description={data.agreements.length ? `Срок пришёл: ${dueAgreements.length}` : undefined}>
+          description={data.agreements.length ? `Срок пришёл: ${dueAgreements.length}${lateAgreements.length ? `, из них просрочено ${lateAgreements.length}` : ""}` : undefined}>
           {data.agreements.length ? <>
-            <ul className="enter-list">{visibleAgreements.map(agreement => <AgreementRow key={agreement.id} agreement={agreement} day={day} today={clock.day} />)}</ul>
+            <AgreementGroup title="Срок прошёл" items={lateAgreements} day={day} today={clock.day} tone="warn" />
+            <AgreementGroup title="Пора написать" items={nowAgreements} day={day} today={clock.day} />
+            <AgreementGroup title="Скоро" items={soonAgreements} day={day} today={clock.day} tone="quiet" />
             {laterAgreements.length > 0 && <Disclosure summary={`Позже: ещё ${laterAgreements.length}`} icon="window" quiet>
               <ul>{laterAgreements.map(agreement => <AgreementRow key={agreement.id} agreement={agreement} day={day} today={clock.day} />)}</ul>
             </Disclosure>}

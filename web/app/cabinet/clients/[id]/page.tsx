@@ -7,12 +7,15 @@ import { visitHistory } from "../../../../lib/history";
 import { clientEntries } from "../../../../lib/ledger-history";
 import type { Photo } from "../../../../lib/photo-metadata";
 import { plansFor } from "../../../../lib/plans";
-import { businessClock, cabinet, dateText, requireId, windowText } from "../../../../lib/practice";
+import { businessClock, cabinet, dateText, money, requireId, windowText } from "../../../../lib/practice";
+import { Tabs } from "../../../../components/ui/tabs";
 import { addAgreement, saveClient } from "../../actions";
 import { ClientPlans } from "../../client-plans";
 import { ClientBalance } from "../../client-balance";
 import { PhotoLinks, VisitDetails } from "../../visit-details";
 import { ClientFields, type Client } from "../client-fields";
+
+const ZERO = BigInt(0);
 
 export default async function ClientPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const pay = (await searchParams).pay === "1";
@@ -43,60 +46,83 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
 
   const client = data.client;
   const open = data.agreements.filter(agreement => !agreement.done);
+  // Все фото клиента одной сеткой: из визитов (новые сверху) и без визита.
+  const photos = [...data.history.flatMap(visit => visit.photos), ...data.unlinkedPhotos];
   return <div className="page">
     <PageHeader title={client.name} back="/cabinet/clients" backLabel="К списку клиентов"
       subtitle={[client.phone, client.source, `визитов: ${data.history.length}`].filter(Boolean).join(" · ")}
       actions={client.phone ? <ActionLink href={`tel:${client.phone.replace(/[^+\d]/g, "")}`} size="sm" variant="quiet" icon="phone">Позвонить</ActionLink> : undefined} />
     {client.contraindications && <Banner tone="warn" icon="shield"><strong>Противопоказания.</strong> {client.contraindications}</Banner>}
-    <div className="cols cols-flow">
+    <div className="cols cols-flow client-cols">
       <div className="col">
+        <Tabs label="Разделы карточки клиента" tabs={[
+          { id: "history", label: "История", count: data.history.length, anchors: ["appointments"] },
+          { id: "plan", label: "План", count: data.plans.length, anchors: ["plans"] },
+          { id: "photos", label: "Фото", count: photos.length },
+          { id: "money", label: "Расчёты", anchors: ["finances", "payment", "client-ledger"] },
+        ]}>
+          <div className="stack">
+            <div className="card history-card">
+              {data.history.length ? <ol className="timeline">{data.history.map(visit => <li key={visit.id}>
+                <span className="t-dot" aria-hidden="true" />
+                <div className="t-body"><VisitDetails visit={visit} back={`/cabinet/clients/${id}`} /></div>
+              </li>)}</ol> : <Empty icon="sparkle" title="Завершённых процедур пока нет.">Процедура появится здесь после закрытия приёма.</Empty>}
+            </div>
+            <Section title="Записи" id="appointments" icon="today" count={data.appointments.length}>
+              {data.appointments.length ? <ul className="list">{data.appointments.map(appointment => <li key={appointment.id}>
+                <Link className="lrow" href={`/cabinet/appointments/${appointment.id}`}>
+                  <span className="lrow-main">
+                    <span className="lrow-title">{dateText(appointment.day)} · {appointment.time}</span>
+                    <span className="lrow-sub">{appointment.service ?? "Услуга не указана"}</span>
+                  </span>
+                  <span className="lrow-end">{appointment.visit ? <Tag tone="good" icon="check">Завершён</Tag> :
+                    appointment.day >= data.clock.day ? <Tag tone="accent">Впереди</Tag> : <Tag tone="warn">Не закрыт</Tag>}
+                    <Icon name="chevron-right" className="lrow-chev" /></span>
+                </Link>
+              </li>)}</ul> : <Empty icon="today" title="Записей пока нет.">Запишите клиента на экране «Сегодня» или из плана.</Empty>}
+            </Section>
+          </div>
+          <div className="stack">
+            <ClientPlans clientId={id} plans={[...data.plans]} clock={data.clock} />
+          </div>
+          <div className="stack">
+            <Section title="Фото клиента" icon="image" count={photos.length}
+              description={photos.length ? "Новые сверху. Сравнить «до» и «после» можно в просмотре фото." : undefined}>
+              {photos.length ? <PhotoLinks photos={photos} back={`/cabinet/clients/${id}`} /> :
+                <Empty icon="camera" title="Фото пока нет.">Фото снимают на экране приёма — «до» в начале, «после» в конце.</Empty>}
+            </Section>
+          </div>
+          <div className="stack">
+            <ClientBalance clientId={id} totals={data.balance} entries={[...data.entries]} pay={pay} />
+          </div>
+        </Tabs>
+      </div>
+      <div className="col col-sticky">
         <Section className="order-first" title="Карточка клиента" icon="clients">
+          {/* Телефон и источник — в подзаголовке, противопоказания — плашкой сверху; здесь только заметки и деньги. */}
           <div className="client-head">
             <Avatar name={client.name} size="lg" />
             <dl className="kv" style={{ flex: 1 }}>
-              <dt>Телефон</dt><dd>{client.phone || "—"}</dd>
-              <dt>Источник</dt><dd>{client.source || "—"}</dd>
-              <dt>Противопоказания</dt><dd>{client.contraindications || "—"}</dd>
               <dt>Заметки</dt><dd>{client.notes || "—"}</dd>
             </dl>
+          </div>
+          <div className="client-money">
+            <div className={BigInt(data.balance.advance) > ZERO ? "is-advance" : "is-zero"}>
+              <span>Аванс</span><b>{money(data.balance.advance)}</b>
+            </div>
+            <div className={BigInt(data.balance.debt) > ZERO ? "is-debt" : "is-zero"}>
+              <span>Долг</span><b>{money(data.balance.debt)}</b>
+            </div>
           </div>
           <Disclosure summary="Редактировать карточку" icon="edit">
             <MutationForm save={saveClient.bind(null, id)} submit="Сохранить карточку" variant="primary"><ClientFields client={client} /></MutationForm>
           </Disclosure>
         </Section>
-        <Section className="order-3" title="История процедур" icon="clock" count={data.history.length}>
-          {data.history.length ? <ol className="timeline">{data.history.map(visit => <li key={visit.id}>
-            <span className="t-dot" aria-hidden="true" />
-            <div className="t-body"><VisitDetails visit={visit} back={`/cabinet/clients/${id}`} /></div>
-          </li>)}</ol> : <Empty icon="sparkle" title="Завершённых процедур пока нет.">Процедура появится здесь после закрытия приёма.</Empty>}
-          {data.unlinkedPhotos.length > 0 && <>
-            <h3>Фото без визита</h3>
-            <PhotoLinks photos={data.unlinkedPhotos} />
-          </>}
-        </Section>
-        <Section className="order-4" title="Записи" icon="today" count={data.appointments.length}>
-          {data.appointments.length ? <ul className="list">{data.appointments.map(appointment => <li key={appointment.id}>
-            <Link className="lrow" href={`/cabinet/appointments/${appointment.id}`}>
-              <span className="lrow-main">
-                <span className="lrow-title">{dateText(appointment.day)} · {appointment.time}</span>
-                <span className="lrow-sub">{appointment.service ?? "Услуга не указана"}</span>
-              </span>
-              <span className="lrow-end">{appointment.visit ? <Tag tone="good" icon="check">Завершён</Tag> :
-                appointment.day >= data.clock.day ? <Tag tone="accent">Впереди</Tag> : <Tag tone="warn">Не закрыт</Tag>}
-                <Icon name="chevron-right" className="lrow-chev" /></span>
-            </Link>
-          </li>)}</ul> : <Empty icon="today" title="Записей пока нет.">Запишите клиента на экране «Сегодня» или из плана.</Empty>}
-        </Section>
-      </div>
-      <div className="col">
-        <ClientBalance clientId={id} totals={data.balance} entries={[...data.entries]} pay={pay} />
-        <ClientPlans clientId={id} plans={[...data.plans]} clock={data.clock} />
         <Section title="Договорённости" id="agreements" icon="agreement" count={open.length || undefined}>
-          {data.agreements.length > 0 && <ul>{data.agreements.map(agreement => <li key={agreement.id} className="agree" data-state={agreement.done ? "done" : "due"}>
-            <span className="agree-mark" aria-hidden="true"><Icon name={agreement.done ? "check" : "send"} /></span>
+          {data.agreements.length > 0 && <ul>{data.agreements.map(agreement => <li key={agreement.id} className="agree agree-compact" data-state={agreement.done ? "done" : "due"}>
             <div className="agree-body">
               <p>{agreement.note}</p>
-              <p className="step-meta"><Tag tone={agreement.done ? "good" : "outline"} icon="window">{windowText(agreement.from, agreement.to)}</Tag>{agreement.done && <Tag tone="good">Выполнено</Tag>}</p>
+              <small className="agree-window"><Icon name={agreement.done ? "check" : "window"} />{windowText(agreement.from, agreement.to)}{agreement.done && " · выполнено"}</small>
             </div>
           </li>)}</ul>}
           <Disclosure summary="Новая договорённость" icon="plus" open={data.agreements.length === 0}>

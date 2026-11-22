@@ -4,6 +4,7 @@ import {
   type ReactElement, type ReactNode,
 } from "react";
 import { icons, type IconName } from "./icons";
+import { DateInput } from "./pickers";
 
 export type { IconName };
 const ZERO = BigInt(0);
@@ -49,10 +50,13 @@ export function Field({ label, children, hint }: { label: string; children: Reac
 }
 
 export function Input({ label, hint, ...props }: InputHTMLAttributes<HTMLInputElement> & { label: string; hint?: ReactNode }) {
+  // Дата — со своим календарём (меню на ноутбуке, лист снизу на телефоне); печатать можно как раньше.
+  if (props.type === "date") return <Field label={label} hint={hint}><DateInput {...props} /></Field>;
   return <Field label={label} hint={hint}><input {...props} /></Field>;
 }
 
 export { MoneyInput } from "./money-input";
+export { DateInput, Select, Sheet } from "./pickers";
 
 export function Section({ title, children, id, count, description, action, icon, className, flush }: {
   title: string; children: ReactNode; id?: string; count?: number; description?: ReactNode; action?: ReactNode;

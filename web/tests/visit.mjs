@@ -53,6 +53,9 @@ try {
   await page.getByRole("link", { name: "Назад", exact: true }).click();
 
   const started = performance.now();
+  // Цена свёрнута в «Изменить услугу или цену», если уже известна из записи; без цены раскрыто сразу.
+  await page.getByText("Изменить услугу или цену", { exact: true }).waitFor();
+  if (!(await page.getByLabel("Цена, сум", { exact: true }).isVisible())) await page.getByText("Изменить услугу или цену", { exact: true }).click();
   await page.getByLabel("Цена, сум", { exact: true }).fill("800000");
   await page.getByLabel("Партия", { exact: true }).selectOption({ label: "Препарат курса · Партия B · 5 (шприц)" });
   await page.getByLabel("Получено сейчас, сум").fill("500000");

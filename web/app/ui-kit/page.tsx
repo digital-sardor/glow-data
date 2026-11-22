@@ -3,8 +3,9 @@ import { join } from "node:path";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
-  Avatar, Banner, Button, Disclosure, Empty, Field, Icon, Input, MoneyInput, Notice, Row, Section, Tag, shortMoney, type IconName,
+  Avatar, Banner, Button, Disclosure, Empty, Field, Icon, Input, MoneyInput, Notice, Row, Section, Select, Tag, shortMoney, type IconName,
 } from "../../components/ui";
+import { Tabs } from "../../components/ui/tabs";
 import { Donut, LineChart, Sparkline, StackedBars } from "../../components/ui/charts";
 import { icons } from "../../components/ui/icons";
 
@@ -82,12 +83,24 @@ function Kit({ summary }: { summary: Summary }) {
       </Row>
       <Row>
         <MoneyInput label="Получено сейчас, сум" defaultValue="1000000" />
-        <Field label="Способ оплаты"><select defaultValue="cash"><option value="cash">Наличные</option><option>Карта</option><option>Перевод</option></select></Field>
+        <Field label="Способ оплаты"><Select defaultValue="cash"><option value="cash">Наличные</option><option>Карта</option><option>Перевод</option></Select></Field>
+      </Row>
+      <Row>
+        <Input label="Своя дата (календарь — кнопкой, Alt+↓ или касанием)" type="date" defaultValue="2026-11-23" />
+        <Input label="Время" type="time" defaultValue="11:30" />
       </Row>
       <Field label="Заметка о приёме"><textarea placeholder="Что важно помнить к следующему визиту" /></Field>
       <div className="file-drop"><input id="kit-file" type="file" /><label className="file-drop-face" htmlFor="kit-file">
         <span className="file-icon"><Icon name="camera" /></span><span><strong>Снять или выбрать фото</strong><span className="field-hint">Фото до · камера или галерея, до 12 МБ</span></span>
       </label></div>
+    </Section>
+    <Section title="Вкладки" icon="columns" description="Подчёркивание переезжает; стрелки ←/→, Home/End; открываются по якорю ссылки.">
+      <Tabs label="Пример вкладок" tabs={[{ id: "kit-history", label: "История", count: 3 }, { id: "kit-plan", label: "План" }, { id: "kit-photo", label: "Фото", count: 6 }, { id: "kit-money", label: "Расчёты" }]}>
+        <p className="small muted">Три визита курса биоревитализации.</p>
+        <p className="small muted">План из четырёх процедур, шаг 3 сделан.</p>
+        <p className="small muted">Шесть учебных фото «до» и «после».</p>
+        <p className="small muted">Аванс 1 000 000 сум, долга нет.</p>
+      </Tabs>
     </Section>
 
     <Section title="Метки, отборы, аватары" icon="tag">

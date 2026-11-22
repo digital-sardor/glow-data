@@ -53,56 +53,58 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
       subtitle={<>{dateText(appointment.day)} · {appointment.time}{appointment.service && ` · ${appointment.service}`}{appointment.step && ` · шаг ${appointment.step} плана`}</>}
       actions={<ActionLink href={clientPath} size="sm" variant="quiet" icon="clients">Карточка клиента</ActionLink>} />
     {appointment.contraindications && <Banner tone="warn" icon="shield"><strong>Противопоказания.</strong> {appointment.contraindications}</Banner>}
-    <div className="cols cols-flow">
+    {current ? <div className="cols cols-flow">
       <div className="col">
-        {current ? <>
-          <Section className="order-top" title="Приём завершён" icon="success">
-            <div className="receipt-hero">
-              <span className="ok" aria-hidden="true"><Icon name="check" /></span>
-              <div><p className="t-date">Всё сохранено</p><p className="small muted">Визит, списание и оплата записаны один раз.</p></div>
-            </div>
-            <VisitDetails visit={current} />
-            <dl className="ledger-sum">
-              <div className={advance > ZERO ? "is-advance is-key" : "is-zero is-key"}><dt>Аванс</dt><dd data-testid="remaining-advance">{money(balance.advance)}</dd></div>
-              <div className={debt > ZERO ? "is-debt is-key" : "is-zero is-key"}><dt>Долг</dt><dd data-testid="remaining-debt">{money(balance.debt)}</dd></div>
-            </dl>
-            {appointment.step && <p data-testid="finished-step"><Tag tone="good" icon="check">Шаг {appointment.step} · Сделано</Tag></p>}
-            {data.agreement && <Banner tone="accent" icon="agreement">{data.agreement.note} · {windowText(data.agreement.from, data.agreement.to)}</Banner>}
-            {debt > ZERO && <ActionLink href={`${clientPath}?pay=1#payment`} variant="secondary" icon="cash" block>Принять оплату долга</ActionLink>}
-            <div className="links-row">
-              <ActionLink href={`${clientPath}#finances`} size="sm" variant="quiet" icon="finance">Деньги клиента</ActionLink>
-              <ActionLink href={`${clientPath}#plans`} size="sm" variant="quiet" icon="plan">План клиента</ActionLink>
-              <ActionLink href="/cabinet" size="sm" variant="primary" icon="today">На «Сегодня»</ActionLink>
-            </div>
-          </Section>
-          <Disclosure summary="Добавить фото после приёма" icon="camera">
-            <PhotoCapture appointmentId={id} initial="after" initialPhotos={[]} />
-          </Disclosure>
-        </> : <FinishForm appointmentId={id} requestKey={randomUUID()} save={closeVisit.bind(null, id)}
-          service={appointment.service ?? ""} price={appointment.price ?? ""} batches={[...data.batches]}
-          photos={[...data.photos]} advance={money(balance.advance)} advanceValue={balance.advance} />}
+        <Section className="order-top" title="Приём завершён" icon="success">
+          <div className="receipt-hero">
+            <span className="ok" aria-hidden="true"><Icon name="check" /></span>
+            <div><p className="t-date">Всё сохранено</p><p className="small muted">Визит, списание и оплата записаны один раз.</p></div>
+          </div>
+          <VisitDetails visit={current} />
+          <dl className="ledger-sum">
+            <div className={advance > ZERO ? "is-advance is-key" : "is-zero is-key"}><dt>Аванс</dt><dd data-testid="remaining-advance">{money(balance.advance)}</dd></div>
+            <div className={debt > ZERO ? "is-debt is-key" : "is-zero is-key"}><dt>Долг</dt><dd data-testid="remaining-debt">{money(balance.debt)}</dd></div>
+          </dl>
+          {appointment.step && <p data-testid="finished-step"><Tag tone="good" icon="check">Шаг {appointment.step} · Сделано</Tag></p>}
+          {data.agreement && <Banner tone="accent" icon="agreement">{data.agreement.note} · {windowText(data.agreement.from, data.agreement.to)}</Banner>}
+          {debt > ZERO && <ActionLink href={`${clientPath}?pay=1#payment`} variant="secondary" icon="cash" block>Принять оплату долга</ActionLink>}
+          <div className="links-row">
+            <ActionLink href={`${clientPath}#finances`} size="sm" variant="quiet" icon="finance">Деньги клиента</ActionLink>
+            <ActionLink href={`${clientPath}#plans`} size="sm" variant="quiet" icon="plan">План клиента</ActionLink>
+            <ActionLink href="/cabinet" size="sm" variant="primary" icon="today">На «Сегодня»</ActionLink>
+          </div>
+        </Section>
+        <Disclosure summary="Добавить фото после приёма" icon="camera">
+          <PhotoCapture appointmentId={id} initial="after" initialPhotos={[]} />
+        </Disclosure>
       </div>
       <div className="col col-sticky">
-        <Section className="order-first" title="Прошлый визит" icon="clock">
-          {last ? <VisitDetails visit={last} back={`/cabinet/appointments/${id}`} /> :
-            <Empty icon="sparkle" title="Прошлых визитов пока нет.">Это первый визит: фото «до» станет точкой отсчёта.</Empty>}
-        </Section>
-        {!current && <Section className="order-first" title="Деньги клиента сейчас" icon="advance">
-          <dl className="ledger-sum">
-            <div className={advance > ZERO ? "is-advance" : "is-zero"}><dt>Аванс</dt><dd>{money(balance.advance)}</dd></div>
-            <div className={debt > ZERO ? "is-debt" : "is-zero"}><dt>Долг</dt><dd>{money(balance.debt)}</dd></div>
-          </dl>
-        </Section>}
-        {appointment.notes && <Section className="order-first" title="Заметки о клиенте" icon="edit"><p className="small">{appointment.notes}</p></Section>}
-        {!current && <div className="order-4"><Disclosure summary="Перенести запись" icon="clock">
-          <MutationForm save={reschedule.bind(null, id)} submit="Перенести">
-            <Row>
-              <Input type="date" label="Новая дата" name="day" defaultValue={appointment.day} required />
-              <Input type="time" label="Новое время" name="time" defaultValue={appointment.time} required />
-            </Row>
-          </MutationForm>
-        </Disclosure></div>}
+        <Section className="prev-visit" title="Прошлый визит" icon="clock">
+    {last ? <VisitDetails visit={last} back={`/cabinet/appointments/${id}`} /> :
+      <Empty icon="sparkle" title="Прошлых визитов пока нет.">Это первый визит: фото «до» станет точкой отсчёта.</Empty>}
+  </Section>
+        {appointment.notes && <Section title="Заметки о клиенте" icon="edit"><p className="small">{appointment.notes}</p></Section>}
       </div>
-    </div>
+    </div> : <>
+      {/* Открытый приём: форма на всю ширину; на ноутбуке итог с кнопкой — карточкой справа, под ним прошлый визит. */}
+      <FinishForm appointmentId={id} requestKey={randomUUID()} save={closeVisit.bind(null, id)}
+        service={appointment.service ?? ""} price={appointment.price ?? ""} batches={[...data.batches]}
+        photos={[...data.photos]} advance={money(balance.advance)} advanceValue={balance.advance}
+        aside={<>
+          <Section className="prev-visit" title="Прошлый визит" icon="clock">
+    {last ? <VisitDetails visit={last} back={`/cabinet/appointments/${id}`} /> :
+      <Empty icon="sparkle" title="Прошлых визитов пока нет.">Это первый визит: фото «до» станет точкой отсчёта.</Empty>}
+  </Section>
+          {appointment.notes && <Section title="Заметки о клиенте" icon="edit"><p className="small">{appointment.notes}</p></Section>}
+        </>} />
+      <Disclosure summary="Перенести запись" icon="clock">
+        <MutationForm save={reschedule.bind(null, id)} submit="Перенести">
+          <Row>
+            <Input type="date" label="Новая дата" name="day" defaultValue={appointment.day} required />
+            <Input type="time" label="Новое время" name="time" defaultValue={appointment.time} required />
+          </Row>
+        </MutationForm>
+      </Disclosure>
+    </>}
   </div>;
 }

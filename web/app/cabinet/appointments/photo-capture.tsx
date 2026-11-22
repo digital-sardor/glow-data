@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type ChangeEvent } from "react";
-import { Button, Field, Icon, Input, Notice, Row, Stack } from "../../../components/ui";
+import { Button, Disclosure, Field, Icon, Input, Notice, Row, Select, Stack } from "../../../components/ui";
 import { PhotoTile } from "../../../components/ui/photo-tile";
 import { photoLabels, photoLimit, type Photo, type PhotoKind } from "../../../lib/photo-metadata";
 import { finishPhoto, reservePhoto } from "../photo-actions";
@@ -30,8 +30,10 @@ async function browserPhoto(file: File): Promise<Blob> {
 
 type Draft = { id: string; file: File; kind: PhotoKind; angle: string; content?: Blob };
 
-export function PhotoCapture({ appointmentId, initial = "before", initialPhotos, onBusy }: {
+export function PhotoCapture({ appointmentId, initial = "before", initialPhotos, onBusy, compact = false }: {
   appointmentId: string; initial?: PhotoKind; initialPhotos: Photo[]; onBusy?: (busy: boolean) => void;
+  /** Полоса: плитка «добавить» и миниатюры в один ряд, тип и ракурс — в раскрытии (экран закрытия приёма). */
+  compact?: boolean;
 }) {
   const [kind, setKind] = useState(initial);
   const [angle, setAngle] = useState("");
@@ -100,30 +102,52 @@ export function PhotoCapture({ appointmentId, initial = "before", initialPhotos,
   }
 
   const photos = initialPhotos.concat(added.filter(photo => !initialPhotos.some(existing => existing.id === photo.id)));
-  return <Stack>
-    <Row>
-      <Field label="Тип фото"><select value={kind} onChange={event => setKind(event.target.value as PhotoKind)} disabled={busy}>
-        {Object.entries(photoLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
-      </select></Field>
-      <Input label="Ракурс" value={angle} onChange={event => setAngle(event.target.value)} maxLength={80} disabled={busy} placeholder="Например, анфас" />
-    </Row>
-    <div className="file-drop">
-      <input id={inputId} type="file" accept="image/*" capture="environment" onChange={capture} disabled={busy} aria-describedby={hintId} />
-      <label className="file-drop-face" htmlFor={inputId}>
-        <span className="file-icon">{busy ? <span className="spinner" /> : <Icon name="camera" />}</span>
-        <span><strong>Снять или выбрать фото</strong><span className="field-hint" id={hintId}>
-          {`${photoLabels[kind]}${angle.trim() ? " · " + angle.trim() : ""} · камера или галерея, до 12 МБ`}
-        </span></span>
-      </label>
-    </div>
+  const settings = <Row>
+    <Field label="Тип фото"><Select value={kind} onChange={event => setKind(event.target.value as PhotoKind)} disabled={busy}>
+      {Object.entries(photoLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+    </Select></Field>
+    <Input label="Ракурс" value={angle} onChange={event => setAngle(event.target.value)} maxLength={80} disabled={busy} placeholder="Например, анфас"
+      onKeyDown={event => { if (event.key === "Enter") event.preventDefault(); }} />
+  </Row>;
+  const caption = `${photoLabels[kind]}${angle.trim() ? " · " + angle.trim() : ""}`;
+  const status = <>
     {busy && <Notice>Загружаем фото…</Notice>}
     {saved && <Notice tone="good">Фото сохранено.</Notice>}
     {error && <Notice error>{error}</Notice>}
     {error && draft.current && <div><Button type="button" icon="refresh" onClick={() => {
       if (draft.current) void upload(draft.current);
     }}>Повторить загрузку</Button></div>}
-    {photos.length > 0 && <ul className="photos">{photos.map(photo => <li key={photo.id}>
-      <PhotoTile photo={photo} href={`/cabinet/photos/${photo.id}`} />
-    </li>)}</ul>}
+  </>;
+  const tiles = photos.map(photo => <li key={photo.id}><PhotoTile photo={photo} href={`/cabinet/photos/${photo.id}`} /></li>);
+
+  if (compact) return <Stack>
+    <ul className="photo-strip">
+      <li className="photo-add">
+        <input id={inputId} type="file" accept="image/*" capture="environment" onChange={capture} disabled={busy}
+          aria-label="Снять или выбрать фото" aria-describedby={hintId} />
+        <label htmlFor={inputId}>
+          {busy ? <span className="spinner" /> : <Icon name="camera" />}
+          <b>Снять</b><small id={hintId}>{caption}</small>
+        </label>
+      </li>
+      {tiles}
+    </ul>
+    {status}
+    <Disclosure summary={`Тип и ракурс · ${caption}`} icon="settings" quiet>{settings}</Disclosure>
+  </Stack>;
+
+  return <Stack>
+    {settings}
+    <div className="file-drop">
+      <input id={inputId} type="file" accept="image/*" capture="environment" onChange={capture} disabled={busy} aria-describedby={hintId} />
+      <label className="file-drop-face" htmlFor={inputId}>
+        <span className="file-icon">{busy ? <span className="spinner" /> : <Icon name="camera" />}</span>
+        <span><strong>Снять или выбрать фото</strong><span className="field-hint" id={hintId}>
+          {`${caption} · камера или галерея, до 12 МБ`}
+        </span></span>
+      </label>
+    </div>
+    {status}
+    {photos.length > 0 && <ul className="photos">{tiles}</ul>}
   </Stack>;
 }

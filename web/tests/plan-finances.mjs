@@ -14,6 +14,7 @@ try {
   await page.getByRole("button", { name: "Добавить клиента" }).click();
   await page.getByRole("heading", { name: "Вымышленная клиентка курса" }).waitFor();
   const plan = page.getByRole("region", { name: "План процедур" });
+  await page.getByRole("tab", { name: "План" }).click();
   await plan.getByText("Создать план", { exact: true }).click();
   await plan.getByLabel("Название плана", { exact: true }).fill("Учебный план");
   await plan.getByRole("button", { name: "Добавить план" }).click();
@@ -44,6 +45,7 @@ try {
   await checkMobile(page, "plan-440");
 
   const clientMoney = page.getByRole("region", { name: "Деньги клиента" });
+  await page.getByRole("tab", { name: "Расчёты" }).click();
   await checkAmounts(page, { cash: 500000, revenue: 800000, "client-debt": 300000 });
   await clientMoney.getByText("Корректировка начисления", { exact: true }).click();
   await clientMoney.getByLabel("Сумма корректировки, сум").fill("200000");
@@ -58,6 +60,7 @@ try {
 
   await page.getByRole("link", { name: "Финансы", exact: true }).click();
   await checkAmounts(page, { receipts: 500000, revenue: 800000, "period-debt": 300000, "after-costs": 800000 });
+  await page.getByRole("button", { name: /Свои даты/ }).click();
   await page.getByLabel("По клиенту").selectOption({ label: "Вымышленная клиентка курса" });
   await page.getByLabel("Период с").fill(today);
   await page.getByLabel("Период по").fill(today);
@@ -66,6 +69,7 @@ try {
   await checkAmounts(page, { cash: 500000, "period-debt": 300000 });
   await checkMobile(page, "finances-440");
   const yesterday = query("select glow.business_date() - 1;");
+  await page.getByRole("button", { name: /Свои даты/ }).click();
   await page.getByLabel("Период с").fill(yesterday);
   await page.getByLabel("Период по").fill(yesterday);
   await page.getByRole("button", { name: "Показать финансы" }).click();

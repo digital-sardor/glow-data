@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { Disclosure, Empty, Field, Input, MoneyInput, Section, Tag } from "../../components/ui";
+import { Disclosure, Empty, Field, Input, MoneyInput, Section, Select, Tag } from "../../components/ui";
 import { MutationForm } from "../../components/ui/mutation-form";
 import type { Totals } from "../../lib/balances";
 import type { ClientEntry } from "../../lib/ledger-history";
@@ -39,10 +39,10 @@ export function ClientBalance({ clientId, totals, entries, pay = false }: { clie
       <Disclosure summary="Платёж или возврат" icon="cash" open={pay} id="payment">
         <MutationForm save={clientPayment.bind(null, clientId)} submit="Сохранить платёж" variant="primary" icon="check">
           <input type="hidden" name="key" value={randomUUID()} />
-          <Field label="Операция"><select name="kind">
+          <Field label="Операция"><Select name="kind">
             <option value="receipt">Поступление</option>
             <option value="refund">Возврат</option>
-          </select></Field>
+          </Select></Field>
           <MoneyInput label="Сумма, сум" name="amount" min={1} required autoFocus={pay}
             defaultValue={pay && totals.debt !== "0" ? totals.debt : undefined} />
           <PaymentMethod />
@@ -52,10 +52,10 @@ export function ClientBalance({ clientId, totals, entries, pay = false }: { clie
       <Disclosure summary="Корректировка начисления" icon="percent">
         <MutationForm save={adjustCharge.bind(null, clientId)} submit="Записать корректировку">
           <input type="hidden" name="key" value={randomUUID()} />
-          <Field label="Вид корректировки"><select name="direction">
+          <Field label="Вид корректировки"><Select name="direction">
             <option value="increase">Увеличить начисление</option>
             <option value="decrease">Уменьшить начисление</option>
-          </select></Field>
+          </Select></Field>
           <MoneyInput label="Сумма корректировки, сум" name="amount" min={1} required />
           <Input label="Причина корректировки" name="note" maxLength={1000} required />
         </MutationForm>
