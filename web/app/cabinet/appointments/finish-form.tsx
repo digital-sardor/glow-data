@@ -34,6 +34,8 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
   const update = (key: keyof typeof amounts) => (event: React.ChangeEvent<HTMLInputElement>) =>
     setAmounts(current => ({ ...current, [key]: event.target.value }));
   const chosen = batches.find(item => item.id === batch);
+  // Сервер принимает из аванса ровно ту сумму, что покрывает остаток к оплате: предупреждаем заранее.
+  const advanceWrong = fromAdvance > 0 && fromAdvance !== suggested;
 
   return <>
     <Section title="Фото текущего приёма" icon="camera" description="Фото «до» лучше снять до начала процедуры.">
@@ -57,8 +59,10 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
           <Input label="Что сделали" name="service" defaultValue={service} maxLength={160} required />
           <Row>
             <MoneyInput label="Цена, сум" name="price" required value={amounts.price} onChange={update("price")} />
-            <MoneyInput label="Скидка, сум" name="discount" value={amounts.discount} onChange={update("discount")} placeholder="0" />
+            <MoneyInput label="Скидка, сум" name="discount" value={amounts.discount} onChange={update("discount")} placeholder="0"
+              aria-invalid={number(amounts.discount) > number(amounts.price) || undefined} />
           </Row>
+          {number(amounts.discount) > number(amounts.price) && <p className="field-hint field-error" role="alert">Скидка больше цены.</p>}
         </div>
         <div className="form-group">
           <h3><Icon name="syringe" />Препарат и партия</h3>
@@ -77,7 +81,10 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
           <h3><Icon name="cash" />Оплата</h3>
           <div className="spread small"><span className="muted">Доступный аванс</span><strong>{advance}</strong></div>
           <MoneyInput label="Зачесть из аванса, сум" name="advance" aria-describedby="advance-rule"
-            value={amounts.advance} onChange={update("advance")} placeholder="0" />
+            value={amounts.advance} onChange={update("advance")} placeholder="0" aria-invalid={advanceWrong || undefined} />
+          {advanceWrong && <p className="field-hint field-error" role="alert">
+            {available === 0 ? "У клиента нет аванса." : `Из аванса можно зачесть ${sum(suggested)}: остаток к оплате в пределах аванса ${sum(available)}.`}
+          </p>}
           <p id="advance-rule" className="field-hint">Аванс покрывает сумму, оставшуюся после оплаты, в пределах доступного остатка.</p>
           {available > 0 && suggested > 0 && fromAdvance !== suggested && <div className="quick">
             <button type="button" className="chip" onClick={() => setAmounts(current => ({ ...current, advance: String(suggested) }))}>

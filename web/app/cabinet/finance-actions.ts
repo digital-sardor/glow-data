@@ -13,7 +13,7 @@ export async function reverseLedger(ledger: LedgerName, id: string, clientId: st
 export async function adjustCharge(clientId: string, _: FormState, data: FormData) {
   return mutate(async sql => {
     const key = formId(data, "key");
-    const amount = whole(data, "amount", { min: 1 });
+    const amount = whole(data, "amount", { min: 1, label: "Сумма корректировки" });
     const note = field(data, "note", 1000, true);
     const direction = field(data, "direction", 12, true);
     if (direction !== "increase" && direction !== "decrease") throw new InputError("Выберите вид корректировки.");

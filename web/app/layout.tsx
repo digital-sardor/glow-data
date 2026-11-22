@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { ThemeSync } from "../components/ui/shell";
 import type { ReactNode } from "react";
 import "../components/ui/tokens.css";
 import "../components/ui/base.css";
@@ -32,6 +33,6 @@ const themeScript = `try{var t=localStorage.getItem("glow-theme");if(t==="dark"|
 export default function RootLayout({ children }: { children: ReactNode }) {
   return <html lang="ru" data-theme="light" className={manrope.variable} suppressHydrationWarning>
     <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
-    <body>{children}</body>
+    <body><ThemeSync />{children}</body>
   </html>;
 }

@@ -8,6 +8,8 @@ import { login, register } from "./auth-actions";
 export function AuthForm({ creating = false }: { creating?: boolean }) {
   const [state, action, pending] = useActionState(creating ? register : login, { error: "" });
   const [visible, setVisible] = useState(false);
+  // Почта управляется состоянием: после ошибки входа React сбрасывает форму, а почту вводить заново не нужно.
+  const [email, setEmail] = useState("");
   return <main className="auth">
     <div className="auth-card">
       <div className="auth-brand"><span className="brand-mark" aria-hidden="true">GD</span>Glow Data</div>
@@ -18,7 +20,8 @@ export function AuthForm({ creating = false }: { creating?: boolean }) {
       <form action={action} className="stack" aria-busy={pending}>
         <div className="field">
           <label htmlFor="email">Почта</label>
-          <input id="email" type="email" name="email" autoComplete="username" maxLength={254} required inputMode="email" />
+          <input id="email" type="email" name="email" autoComplete="username" maxLength={254} required inputMode="email"
+            value={email} onChange={event => setEmail(event.target.value)} />
         </div>
         <div className="field">
           <label htmlFor="password">Пароль</label>

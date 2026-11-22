@@ -70,3 +70,14 @@ export function ThemeToggle() {
     <Icon name={dark ? "sun" : "moon"} />
   </button>;
 }
+
+/** Повторяет выбор темы после отрисовки на клиенте (страницы «Не найдено» строятся без начального скрипта). */
+export function ThemeSync() {
+  useEffect(() => {
+    try {
+      const theme = localStorage.getItem("glow-theme");
+      if (theme === "dark" || theme === "light") document.documentElement.dataset.theme = theme;
+    } catch { /* закрытый режим браузера */ }
+  }, []);
+  return null;
+}

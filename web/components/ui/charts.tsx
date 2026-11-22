@@ -138,7 +138,7 @@ export function LineChart({ labels, series, height = 240, unit = "млн сум"
         <g className="chart-grid">{ticks.map(tick => <line key={tick} x1={pad.l} x2={width - pad.r} y1={y(tick)} y2={y(tick)} />)}</g>
         <g className="chart-axis">
           {ticks.map(tick => <text key={tick} x={pad.l - 8} y={y(tick) + 4} textAnchor="end">{mln(tick)}</text>)}
-          {labels.map((label, index) => (index % every === 0 && count - 1 - index >= every * 0.75) || index === count - 1 ?
+          {labels.map((label, index) => (index % every === 0 && count - 1 - index >= every) || index === count - 1 ?
             <text key={index} x={x(index)} y={height - 6} textAnchor={index === 0 ? "start" : index === count - 1 ? "end" : "middle"}>{label}</text> : null)}
         </g>
         {series.slice().reverse().map(item => {
@@ -199,7 +199,7 @@ export function StackedBars({ columns, keys, height = 240, caption }: {
         <g className="chart-grid">{ticks.map(tick => <line key={tick} x1={pad.l} x2={width - pad.r} y1={zero - y(tick)} y2={zero - y(tick)} />)}</g>
         <g className="chart-axis">
           {ticks.map(tick => <text key={tick} x={pad.l - 8} y={zero - y(tick) + 4} textAnchor="end">{mln(tick)}</text>)}
-          {columns.map((column, index) => index % every === 0 || index === columns.length - 1 ?
+          {columns.map((column, index) => (index % every === 0 && columns.length - 1 - index >= every) || index === columns.length - 1 ?
             <text key={index} x={pad.l + slot * index + slot / 2} y={height - 6} textAnchor="middle">{column.label}</text> : null)}
         </g>
         {columns.map((column, index) => {
@@ -234,7 +234,7 @@ export function Sparkline({ values, color = "var(--s1)", label }: { values: numb
   const [ref, width] = useWidth(160, 60);
   const height = 34;
   const gradient = useId();
-  if (values.length < 2) return null;
+  if (values.length < 2 || values.every(value => value === 0)) return null;
   const max = Math.max(...values), min = Math.min(0, ...values);
   const x = (index: number) => 3 + (index / (values.length - 1)) * (width - 8);
   const y = (value: number) => 4 + (1 - (value - min) / (max - min || 1)) * (height - 8);

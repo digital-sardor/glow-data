@@ -17,12 +17,13 @@ export async function closeVisit(id: string, _: FormState, data: FormData) {
     const key = formId(data, "key");
     const service = await serviceByName(sql, field(data, "service", 160, true));
     if (!service) throw new InputError("Укажите услугу.");
-    const price = whole(data, "price");
-    const discount = whole(data, "discount", { optional: true });
+    const price = whole(data, "price", { label: "Цена" });
+    const discount = whole(data, "discount", { optional: true, label: "Скидка" });
     const batch = formId(data, "batch", false);
-    const quantity = batch ? whole(data, "quantity", { min: 1, max: 100_000 }) : 0;
-    const received = whole(data, "received", { optional: true });
-    const advance = whole(data, "advance", { optional: true });
+    const quantity = batch ? whole(data, "quantity", { min: 1, max: 100_000, label: "Количество из партии" }) : 0;
+    const received = whole(data, "received", { optional: true, label: "Получено сейчас" });
+    const advance = whole(data, "advance", { optional: true, label: "Зачесть из аванса" });
+    if (discount > price) throw new InputError("Скидка больше цены. Проверьте скидку.");
     const method = paymentMethod(data);
     const notes = field(data, "notes");
     const upcoming = await nextWindow(sql, data);
@@ -46,7 +47,7 @@ export async function closeVisit(id: string, _: FormState, data: FormData) {
 
 export async function clientPayment(id: string, _: FormState, data: FormData) {
   return mutate(async sql => {
-    const amount = whole(data, "amount", { min: 1 });
+    const amount = whole(data, "amount", { min: 1, label: "Сумма" });
     const method = paymentMethod(data);
     const key = formId(data, "key");
     const note = field(data, "note");
@@ -63,8 +64,8 @@ export async function receiveBatch(_: FormState, data: FormData) {
     const unit = field(data, "unit", 40, true);
     const series = field(data, "series", 80, true);
     const expiry = dayField(data, "expiry");
-    const cost = whole(data, "cost", { max: 999_999_999 });
-    const quantity = whole(data, "quantity", { min: 1, max: 100_000 });
+    const cost = whole(data, "cost", { max: 999_999_999, label: "Себестоимость за единицу" });
+    const quantity = whole(data, "quantity", { min: 1, max: 100_000, label: "Количество" });
     let [product] = await sql<{ id: string; unit: string }[]>`select id, unit from glow.products where name = ${name}`;
     if (product && product.unit !== unit) throw new InputError("Укажите ту же единицу, что у существующего препарата.");
     if (!product) {

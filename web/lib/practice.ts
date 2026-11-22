@@ -101,13 +101,15 @@ export function windowText(from: string | null, to: string | null) {
   return from === to ? dateText(from) : `${dateText(from)} — ${dateText(to)}`;
 }
 
-export function whole(data: FormData, key: string, options: { min?: number; max?: number; optional?: boolean } = {}) {
+export function whole(data: FormData, key: string, options: { min?: number; max?: number; optional?: boolean; label?: string } = {}) {
   const value = field(data, key, 16, !options.optional);
   if (options.optional && !value) return 0;
   const amount = Number(value);
-  if (!/^[0-9]+$/.test(value) || !Number.isSafeInteger(amount) ||
-      amount < (options.min ?? 0) || amount > (options.max ?? 999_999_999_999)) {
-    throw new InputError("Введите целое число в допустимом диапазоне.");
+  // Потолок одной операции — 1 млрд сум: защита от лишних нулей, которые ломают отчёты.
+  const min = options.min ?? 0, max = options.max ?? 1_000_000_000;
+  if (!/^[0-9]+$/.test(value) || !Number.isSafeInteger(amount) || amount < min || amount > max) {
+    const range = `целое число от ${min.toLocaleString("ru-RU")} до ${max.toLocaleString("ru-RU")}`;
+    throw new InputError(options.label ? `${options.label}: введите ${range}.` : `Введите ${range}.`);
   }
   return amount;
 }
