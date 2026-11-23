@@ -23,7 +23,7 @@ const plural = (n: number, one: string, few: string, many: string) =>
   `${n.toLocaleString("ru-RU")} ${n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many}`;
 const visitsText = (n: number) => plural(n, "визит", "визита", "визитов");
 const clientsText = (n: number) => plural(n, "клиент", "клиента", "клиентов");
-const sum = (value: number) => `${fullNumber(value)} сум`;
+const sum = (value: number) => `${fullNumber(value)}\u00a0сум`;
 // Суммы в тексте — целиком (слово владельца 23.11): «48 000 000 сум», а не «48 млн».
 const mln = (value: number) => sum(value);
 const pct = (part: number, whole: number) => whole ? Math.round((part / whole) * 100) : 0;

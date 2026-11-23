@@ -478,3 +478,12 @@ html .links-row > form .form-actions, html .links-row > form .btn { width: 100%;
 html .links-row:has(> form) > .btn { justify-content: center; min-height: 44px; }
 /* Подписи легенды кольца: длинное слово — с дефисом по слогам, а не «Биоревитализаци / я» (общий anywhere из base.css). */
 html .share-list li span:nth-child(2) { overflow-wrap: break-word; hyphens: auto; }
+/* Маленькие плитки фото (70 px на экране приёма): подпись не «Пос… · анф…» и не закрывает лицо — только «До» или
+   «После»; ракурс — в подсказке и в просмотре (критик вёрстки, круг 2). */
+html .photo-tile { container: tile / inline-size; }
+@container tile (max-width: 90px) {
+  html .photo-tile span { padding: 2px 4px; max-width: calc(100% - 6px); }
+  html .photo-tile span small { display: none; }
+}
+/* Тёмная тема: углы ячеек сетки чисел карточки не выступают за скруглённую рамку. */
+html .cl-card .cl-numbers { clip-path: inset(0 round var(--r-lg)); }
