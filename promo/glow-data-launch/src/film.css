@@ -32,7 +32,7 @@ small { font-size: 0.32em; font-weight: 600; color: var(--ink3); margin-left: 0.
 .ph.top { left: 0; right: 0; top: 92px; text-align: center; font-size: 72px; }
 .ph.under { left: 0; right: 0; top: 790px; text-align: center; font-size: 84px; }
 .ph.dark { color: #E9ECF5; }
-.fmt-v .ph.side, .fmt-v .ph.top { left: 60px; right: 60px; top: 200px; width: auto; text-align: center; font-size: 76px; }
+.fmt-v .ph.side, .fmt-v .ph.top { left: 60px; right: 60px; top: 176px; /* v6.2: выше на 24 px — просвет до карточек ≥ 48 px */ width: auto; text-align: center; font-size: 76px; }
 .fmt-v .ph.top { font-size: 68px; }
 .fmt-v .ph.under { top: 1080px; font-size: 68px; }
 
@@ -84,7 +84,7 @@ small { font-size: 0.32em; font-weight: 600; color: var(--ink3); margin-left: 0.
 .fmt-v #o-note { left: 70px; top: 560px; }
 .fmt-v #o-gal { left: 540px; top: 520px; }
 .fmt-v #o-v1 { left: 600px; top: 880px; }
-.fmt-v #o-v2 { left: 60px; top: 420px; }
+.fmt-v #o-v2 { left: 60px; top: 450px; }
 .fmt-v #o-v3 { left: 620px; top: 1260px; }
 .fmt-v #o-s1 { left: 780px; top: 990px; }
 .fmt-v #o-s2 { left: 300px; top: 1170px; }
@@ -99,7 +99,7 @@ small { font-size: 0.32em; font-weight: 600; color: var(--ink3); margin-left: 0.
 .phone { position: absolute; background: #0B0B0C; border-radius: 58px; padding: 14px; box-shadow: 0 40px 90px rgba(18,24,38,.25); }
 .phone .screen { position: relative; width: 100%; height: 100%; border-radius: 46px; overflow: hidden; background: #fff; }
 #nphone { left: 1150px; top: 100px; width: 400px; height: 860px; box-shadow: 0 0 140px rgba(110,140,255,.35); }
-.fmt-v #nphone { left: 330px; top: 400px; width: 420px; height: 890px; }
+.fmt-v #nphone { left: 330px; top: 410px; width: 420px; height: 890px; }
 #nphone .screen { background: #0D0E10; }
 #nscroll { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; }
 #nscroll img { width: 100%; aspect-ratio: 1; object-fit: cover; opacity: .9; }
@@ -130,10 +130,10 @@ small { font-size: 0.32em; font-weight: 600; color: var(--ink3); margin-left: 0.
 #clock2 { left: 130px; top: 190px; font-size: 230px; }
 .fmt-v #clock2 { left: 0; right: 0; top: 140px; text-align: center; font-size: 170px; }
 .morning { left: 150px; top: 480px; font-size: 96px; }
-.fmt-v .morning { left: 0; right: 0; top: 330px; text-align: center; font-size: 72px; z-index: 5; } /* v5: над телефоном, раньше пряталась за ним */
+.fmt-v .morning { left: 0; right: 0; top: 330px; text-align: center; font-size: 64px; z-index: 5; } /* v5: над телефоном, раньше пряталась за ним */
 #dphone-cam { position: absolute; inset: 0; }
 #dphone { left: 1100px; top: 40px; width: 500px; height: 1000px; }
-.fmt-v #dphone { left: 320px; top: 425px; width: 440px; height: 900px; }
+.fmt-v #dphone { left: 320px; top: 450px; width: 440px; height: 900px; }
 .app { background: #F6F7F9; }
 .app > * { position: relative; }
 .app { --s: 1.108; }
@@ -227,7 +227,7 @@ small { font-size: 0.32em; font-weight: 600; color: var(--ink3); margin-left: 0.
 .fmt-v .bub.out.photo { top: 320px; }
 
 .ba { position: absolute; left: 1050px; top: 135px; width: 608px; height: 810px; border-radius: 34px; overflow: hidden; background: #ddd; opacity: 0; box-shadow: 0 30px 80px rgba(18,24,38,.16); }
-.fmt-v .ba { left: 190px; top: 390px; width: 700px; height: 933px; }
+.fmt-v .ba { left: 190px; top: 400px; width: 700px; height: 933px; }
 .ba-z { position: absolute; inset: 0; }
 .ba-z img { width: 100%; height: 100%; object-fit: cover; }
 .ba-before { position: absolute; inset: 0; }
@@ -241,7 +241,7 @@ small { font-size: 0.32em; font-weight: 600; color: var(--ink3); margin-left: 0.
 .ba .tag.l { left: 22px; } .ba .tag.r { right: 22px; }
 
 .remind { top: 60px; height: 960px; padding: 40px 52px; -webkit-mask-image: linear-gradient(#000 82%, transparent); mask-image: linear-gradient(#000 82%, transparent); }
-.fmt-v .remind { top: 370px; height: 960px; }
+.fmt-v .remind { top: 400px; height: 960px; }
 .rm-h { display: flex; align-items: center; gap: 16px; font-size: 58px; font-weight: 780; letter-spacing: -0.03em; }
 .rm-h .cnt { font-size: 38px; color: var(--ink2); font-weight: 700; background: #F0F1F4; border-radius: 999px; padding: 4px 18px; }
 .rm-s { font-size: 32px; color: var(--ink2); margin-top: 6px; }

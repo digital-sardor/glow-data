@@ -46,11 +46,20 @@ const chipCss = `
   background: var(--navy); color: #fff; font-size: 28px; font-weight: 800; }
 .hc em { font-style: normal; color: var(--ink2); font-weight: 600; margin-right: -6px; }
 .hc.intro { padding-left: 28px; }
-.fmt-v .hc { left: 60px; top: 166px; height: 54px; font-size: 27px; gap: 12px; }
-.fmt-v .hc i { width: 38px; height: 38px; font-size: 22px; }
-/* в 9:16 надписи сцен ниже и чуть меньше: над ними плашка шага */
-.howto.fmt-v .ph.side, .howto.fmt-v .ph.top { top: 236px; font-size: 58px; }
-.howto.fmt-v .ph.top { font-size: 56px; }
+.fmt-h .hc { left: 72px; height: 64px; font-size: 30px; gap: 14px; padding: 0 28px 0 10px; } /* v6.2: шаг 3 не наезжает на лист приёма */
+.fmt-h .hc i { width: 44px; height: 44px; font-size: 25px; }
+.fmt-v .hc { left: 60px; top: 170px; height: 80px; font-size: 40px; gap: 16px; padding: 0 36px 0 14px; } /* v6.2: в 1,5 раза крупнее */
+.fmt-v .hc i { width: 56px; height: 56px; font-size: 32px; }
+/* 16:9: надписи сверху стоят правее плашки шага, а не под ней */
+.howto.fmt-h .ph.top { left: 620px; right: 72px; }
+/* 9:16: надписи сцен в одну строку под плашкой, карточки ниже — везде просвет ≥ 48 px */
+.howto.fmt-v .ph.side, .howto.fmt-v .ph.top { top: 308px; font-size: 56px; }
+.howto.fmt-v .sheet:not(.chat), .howto.fmt-v .remind, .howto.fmt-v #split { top: 426px; }
+.howto.fmt-v .sheet:not(.chat) { height: 904px; }
+.howto.fmt-v #split { height: 904px; }
+.howto.fmt-v .half.debt { height: 532px; }
+.howto.fmt-v #cashHero .kl { top: 426px; }
+.howto.fmt-v #cashHero .hero-num { top: 466px; }
 `;
 
 const promoHtml = (dir) => read(`build/${dir}/index.html`);
@@ -69,11 +78,12 @@ function howPage(dir) {
   html = html.replace("<script>\nwindow.FMT", "<script>\nwindow.HOWTO = true;\nwindow.FMT");
   html = html.replace(/<title>[^<]*<\/title>/, `<title>Glow Data — как пользоваться ${dir}</title>`);
   html = html.replace("</style>", chipCss + "</style>");
+  if (dir === "9x16") html = html.replace(/<div id="phrases">[\s\S]*?<\/div><\/div>/, (m) => m.replace(/<br>/g, " "));
   // плашки шагов
   const chips = HOWTO.chips.map((c, i) =>
     `<div class="hc${c.n ? "" : " intro"}" id="hc${i}">${c.n ? `<i>${c.n}</i>` : ""}${c.n ? `<em>Шаг ${c.n}&nbsp;·</em>` : ""}${c.text}</div>`).join("\n    ");
   html = html.replace('<div id="root" data-composition-id="main"', '<div id="root" data-composition-id="main"');
-  const own = HOWTO.phrases.map((p) => `<div class="ph side" id="${p.id}">${p.text.replace(/\n/g, "<br>")}</div>`).join("\n    ");
+  const own = HOWTO.phrases.map((p) => `<div class="ph side" id="${p.id}">${p.text.replace(/\n/g, dir === "9x16" ? " " : "<br>")}</div>`).join("\n    ");
   html = html.replace(/(<audio id="soundtrack")/, `<div id="how" class="clip" data-start="0" data-duration="${TOTAL}" data-track-index="8" data-layout-allow-overlap>\n    ${chips}\n    ${own}\n  </div>\n  $1`);
   // обёртка шкалы: время ролика ведёт шкалу промо по кускам
   const wrap = `
