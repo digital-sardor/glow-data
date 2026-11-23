@@ -173,7 +173,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   ];
 
   const archive = await can("growthTools");
-  const tools = (archive || hasVisibleSlot("client", await currentTier())) ? <div className={styles.tools}>
+  const tools = (archive || hasVisibleSlot("client", await currentTier())) ? <div className={`${styles.tools} list`}>
     {archive && <ClientArchive clientId={id} />}
     <FeatureSlot name="client" where={key => key !== "referrals"} context={{ date: data.clock.day, clientId: id }} />
   </div> : undefined;

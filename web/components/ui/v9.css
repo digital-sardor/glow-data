@@ -684,3 +684,10 @@ html[data-theme="dark"] body :is(.card, .ui-section.card) { box-shadow: inset 0 
 html body .pro-open { margin-left: 10px; padding: 2px 8px; border-radius: var(--r-pill); background: var(--good-soft); color: var(--good); font-size: var(--t-xs); font-weight: 650; }
 /* «Что даёт Pro» на ноутбуке: строки не шире 760 px — число рядом с подписью, а не через 1 100 px (круг 7). */
 html body .page:has(.pro-page-list) > :is(section, .ui-section) { max-inline-size: 760px; }
+
+/* Приём (K, круг 8): пустая анкета — тихая строка, а не жёлтая плашка; пустая правая колонка не даёт отступа. */
+.health-line { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin: 0; font-size: var(--t-sm); color: var(--ink-2); }
+.health-line .icon { inline-size: 16px; block-size: 16px; color: var(--warn); flex: none; }
+.health-line a { display: inline-flex; align-items: center; min-block-size: 44px; padding-inline: 4px; margin-block: -12px; font-weight: 600; }
+@media (min-width: 1000px) { .health-line a { min-block-size: 32px; margin-block: -6px; } }
+.close-side:empty { display: none; }

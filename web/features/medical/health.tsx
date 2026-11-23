@@ -1,4 +1,4 @@
-import { Banner, Disclosure, Field, Input, Select, Stack } from "../../components/ui";
+import { Banner, Disclosure, Field, Icon, Input, Select, Stack } from "../../components/ui";
 import { MutationForm } from "../../components/ui/mutation-form";
 import { can } from "../../lib/features";
 import { cabinet, dateShort } from "../../lib/practice";
@@ -17,6 +17,13 @@ export async function HealthWarning({ clientId }: { clientId: string }) {
     ["Особенности здоровья", h.conditions],
   ].filter(([, v]) => v);
   if (h.reviewed && !entries.length) return null;
+  // Пустая анкета — не тревога, а напоминание: одна тихая строка вместо жёлтой плашки (K, круг 8).
+  if (!entries.length) return (
+    <div data-medical="warning">
+      <p className="health-line"><Icon name="shield" /><span>Анкета здоровья ещё не заполнена</span>
+        <a href={`/cabinet/clients/${clientId}#medical-health`}>Заполнить</a></p>
+    </div>
+  );
   return (
     <div data-medical="warning">
       <Banner tone="warn" icon="shield">
