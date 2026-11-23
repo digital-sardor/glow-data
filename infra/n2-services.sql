@@ -30,3 +30,35 @@ do $$ begin
 end $$;
 grant select, insert, update on glow.service_passports to glow_app;
 grant update (name, price_sum, minutes) on glow.services to glow_app;
+
+-- Данные приёма фиксируются одновременно с проводками. Норма сохраняется на день визита.
+create table if not exists glow.service_visit_details (
+  cabinet_id uuid not null default glow.current_cabinet(), client_id uuid not null, visit_id uuid not null,
+  discount_reason text not null default '' check (length(discount_reason)<=240),
+  product_id uuid, norm_milli integer check (norm_milli>0),
+  primary key (cabinet_id,visit_id),
+  foreign key (cabinet_id,client_id,visit_id) references glow.visits(cabinet_id,client_id,id),
+  foreign key (cabinet_id,product_id) references glow.products(cabinet_id,id)
+);
+create table if not exists glow.service_client_reminders (
+  cabinet_id uuid not null default glow.current_cabinet(), client_id uuid not null,
+  note text not null check (length(note)<=1000), primary key(cabinet_id,client_id),
+  foreign key (cabinet_id,client_id) references glow.clients(cabinet_id,id)
+);
+create table if not exists glow.service_courses (
+  cabinet_id uuid not null default glow.current_cabinet(), client_id uuid not null, plan_id uuid not null,
+  service_id uuid not null, payment_id uuid, primary key(cabinet_id, plan_id),
+  foreign key (cabinet_id,client_id,plan_id) references glow.plans(cabinet_id,client_id,id),
+  foreign key (cabinet_id,service_id) references glow.services(cabinet_id,id),
+  foreign key (cabinet_id,client_id,payment_id) references glow.payments(cabinet_id,client_id,id)
+);
+do $$ declare t text; begin
+  foreach t in array array['service_visit_details','service_client_reminders','service_courses'] loop
+    execute format('alter table glow.%I enable row level security',t);
+    if not exists (select from pg_policies where schemaname='glow' and tablename=t and policyname='cabinet_access') then
+      execute format('create policy cabinet_access on glow.%I to glow_app using (cabinet_id=glow.current_cabinet())',t);
+    end if;
+    execute format('grant select,insert on glow.%I to glow_app',t);
+  end loop;
+end $$;
+grant update(note) on glow.service_client_reminders to glow_app;

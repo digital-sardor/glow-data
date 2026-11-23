@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { withTestCabinet } from "./helpers/n2-cabinet.mjs";
-import { authenticate, base, browserForTest } from "./local.mjs";
+import { authenticate, base, browserForTest, doubleSubmit } from "./local.mjs";
 
 const path = "/cabinet/settings/services";
 const preview = process.env.TEST_SERVICES_PREVIEW === "1";
@@ -89,6 +89,50 @@ await withTestCabinet("services", async user => {
         assert.equal(await page.locator("input[name=price]").inputValue(),"1000000");
       }
       await layouts(page,"visit");
+    }
+    if (preview) {
+      const clientPath = "/cabinet/clients/"+fixture.c;
+      await page.goto(clientPath);
+      await page.getByText("Начать курс",{exact:true}).click();
+      await page.getByLabel("Предоплата за курс",{exact:true}).fill("4000000");
+      await doubleSubmit(page,page.getByRole("button",{name:"Создать курс",exact:true}));
+      await page.locator("#service-course").getByText("0 из 4",{exact:true}).waitFor();
+      await page.getByText("Вспомнить перед приёмом",{exact:true}).click();
+      await page.getByLabel("Напоминание специалисту").fill("Посмотреть фото прошлого визита.");
+      await page.locator("#service-reminder").getByRole("button",{name:"Сохранить заметку"}).click();
+      await page.waitForURL(url => url.hash==="#service-reminder");
+      const second = await user.inCabinet(async sql => {
+        const [course]=await sql`select plan_id,payment_id from glow.service_courses where client_id=${fixture.c}`;
+        const [payment]=await sql`select amount_sum from glow.payments where id=${course.payment_id}`; assert.equal(Number(payment.amount_sum),4000000);
+        assert.equal((await sql`select id from glow.payments where client_id=${fixture.c}`).length,1);
+        const steps=await sql`select id from glow.plan_steps where plan_id=${course.plan_id} order by position`;
+        assert.equal(steps.length,4);
+        await sql`update glow.appointments set plan_step_id=${steps[0].id} where id=${fixture.apt}`;
+        const [next]=await sql`insert into glow.appointments(client_id,service_id,plan_step_id,scheduled_on,scheduled_at)
+          values(${fixture.c},${fixture.s},${steps[1].id},glow.business_date(),'13:00') returning id`;
+        return next.id;
+      });
+      // После проверки черновика начинаем с настоящей согласованной цены шага курса.
+      await page.evaluate(key=>localStorage.removeItem(key),"glow-close-draft:"+fixture.apt);
+      await page.goto("/cabinet/appointments/"+fixture.apt);
+      await page.getByText("Посмотреть фото прошлого визита.",{exact:false}).first().waitFor();
+      assert.equal(await page.locator("input[name=price]").inputValue(),"1000000");
+      await page.getByText("Изменить услугу или цену",{exact:true}).click();
+      await page.getByLabel("Скидка, сум",{exact:true}).fill("100000");
+      await page.getByLabel("Причина скидки",{exact:true}).fill("Скидка постоянной клиентке");
+      await page.locator('input[name=quantity]').fill("2");
+      await page.getByText("Больше нормы на 1 шприц.",{exact:true}).waitFor();
+      await doubleSubmit(page,page.getByRole("button",{name:"Завершить",exact:true}));
+      await page.getByText("Скидка постоянной клиентке",{exact:false}).first().waitFor();
+      await page.getByText(/Использовано 2 шприц/).waitFor();
+      await page.goto("/cabinet/appointments/"+second);
+      await page.getByRole("button",{name:"Завершить",exact:true}).click();
+      await page.getByRole("heading",{name:"Приём завершён"}).waitFor();
+      await page.goto(clientPath);
+      await page.locator("#service-course").getByText("2 из 4",{exact:true}).waitFor();
+      await page.goto("/cabinet/finances");
+      const summary=page.getByRole("region",{name:"Скидки за месяц",exact:true});
+      await summary.waitFor(); assert.match(await summary.innerText(),/100\s000 сум/);
     }
     if (process.env.TEST_SERVICES_LAYOUT === "1") {
       const { execFile } = await import("node:child_process");
