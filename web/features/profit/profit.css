@@ -22,3 +22,19 @@
 .profit-fold[open] > summary {
   margin-block-end: var(--s-2);
 }
+.kpis.kpis-1 { grid-template-columns: minmax(0, 1fr); }
+
+/* Перестройка 23.11 (критики: «треугольники как черновик»): раскрытия «Планирования» — строки списка
+   с разделителем и шевроном справа, как остальные раскрытия кабинета. */
+.profit-fold { margin: 0; border-top: 1px solid var(--line); }
+.profit-fold > summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: 10px;
+  list-style: none; color: var(--ink); }
+.profit-fold > summary::-webkit-details-marker { display: none; }
+.profit-fold > summary::after { content: ""; flex: none; width: 8px; height: 8px; margin-right: 4px; border-right: 2px solid var(--ink-3);
+  border-bottom: 2px solid var(--ink-3); transform: rotate(45deg) translate(-2px, -2px); transition: transform 160ms var(--e-out, ease); }
+.profit-fold[open] > summary::after { transform: rotate(-135deg) translate(-2px, -2px); }
+.profit-fold > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+/* Вкладка «Планирование» на ноутбуке — одна широкая колонка: без провала под короткой «Целью месяца». */
+@container page (min-width: 1000px) {
+  #panel-planning > [class*="modules"] { grid-template-columns: minmax(0, 1fr); }
+}

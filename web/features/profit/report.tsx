@@ -1,4 +1,4 @@
-import { Empty, MoneyInput, Section } from "../../components/ui";
+import { MoneyInput, Section } from "../../components/ui";
 import { KpiTile } from "../../components/ui/cards";
 import { Meter } from "../../components/ui/meters";
 import { ValueBars } from "../../components/ui/charts";
@@ -20,16 +20,18 @@ export async function Profit({ to, clientId }: Period) {
   const r = await monthProfit(to.slice(0, 7));
   return (
     <Section title="Чистая прибыль" description={monthName(r.month)} icon="finance" id="profit">
-      <dl className="kpis kpis-2">
+      {/* Расходы с нулём и без плана — блок без данных, не рисуем (перестройка 23.11). */}
+      <dl className={r.expenses || r.plannedExpenses ? "kpis kpis-2" : "kpis kpis-1"}>
         <KpiTile label="Чистая прибыль" money={r.net} note="После препаратов и расходов" />
-        <KpiTile
+        {(r.expenses !== 0 || r.plannedExpenses > 0) && <KpiTile
           label="Расходы кабинета"
           money={r.expenses}
           note={r.plannedExpenses > 0 ? `Запланировано ${money(r.plannedExpenses)}` : undefined}
-        />
+        />}
       </dl>
       {r.losses !== 0 && <p>В прибыли также учтены потери препаратов: {money(r.losses)}.</p>}
-      <details className="profit-fold" open>
+      {/* Пустые раскрытия не рисуем: без графика и без выручки «Цена рабочего дня» — одна подсказка (перестройка 23.11). */}
+      {(r.dayCost !== null || r.breakEven !== null) && <details className="profit-fold" open={r.dayCost !== null}>
         <summary>Цена рабочего дня</summary>
         {r.dayCost === null ? (
           <p>Задайте рабочие дни в настройках графика.</p>
@@ -49,8 +51,8 @@ export async function Profit({ to, clientId }: Period) {
             : `Выручка для безубыточности месяца — ${money(r.breakEven)}.`}{" "}
           {r.breakEvenDate && `Расходы месяца покрыты с ${dateText(r.breakEvenDate)}.`}
         </p>
-      </details>
-      <details className="profit-fold">
+      </details>}
+      {r.rates.length > 0 && <details className="profit-fold">
         <summary>Доход в час по услугам</summary>
         {r.rates.length ? (
           <ValueBars
@@ -62,10 +64,8 @@ export async function Profit({ to, clientId }: Period) {
               note: `${x.minutes} мин приёмов`,
             }))}
           />
-        ) : (
-          <Empty title="Нет приёмов с длительностью">Укажите длительность услуги или записи.</Empty>
-        )}
-      </details>
+        ) : null}
+      </details>}
     </Section>
   );
 }

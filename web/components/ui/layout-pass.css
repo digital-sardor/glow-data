@@ -567,3 +567,13 @@ html .page > .pro-lock + .pro-lock .pro-lock-do small { display: none; }
 @container page (max-width: 640px) {
   html .kpis:has(> :is(.kpi[data-lead], .kpi-key)) > .kpi:last-child:nth-child(odd):not([data-lead], .kpi-key) { grid-column: auto; }
 }
+
+/* «Финансы» (критики, перестройка 23.11): ответ «сколько заработала» — «Касса» главной плиткой.
+   Телефон: у вторичных плиток без мини-графиков, они короче; ноутбук: «Касса» вдвое шире остальных. */
+@container page (max-width: 899px) {
+  html .kpis > .kpi:not(.kpi-key):not([data-lead]) .spark-box { display: none; }
+}
+@container page (min-width: 900px) {
+  html .kpis:has(> .kpi-key) { grid-template-columns: 2fr repeat(4, minmax(0, 1fr)); }
+  html .kpis > .kpi-key .kpi-value { font-size: 2rem; }
+}

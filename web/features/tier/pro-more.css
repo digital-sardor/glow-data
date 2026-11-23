@@ -1,0 +1,14 @@
+/* «Ещё в Pro» — одна спокойная карточка внизу экрана вместо стопки рекламных блоков. */
+.pro-more { display: grid; gap: 10px; padding: 14px 16px 16px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); order: 1; }
+.pro-more-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.pro-more-head h3 { margin: 0; font-size: var(--t-body); font-weight: 700; }
+.pro-more-list { display: grid; }
+.pro-more-item { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--line); }
+.pro-more-name { display: grid; gap: 2px; min-width: 0; }
+.pro-more-name b { font-weight: 650; font-size: var(--t-sm); }
+.pro-more-name small { color: var(--ink-3); font-size: var(--t-xs); font-weight: 550; }
+.pro-more em { font-style: normal; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pro-more em .pro-lock-figure { display: inline; }
+.pro-more-unit { color: var(--ink-3); font-weight: 600; font-size: var(--t-xs); }
+.pro-more > a { justify-self: start; }
+.pro-more-rest { margin: 0; padding-top: 8px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: var(--t-sm); font-weight: 550; }

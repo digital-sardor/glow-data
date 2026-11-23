@@ -6,8 +6,8 @@ import { slots as retention } from "../retention/slots";
 import { slots as profit } from "../profit/slots";
 import { slots as dayplan } from "../dayplan/slots";
 import { accessFor, type FeatureKey } from "../../lib/features";
-import type { Tier } from "./data";
-import { FeatureGate } from "./gate";
+import { currentTier, type Tier } from "./data";
+import { ProMore } from "./pro-more";
 import type { ModuleSlots, SlotProps } from "./slots";
 
 const modules: ModuleSlots[] = [medical, schedule, dayplan, services, stock, retention, profit];
@@ -20,13 +20,23 @@ export function hasVisibleSlot(name: keyof SlotProps, tier: Tier, where?: (featu
   }));
 }
 
-export function FeatureSlot<K extends keyof SlotProps>({ name, context, where }: {
+/* Базовая версия (перестройка 23.11, поток E): в одном месте не больше одной закрытой карточки — все закрытые
+   функции слота собираются в компактную «Ещё в Pro» после открытых блоков. Нулевые числа не показываются. */
+export async function FeatureSlot<K extends keyof SlotProps>({ name, context, where }: {
   name: K; context: SlotProps[K]; where?: (feature: FeatureKey) => boolean;
 }) {
-  return modules.flatMap((module, index) => (module[name] ?? [])
+  const tier = await currentTier();
+  const entries = modules.flatMap((module, index) => (module[name] ?? [])
     .filter(entry => !where || where(entry.feature))
-    .map(({ feature, Component, preview }) =>
-    <FeatureGate key={`${index}-${feature}`} feature={feature} hideZero={!name.startsWith("settings")} preview={preview && (() => preview(context))}>
-      <Component {...context} />
-    </FeatureGate>));
+    .map(entry => ({ ...entry, key: `${index}-${entry.feature}`, access: accessFor(entry.feature, tier) })));
+  const open = entries.filter(entry => entry.access === "open");
+  const locked = (await Promise.all(entries.filter(entry => entry.access === "locked" && entry.preview).map(async entry => {
+    const metric = await entry.preview!(context as never);
+    return metric && (metric.value !== 0 || name.startsWith("settings")) ? { feature: entry.feature, metric } : null;
+  }))).filter(item => item !== null);
+  return <>
+    {open.map(({ key, Component }) => <Component key={key} {...context} />)}
+    {locked.length > 0 && <ProMore items={locked} />}
+  </>;
 }
+

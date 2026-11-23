@@ -1,18 +1,40 @@
-.links { display: flex; overflow-x: auto; min-width: 0; max-width: 100%; gap: var(--s-2); }
-.links a { flex: none; white-space: nowrap; min-height: var(--h-touch); }
 .group { display: grid; gap: var(--s-3); min-width: 0; scroll-margin-block-start: var(--s-4); }
+.group[hidden] { display: none; }
 .group > a { justify-self: start; }
-.group > h2 { margin: 0; font-size: var(--t-h2); }
+
+/* Главная: группы строками — значок, название, сводка, шеврон. */
+.menu ul { list-style: none; margin: 0; padding: 0; }
+.menu li + li { border-top: 1px solid var(--line); }
+.row { display: grid; grid-template-columns: 40px minmax(0, 1fr) 20px; align-items: center; gap: 14px;
+  min-height: 64px; padding: 10px 16px; color: var(--ink); text-decoration: none; }
+.rowIcon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink); }
+.rowIcon svg { width: 20px; height: 20px; }
+.rowText { display: grid; gap: 2px; min-width: 0; }
+.rowText b { font-weight: 650; font-size: var(--t-body); }
+.rowText small { color: var(--ink-3); font-size: var(--t-sm); font-weight: 550; }
+.rowChev { width: 18px; height: 18px; color: var(--ink-3); }
+@media (hover: hover) and (pointer: fine) { .row:hover { background: var(--surface-2); } }
+.row:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+
+/* Подстраница группы: «‹ Все настройки» и название группы. */
+.subhead { display: grid; gap: 4px; }
+.subhead h2 { margin: 0; font-size: var(--t-h2); }
+.back { display: inline-flex; align-items: center; gap: 4px; justify-self: start; min-height: 44px; color: var(--accent-ink);
+  font-weight: 650; font-size: var(--t-sm); text-decoration: none; }
+.back svg { width: 16px; height: 16px; }
+@media (pointer: fine) { .back { min-height: 32px; } }
+
+/* Ноутбук: на главной список групп и «Версия кабинета» рядом (без пустой правой трети);
+   подстраница группы не шире 860 px — короткие формы не растягиваются на весь экран. */
+@container page (min-width: 1000px) {
+  .settings:has(nav[aria-label="Группы настроек"]) { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; }
+  .settings:has(nav[aria-label="Группы настроек"]) > :first-child { grid-column: 1 / -1; }
+  .settings:not(:has(nav[aria-label="Группы настроек"])) { max-width: 860px; }
+}
 
 @media (min-width: 700px) {
   .settings .group > section:has(> a[href="/cabinet/settings/services"]) {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    column-gap: var(--s-4);
+    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: var(--s-4);
   }
-  .settings .group > section > a[href="/cabinet/settings/services"] {
-    justify-self: end;
-    width: auto;
-  }
+  .settings .group > section > a[href="/cabinet/settings/services"] { justify-self: end; width: auto; }
 }
