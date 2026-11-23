@@ -1,7 +1,26 @@
-.tools { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s-2); }
-.tools > [data-medical="passport-link"] > a {
-  display: flex;
-  justify-content: flex-start;
-  min-height: var(--h-touch);
-  width: 100%;
+/* Инструменты карточки (подвал вкладок) — одной карточкой-списком (круг 8, K): раньше шли одинокая «⋯», три рамки
+   раскрытий, кнопка-ссылка «Паспорт процедур», отдельная карточка «Курсы» и пунктирная строка — пять разных видов. */
+.tools {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; overflow: hidden;
+  padding: 0 var(--s-4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface);
 }
+.tools > * { margin-top: -1px; border-top: 1px solid var(--line); min-width: 0; }
+.tools > :global(.disclosure), .tools > :global(section.card) {
+  border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none;
+}
+.tools > div > :global(.disclosure) { border: 0; border-radius: 0; background: none; box-shadow: none; }
+.tools :global(.disclosure-quiet) > summary { color: var(--ink); font-weight: 650; }
+/* «Курсы процедур» — строкой того же веса, что остальные пункты списка. */
+:global(html) :global(body) .tools > :global(section.card) :global(.card-head) :is(h2, h3) { font-size: var(--t-body); font-weight: 650; letter-spacing: 0; }
+.tools > :global(.disclosure) > summary, .tools > div > :global(.disclosure) > summary {
+  min-height: 52px; padding-inline: 0; border: 0; background: none;
+}
+.tools > :global(.disclosure) > :global(.disclosure-body), .tools > div > :global(.disclosure) > :global(.disclosure-body) { padding-inline: 0; border: 0; }
+.tools > :global(section.card) { padding: var(--s-3) 0; }
+.tools > [data-medical="passport-link"] > a {
+  display: flex; justify-content: flex-start; width: 100%; min-height: 52px; padding: 0;
+  border: 0; border-radius: 0; background: none; box-shadow: none;
+}
+/* «⋯» (архив) — последней строкой справа, а не одинокой кнопкой над списком. */
+.tools > :global(.growth-archive-control) { order: 99; padding-block: var(--s-2); justify-items: end; }
+.tools > :global(.growth-archive-control) :global(.growth-actions) { justify-content: flex-end; }

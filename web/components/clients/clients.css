@@ -619,6 +619,12 @@
   .cl-overview .cl-recent .cl-tl { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
   .cl-overview .cl-recent .cl-tl-item { padding-bottom: 0; }
   .cl-overview .cl-recent .cl-tl-item::before { display: none; }
+  /* «О клиенте» ушло в правую колонку — пустой второй ряд слева давал провал между «Сейчас важно» и «До и после»
+     (круг 8, K). «До и после» тянется до низа правой колонки, нижние края колонок совпадают. */
+  .cl-overview:not(:has(> .col:first-child > .client-summary)) { grid-template-rows: auto 1fr auto; }
+  .cl-overview:not(:has(> .col:first-child > .client-summary)) > .col:first-child > :has(.cl-ba) { grid-row: 2; align-self: stretch; align-content: start; }
+  .cl-overview:not(:has(> .col:first-child > .client-summary)) > .col:first-child > .cl-recent { grid-row: 3; }
+  .cl-overview:not(:has(> .col:first-child > .client-summary)) > .col:last-child { grid-row: 1 / span 2; }
 }
 /* Телефон: «Обзор» короче (замечание оркестратора, ~3 300 px). Фото последнего приёма уже показаны выше в «До и после»,
    в «Последних приёмах» их не повторяем — они есть во вкладках «История» и «Фото». */
