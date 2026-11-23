@@ -1758,3 +1758,18 @@ html body :is(.an-switch, .an-block) { grid-template-columns: minmax(0, 1fr); }
 html body :is(.hbars, .hbars ul, .hbars li) { grid-template-columns: minmax(0, 1fr); }
 html body .hbars-head .hbars-note { white-space: normal; }
 @media (pointer: coarse), (max-width: 1023px) { html body .row-menu[open] > summary { min-height: var(--h-touch); } }
+/* Шапка страницы на телефоне: две текстовые кнопки справа сжимали заголовок в столбик («Услуги», круг 4).
+   Если в действиях больше одной текстовой кнопки — они уходят строкой под заголовок. */
+@container page (max-width: 560px) {
+  html body .page-head-row:has(> .page-actions > .btn:not(.icon-btn) ~ .btn:not(.icon-btn)) > .page-actions {
+    grid-column: 1 / -1; grid-row: 3; justify-self: start; margin: 12px 0 0; flex-wrap: wrap; gap: 8px;
+  }
+}
+/* Табличка из трёх цифр на телефоне — одним рядом, а не столбиком в 200px (круг 4: «День в цифрах»). */
+@container page (max-width: 380px) {
+  html body .kpi-row:not(.kpi-row-line):has(> div:nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html body .kpi-row:not(.kpi-row-line):has(> div:nth-child(3):last-child) > div { padding: 8px 10px; }
+  html body .kpi-row:not(.kpi-row-line):has(> div:nth-child(3):last-child) dt { line-height: 1.3; }
+  /* Сумма не обрезается многоточием: «2 600 000» и «сум» переносятся. */
+  html body .kpi-row:not(.kpi-row-line):has(> div:nth-child(3):last-child) dd { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+}

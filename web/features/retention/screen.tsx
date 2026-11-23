@@ -1,7 +1,10 @@
 import { ActionLink, Disclosure, Field, Money, PageHeader, Section, Stack } from "../../components/ui";
 import { MutationForm } from "../../components/ui/mutation-form";
 import { dateText } from "../../lib/dates";
-import { can } from "../../lib/features";
+import { can, features } from "../../lib/features";
+import { roundedMoney } from "../../lib/money-format";
+import { plural } from "../../components/clients/format";
+import { Tabs, type TabSpec } from "../../components/ui/tabs";
 import { FeatureGate } from "../tier/gate";
 import { inCabinet } from "../../lib/session";
 import { saveTemplate } from "./actions";
@@ -15,6 +18,12 @@ import { Campaigns, RetentionCare, RetentionResults, RetentionSources, OutcomeFo
 
 export { retentionPreview };
 
+/** «4,7 млн сум», «950 тыс сум» — для строки-сводки. */
+function about(value: number) {
+  const { number, unit } = roundedMoney(value);
+  return unit === "сум" ? `${number}\u00a0сум` : `${number}\u00a0${unit}\u00a0сум`;
+}
+
 export async function RetentionPage() {
   const data = await inCabinet(async sql => {
     const rows = await readDue(sql);
@@ -22,30 +31,39 @@ export async function RetentionPage() {
   });
   if (!data) return null;
   const summary = summarizeQueue(data.rows);
-  return <div className="page">
-    <PageHeader title="Вернуть" back="/cabinet" backLabel="Сегодня"
-      subtitle={`Клиенток для возврата: ${summary.count}`} />
-    <Stack>
-      {summary.priced > 0 && <p>Потенциал возврата <Money value={summary.total} /> · с известной ценой у {summary.priced} из {summary.count}</p>}
-      {summary.debt > 0 && <p>Долг к напоминанию <Money value={summary.debt} /></p>}
-      <Queue {...data} />
+  // Сводка одной строкой; дальше вкладки: первая отвечает «кому написать сегодня», забота и источники — касанием.
+  const parts = [`${summary.count} ${plural(summary.count, "клиентка", "клиентки", "клиенток")}`];
+  if (summary.priced > 0) parts.push(`по прайсу около ${about(summary.total)}`);
+  if (summary.debt > 0) parts.push(`долг ${about(summary.debt)}`);
+  const tabs: TabSpec[] = [{ id: "queue", label: "Кому написать", count: summary.count }];
+  const panels = [<Queue key="queue" {...data} />];
+  if (features.followup.ready || features.campaigns.ready) {
+    tabs.push({ id: "care", label: "Забота", anchors: ["retention-care", "retention-campaigns"] });
+    panels.push(<Stack key="care">
       <FeatureGate feature="followup"><RetentionCare /><RetentionResults /></FeatureGate>
       <FeatureGate feature="campaigns"><Campaigns /></FeatureGate>
-      <FeatureGate feature="referrals"><RetentionSources /></FeatureGate>
-    </Stack>
+    </Stack>);
+  }
+  if (features.referrals.ready) {
+    tabs.push({ id: "sources", label: "Клиентки", anchors: ["retention-sources", "retention-gold"] });
+    panels.push(<FeatureGate key="sources" feature="referrals"><RetentionSources /></FeatureGate>);
+  }
+  return <div className="page">
+    <PageHeader title="Вернуть" back="/cabinet" backLabel="Сегодня" subtitle={parts.join(" · ")} />
+    {tabs.length > 1 ? <Tabs tabs={tabs} label="Вернуть">{panels}</Tabs> : panels[0]}
   </div>;
 }
 
 export async function RetentionToday({ date }: { date: string }) {
   const rows = await dueList(date);
   const summary = summarizeQueue(rows);
-  return <Section title="Вернуть" icon="send" count={new Set(rows.map(row => row.clientId)).size}
-    action={<ActionLink href="/cabinet/retention" variant="ghost" size="sm" icon="arrow-right">Открыть список</ActionLink>}>
-    {rows.length ? <Stack small>
-      {summary.priced > 0 && <p>Потенциал возврата <Money value={summary.total} /></p>}
-      {summary.debt > 0 && <p>Долг к напоминанию <Money value={summary.debt} /></p>}
-      {rows[0] && <p>{labels[rows[0].kind]} · {rows[0].name}</p>}
-    </Stack> : <p>Пока некому напомнить.</p>}
+  // На «Сегодня» — одна строка-сводка со ссылкой: сам список живёт на «Вернуть», а «Кому написать» уже есть выше (круг 4).
+  const parts = [];
+  if (summary.priced > 0) parts.push(`по прайсу около ${about(summary.total)}`);
+  if (summary.debt > 0) parts.push(`долг ${about(summary.debt)}`);
+  return <Section title="Вернуть" icon="send" count={summary.count}
+    action={<ActionLink href="/cabinet/retention" variant="ghost" size="sm">Открыть список</ActionLink>}>
+    <p className="muted small">{rows.length ? (parts.length ? parts.join(" · ") : `${summary.count} ${plural(summary.count, "клиентка", "клиентки", "клиенток")}`) : "Пока некому напомнить."}</p>
   </Section>;
 }
 

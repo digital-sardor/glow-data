@@ -292,7 +292,8 @@ async function checkGrowthBrowser(user, data) {
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     await authenticate(page, user, false);
-    await page.goto("/cabinet/retention");
+    // «Цепочки заботы» и «Кампании» — во вкладке «Забота» (перестройка K, круг 4); якорь открывает её.
+    await page.goto("/cabinet/retention#retention-care");
     await page.getByRole("heading", { name: "Цепочки заботы" }).waitFor();
     const care = page.locator("#retention-care");
     await care.getByText(data.care.name, { exact: true }).waitFor();

@@ -1,15 +1,17 @@
 import type { ReactNode } from "react";
 import { ProLock } from "../../components/ui/cards";
-import { ActionLink } from "../../components/ui";
+import { ActionLink, PageHeader } from "../../components/ui";
 import { accessFor, features, type FeatureKey } from "../../lib/features";
 import { currentTier } from "./data";
 
 // Число и подпись готовит сам модуль из данных текущего кабинета.
 export type ProMetric = { label: string; value: number; unit?: string };
 
-export async function FeatureGate({ feature, children, preview, hideZero = false }: {
+export async function FeatureGate({ feature, children, preview, hideZero = false, page }: {
   feature: FeatureKey;
   hideZero?: boolean;
+  /** Закрыт целый раздел: страница с заголовком и пояснением, а не одинокая карточка (K, круг 4). */
+  page?: { title: string; back?: string; backLabel?: string; about: string };
   children: ReactNode;
   preview?: () => Promise<ProMetric | null>;
 }) {
@@ -18,8 +20,13 @@ export async function FeatureGate({ feature, children, preview, hideZero = false
   if (access === "open") return <>{children}</>;
   const metric = await preview?.();
   if (!metric || (hideZero && metric.value === 0)) return null;
-  return <ProLock title={features[feature].title} figure={metric.value.toLocaleString("ru-RU")}
+  const lock = <ProLock title={features[feature].title} figure={metric.value.toLocaleString("ru-RU")}
     unit={metric.unit} text={metric.label}
-    action={<ActionLink href="/cabinet/settings#version" variant="primary" size="sm" icon="sparkle">Открыть в Pro</ActionLink>}
-    hint="Переключить можно в любой момент" />;
+    action={<ActionLink href="/cabinet/pro" variant="ghost" size="sm">Открыть в Pro</ActionLink>} />;
+  if (!page) return lock;
+  return <div className="page">
+    <PageHeader title={page.title} back={page.back ?? "/cabinet"} backLabel={page.backLabel ?? "Сегодня"} />
+    <p className="page-about">{page.about}</p>
+    {lock}
+  </div>;
 }

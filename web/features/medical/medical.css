@@ -145,3 +145,12 @@
   .medical-timeline { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: var(--s-4) var(--s-5); }
 }
 #medical-progress .stack > a.btn { justify-self: start; align-self: flex-start; width: auto; }
+
+/* K (круг 4): в предупреждении анкеты заголовок, строки и ссылка шли одной строкой («заполненаОткрыть анкету»).
+   Заголовок и строки — каждая своей строкой, ссылка — отдельным действием ниже. */
+[data-medical="warning"] .banner > div { display: grid; gap: 4px; justify-items: start; }
+[data-medical="warning"] .banner > div > a {
+  display: inline-flex; align-items: center; min-height: var(--h-sm); margin-top: 4px;
+  font-weight: 650; color: inherit; text-decoration: underline; text-underline-offset: 3px;
+}
+@media (pointer: coarse), (max-width: 1023px) { [data-medical="warning"] .banner > div > a { min-height: var(--h-touch); margin-top: 0; } }

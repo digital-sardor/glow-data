@@ -647,3 +647,26 @@
 .kit-arts .empty.empty > .empty-art { grid-row: auto; width: 120px; }
 .kit-arts .empty.empty > * { grid-column: auto; }
 .tabs-footer { margin-top: var(--s-6); display: grid; gap: var(--s-5); min-width: 0; }
+
+/* ---------- Закрытые функции Базовой (круг 4): тихая строка, не реклама ----------
+   Без замка, заливки и крупной цифры: название с меткой «в Pro», число кабинета в подписи, текстовая ссылка
+   на страницу «Что даёт Pro». Подборка «Ещё в Pro» — такая же тихая группа. */
+html body .pro-lock { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap;
+  padding: 12px 16px; background: transparent; border: 1px solid var(--line-soft); border-radius: var(--r-lg); box-shadow: none; }
+html body .pro-lock-main { display: grid; gap: 2px; min-width: 0; flex: 1 1 220px; }
+html body .pro-lock h3 { margin: 0; font-size: var(--t-sm); font-weight: 650; color: var(--ink); letter-spacing: -0.01em; }
+.pro-tag { margin-left: 6px; color: var(--ink-3); font-size: var(--t-xs); font-weight: 600; white-space: nowrap; }
+html body .pro-lock .pro-lock-text { color: var(--ink-3); font-size: var(--t-xs); font-weight: 550; max-width: none; }
+html body .pro-lock .pro-lock-figure { display: inline; color: var(--ink-2); font-weight: 650; }
+html body .pro-lock-do { margin: 0; }
+html body .pro-lock-do .btn, html body .pro-more-head .btn { color: var(--accent-ink); }
+html body .pro-more { background: transparent; border-color: var(--line-soft); padding: 10px 16px 6px; gap: 2px; }
+html body .pro-more-head h3 { font-size: var(--t-sm); font-weight: 650; color: var(--ink-2); }
+html body .pro-more-item { border-top-color: var(--line-soft); padding: 6px 0; }
+html body .pro-more em { color: var(--ink-2); font-weight: 650; font-size: var(--t-sm); }
+html body .pro-page-list .lrow-end { font-weight: 700; color: var(--ink); }
+html body .page-about { margin: -4px 0 0; color: var(--ink-2); font-size: var(--t-sm); line-height: 1.5; max-width: 60ch; }
+html body .pro-page-list .lrow-sub { white-space: normal; }
+/* «Вернуть»: группы поводов на широком экране — колонками, а не тремя лентами во всю ширину. */
+.queue-groups { display: grid; gap: var(--gap-section, 20px); grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; }
+.queue-groups > :only-child { grid-column: 1 / -1; }

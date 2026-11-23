@@ -78,16 +78,18 @@ export function KpiTile({ label, money, value, unit, delta, good, note, noteTone
 }
 
 /** Закрытая карточка Pro: настоящая цифра кабинета, что за ней стоит и как открыть. Не прячет данные — объясняет пользу. */
-export function ProLock({ title, figure, unit, text, action, hint }: {
+export function ProLock({ title, figure, unit, text, action }: {
   title: string;
   /** Настоящая цифра: «14», «18 450 000». */ figure: string; unit?: string;
-  text: ReactNode; action: ReactNode; hint?: ReactNode;
+  text: ReactNode; action: ReactNode; /** Больше не показывается: одна страница «Что даёт Pro» объясняет переключение. */ hint?: ReactNode;
 }) {
+  // Тихая строка, а не рекламная карточка (круг 4): название, число кабинета мелко, одна текстовая ссылка.
   return <section className="pro-lock" aria-label={`${title} — в Pro`}>
-    <header className="pro-lock-head"><h3>{title}</h3><span className="pro-badge"><Icon name="lock" />Pro</span></header>
-    <p className="pro-lock-figure"><b>{figure}</b>{unit && <span> {unit}</span>}</p>
-    <p className="pro-lock-text">{text}</p>
-    <div className="pro-lock-do">{action}{hint && <small>{hint}</small>}</div>
+    <div className="pro-lock-main">
+      <h3>{title} <span className="pro-tag">в Pro</span></h3>
+      <p className="pro-lock-text">{text}: <span className="pro-lock-figure">{figure}</span>{unit && <span> {unit}</span>}</p>
+    </div>
+    <div className="pro-lock-do">{action}</div>
   </section>;
 }
 

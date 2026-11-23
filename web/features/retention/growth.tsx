@@ -206,7 +206,7 @@ export async function RetentionSources() {
   if (!data) return null;
   const revenue = data.gold.reduce((sum, row) => sum + Number(row.revenue), 0);
   const total = Number(data.gold[0]?.total ?? 0);
-  return <Stack>
+  return <div className="queue-groups">
     <Section title="Откуда приходят клиентки" icon="clients" id="retention-sources">
       {data.sources.length ? <ValueBars caption="Клиентки по источникам"
         rows={data.sources.map(row => ({ label: row.source, value: row.count, text: String(row.count) }))} />
@@ -222,5 +222,5 @@ export async function RetentionSources() {
         </li>)}</ul>
         : <p className="muted small">Список появится после оплачиваемых визитов.</p>}
     </Section>
-  </Stack>;
+  </div>;
 }
