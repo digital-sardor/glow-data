@@ -7,33 +7,35 @@
    "from": "2025-12-01",
    "to": "2026-11-30"
   },
-  "today": "2026-11-19",
+  "today": "2026-11-23",
+  "scenarioDay": "2026-11-19",
   "generated": "node docs/demo-data/generate.mjs",
+  "cut": "Данные обрезаны по 2026-11-23: позже — только записи без закрытия (D-029).",
   "clients": 35,
-  "visits": 422
+  "visits": 412
  },
  "year": {
   "from": "2025-12-01",
   "to": "2026-11-30",
   "byMethod": {
    "Перевод": 73700000,
-   "Карта": 111950000,
-   "Наличные": 181800000
+   "Карта": 110950000,
+   "Наличные": 180300000
   },
-  "cashIn": 367450000,
-  "refunds": 1900000,
-  "cash": 365550000,
-  "revenue": 367200000,
-  "cogs": 106230000,
-  "margin": 260970000,
-  "advancesEnd": 1400000,
-  "debtsEnd": 3050000,
-  "dAdvances": 1400000,
-  "dDebts": 3050000,
-  "visits": 422,
-  "clients": 35,
+  "cashIn": 364950000,
+  "refunds": 1500000,
+  "cash": 363450000,
+  "revenue": 363400000,
+  "cogs": 106160000,
+  "margin": 257240000,
+  "advancesEnd": 2400000,
+  "debtsEnd": 2350000,
+  "dAdvances": 2400000,
+  "dDebts": 2350000,
+  "visits": 412,
+  "clients": 34,
   "newClients": 35,
-  "avgCheck": 869000
+  "avgCheck": 882000
  },
  "months": [
   {
@@ -341,24 +343,24 @@
    "from": "2026-11-01",
    "to": "2026-11-30",
    "byMethod": {
-    "Карта": 19850000,
-    "Наличные": 11700000,
+    "Карта": 18850000,
+    "Наличные": 10200000,
     "Перевод": 4650000
    },
-   "cashIn": 36200000,
-   "refunds": 400000,
-   "cash": 35800000,
-   "revenue": 40250000,
-   "cogs": 11650000,
-   "margin": 28600000,
-   "advancesEnd": 1400000,
-   "debtsEnd": 3050000,
-   "dAdvances": -3050000,
-   "dDebts": 1400000,
-   "visits": 48,
-   "clients": 33,
+   "cashIn": 33700000,
+   "refunds": 0,
+   "cash": 33700000,
+   "revenue": 36450000,
+   "cogs": 11580000,
+   "margin": 24870000,
+   "advancesEnd": 2400000,
+   "debtsEnd": 2350000,
+   "dAdvances": -2050000,
+   "dDebts": 700000,
+   "visits": 38,
+   "clients": 31,
    "newClients": 4,
-   "avgCheck": 826000
+   "avgCheck": 959000
   }
  ],
  "cur": {
@@ -550,59 +552,59 @@
    },
    {
     "d": 24,
-    "revenue": 500000,
-    "cash": 500000,
-    "cumRevenue": 36950000,
-    "cumCash": 34200000,
-    "visits": 2
+    "revenue": 0,
+    "cash": 0,
+    "cumRevenue": 36450000,
+    "cumCash": 33700000,
+    "visits": 0
    },
    {
     "d": 25,
-    "revenue": 700000,
-    "cash": 700000,
-    "cumRevenue": 37650000,
-    "cumCash": 34900000,
-    "visits": 2
+    "revenue": 0,
+    "cash": 0,
+    "cumRevenue": 36450000,
+    "cumCash": 33700000,
+    "visits": 0
    },
    {
     "d": 26,
-    "revenue": 1100000,
-    "cash": 100000,
-    "cumRevenue": 38750000,
-    "cumCash": 35000000,
-    "visits": 2
+    "revenue": 0,
+    "cash": 0,
+    "cumRevenue": 36450000,
+    "cumCash": 33700000,
+    "visits": 0
    },
    {
     "d": 27,
-    "revenue": 800000,
-    "cash": 250000,
-    "cumRevenue": 39550000,
-    "cumCash": 35250000,
-    "visits": 2
+    "revenue": 0,
+    "cash": 0,
+    "cumRevenue": 36450000,
+    "cumCash": 33700000,
+    "visits": 0
    },
    {
     "d": 28,
-    "revenue": 350000,
-    "cash": 350000,
-    "cumRevenue": 39900000,
-    "cumCash": 35600000,
-    "visits": 1
+    "revenue": 0,
+    "cash": 0,
+    "cumRevenue": 36450000,
+    "cumCash": 33700000,
+    "visits": 0
    },
    {
     "d": 29,
     "revenue": 0,
-    "cash": 200000,
-    "cumRevenue": 39900000,
-    "cumCash": 35800000,
+    "cash": 0,
+    "cumRevenue": 36450000,
+    "cumCash": 33700000,
     "visits": 0
    },
    {
     "d": 30,
-    "revenue": 350000,
+    "revenue": 0,
     "cash": 0,
-    "cumRevenue": 40250000,
-    "cumCash": 35800000,
-    "visits": 1
+    "cumRevenue": 36450000,
+    "cumCash": 33700000,
+    "visits": 0
    }
   ]
  },
@@ -861,7 +863,7 @@
  },
  "services": {
   "cur": {
-   "total": 40250000,
+   "total": 36450000,
    "rows": [
     {
      "id": "s-botox",
@@ -869,7 +871,7 @@
      "revenue": 14400000,
      "visits": 8,
      "cogs": 5600000,
-     "share": 36,
+     "share": 39,
      "margin": 8800000
     },
     {
@@ -878,17 +880,8 @@
      "revenue": 10400000,
      "visits": 4,
      "cogs": 4000000,
-     "share": 26,
+     "share": 29,
      "margin": 6400000
-    },
-    {
-     "id": "s-clean",
-     "name": "Чистка лица",
-     "revenue": 6200000,
-     "visits": 18,
-     "cogs": 0,
-     "share": 15,
-     "margin": 6200000
     },
     {
      "id": "s-meso",
@@ -896,40 +889,49 @@
      "revenue": 4500000,
      "visits": 6,
      "cogs": 1200000,
-     "share": 11,
+     "share": 12,
      "margin": 3300000
+    },
+    {
+     "id": "s-clean",
+     "name": "Чистка лица",
+     "revenue": 3750000,
+     "visits": 11,
+     "cogs": 0,
+     "share": 10,
+     "margin": 3750000
     },
     {
      "id": "s-peel",
      "name": "Пилинг",
-     "revenue": 2250000,
-     "visits": 5,
-     "cogs": 350000,
-     "share": 6,
-     "margin": 1900000
+     "revenue": 1800000,
+     "visits": 4,
+     "cogs": 280000,
+     "share": 5,
+     "margin": 1520000
     },
     {
      "id": "s-biorev",
      "name": "Биоревитализация",
-     "revenue": 1600000,
+     "revenue": 1000000,
      "visits": 1,
      "cogs": 500000,
-     "share": 4,
-     "margin": 1100000
+     "share": 3,
+     "margin": 500000
     },
     {
      "id": "s-consult",
      "name": "Консультация",
-     "revenue": 900000,
-     "visits": 6,
+     "revenue": 600000,
+     "visits": 4,
      "cogs": 0,
      "share": 2,
-     "margin": 900000
+     "margin": 600000
     }
    ]
   },
   "year": {
-   "total": 367200000,
+   "total": 363400000,
    "rows": [
     {
      "id": "s-botox",
@@ -937,7 +939,7 @@
      "revenue": 137400000,
      "visits": 77,
      "cogs": 51900000,
-     "share": 37,
+     "share": 38,
      "margin": 85500000
     },
     {
@@ -959,40 +961,40 @@
      "margin": 42800000
     },
     {
-     "id": "s-clean",
-     "name": "Чистка лица",
-     "revenue": 35800000,
-     "visits": 103,
-     "cogs": 0,
-     "share": 10,
-     "margin": 35800000
-    },
-    {
      "id": "s-peel",
      "name": "Пилинг",
-     "revenue": 34550000,
-     "visits": 77,
-     "cogs": 5030000,
+     "revenue": 34100000,
+     "visits": 76,
+     "cogs": 4960000,
      "share": 9,
-     "margin": 29520000
+     "margin": 29140000
+    },
+    {
+     "id": "s-clean",
+     "name": "Чистка лица",
+     "revenue": 33350000,
+     "visits": 96,
+     "cogs": 0,
+     "share": 9,
+     "margin": 33350000
     },
     {
      "id": "s-consult",
      "name": "Консультация",
-     "revenue": 7800000,
-     "visits": 52,
+     "revenue": 7500000,
+     "visits": 50,
      "cogs": 0,
      "share": 2,
-     "margin": 7800000
+     "margin": 7500000
     },
     {
      "id": "s-biorev",
      "name": "Биоревитализация",
-     "revenue": 7200000,
+     "revenue": 6600000,
      "visits": 6,
      "cogs": 2500000,
      "share": 2,
-     "margin": 4700000
+     "margin": 4100000
     }
    ]
   }
@@ -1023,7 +1025,7 @@
     2,
     6,
     7,
-    6,
+    5,
     4,
     4,
     5,
@@ -1034,9 +1036,9 @@
    [
     5,
     3,
-    7,
     6,
-    5,
+    6,
+    4,
     8,
     7,
     7,
@@ -1047,9 +1049,9 @@
     7,
     4,
     10,
-    4,
+    3,
     5,
-    8,
+    7,
     5,
     10,
     7,
@@ -1060,11 +1062,11 @@
     6,
     10,
     6,
-    5,
+    4,
     11,
     11,
     8,
-    17,
+    16,
     5
    ],
    [
@@ -1073,10 +1075,10 @@
     12,
     10,
     5,
-    10,
+    9,
     5,
     8,
-    6,
+    5,
     5
    ],
    [
@@ -1088,7 +1090,7 @@
     12,
     11,
     10,
-    9,
+    8,
     8
    ]
   ]
@@ -1151,9 +1153,9 @@
    "name": "Пилинг-состав 30 мл",
    "unit": "флакон",
    "bought": 5100000,
-   "written": 5030000,
-   "leftAmount": 70000,
-   "leftQty": 1,
+   "written": 4960000,
+   "leftAmount": 140000,
+   "leftQty": 2,
    "batches": 13,
    "active": [
     "M"
@@ -3483,11 +3485,11 @@
    "received": "2026-11-15",
    "expires": "2027-11-22",
    "qty": 6,
-   "left": 1,
+   "left": 2,
    "total": 420000,
    "unitCost": 70000,
-   "written": 350000,
-   "leftAmount": 70000,
+   "written": 280000,
+   "leftAmount": 140000,
    "timeline": [
     {
      "date": "2026-11-15",
@@ -3512,11 +3514,6 @@
      "date": "2026-11-19",
      "left": 2,
      "client": "Анора"
-    },
-    {
-     "date": "2026-11-27",
-     "left": 1,
-     "client": "Озода"
     }
    ]
   },
@@ -3564,8 +3561,8 @@
    "visits": 3,
    "lastVisit": "2026-11-19",
    "lastService": "Биоревитализация",
-   "revenue": 3600000,
-   "balance": 0,
+   "revenue": 3000000,
+   "balance": 1000000,
    "next": {
     "text": "Написать о четвёртой процедуре",
     "from": "2026-12-10",
@@ -3603,7 +3600,7 @@
    "lastVisit": "2026-11-19",
    "lastService": "Чистка лица",
    "revenue": 24500000,
-   "balance": 0,
+   "balance": -200000,
    "next": null
   },
   {
@@ -3627,11 +3624,11 @@
    "phone": "+998 90 555-01-05",
    "source": "Instagram",
    "since": "2025-12-01",
-   "visits": 24,
-   "lastVisit": "2026-11-27",
-   "lastService": "Чистка лица",
-   "revenue": 17650000,
-   "balance": -1300000,
+   "visits": 23,
+   "lastVisit": "2026-11-17",
+   "lastService": "Пилинг",
+   "revenue": 17300000,
+   "balance": -950000,
    "next": {
     "text": "Написать о следующей процедуре",
     "from": "2026-12-11",
@@ -3679,10 +3676,10 @@
    "phone": "+998 90 555-01-08",
    "source": "Instagram",
    "since": "2025-12-07",
-   "visits": 28,
-   "lastVisit": "2026-11-28",
-   "lastService": "Чистка лица",
-   "revenue": 26750000,
+   "visits": 27,
+   "lastVisit": "2026-11-05",
+   "lastService": "Мезотерапия",
+   "revenue": 26400000,
    "balance": -350000,
    "next": {
     "text": "Напомнить о контрольном осмотре",
@@ -3736,10 +3733,10 @@
    "phone": "+998 90 555-01-11",
    "source": "2GIS",
    "since": "2025-12-16",
-   "visits": 22,
-   "lastVisit": "2026-11-24",
-   "lastService": "Чистка лица",
-   "revenue": 15900000,
+   "visits": 21,
+   "lastVisit": "2026-11-10",
+   "lastService": "Контурная пластика губ",
+   "revenue": 15550000,
    "balance": 0,
    "next": {
     "text": "Написать о коррекции",
@@ -3769,10 +3766,10 @@
    "phone": "+998 90 555-01-13",
    "source": "Telegram",
    "since": "2026-01-03",
-   "visits": 23,
-   "lastVisit": "2026-11-25",
+   "visits": 22,
+   "lastVisit": "2026-10-13",
    "lastService": "Чистка лица",
-   "revenue": 25000000,
+   "revenue": 24650000,
    "balance": 0,
    "next": {
     "text": "Написать о коррекции",
@@ -3864,10 +3861,10 @@
    "phone": "+998 90 555-01-18",
    "source": "Рекомендация",
    "since": "2026-06-13",
-   "visits": 10,
-   "lastVisit": "2026-11-25",
-   "lastService": "Чистка лица",
-   "revenue": 8900000,
+   "visits": 9,
+   "lastVisit": "2026-11-07",
+   "lastService": "Ботулинотерапия",
+   "revenue": 8550000,
    "balance": 0,
    "next": {
     "text": "Написать о коррекции",
@@ -3883,10 +3880,10 @@
    "phone": "+998 90 555-01-19",
    "source": "Telegram",
    "since": "2026-06-24",
-   "visits": 10,
-   "lastVisit": "2026-11-26",
-   "lastService": "Чистка лица",
-   "revenue": 11950000,
+   "visits": 9,
+   "lastVisit": "2026-11-13",
+   "lastService": "Ботулинотерапия",
+   "revenue": 11600000,
    "balance": 0,
    "next": {
     "text": "Написать о коррекции",
@@ -3982,10 +3979,10 @@
    "phone": "+998 90 555-01-25",
    "source": "Рекомендация",
    "since": "2026-08-21",
-   "visits": 7,
-   "lastVisit": "2026-11-26",
-   "lastService": "Консультация",
-   "revenue": 6650000,
+   "visits": 6,
+   "lastVisit": "2026-11-14",
+   "lastService": "Мезотерапия",
+   "revenue": 6500000,
    "balance": 0,
    "next": {
     "text": "Написать о коррекции",
@@ -4034,11 +4031,11 @@
    "phone": "+998 90 555-01-28",
    "source": "2GIS",
    "since": "2026-10-03",
-   "visits": 4,
-   "lastVisit": "2026-11-30",
+   "visits": 3,
+   "lastVisit": "2026-11-12",
    "lastService": "Чистка лица",
-   "revenue": 3450000,
-   "balance": -350000,
+   "revenue": 3100000,
+   "balance": 0,
    "next": null
   },
   {
@@ -4048,16 +4045,16 @@
    "phone": "+998 90 555-01-29",
    "source": "Рекомендация",
    "since": "2026-10-20",
-   "visits": 4,
-   "lastVisit": "2026-11-27",
-   "lastService": "Пилинг",
-   "revenue": 3550000,
-   "balance": -200000,
+   "visits": 3,
+   "lastVisit": "2026-11-14",
+   "lastService": "Контурная пластика губ",
+   "revenue": 3100000,
+   "balance": 0,
    "next": {
-    "text": "Написать о следующей процедуре",
-    "from": "2026-12-21",
-    "to": "2026-12-29",
-    "label": "через 3–4 недели"
+    "text": "Напомнить о контрольном осмотре",
+    "from": "2027-05-09",
+    "to": "2027-05-17",
+    "label": "через полгода"
    }
   },
   {
@@ -4137,10 +4134,10 @@
    "phone": "+998 90 555-01-35",
    "source": "Рекомендация",
    "since": "2026-11-24",
-   "visits": 1,
-   "lastVisit": "2026-11-24",
-   "lastService": "Консультация",
-   "revenue": 150000,
+   "visits": 0,
+   "lastVisit": null,
+   "lastService": null,
+   "revenue": 0,
    "balance": 0,
    "next": null
   }
@@ -5035,369 +5032,23 @@
    "cash": 350000,
    "revenue": 0,
    "id": "pay-0421"
-  },
-  {
-   "date": "2026-11-24",
-   "client": "Лайло Умарова",
-   "cid": "c-35",
-   "kind": "Начисление",
-   "title": "Консультация",
-   "method": "",
-   "cash": 0,
-   "revenue": 150000,
-   "cogs": 0,
-   "batch": "",
-   "id": "acc-0414"
-  },
-  {
-   "date": "2026-11-24",
-   "client": "Азиза Назарова",
-   "cid": "c-11",
-   "kind": "Начисление",
-   "title": "Чистка лица",
-   "method": "",
-   "cash": 0,
-   "revenue": 350000,
-   "cogs": 0,
-   "batch": "",
-   "id": "acc-0415"
-  },
-  {
-   "date": "2026-11-24",
-   "client": "Лайло Умарова",
-   "cid": "c-35",
-   "kind": "Оплата",
-   "title": "Консультация",
-   "method": "Карта",
-   "cash": 150000,
-   "revenue": 0,
-   "id": "pay-0422"
-  },
-  {
-   "date": "2026-11-24",
-   "client": "Азиза Назарова",
-   "cid": "c-11",
-   "kind": "Оплата",
-   "title": "Чистка лица",
-   "method": "Наличные",
-   "cash": 350000,
-   "revenue": 0,
-   "id": "pay-0423"
-  },
-  {
-   "date": "2026-11-25",
-   "client": "Нодира Мирзаева",
-   "cid": "c-13",
-   "kind": "Начисление",
-   "title": "Чистка лица",
-   "method": "",
-   "cash": 0,
-   "revenue": 350000,
-   "cogs": 0,
-   "batch": "",
-   "id": "acc-0416"
-  },
-  {
-   "date": "2026-11-25",
-   "client": "Ирода Садыкова",
-   "cid": "c-18",
-   "kind": "Начисление",
-   "title": "Чистка лица",
-   "method": "",
-   "cash": 0,
-   "revenue": 350000,
-   "cogs": 0,
-   "batch": "",
-   "id": "acc-0417"
-  },
-  {
-   "date": "2026-11-25",
-   "client": "Нодира Мирзаева",
-   "cid": "c-13",
-   "kind": "Оплата",
-   "title": "Чистка лица",
-   "method": "Наличные",
-   "cash": 350000,
-   "revenue": 0,
-   "id": "pay-0424"
-  },
-  {
-   "date": "2026-11-25",
-   "client": "Ирода Садыкова",
-   "cid": "c-18",
-   "kind": "Оплата",
-   "title": "Чистка лица",
-   "method": "Карта",
-   "cash": 350000,
-   "revenue": 0,
-   "id": "pay-0425"
-  },
-  {
-   "date": "2026-11-26",
-   "client": "Дилноза Юсупова",
-   "cid": "c-01",
-   "kind": "Пересчёт",
-   "title": "Пересчёт 3 × 200 000: курс прерван, сделанное по разовой цене",
-   "method": "",
-   "cash": 0,
-   "revenue": 600000,
-   "cogs": 0,
-   "batch": "",
-   "id": "acc-0004"
-  },
-  {
-   "date": "2026-11-26",
-   "client": "Чарос Рахимова",
-   "cid": "c-25",
-   "kind": "Начисление",
-   "title": "Консультация",
-   "method": "",
-   "cash": 0,
-   "revenue": 150000,
-   "cogs": 0,
-   "batch": "",
-   "id": "acc-0418"
-  },
-  {
-   "date": "2026-11-26",
-   "client": "Мунира Ташпулатова",
-   "cid": "c-19",
-   "kind": "Начисление",
-   "title": "Чистка лица",
-   "method": "",
-   "cash": 0,
-   "revenue": 350000,
-   "cogs": 0,
-   "batch": "",
-   "id": "acc-0419"
-  },
-  {
-   "date": "2026-11-26",
-   "client": "Дилноза Юсупова",
-   "cid": "c-01",
-   "kind": "Возврат",
-   "title": "Возврат остатка аванса",
-   "method": "Перевод",
-   "cash": -400000,
-   "revenue": 0,
-   "id": "pay-0002"
-  },
-  {
-   "date": "2026-11-26",
-   "client": "Чарос Рахимова",
-   "cid": "c-25",
-   "kind": "Оплата",
-   "title": "Консультация",
-   "method": "Карта",
-   "cash": 150000,
-   "revenue": 0,
-   "id": "pay-0426"
-  },
-  {
-   "date": "2026-11-26",
-   "client": "Мунира Ташпулатова",
-   "cid": "c-19",
-   "kind": "Оплата",
-   "title": "Чистка лица",
-   "method": "Наличные",
-   "cash": 350000,
-   "revenue": 0,
-   "id": "pay-0427"
-  },
-  {
-   "date": "2026-11-27",
-   "client": "Озода Назарова",
-   "cid": "c-29",
-   "kind": "Начисление",
-   "title": "Пилинг",
-   "method": "",
-   "cash": 0,
-   "revenue": 450000,
-   "cogs": 70000,
-   "batch": "Пилинг-состав 30 мл, партия M",
-   "id": "acc-0420"
-  },
-  {
-   "date": "2026-11-27",
-   "client": "Гулноза Каримова",
-   "cid": "c-05",
-   "kind": "Начисление",
-   "title": "Чистка лица",
-   "method": "",
-   "cash": 0,
-   "revenue": 350000,
-   "cogs": 0,
-   "batch": "",
-   "id": "acc-0421"
-  },
-  {
-   "date": "2026-11-27",
-   "client": "Озода Назарова",
-   "cid": "c-29",
-   "kind": "Оплата",
-   "title": "Пилинг",
-   "method": "Наличные",
-   "cash": 250000,
-   "revenue": 0,
-   "id": "pay-0428"
-  },
-  {
-   "date": "2026-11-28",
-   "client": "Камила Абдуллаева",
-   "cid": "c-08",
-   "kind": "Начисление",
-   "title": "Чистка лица",
-   "method": "",
-   "cash": 0,
-   "revenue": 350000,
-   "cogs": 0,
-   "batch": "",
-   "id": "acc-0422"
-  },
-  {
-   "date": "2026-11-28",
-   "client": "Камила Абдуллаева",
-   "cid": "c-08",
-   "kind": "Оплата",
-   "title": "Чистка лица",
-   "method": "Карта",
-   "cash": 350000,
-   "revenue": 0,
-   "id": "pay-0429"
-  },
-  {
-   "date": "2026-11-29",
-   "client": "Севара Рахимова",
-   "cid": "c-03",
-   "kind": "Оплата",
-   "title": "Доплата за визит",
-   "method": "Наличные",
-   "cash": 200000,
-   "revenue": 0,
-   "id": "pay-0430"
-  },
-  {
-   "date": "2026-11-30",
-   "client": "Мохира Исмаилова",
-   "cid": "c-28",
-   "kind": "Начисление",
-   "title": "Чистка лица",
-   "method": "",
-   "cash": 0,
-   "revenue": 350000,
-   "cogs": 0,
-   "batch": "",
-   "id": "acc-0423"
   }
  ],
  "today": {
-  "date": "2026-11-19",
+  "date": "2026-11-23",
   "visits": [
    {
-    "time": "10:00",
-    "client": "Севара Рахимова",
-    "firstName": "Севара",
-    "cid": "c-03",
-    "service": "Чистка лица",
-    "minutes": 75,
-    "amount": 350000,
-    "note": "",
-    "balanceBefore": -200000,
-    "batch": null,
-    "visitsBefore": 25
-   },
-   {
-    "time": "10:30",
-    "client": "Анора Мирзаева",
-    "firstName": "Анора",
-    "cid": "c-31",
-    "service": "Пилинг",
-    "minutes": 40,
-    "amount": 450000,
-    "note": "",
-    "balanceBefore": 0,
-    "batch": {
-     "label": "M",
-     "prep": "Пилинг-состав 30 мл"
-    },
-    "visitsBefore": 1
-   },
-   {
-    "time": "11:30",
-    "client": "Дилноза Юсупова",
-    "firstName": "Дилноза",
-    "cid": "c-01",
-    "service": "Биоревитализация",
-    "minutes": 60,
-    "amount": 1000000,
-    "note": "Процедура 3 курса. Перенос с 05.11.",
-    "balanceBefore": 2000000,
-    "batch": {
-     "label": "B",
-     "prep": "Ревиталь HA 2 мл"
-    },
-    "visitsBefore": 2
-   },
-   {
-    "time": "14:00",
-    "client": "Малика Исмаилова",
-    "firstName": "Малика",
-    "cid": "c-10",
-    "service": "Пилинг",
-    "minutes": 40,
-    "amount": 450000,
-    "note": "",
-    "balanceBefore": -350000,
-    "batch": {
-     "label": "M",
-     "prep": "Пилинг-состав 30 мл"
-    },
-    "visitsBefore": 22
-   },
-   {
-    "time": "15:00",
-    "client": "Васила Алиева",
-    "firstName": "Васила",
-    "cid": "c-32",
+    "time": "17:00",
+    "client": "Райхон Холматова",
+    "firstName": "Райхон",
+    "cid": "c-21",
     "service": "Чистка лица",
     "minutes": 75,
     "amount": 350000,
     "note": "",
     "balanceBefore": 0,
     "batch": null,
-    "visitsBefore": 1
-   },
-   {
-    "time": "16:00",
-    "client": "Мадина Абдуллаева",
-    "firstName": "Мадина",
-    "cid": "c-04",
-    "service": "Ботулинотерапия",
-    "minutes": 45,
-    "amount": 1800000,
-    "note": "",
-    "balanceBefore": 0,
-    "batch": {
-     "label": "P",
-     "prep": "Ботулотоксин 100 ед."
-    },
-    "visitsBefore": 25
-   },
-   {
-    "time": "18:00",
-    "client": "Феруза Юсупова",
-    "firstName": "Феруза",
-    "cid": "c-06",
-    "service": "Мезотерапия",
-    "minutes": 45,
-    "amount": 700000,
-    "note": "",
-    "balanceBefore": 200000,
-    "batch": {
-     "label": "H",
-     "prep": "Мезококтейль 5 мл"
-    },
-    "visitsBefore": 23
+    "visitsBefore": 6
    }
   ],
   "agreements": [
@@ -5454,25 +5105,27 @@
     "to": "2026-11-23",
     "label": "через 3–4 недели",
     "overdue": false
+   },
+   {
+    "client": "Ирода Садыкова",
+    "cid": "c-18",
+    "text": "Написать о коррекции",
+    "from": "2026-11-20",
+    "to": "2026-11-28",
+    "label": "через 4 месяца",
+    "overdue": false
+   },
+   {
+    "client": "Юлдуз Каримова",
+    "cid": "c-23",
+    "text": "Написать о следующей процедуре",
+    "from": "2026-11-21",
+    "to": "2026-11-29",
+    "label": "через 3–4 недели",
+    "overdue": false
    }
   ],
   "week": [
-   {
-    "date": "2026-11-16",
-    "visits": 2
-   },
-   {
-    "date": "2026-11-17",
-    "visits": 2
-   },
-   {
-    "date": "2026-11-18",
-    "visits": 1
-   },
-   {
-    "date": "2026-11-19",
-    "visits": 7
-   },
    {
     "date": "2026-11-20",
     "visits": 2
@@ -5483,6 +5136,22 @@
    },
    {
     "date": "2026-11-22",
+    "visits": 0
+   },
+   {
+    "date": "2026-11-23",
+    "visits": 1
+   },
+   {
+    "date": "2026-11-24",
+    "visits": 0
+   },
+   {
+    "date": "2026-11-25",
+    "visits": 0
+   },
+   {
+    "date": "2026-11-26",
     "visits": 0
    }
   ]
@@ -5533,26 +5202,6 @@
     "cogs": 500000,
     "liability": 1000000,
     "margin": 500000
-   },
-   {
-    "date": "2026-11-26",
-    "o": 2,
-    "title": "Пересчёт 3 × 200 000",
-    "cash": 0,
-    "revenue": 600000,
-    "cogs": null,
-    "liability": 400000,
-    "margin": 600000
-   },
-   {
-    "date": "2026-11-26",
-    "o": 3,
-    "title": "Возврат",
-    "cash": -400000,
-    "revenue": 0,
-    "cogs": null,
-    "liability": 0,
-    "margin": null
    }
   ],
   "months": [
@@ -5577,18 +5226,18 @@
    {
     "key": "2026-11",
     "full": "Ноябрь",
-    "cash": -400000,
-    "revenue": 1600000,
+    "cash": 0,
+    "revenue": 1000000,
     "cogs": 500000,
-    "margin": 1100000,
-    "liability": 0
+    "margin": 500000,
+    "liability": 1000000
    }
   ],
   "plan": {
    "id": "pl-0001",
    "clientId": "c-01",
    "name": "Курс биоревитализации",
-   "status": "прерван 26.11",
+   "status": "идёт",
    "steps": [
     {
      "n": 1,
@@ -5597,7 +5246,8 @@
      "to": "2026-09-12",
      "price": 1000000,
      "status": "сделано",
-     "visitId": "v-0001"
+     "visitId": "v-0001",
+     "appointmentId": null
     },
     {
      "n": 2,
@@ -5606,7 +5256,8 @@
      "to": "2026-10-10",
      "price": 1000000,
      "status": "сделано",
-     "visitId": "v-0002"
+     "visitId": "v-0002",
+     "appointmentId": null
     },
     {
      "n": 3,
@@ -5616,7 +5267,8 @@
      "price": 1000000,
      "status": "сделано",
      "visitId": "v-0003",
-     "moved": "Перенос с 05.11 на 19.11"
+     "moved": "Перенос с 05.11 на 19.11",
+     "appointmentId": null
     },
     {
      "n": 4,
@@ -5624,13 +5276,13 @@
      "from": "2026-12-10",
      "to": "2026-12-17",
      "price": 1000000,
-     "status": "отказ",
-     "statusOnToday": "согласовано",
-     "visitId": null
+     "status": "согласовано",
+     "visitId": null,
+     "appointmentId": null
     }
    ]
   },
-  "balanceMorning": 2000000,
+  "balanceMorning": 1000000,
   "balanceAfter": 1000000
  },
  "plans": [
@@ -5638,7 +5290,7 @@
    "id": "pl-0001",
    "clientId": "c-01",
    "name": "Курс биоревитализации",
-   "status": "прерван 26.11",
+   "status": "идёт",
    "steps": [
     {
      "n": 1,
@@ -5647,7 +5299,8 @@
      "to": "2026-09-12",
      "price": 1000000,
      "status": "сделано",
-     "visitId": "v-0001"
+     "visitId": "v-0001",
+     "appointmentId": null
     },
     {
      "n": 2,
@@ -5656,7 +5309,8 @@
      "to": "2026-10-10",
      "price": 1000000,
      "status": "сделано",
-     "visitId": "v-0002"
+     "visitId": "v-0002",
+     "appointmentId": null
     },
     {
      "n": 3,
@@ -5666,7 +5320,8 @@
      "price": 1000000,
      "status": "сделано",
      "visitId": "v-0003",
-     "moved": "Перенос с 05.11 на 19.11"
+     "moved": "Перенос с 05.11 на 19.11",
+     "appointmentId": null
     },
     {
      "n": 4,
@@ -5674,9 +5329,9 @@
      "from": "2026-12-10",
      "to": "2026-12-17",
      "price": 1000000,
-     "status": "отказ",
-     "statusOnToday": "согласовано",
-     "visitId": null
+     "status": "согласовано",
+     "visitId": null,
+     "appointmentId": null
     }
    ],
    "client": "Дилноза Юсупова"
@@ -5694,7 +5349,8 @@
      "to": "2026-02-15",
      "price": 700000,
      "status": "сделано",
-     "visitId": "v-0067"
+     "visitId": "v-0067",
+     "appointmentId": null
     },
     {
      "n": 2,
@@ -5703,7 +5359,8 @@
      "to": "2026-03-01",
      "price": 700000,
      "status": "сделано",
-     "visitId": "v-0079"
+     "visitId": "v-0079",
+     "appointmentId": null
     },
     {
      "n": 3,
@@ -5712,7 +5369,8 @@
      "to": "2026-03-15",
      "price": 700000,
      "status": "сделано",
-     "visitId": "v-0092"
+     "visitId": "v-0092",
+     "appointmentId": null
     },
     {
      "n": 4,
@@ -5721,7 +5379,8 @@
      "to": "2026-03-29",
      "price": 700000,
      "status": "сделано",
-     "visitId": "v-0107"
+     "visitId": "v-0107",
+     "appointmentId": null
     }
    ],
    "client": "Гулноза Каримова"
@@ -5739,7 +5398,8 @@
      "to": "2026-05-24",
      "price": 700000,
      "status": "сделано",
-     "visitId": "v-0170"
+     "visitId": "v-0170",
+     "appointmentId": null
     },
     {
      "n": 2,
@@ -5748,7 +5408,8 @@
      "to": "2026-06-07",
      "price": 700000,
      "status": "сделано",
-     "visitId": "v-0187"
+     "visitId": "v-0187",
+     "appointmentId": null
     },
     {
      "n": 3,
@@ -5757,7 +5418,8 @@
      "to": "2026-06-21",
      "price": 700000,
      "status": "сделано",
-     "visitId": "v-0206"
+     "visitId": "v-0206",
+     "appointmentId": null
     },
     {
      "n": 4,
@@ -5766,7 +5428,8 @@
      "to": "2026-07-05",
      "price": 700000,
      "status": "сделано",
-     "visitId": "v-0218"
+     "visitId": "v-0218",
+     "appointmentId": null
     }
    ],
    "client": "Зарина Рахимова"
@@ -5784,7 +5447,8 @@
      "to": "2026-09-27",
      "price": 700000,
      "status": "сделано",
-     "visitId": "v-0314"
+     "visitId": "v-0314",
+     "appointmentId": null
     },
     {
      "n": 2,
@@ -5793,7 +5457,8 @@
      "to": "2026-10-11",
      "price": 700000,
      "status": "сделано",
-     "visitId": "v-0336"
+     "visitId": "v-0336",
+     "appointmentId": null
     },
     {
      "n": 3,
@@ -5802,7 +5467,8 @@
      "to": "2026-10-25",
      "price": 700000,
      "status": "сделано",
-     "visitId": "v-0357"
+     "visitId": "v-0357",
+     "appointmentId": null
     },
     {
      "n": 4,
@@ -5811,7 +5477,8 @@
      "to": "2026-11-08",
      "price": 700000,
      "status": "сделано",
-     "visitId": "v-0381"
+     "visitId": "v-0381",
+     "appointmentId": null
     }
    ],
    "client": "Камила Абдуллаева"
@@ -5829,7 +5496,8 @@
      "to": "2026-11-01",
      "price": 700000,
      "status": "сделано",
-     "visitId": "v-0370"
+     "visitId": "v-0370",
+     "appointmentId": null
     },
     {
      "n": 2,
@@ -5838,7 +5506,8 @@
      "to": "2026-11-15",
      "price": 700000,
      "status": "сделано",
-     "visitId": "v-0390"
+     "visitId": "v-0390",
+     "appointmentId": null
     },
     {
      "n": 3,
@@ -5847,7 +5516,8 @@
      "to": "2026-11-29",
      "price": 700000,
      "status": "согласовано",
-     "visitId": null
+     "visitId": null,
+     "appointmentId": null
     },
     {
      "n": 4,
@@ -5856,7 +5526,8 @@
      "to": "2026-12-13",
      "price": 700000,
      "status": "предложено",
-     "visitId": null
+     "visitId": null,
+     "appointmentId": null
     }
    ],
    "client": "Шахноза Турсунова"
@@ -5874,7 +5545,8 @@
      "to": "2026-11-22",
      "price": 700000,
      "status": "сделано",
-     "visitId": "v-0402"
+     "visitId": "v-0402",
+     "appointmentId": null
     },
     {
      "n": 2,
@@ -5883,7 +5555,8 @@
      "to": "2026-12-06",
      "price": 700000,
      "status": "согласовано",
-     "visitId": null
+     "visitId": null,
+     "appointmentId": null
     },
     {
      "n": 3,
@@ -5892,7 +5565,8 @@
      "to": "2026-12-20",
      "price": 700000,
      "status": "предложено",
-     "visitId": null
+     "visitId": null,
+     "appointmentId": null
     },
     {
      "n": 4,
@@ -5901,7 +5575,8 @@
      "to": "2027-01-03",
      "price": 700000,
      "status": "предложено",
-     "visitId": null
+     "visitId": null,
+     "appointmentId": null
     }
    ],
    "client": "Феруза Юсупова"
@@ -5915,11 +5590,11 @@
    "phone": "+998 90 555-01-05",
    "source": "Instagram",
    "since": "2025-12-01",
-   "visits": 24,
-   "lastVisit": "2026-11-27",
-   "lastService": "Чистка лица",
-   "revenue": 17650000,
-   "balance": -1300000,
+   "visits": 23,
+   "lastVisit": "2026-11-17",
+   "lastService": "Пилинг",
+   "revenue": 17300000,
+   "balance": -950000,
    "next": {
     "text": "Написать о следующей процедуре",
     "from": "2026-12-11",
@@ -5953,10 +5628,10 @@
    "phone": "+998 90 555-01-08",
    "source": "Instagram",
    "since": "2025-12-07",
-   "visits": 28,
-   "lastVisit": "2026-11-28",
-   "lastService": "Чистка лица",
-   "revenue": 26750000,
+   "visits": 27,
+   "lastVisit": "2026-11-05",
+   "lastService": "Мезотерапия",
+   "revenue": 26400000,
    "balance": -350000,
    "next": {
     "text": "Напомнить о контрольном осмотре",
@@ -5985,37 +5660,18 @@
    }
   },
   {
-   "id": "c-28",
-   "name": "Мохира Исмаилова",
-   "firstName": "Мохира",
-   "phone": "+998 90 555-01-28",
-   "source": "2GIS",
-   "since": "2026-10-03",
-   "visits": 4,
-   "lastVisit": "2026-11-30",
+   "id": "c-03",
+   "name": "Севара Рахимова",
+   "firstName": "Севара",
+   "phone": "+998 90 555-01-03",
+   "source": "Instagram",
+   "since": "2025-12-05",
+   "visits": 26,
+   "lastVisit": "2026-11-19",
    "lastService": "Чистка лица",
-   "revenue": 3450000,
-   "balance": -350000,
-   "next": null
-  },
-  {
-   "id": "c-29",
-   "name": "Озода Назарова",
-   "firstName": "Озода",
-   "phone": "+998 90 555-01-29",
-   "source": "Рекомендация",
-   "since": "2026-10-20",
-   "visits": 4,
-   "lastVisit": "2026-11-27",
-   "lastService": "Пилинг",
-   "revenue": 3550000,
+   "revenue": 24500000,
    "balance": -200000,
-   "next": {
-    "text": "Написать о следующей процедуре",
-    "from": "2026-12-21",
-    "to": "2026-12-29",
-    "label": "через 3–4 недели"
-   }
+   "next": null
   }
  ],
  "advances": [
@@ -6036,6 +5692,25 @@
     "from": "2026-12-08",
     "to": "2026-12-16",
     "label": "через 4 месяца"
+   }
+  },
+  {
+   "id": "c-01",
+   "name": "Дилноза Юсупова",
+   "firstName": "Дилноза",
+   "phone": "+998 90 555-01-01",
+   "source": "Рекомендация",
+   "since": "2026-09-01",
+   "visits": 3,
+   "lastVisit": "2026-11-19",
+   "lastService": "Биоревитализация",
+   "revenue": 3000000,
+   "balance": 1000000,
+   "next": {
+    "text": "Написать о четвёртой процедуре",
+    "from": "2026-12-10",
+    "to": "2026-12-17",
+    "label": "через 3–4 недели"
    }
   }
  ]

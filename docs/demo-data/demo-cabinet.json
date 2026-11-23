@@ -7,8 +7,10 @@
    "from": "2025-12-01",
    "to": "2026-11-30"
   },
-  "today": "2026-11-19",
-  "generated": "node docs/demo-data/generate.mjs"
+  "today": "2026-11-23",
+  "scenarioDay": "2026-11-19",
+  "generated": "node docs/demo-data/generate.mjs",
+  "cut": "Данные обрезаны по 2026-11-23: позже — только записи без закрытия (D-029)."
  },
  "services": [
   {
@@ -12320,211 +12322,88 @@
    "photos": [],
    "note": "",
    "key": "vk-412"
-  },
+  }
+ ],
+ "appointments": [
   {
-   "id": "v-0413",
+   "id": "a-0413",
+   "visitOf": "v-0413",
    "clientId": "c-35",
    "date": "2026-11-24",
    "time": "11:30",
-   "status": "закрыт",
-   "lines": [
-    {
-     "serviceId": "s-consult",
-     "price": 150000,
-     "discount": 0
-    }
-   ],
-   "amount": 150000,
-   "batchUse": [],
-   "photos": [],
-   "note": "",
-   "key": "vk-413"
+   "serviceId": "s-consult"
   },
   {
-   "id": "v-0414",
+   "id": "a-0414",
+   "visitOf": "v-0414",
    "clientId": "c-11",
    "date": "2026-11-24",
    "time": "14:00",
-   "status": "закрыт",
-   "lines": [
-    {
-     "serviceId": "s-clean",
-     "price": 350000,
-     "discount": 0
-    }
-   ],
-   "amount": 350000,
-   "batchUse": [],
-   "photos": [],
-   "note": "",
-   "key": "vk-414"
+   "serviceId": "s-clean"
   },
   {
-   "id": "v-0415",
+   "id": "a-0415",
+   "visitOf": "v-0415",
    "clientId": "c-13",
    "date": "2026-11-25",
    "time": "12:30",
-   "status": "закрыт",
-   "lines": [
-    {
-     "serviceId": "s-clean",
-     "price": 350000,
-     "discount": 0
-    }
-   ],
-   "amount": 350000,
-   "batchUse": [],
-   "photos": [],
-   "note": "",
-   "key": "vk-415"
+   "serviceId": "s-clean"
   },
   {
-   "id": "v-0416",
+   "id": "a-0416",
+   "visitOf": "v-0416",
    "clientId": "c-18",
    "date": "2026-11-25",
    "time": "15:00",
-   "status": "закрыт",
-   "lines": [
-    {
-     "serviceId": "s-clean",
-     "price": 350000,
-     "discount": 0
-    }
-   ],
-   "amount": 350000,
-   "batchUse": [],
-   "photos": [],
-   "note": "",
-   "key": "vk-416"
+   "serviceId": "s-clean"
   },
   {
-   "id": "v-0417",
+   "id": "a-0417",
+   "visitOf": "v-0417",
    "clientId": "c-25",
    "date": "2026-11-26",
    "time": "14:00",
-   "status": "закрыт",
-   "lines": [
-    {
-     "serviceId": "s-consult",
-     "price": 150000,
-     "discount": 0
-    }
-   ],
-   "amount": 150000,
-   "batchUse": [],
-   "photos": [],
-   "note": "",
-   "key": "vk-417"
+   "serviceId": "s-consult"
   },
   {
-   "id": "v-0418",
+   "id": "a-0418",
+   "visitOf": "v-0418",
    "clientId": "c-19",
    "date": "2026-11-26",
    "time": "18:00",
-   "status": "закрыт",
-   "lines": [
-    {
-     "serviceId": "s-clean",
-     "price": 350000,
-     "discount": 0
-    }
-   ],
-   "amount": 350000,
-   "batchUse": [],
-   "photos": [],
-   "note": "",
-   "key": "vk-418"
+   "serviceId": "s-clean"
   },
   {
-   "id": "v-0420",
+   "id": "a-0420",
+   "visitOf": "v-0420",
    "clientId": "c-05",
    "date": "2026-11-27",
    "time": "15:00",
-   "status": "закрыт",
-   "lines": [
-    {
-     "serviceId": "s-clean",
-     "price": 350000,
-     "discount": 0
-    }
-   ],
-   "amount": 350000,
-   "batchUse": [],
-   "photos": [],
-   "note": "",
-   "key": "vk-420"
+   "serviceId": "s-clean"
   },
   {
-   "id": "v-0419",
+   "id": "a-0419",
+   "visitOf": "v-0419",
    "clientId": "c-29",
    "date": "2026-11-27",
    "time": "18:00",
-   "status": "закрыт",
-   "lines": [
-    {
-     "serviceId": "s-peel",
-     "price": 450000,
-     "discount": 0
-    }
-   ],
-   "amount": 450000,
-   "batchUse": [
-    {
-     "batchId": "b-0047",
-     "qty": 1,
-     "amount": 70000
-    }
-   ],
-   "photos": [
-    {
-     "type": "до",
-     "angle": "анфас"
-    },
-    {
-     "type": "после",
-     "angle": "анфас"
-    }
-   ],
-   "note": "",
-   "key": "vk-419"
+   "serviceId": "s-peel"
   },
   {
-   "id": "v-0421",
+   "id": "a-0421",
+   "visitOf": "v-0421",
    "clientId": "c-08",
    "date": "2026-11-28",
    "time": "18:00",
-   "status": "закрыт",
-   "lines": [
-    {
-     "serviceId": "s-clean",
-     "price": 350000,
-     "discount": 0
-    }
-   ],
-   "amount": 350000,
-   "batchUse": [],
-   "photos": [],
-   "note": "",
-   "key": "vk-421"
+   "serviceId": "s-clean"
   },
   {
-   "id": "v-0422",
+   "id": "a-0422",
+   "visitOf": "v-0422",
    "clientId": "c-28",
    "date": "2026-11-30",
    "time": "12:30",
-   "status": "закрыт",
-   "lines": [
-    {
-     "serviceId": "s-clean",
-     "price": 350000,
-     "discount": 0
-    }
-   ],
-   "amount": 350000,
-   "batchUse": [],
-   "photos": [],
-   "note": "",
-   "key": "vk-422"
+   "serviceId": "s-clean"
   }
  ],
  "payments": [
@@ -12538,17 +12417,6 @@
    "visitId": null,
    "note": "Аванс за курс из 4 процедур",
    "key": "k-1"
-  },
-  {
-   "id": "pay-0002",
-   "clientId": "c-01",
-   "date": "2026-11-26",
-   "amount": 400000,
-   "method": "Перевод",
-   "type": "refund",
-   "visitId": null,
-   "note": "Возврат остатка аванса",
-   "key": "k-2"
   },
   {
    "id": "pay-0003",
@@ -17158,105 +17026,6 @@
    "visitId": "v-0412",
    "note": "",
    "key": "k-421"
-  },
-  {
-   "id": "pay-0422",
-   "clientId": "c-35",
-   "date": "2026-11-24",
-   "amount": 150000,
-   "method": "Карта",
-   "type": "in",
-   "visitId": "v-0413",
-   "note": "",
-   "key": "k-422"
-  },
-  {
-   "id": "pay-0423",
-   "clientId": "c-11",
-   "date": "2026-11-24",
-   "amount": 350000,
-   "method": "Наличные",
-   "type": "in",
-   "visitId": "v-0414",
-   "note": "",
-   "key": "k-423"
-  },
-  {
-   "id": "pay-0424",
-   "clientId": "c-13",
-   "date": "2026-11-25",
-   "amount": 350000,
-   "method": "Наличные",
-   "type": "in",
-   "visitId": "v-0415",
-   "note": "",
-   "key": "k-424"
-  },
-  {
-   "id": "pay-0425",
-   "clientId": "c-18",
-   "date": "2026-11-25",
-   "amount": 350000,
-   "method": "Карта",
-   "type": "in",
-   "visitId": "v-0416",
-   "note": "",
-   "key": "k-425"
-  },
-  {
-   "id": "pay-0426",
-   "clientId": "c-25",
-   "date": "2026-11-26",
-   "amount": 150000,
-   "method": "Карта",
-   "type": "in",
-   "visitId": "v-0417",
-   "note": "",
-   "key": "k-426"
-  },
-  {
-   "id": "pay-0427",
-   "clientId": "c-19",
-   "date": "2026-11-26",
-   "amount": 350000,
-   "method": "Наличные",
-   "type": "in",
-   "visitId": "v-0418",
-   "note": "",
-   "key": "k-427"
-  },
-  {
-   "id": "pay-0428",
-   "clientId": "c-29",
-   "date": "2026-11-27",
-   "amount": 250000,
-   "method": "Наличные",
-   "type": "in",
-   "visitId": "v-0419",
-   "note": "",
-   "key": "k-428"
-  },
-  {
-   "id": "pay-0429",
-   "clientId": "c-08",
-   "date": "2026-11-28",
-   "amount": 350000,
-   "method": "Карта",
-   "type": "in",
-   "visitId": "v-0421",
-   "note": "",
-   "key": "k-429"
-  },
-  {
-   "id": "pay-0430",
-   "clientId": "c-03",
-   "date": "2026-11-29",
-   "amount": 200000,
-   "method": "Наличные",
-   "type": "in",
-   "visitId": "v-0399",
-   "note": "Доплата за визит",
-   "key": "k-430"
   }
  ],
  "accruals": [
@@ -17289,16 +17058,6 @@
    "serviceId": "s-biorev",
    "kind": "service",
    "note": ""
-  },
-  {
-   "id": "acc-0004",
-   "clientId": "c-01",
-   "date": "2026-11-26",
-   "amount": 600000,
-   "visitId": null,
-   "serviceId": "s-biorev",
-   "kind": "adjustment",
-   "note": "Пересчёт 3 × 200 000: курс прерван, сделанное по разовой цене"
   },
   {
    "id": "acc-0005",
@@ -21389,106 +21148,6 @@
    "serviceId": "s-clean",
    "kind": "service",
    "note": ""
-  },
-  {
-   "id": "acc-0414",
-   "clientId": "c-35",
-   "date": "2026-11-24",
-   "amount": 150000,
-   "visitId": "v-0413",
-   "serviceId": "s-consult",
-   "kind": "service",
-   "note": ""
-  },
-  {
-   "id": "acc-0415",
-   "clientId": "c-11",
-   "date": "2026-11-24",
-   "amount": 350000,
-   "visitId": "v-0414",
-   "serviceId": "s-clean",
-   "kind": "service",
-   "note": ""
-  },
-  {
-   "id": "acc-0416",
-   "clientId": "c-13",
-   "date": "2026-11-25",
-   "amount": 350000,
-   "visitId": "v-0415",
-   "serviceId": "s-clean",
-   "kind": "service",
-   "note": ""
-  },
-  {
-   "id": "acc-0417",
-   "clientId": "c-18",
-   "date": "2026-11-25",
-   "amount": 350000,
-   "visitId": "v-0416",
-   "serviceId": "s-clean",
-   "kind": "service",
-   "note": ""
-  },
-  {
-   "id": "acc-0418",
-   "clientId": "c-25",
-   "date": "2026-11-26",
-   "amount": 150000,
-   "visitId": "v-0417",
-   "serviceId": "s-consult",
-   "kind": "service",
-   "note": ""
-  },
-  {
-   "id": "acc-0419",
-   "clientId": "c-19",
-   "date": "2026-11-26",
-   "amount": 350000,
-   "visitId": "v-0418",
-   "serviceId": "s-clean",
-   "kind": "service",
-   "note": ""
-  },
-  {
-   "id": "acc-0420",
-   "clientId": "c-29",
-   "date": "2026-11-27",
-   "amount": 450000,
-   "visitId": "v-0419",
-   "serviceId": "s-peel",
-   "kind": "service",
-   "note": ""
-  },
-  {
-   "id": "acc-0421",
-   "clientId": "c-05",
-   "date": "2026-11-27",
-   "amount": 350000,
-   "visitId": "v-0420",
-   "serviceId": "s-clean",
-   "kind": "service",
-   "note": ""
-  },
-  {
-   "id": "acc-0422",
-   "clientId": "c-08",
-   "date": "2026-11-28",
-   "amount": 350000,
-   "visitId": "v-0421",
-   "serviceId": "s-clean",
-   "kind": "service",
-   "note": ""
-  },
-  {
-   "id": "acc-0423",
-   "clientId": "c-28",
-   "date": "2026-11-30",
-   "amount": 350000,
-   "visitId": "v-0422",
-   "serviceId": "s-clean",
-   "kind": "service",
-   "note": ""
   }
  ],
  "batches": [
@@ -24847,15 +24506,6 @@
    "qty": 1,
    "amount": 700000,
    "visitId": "v-0409"
-  },
-  {
-   "id": "m-0315",
-   "batchId": "b-0047",
-   "date": "2026-11-27",
-   "type": "out",
-   "qty": 1,
-   "amount": 70000,
-   "visitId": "v-0419"
   }
  ],
  "agreements": [
@@ -25838,16 +25488,6 @@
    "to": "2027-03-24",
    "windowLabel": "через 4 месяца",
    "result": "ждёт"
-  },
-  {
-   "id": "ag-0099",
-   "clientId": "c-29",
-   "created": "2026-11-27",
-   "text": "Написать о следующей процедуре",
-   "from": "2026-12-21",
-   "to": "2026-12-29",
-   "windowLabel": "через 3–4 недели",
-   "result": "ждёт"
   }
  ],
  "plans": [
@@ -25855,7 +25495,7 @@
    "id": "pl-0001",
    "clientId": "c-01",
    "name": "Курс биоревитализации",
-   "status": "прерван 26.11",
+   "status": "идёт",
    "steps": [
     {
      "n": 1,
@@ -25864,7 +25504,8 @@
      "to": "2026-09-12",
      "price": 1000000,
      "status": "сделано",
-     "visitId": "v-0001"
+     "visitId": "v-0001",
+     "appointmentId": null
     },
     {
      "n": 2,
@@ -25873,7 +25514,8 @@
      "to": "2026-10-10",
      "price": 1000000,
      "status": "сделано",
-     "visitId": "v-0002"
+     "visitId": "v-0002",
+     "appointmentId": null
     },
     {
      "n": 3,
@@ -25883,7 +25525,8 @@
      "price": 1000000,
      "status": "сделано",
      "visitId": "v-0003",
-     "moved": "Перенос с 05.11 на 19.11"
+     "moved": "Перенос с 05.11 на 19.11",
+     "appointmentId": null
     },
     {
      "n": 4,
@@ -25891,9 +25534,9 @@
      "from": "2026-12-10",
      "to": "2026-12-17",
      "price": 1000000,
-     "status": "отказ",
-     "statusOnToday": "согласовано",
-     "visitId": null
+     "status": "согласовано",
+     "visitId": null,
+     "appointmentId": null
     }
    ]
   },
@@ -25910,7 +25553,8 @@
      "to": "2026-02-15",
      "price": 700000,
      "status": "сделано",
-     "visitId": "v-0067"
+     "visitId": "v-0067",
+     "appointmentId": null
     },
     {
      "n": 2,
@@ -25919,7 +25563,8 @@
      "to": "2026-03-01",
      "price": 700000,
      "status": "сделано",
-     "visitId": "v-0079"
+     "visitId": "v-0079",
+     "appointmentId": null
     },
     {
      "n": 3,
@@ -25928,7 +25573,8 @@
      "to": "2026-03-15",
      "price": 700000,
      "status": "сделано",
-     "visitId": "v-0092"
+     "visitId": "v-0092",
+     "appointmentId": null
     },
     {
      "n": 4,
@@ -25937,7 +25583,8 @@
      "to": "2026-03-29",
      "price": 700000,
      "status": "сделано",
-     "visitId": "v-0107"
+     "visitId": "v-0107",
+     "appointmentId": null
     }
    ]
   },
@@ -25954,7 +25601,8 @@
      "to": "2026-05-24",
      "price": 700000,
      "status": "сделано",
-     "visitId": "v-0170"
+     "visitId": "v-0170",
+     "appointmentId": null
     },
     {
      "n": 2,
@@ -25963,7 +25611,8 @@
      "to": "2026-06-07",
      "price": 700000,
      "status": "сделано",
-     "visitId": "v-0187"
+     "visitId": "v-0187",
+     "appointmentId": null
     },
     {
      "n": 3,
@@ -25972,7 +25621,8 @@
      "to": "2026-06-21",
      "price": 700000,
      "status": "сделано",
-     "visitId": "v-0206"
+     "visitId": "v-0206",
+     "appointmentId": null
     },
     {
      "n": 4,
@@ -25981,7 +25631,8 @@
      "to": "2026-07-05",
      "price": 700000,
      "status": "сделано",
-     "visitId": "v-0218"
+     "visitId": "v-0218",
+     "appointmentId": null
     }
    ]
   },
@@ -25998,7 +25649,8 @@
      "to": "2026-09-27",
      "price": 700000,
      "status": "сделано",
-     "visitId": "v-0314"
+     "visitId": "v-0314",
+     "appointmentId": null
     },
     {
      "n": 2,
@@ -26007,7 +25659,8 @@
      "to": "2026-10-11",
      "price": 700000,
      "status": "сделано",
-     "visitId": "v-0336"
+     "visitId": "v-0336",
+     "appointmentId": null
     },
     {
      "n": 3,
@@ -26016,7 +25669,8 @@
      "to": "2026-10-25",
      "price": 700000,
      "status": "сделано",
-     "visitId": "v-0357"
+     "visitId": "v-0357",
+     "appointmentId": null
     },
     {
      "n": 4,
@@ -26025,7 +25679,8 @@
      "to": "2026-11-08",
      "price": 700000,
      "status": "сделано",
-     "visitId": "v-0381"
+     "visitId": "v-0381",
+     "appointmentId": null
     }
    ]
   },
@@ -26042,7 +25697,8 @@
      "to": "2026-11-01",
      "price": 700000,
      "status": "сделано",
-     "visitId": "v-0370"
+     "visitId": "v-0370",
+     "appointmentId": null
     },
     {
      "n": 2,
@@ -26051,7 +25707,8 @@
      "to": "2026-11-15",
      "price": 700000,
      "status": "сделано",
-     "visitId": "v-0390"
+     "visitId": "v-0390",
+     "appointmentId": null
     },
     {
      "n": 3,
@@ -26060,7 +25717,8 @@
      "to": "2026-11-29",
      "price": 700000,
      "status": "согласовано",
-     "visitId": null
+     "visitId": null,
+     "appointmentId": null
     },
     {
      "n": 4,
@@ -26069,7 +25727,8 @@
      "to": "2026-12-13",
      "price": 700000,
      "status": "предложено",
-     "visitId": null
+     "visitId": null,
+     "appointmentId": null
     }
    ]
   },
@@ -26086,7 +25745,8 @@
      "to": "2026-11-22",
      "price": 700000,
      "status": "сделано",
-     "visitId": "v-0402"
+     "visitId": "v-0402",
+     "appointmentId": null
     },
     {
      "n": 2,
@@ -26095,7 +25755,8 @@
      "to": "2026-12-06",
      "price": 700000,
      "status": "согласовано",
-     "visitId": null
+     "visitId": null,
+     "appointmentId": null
     },
     {
      "n": 3,
@@ -26104,7 +25765,8 @@
      "to": "2026-12-20",
      "price": 700000,
      "status": "предложено",
-     "visitId": null
+     "visitId": null,
+     "appointmentId": null
     },
     {
      "n": 4,
@@ -26113,7 +25775,8 @@
      "to": "2027-01-03",
      "price": 700000,
      "status": "предложено",
-     "visitId": null
+     "visitId": null,
+     "appointmentId": null
     }
    ]
   }

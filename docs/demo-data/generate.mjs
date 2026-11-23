@@ -9,7 +9,8 @@ import { aggregate } from './aggregate.mjs';
 const SEED = 20261123;
 const START = '2025-12-01';
 const END = '2026-11-30';
-const TODAY = '2026-11-19'; // день сценария приёмки из PRODUCT.md
+const TODAY = '2026-11-19'; // день сценария приёмки из PRODUCT.md (по нему строится полный сценарий)
+const CUT = '2026-11-23'; // «сегодня» демо-кабинета (D-029): всё позже — только записи, без денег и списаний
 
 // ---------- случайность с зерном ----------
 let s = SEED >>> 0;
@@ -306,15 +307,6 @@ for (let date = START; date <= END; date = addDays(date, 1)) {
 }
 visits.sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
 
-// ================= 5. Сохранение =================
-const cabinet = {
-  meta: {
-    title: 'Демонстрационный кабинет Glow Data', note: 'Все люди, телефоны, процедуры и суммы вымышлены. Суммы в сумах, целые числа.',
-    seed: SEED, period: { from: START, to: END }, today: TODAY, generated: 'node docs/demo-data/generate.mjs',
-  },
-  services, preparations, clients, visits, payments, accruals, batches, stockMoves, agreements, plans,
-};
-
 // ================= 6. Проверки по docs/domain.md =================
 const fails = [];
 const eq = (label, got, want) => { if (got !== want) fails.push(`${label}: получено ${got}, ожидалось ${want}`); };
@@ -368,14 +360,71 @@ for (const x of [...payments, ...accruals, ...stockMoves]) if (!Number.isInteger
 const ids = [...clients, ...visits, ...payments, ...accruals, ...batches, ...stockMoves].map((x) => x.id);
 eq('Уникальные номера записей', new Set(ids).size, ids.length);
 
-const fmt = (n) => n.toLocaleString('ru-RU').replace(/ /g, ' ');
+// ================= 7. Обрезка по «сегодня» (D-029) =================
+// Полный сценарий выше проверен по docs/domain.md целиком (с пересчётом и возвратом Дилнозы 26.11).
+// В выгрузку кабинета идёт только то, что уже случилось к CUT. Визиты позже CUT — записи без закрытия:
+// без начислений, платежей, списаний и фото. Корректировка и возврат Дилнозы 26.11 — тоже будущее и уходят.
+const past = (x) => x.date <= CUT;
+const cutVisits = visits.filter(past);
+const upcoming = visits.filter((v) => !past(v)).map((v) => ({ id: v.id.replace(/^v-/, 'a-'), visitOf: v.id, clientId: v.clientId, date: v.date, time: v.time, serviceId: v.lines[0].serviceId }));
+const cutBatches = batches.filter((b) => b.received <= CUT);
+const cutPlans = plans.map((plan) => {
+  const steps = plan.steps.map((st) => {
+    const future = st.visitId && !cutVisits.some((v) => v.id === st.visitId);
+    const status = st.statusOnToday ?? (future ? 'записано' : st.status);
+    const { statusOnToday, ...rest } = st;
+    return { ...rest, status, visitId: future ? null : st.visitId, appointmentId: future ? st.visitId.replace(/^v-/, 'a-') : null };
+  });
+  const allDone = steps.every((st) => st.status === 'сделано' || st.status === 'отказ');
+  return { ...plan, status: plan.status.startsWith('завершён') && allDone ? plan.status : (plan.status.startsWith('завершён') || plan.status.startsWith('прерван') ? 'идёт' : plan.status), steps };
+});
+const cabinet = {
+  meta: {
+    title: 'Демонстрационный кабинет Glow Data', note: 'Все люди, телефоны, процедуры и суммы вымышлены. Суммы в сумах, целые числа.',
+    seed: SEED, period: { from: START, to: END }, today: CUT, scenarioDay: TODAY, generated: 'node docs/demo-data/generate.mjs',
+    cut: `Данные обрезаны по ${CUT}: позже — только записи без закрытия (D-029).`,
+  },
+  services, preparations, clients: clients.filter((c) => c.firstSeen <= CUT || upcoming.some((a) => a.clientId === c.id)),
+  visits: cutVisits, appointments: upcoming,
+  payments: payments.filter(past), accruals: accruals.filter(past),
+  batches: cutBatches, stockMoves: stockMoves.filter(past), agreements: agreements.filter((a) => a.created <= CUT), plans: cutPlans,
+};
+
+// ================= 8. Проверки обрезанной выгрузки =================
+{
+  const c = cabinet;
+  const bal = (cid) => sum(c.payments.filter((p) => p.clientId === cid), (p) => (p.type === 'in' ? p.amount : -p.amount)) - sum(c.accruals.filter((a) => a.clientId === cid), (a) => a.amount);
+  const cashC = sum(c.payments, (p) => (p.type === 'in' ? p.amount : -p.amount));
+  const revC = sum(c.accruals, (a) => a.amount);
+  const bs = c.clients.map((x) => bal(x.id));
+  eq('Обрезка: касса = выручка + обязательства − долги', cashC, revC + sum(bs.filter((b) => b > 0), (b) => b) + sum(bs.filter((b) => b < 0), (b) => b));
+  eq('Обрезка: Дилноза — касса к 23.11', sum(c.payments.filter((p) => p.clientId === dilnoza.id), (p) => (p.type === 'in' ? p.amount : -p.amount)), 4000000);
+  eq('Обрезка: Дилноза — выручка к 23.11', sum(c.accruals.filter((a) => a.clientId === dilnoza.id), (a) => a.amount), 3000000);
+  eq('Обрезка: Дилноза — аванс на 23.11', bal(dilnoza.id), 1000000);
+  for (const x of [...c.payments, ...c.accruals, ...c.stockMoves]) if (x.date > CUT) fails.push(`Обрезка: ${x.id} позже ${CUT}`);
+  for (const v of c.visits) for (const u of v.batchUse) if (!c.stockMoves.some((m) => m.visitId === v.id && m.batchId === u.batchId)) fails.push(`Обрезка: у визита ${v.id} нет списания`);
+  const known = new Set([...c.visits.map((v) => v.id)]);
+  for (const x of [...c.payments, ...c.accruals, ...c.stockMoves]) if (x.visitId && !known.has(x.visitId)) fails.push(`Обрезка: ${x.id} ссылается на будущий визит`);
+  const cids = new Set(c.clients.map((x) => x.id));
+  for (const x of [...c.visits, ...c.appointments, ...c.payments, ...c.accruals, ...c.agreements, ...c.plans]) if (!cids.has(x.clientId)) fails.push(`Обрезка: ${x.id} без клиента`);
+  for (const p of preparations) {
+    const pbs = c.batches.filter((b) => b.prepId === p.id);
+    for (const b of pbs) {
+      const left = sum(c.stockMoves.filter((m) => m.batchId === b.id), (m) => (m.type === 'in' ? m.qty : -m.qty));
+      if (left < 0) fails.push(`Обрезка: партия ${b.series} ушла в минус`);
+    }
+  }
+}
+
+const fmt = (n) => n.toLocaleString('ru-RU').replace(/ /g, ' ');
 const here = dirname(fileURLToPath(import.meta.url));
 if (fails.length) { console.error('ПРОВЕРКИ НЕ ПРОШЛИ:\n' + fails.join('\n')); process.exit(1); }
 writeFileSync(join(here, 'demo-cabinet.json'), JSON.stringify(cabinet, null, 1));
 const agg = aggregate(cabinet);
 writeFileSync(join(here, 'demo-summary.json'), JSON.stringify(agg, null, 1));
-console.log('Все проверки по docs/domain.md пройдены.');
-console.log(`Клиентов ${clients.length}, визитов ${visits.length}, платежей ${payments.length}, партий ${batches.length}, договорённостей ${agreements.length}, планов ${plans.length}`);
-console.log(`Касса ${fmt(cash)} = выручка ${fmt(revenue)} + авансы ${fmt(liabilities)} − долги ${fmt(debts)}`);
+console.log('Все проверки по docs/domain.md пройдены на полном сценарии; обрезка по ' + CUT + ' проверена.');
+console.log(`Полный сценарий: клиентов ${clients.length}, визитов ${visits.length}, платежей ${payments.length}`);
+console.log(`Выгрузка: клиентов ${cabinet.clients.length}, визитов ${cabinet.visits.length}, записей впереди ${cabinet.appointments.length}, платежей ${cabinet.payments.length}, партий ${cabinet.batches.length}, договорённостей ${cabinet.agreements.length}, планов ${cabinet.plans.length}`);
+console.log(`Касса ${fmt(agg.year.cash)} · выручка ${fmt(agg.year.revenue)} · авансы ${fmt(agg.year.advancesEnd)} · долги ${fmt(agg.year.debtsEnd)}`);
 console.log('Месяц      Касса        Выручка      Препараты    После затрат  Визитов');
 for (const m of agg.months) console.log(`${m.key}  ${fmt(m.cash).padStart(12)} ${fmt(m.revenue).padStart(12)} ${fmt(m.cogs).padStart(12)} ${fmt(m.margin).padStart(12)} ${String(m.visits).padStart(6)}`);

@@ -60,13 +60,18 @@ if (existing) {
 const ids = new Map();
 const id = key => { if (!ids.has(key)) ids.set(key, randomUUID()); return ids.get(key); };
 const methods = { "Наличные": "cash", "Карта": "card", "Перевод": "transfer" };
-const stepStatus = { "сделано": "done", "согласовано": "agreed", "предложено": "proposed", "отказ": "declined" };
+const stepStatus = { "сделано": "done", "записано": "booked", "согласовано": "agreed", "предложено": "proposed", "отказ": "declined" };
 const planStatus = status => status.startsWith("идёт") ? "active" : status.startsWith("завершён") ? "completed" : "stopped";
 const services = new Map(data.services.map(service => [service.id, service]));
 const batches = new Map(data.batches.map(batch => [batch.id, batch]));
 const visits = new Map(data.visits.map(visit => [visit.id, visit]));
 const visitStep = new Map();
-for (const plan of data.plans) for (const step of plan.steps) if (step.visitId) visitStep.set(step.visitId, `${plan.id}#${step.n}`);
+for (const plan of data.plans) for (const step of plan.steps) {
+  if (step.visitId) visitStep.set(step.visitId, `${plan.id}#${step.n}`);
+  if (step.appointmentId) visitStep.set(step.appointmentId, `${plan.id}#${step.n}`);
+}
+// Записи впереди (D-029): только запись в расписании, без визита, денег, списаний и фото.
+const upcoming = data.appointments ?? [];
 
 const sql = [];
 const add = (table, columns, rows) => {
@@ -89,6 +94,9 @@ add("plan_steps", ["id", "client_id", "plan_id", "service_id", "position", "wind
 add("appointments", ["id", "client_id", "service_id", "plan_step_id", "scheduled_on", "scheduled_at"], data.visits.map(visit =>
   [q(id(`a:${visit.id}`)), q(id(visit.clientId)), q(id(visit.lines[0].serviceId)),
     visitStep.has(visit.id) ? q(id(visitStep.get(visit.id))) : "null", q(visit.date), q(visit.time)]));
+add("appointments", ["id", "client_id", "service_id", "plan_step_id", "scheduled_on", "scheduled_at"], upcoming.map(item =>
+  [q(id(`a:${item.id}`)), q(id(item.clientId)), q(id(item.serviceId)),
+    visitStep.has(item.id) ? q(id(visitStep.get(item.id))) : "null", q(item.date), q(item.time)]));
 add("visits", ["id", "client_id", "visited_on", "appointment_id", "request_key", "notes"], data.visits.map(visit =>
   [q(id(visit.id)), q(id(visit.clientId)), q(visit.date), q(id(`a:${visit.id}`)), q(randomUUID()), q(visit.note ?? "")]));
 add("charges", ["id", "client_id", "visit_id", "service_id", "recorded_on", "amount_sum", "discount_sum", "note", "request_key"],
@@ -170,5 +178,5 @@ const failed = checks.filter(check => !check[4]);
 for (const [label, key, ours, expected, ok] of checks)
   console.log(`${ok ? "✓" : "✗"} ${label} · ${key}: в базе ${ours.toLocaleString("ru-RU")}, у генератора ${expected.toLocaleString("ru-RU")}`);
 console.log(`Загружено: ${data.clients.length} клиентов, ${data.visits.length} визитов, ${data.payments.length} платежей, ` +
-  `${data.batches.length} партий, ${photos.length} фото. Почта входа: ${email}.`);
+  `${upcoming.length} записей впереди, ${data.batches.length} партий, ${photos.length} фото. Почта входа: ${email}.`);
 if (failed.length) { console.error(`Расхождений: ${failed.length}`); process.exitCode = 1; }
