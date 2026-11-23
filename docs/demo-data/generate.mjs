@@ -390,6 +390,45 @@ const cabinet = {
   batches: cutBatches, stockMoves: stockMoves.filter(past), agreements: agreements.filter((a) => a.created <= CUT), plans: cutPlans,
 };
 
+// ================= 7б. Поля клиента для блока «Клиенты» (чат K, D-034) =================
+// Отдельный генератор случайных чисел от номера клиента: основной поток rnd() не сдвигается,
+// поэтому визиты, деньги и склад остаются прежними. Все даты, метки и заметки вымышлены.
+{
+  const local = (key) => { let h = 2166136261; for (const ch of key) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+    h ^= h >>> 16; h = Math.imul(h, 0x85ebca6b); h ^= h >>> 13; h = Math.imul(h, 0xc2b2ae35); h ^= h >>> 16; return (h >>> 0) / 4294967296; };
+  const tagPool = ['VIP', 'Чувствительная кожа', 'Приводит подруг', 'Любит утро', 'Опаздывает', 'Только наличные', 'Боится игл'];
+  const channels = [['telegram', 5], ['whatsapp', 2], ['phone', 2], ['', 1]];
+  const noteBank = [
+    'Предпочитает время после 17:00, днём работает.', 'Просила напоминать за день — забывает о записи.',
+    'После пилинга лёгкое покраснение 2 дня, это её норма.', 'Хочет к лету курс на шею и декольте.',
+    'Пришла по рекомендации подруги, обещала привести сестру.', 'Не любит холодный гель, греть заранее.',
+  ];
+  const pickBy = (pairs, r) => { const sum = pairs.reduce((n, p) => n + p[1], 0); let x = r * sum; for (const [v, w] of pairs) if ((x -= w) <= 0) return v; return pairs[0][0]; };
+  cabinet.clientNotes = [];
+  cabinet.clients.forEach((c, index) => {
+    const r = (salt) => local(c.id + ':' + salt);
+    // День рождения: у четырёх клиентов — в ближайшие две недели после «сегодня», у остальных — равномерно по году.
+    const year = 1984 + Math.floor(r('y') * 18);
+    const soon = [2, 5, 11, 17].includes(index);
+    const base = soon ? addDays(CUT, 1 + Math.floor(r('d') * 13)) : addDays('2026-01-01', Math.floor(r('d') * 365));
+    const birthday = r('b') < 0.12 && !soon ? null : `${year}${base.slice(4)}`;
+    const tags = tagPool.filter((_, k) => r('t' + k) < (k === 0 ? 0.12 : 0.16));
+    c.birthday = birthday && birthday.endsWith('-02-29') ? birthday.replace('-02-29', '-02-28') : birthday;
+    c.tags = tags; c.contactChannel = pickBy(channels, r('c')); c.createdOn = c.firstSeen <= CUT ? c.firstSeen : CUT;
+    if (r('n') < 0.4) {
+      const first = Math.floor(r('n1') * noteBank.length);
+      cabinet.clientNotes.push({ id: `cn-${c.id}-1`, clientId: c.id, body: noteBank[first], pinned: r('p') < 0.5, created: addDays(c.createdOn, 3) });
+    }
+  });
+  const dil = cabinet.clients.find((c) => c.id === dilnoza.id);
+  Object.assign(dil, { birthday: '1991-12-02', tags: ['Чувствительная кожа', 'Приводит подруг'], contactChannel: 'telegram' });
+  cabinet.clientNotes = cabinet.clientNotes.filter((n) => n.clientId !== dil.id);
+  cabinet.clientNotes.push(
+    { id: 'cn-c-01-1', clientId: dil.id, body: 'После процедуры — без солнца 3 дня. Напомнить про SPF.', pinned: true, created: '2026-09-10' },
+    { id: 'cn-c-01-2', clientId: dil.id, body: 'Перенесла 05.11 на 19.11: командировка. Спрашивала про вечерние окна.', pinned: false, created: '2026-11-05' },
+  );
+}
+
 // ================= 8. Проверки обрезанной выгрузки =================
 {
   const c = cabinet;
@@ -424,7 +463,7 @@ const agg = aggregate(cabinet);
 writeFileSync(join(here, 'demo-summary.json'), JSON.stringify(agg, null, 1));
 console.log('Все проверки по docs/domain.md пройдены на полном сценарии; обрезка по ' + CUT + ' проверена.');
 console.log(`Полный сценарий: клиентов ${clients.length}, визитов ${visits.length}, платежей ${payments.length}`);
-console.log(`Выгрузка: клиентов ${cabinet.clients.length}, визитов ${cabinet.visits.length}, записей впереди ${cabinet.appointments.length}, платежей ${cabinet.payments.length}, партий ${cabinet.batches.length}, договорённостей ${cabinet.agreements.length}, планов ${cabinet.plans.length}`);
+console.log(`Выгрузка: клиентов ${cabinet.clients.length}, заметок ${cabinet.clientNotes.length}, визитов ${cabinet.visits.length}, записей впереди ${cabinet.appointments.length}, платежей ${cabinet.payments.length}, партий ${cabinet.batches.length}, договорённостей ${cabinet.agreements.length}, планов ${cabinet.plans.length}`);
 console.log(`Касса ${fmt(agg.year.cash)} · выручка ${fmt(agg.year.revenue)} · авансы ${fmt(agg.year.advancesEnd)} · долги ${fmt(agg.year.debtsEnd)}`);
 console.log('Месяц      Касса        Выручка      Препараты    После затрат  Визитов');
 for (const m of agg.months) console.log(`${m.key}  ${fmt(m.cash).padStart(12)} ${fmt(m.revenue).padStart(12)} ${fmt(m.cogs).padStart(12)} ${fmt(m.margin).padStart(12)} ${String(m.visits).padStart(6)}`);

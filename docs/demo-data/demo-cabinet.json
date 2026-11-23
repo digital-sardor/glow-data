@@ -127,7 +127,14 @@
    "source": "Рекомендация",
    "firstSeen": "2026-09-01",
    "contraindications": "Аллергия на лидокаин",
-   "notes": "Курс из 4 процедур. Чувствительная кожа, после процедуры — без солнца 3 дня."
+   "notes": "Курс из 4 процедур. Чувствительная кожа, после процедуры — без солнца 3 дня.",
+   "birthday": "1991-12-02",
+   "tags": [
+    "Чувствительная кожа",
+    "Приводит подруг"
+   ],
+   "contactChannel": "telegram",
+   "createdOn": "2026-09-01"
   },
   {
    "id": "c-02",
@@ -138,7 +145,13 @@
    "source": "Рекомендация",
    "firstSeen": "2025-12-03",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": "1996-10-11",
+   "tags": [
+    "Боится игл"
+   ],
+   "contactChannel": "telegram",
+   "createdOn": "2025-12-03"
   },
   {
    "id": "c-03",
@@ -149,7 +162,11 @@
    "source": "Instagram",
    "firstSeen": "2025-12-05",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": "1986-12-05",
+   "tags": [],
+   "contactChannel": "telegram",
+   "createdOn": "2025-12-05"
   },
   {
    "id": "c-04",
@@ -160,7 +177,14 @@
    "source": "Рекомендация",
    "firstSeen": "2025-12-09",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": "1995-01-09",
+   "tags": [
+    "Опаздывает",
+    "Боится игл"
+   ],
+   "contactChannel": "telegram",
+   "createdOn": "2025-12-09"
   },
   {
    "id": "c-05",
@@ -171,7 +195,11 @@
    "source": "Instagram",
    "firstSeen": "2025-12-01",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": null,
+   "tags": [],
+   "contactChannel": "whatsapp",
+   "createdOn": "2025-12-01"
   },
   {
    "id": "c-06",
@@ -182,7 +210,11 @@
    "source": "Instagram",
    "firstSeen": "2025-12-03",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": "1997-11-26",
+   "tags": [],
+   "contactChannel": "phone",
+   "createdOn": "2025-12-03"
   },
   {
    "id": "c-07",
@@ -193,7 +225,11 @@
    "source": "Рекомендация",
    "firstSeen": "2025-12-05",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": "1998-03-25",
+   "tags": [],
+   "contactChannel": "whatsapp",
+   "createdOn": "2025-12-05"
   },
   {
    "id": "c-08",
@@ -204,7 +240,11 @@
    "source": "Instagram",
    "firstSeen": "2025-12-07",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": "1995-02-08",
+   "tags": [],
+   "contactChannel": "telegram",
+   "createdOn": "2025-12-07"
   },
   {
    "id": "c-09",
@@ -215,7 +255,15 @@
    "source": "Рекомендация",
    "firstSeen": "2025-12-09",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": "1985-09-20",
+   "tags": [
+    "Приводит подруг",
+    "Опаздывает",
+    "Боится игл"
+   ],
+   "contactChannel": "telegram",
+   "createdOn": "2025-12-09"
   },
   {
    "id": "c-10",
@@ -226,7 +274,13 @@
    "source": "Instagram",
    "firstSeen": "2025-12-11",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": "1990-06-08",
+   "tags": [
+    "Опаздывает"
+   ],
+   "contactChannel": "telegram",
+   "createdOn": "2025-12-11"
   },
   {
    "id": "c-11",
@@ -237,7 +291,13 @@
    "source": "2GIS",
    "firstSeen": "2025-12-16",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": "1986-07-06",
+   "tags": [
+    "Опаздывает"
+   ],
+   "contactChannel": "whatsapp",
+   "createdOn": "2025-12-16"
   },
   {
    "id": "c-12",
@@ -248,7 +308,14 @@
    "source": "Рекомендация",
    "firstSeen": "2025-12-26",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": "1987-11-24",
+   "tags": [
+    "Чувствительная кожа",
+    "Только наличные"
+   ],
+   "contactChannel": "",
+   "createdOn": "2025-12-26"
   },
   {
    "id": "c-13",
@@ -259,7 +326,15 @@
    "source": "Telegram",
    "firstSeen": "2026-01-03",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": "1999-04-23",
+   "tags": [
+    "VIP",
+    "Чувствительная кожа",
+    "Приводит подруг"
+   ],
+   "contactChannel": "telegram",
+   "createdOn": "2026-01-03"
   },
   {
    "id": "c-14",
@@ -270,7 +345,13 @@
    "source": "Telegram",
    "firstSeen": "2026-04-15",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": "1990-09-07",
+   "tags": [
+    "Чувствительная кожа"
+   ],
+   "contactChannel": "telegram",
+   "createdOn": "2026-04-15"
   },
   {
    "id": "c-15",
@@ -281,7 +362,15 @@
    "source": "Instagram",
    "firstSeen": "2026-04-18",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": "1987-08-11",
+   "tags": [
+    "Приводит подруг",
+    "Опаздывает",
+    "Боится игл"
+   ],
+   "contactChannel": "whatsapp",
+   "createdOn": "2026-04-18"
   },
   {
    "id": "c-16",
@@ -292,7 +381,13 @@
    "source": "Telegram",
    "firstSeen": "2026-05-12",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": null,
+   "tags": [
+    "Опаздывает"
+   ],
+   "contactChannel": "whatsapp",
+   "createdOn": "2026-05-12"
   },
   {
    "id": "c-17",
@@ -303,7 +398,13 @@
    "source": "Instagram",
    "firstSeen": "2026-05-16",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": null,
+   "tags": [
+    "Любит утро"
+   ],
+   "contactChannel": "telegram",
+   "createdOn": "2026-05-16"
   },
   {
    "id": "c-18",
@@ -314,7 +415,11 @@
    "source": "Рекомендация",
    "firstSeen": "2026-06-13",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": "1993-12-03",
+   "tags": [],
+   "contactChannel": "telegram",
+   "createdOn": "2026-06-13"
   },
   {
    "id": "c-19",
@@ -325,7 +430,11 @@
    "source": "Telegram",
    "firstSeen": "2026-06-24",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": "1989-08-25",
+   "tags": [],
+   "contactChannel": "whatsapp",
+   "createdOn": "2026-06-24"
   },
   {
    "id": "c-20",
@@ -336,7 +445,13 @@
    "source": "Рекомендация",
    "firstSeen": "2026-06-25",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": "1993-04-02",
+   "tags": [
+    "Приводит подруг"
+   ],
+   "contactChannel": "whatsapp",
+   "createdOn": "2026-06-25"
   },
   {
    "id": "c-21",
@@ -347,7 +462,14 @@
    "source": "Instagram",
    "firstSeen": "2026-07-07",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": null,
+   "tags": [
+    "VIP",
+    "Чувствительная кожа"
+   ],
+   "contactChannel": "phone",
+   "createdOn": "2026-07-07"
   },
   {
    "id": "c-22",
@@ -358,7 +480,14 @@
    "source": "Рекомендация",
    "firstSeen": "2026-07-24",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": "1985-12-14",
+   "tags": [
+    "Опаздывает",
+    "Только наличные"
+   ],
+   "contactChannel": "phone",
+   "createdOn": "2026-07-24"
   },
   {
    "id": "c-23",
@@ -369,7 +498,11 @@
    "source": "Instagram",
    "firstSeen": "2026-07-25",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": "1999-08-25",
+   "tags": [],
+   "contactChannel": "phone",
+   "createdOn": "2026-07-25"
   },
   {
    "id": "c-24",
@@ -380,7 +513,14 @@
    "source": "Instagram",
    "firstSeen": "2026-08-20",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": "1992-12-19",
+   "tags": [
+    "Приводит подруг",
+    "Боится игл"
+   ],
+   "contactChannel": "whatsapp",
+   "createdOn": "2026-08-20"
   },
   {
    "id": "c-25",
@@ -391,7 +531,13 @@
    "source": "Рекомендация",
    "firstSeen": "2026-08-21",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": "1985-09-07",
+   "tags": [
+    "Любит утро"
+   ],
+   "contactChannel": "whatsapp",
+   "createdOn": "2026-08-21"
   },
   {
    "id": "c-26",
@@ -402,7 +548,14 @@
    "source": "Рекомендация",
    "firstSeen": "2026-09-09",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": "1993-04-08",
+   "tags": [
+    "Опаздывает",
+    "Только наличные"
+   ],
+   "contactChannel": "telegram",
+   "createdOn": "2026-09-09"
   },
   {
    "id": "c-27",
@@ -413,7 +566,11 @@
    "source": "Рекомендация",
    "firstSeen": "2026-09-28",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": "2000-06-18",
+   "tags": [],
+   "contactChannel": "telegram",
+   "createdOn": "2026-09-28"
   },
   {
    "id": "c-28",
@@ -424,7 +581,13 @@
    "source": "2GIS",
    "firstSeen": "2026-10-03",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": "1984-06-03",
+   "tags": [
+    "Чувствительная кожа"
+   ],
+   "contactChannel": "whatsapp",
+   "createdOn": "2026-10-03"
   },
   {
    "id": "c-29",
@@ -435,7 +598,13 @@
    "source": "Рекомендация",
    "firstSeen": "2026-10-20",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": "1988-02-20",
+   "tags": [
+    "Чувствительная кожа"
+   ],
+   "contactChannel": "phone",
+   "createdOn": "2026-10-20"
   },
   {
    "id": "c-30",
@@ -446,7 +615,14 @@
    "source": "Рекомендация",
    "firstSeen": "2026-10-21",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": "1993-03-07",
+   "tags": [
+    "Чувствительная кожа",
+    "Любит утро"
+   ],
+   "contactChannel": "phone",
+   "createdOn": "2026-10-21"
   },
   {
    "id": "c-31",
@@ -457,7 +633,11 @@
    "source": "Рекомендация",
    "firstSeen": "2026-10-29",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": "1996-04-06",
+   "tags": [],
+   "contactChannel": "whatsapp",
+   "createdOn": "2026-10-29"
   },
   {
    "id": "c-32",
@@ -468,7 +648,13 @@
    "source": "Instagram",
    "firstSeen": "2026-11-03",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": null,
+   "tags": [
+    "VIP"
+   ],
+   "contactChannel": "telegram",
+   "createdOn": "2026-11-03"
   },
   {
    "id": "c-33",
@@ -479,7 +665,14 @@
    "source": "Instagram",
    "firstSeen": "2026-11-13",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": "1995-01-08",
+   "tags": [
+    "Приводит подруг",
+    "Только наличные"
+   ],
+   "contactChannel": "phone",
+   "createdOn": "2026-11-13"
   },
   {
    "id": "c-34",
@@ -490,7 +683,11 @@
    "source": "Telegram",
    "firstSeen": "2026-11-20",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": "1994-03-29",
+   "tags": [],
+   "contactChannel": "telegram",
+   "createdOn": "2026-11-20"
   },
   {
    "id": "c-35",
@@ -501,7 +698,13 @@
    "source": "Рекомендация",
    "firstSeen": "2026-11-24",
    "contraindications": "",
-   "notes": ""
+   "notes": "",
+   "birthday": "1986-02-28",
+   "tags": [
+    "VIP"
+   ],
+   "contactChannel": "telegram",
+   "createdOn": "2026-11-23"
   }
  ],
  "visits": [
@@ -25779,6 +25982,92 @@
      "appointmentId": null
     }
    ]
+  }
+ ],
+ "clientNotes": [
+  {
+   "id": "cn-c-10-1",
+   "clientId": "c-10",
+   "body": "Пришла по рекомендации подруги, обещала привести сестру.",
+   "pinned": true,
+   "created": "2025-12-14"
+  },
+  {
+   "id": "cn-c-13-1",
+   "clientId": "c-13",
+   "body": "После пилинга лёгкое покраснение 2 дня, это её норма.",
+   "pinned": false,
+   "created": "2026-01-06"
+  },
+  {
+   "id": "cn-c-14-1",
+   "clientId": "c-14",
+   "body": "Предпочитает время после 17:00, днём работает.",
+   "pinned": true,
+   "created": "2026-04-18"
+  },
+  {
+   "id": "cn-c-16-1",
+   "clientId": "c-16",
+   "body": "Предпочитает время после 17:00, днём работает.",
+   "pinned": true,
+   "created": "2026-05-15"
+  },
+  {
+   "id": "cn-c-19-1",
+   "clientId": "c-19",
+   "body": "Просила напоминать за день — забывает о записи.",
+   "pinned": false,
+   "created": "2026-06-27"
+  },
+  {
+   "id": "cn-c-24-1",
+   "clientId": "c-24",
+   "body": "Предпочитает время после 17:00, днём работает.",
+   "pinned": true,
+   "created": "2026-08-23"
+  },
+  {
+   "id": "cn-c-25-1",
+   "clientId": "c-25",
+   "body": "Не любит холодный гель, греть заранее.",
+   "pinned": false,
+   "created": "2026-08-24"
+  },
+  {
+   "id": "cn-c-28-1",
+   "clientId": "c-28",
+   "body": "Пришла по рекомендации подруги, обещала привести сестру.",
+   "pinned": true,
+   "created": "2026-10-06"
+  },
+  {
+   "id": "cn-c-31-1",
+   "clientId": "c-31",
+   "body": "Пришла по рекомендации подруги, обещала привести сестру.",
+   "pinned": false,
+   "created": "2026-11-01"
+  },
+  {
+   "id": "cn-c-34-1",
+   "clientId": "c-34",
+   "body": "Просила напоминать за день — забывает о записи.",
+   "pinned": true,
+   "created": "2026-11-23"
+  },
+  {
+   "id": "cn-c-01-1",
+   "clientId": "c-01",
+   "body": "После процедуры — без солнца 3 дня. Напомнить про SPF.",
+   "pinned": true,
+   "created": "2026-09-10"
+  },
+  {
+   "id": "cn-c-01-2",
+   "clientId": "c-01",
+   "body": "Перенесла 05.11 на 19.11: командировка. Спрашивала про вечерние окна.",
+   "pinned": false,
+   "created": "2026-11-05"
   }
  ]
 }

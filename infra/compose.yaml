@@ -33,6 +33,7 @@ services:
       - ./cabinets.sql:/schema/cabinets.sql:ro
       - ./practice.sql:/schema/practice.sql:ro
       - ./ledger.sql:/schema/ledger.sql:ro
+      - ./clients.sql:/schema/clients.sql:ro
       - ./migrate-local.sh:/schema/migrate.sh:ro
     entrypoint: ["sh", "/schema/migrate.sh"]
   rest:

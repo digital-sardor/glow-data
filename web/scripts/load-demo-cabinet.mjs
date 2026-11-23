@@ -49,7 +49,7 @@ if (existing) {
     set local session_replication_role = replica;
     delete from glow.sessions where account_id in (select id from glow.accounts where cabinet_id = '${existing}');
     ${["photos", "agreements", "stock_movements", "charges", "payments", "visits", "appointments",
-      "plan_steps", "plans", "batches", "products", "services", "clients", "profiles", "accounts"]
+      "plan_steps", "plans", "batches", "products", "services", "client_notes", "clients", "profiles", "accounts"]
       .map(table => `delete from glow.${table} where cabinet_id = '${existing}';`).join("\n")}
     delete from glow.cabinets where id = '${existing}';
     commit;`);
@@ -79,8 +79,12 @@ const add = (table, columns, rows) => {
     sql.push(`insert into glow.${table} (${columns.join(", ")}) values\n${rows.slice(index, index + 500).map(row => `(${row.join(", ")})`).join(",\n")};`);
 };
 
-add("clients", ["id", "name", "phone", "source", "contraindications", "notes"], data.clients.map(client =>
-  [q(id(client.id)), q(client.name), q(client.phone), q(client.source), q(client.contraindications ?? ""), q(client.notes ?? "")]));
+add("clients", ["id", "name", "phone", "source", "contraindications", "notes", "birthday", "tags", "contact_channel", "created_on"], data.clients.map(client =>
+  [q(id(client.id)), q(client.name), q(client.phone), q(client.source), q(client.contraindications ?? ""), q(client.notes ?? ""),
+    q(client.birthday ?? null), `array[${(client.tags ?? []).map(q).join(", ")}]::text[]`, q(client.contactChannel ?? ""), q(client.createdOn ?? null)]));
+// Заметки клиента с закреплением (чат K, D-034).
+add("client_notes", ["id", "client_id", "body", "pinned", "created_at"], (data.clientNotes ?? []).map(note =>
+  [q(id(note.id)), q(id(note.clientId)), q(note.body), note.pinned ? "true" : "false", q(`${note.created} 12:00+05`)]));
 add("services", ["id", "name", "price_sum", "minutes"], data.services.map(service =>
   [q(id(service.id)), q(service.name), service.price, service.minutes]));
 add("products", ["id", "name", "unit"], data.preparations.map(prep => [q(id(prep.id)), q(prep.name), q(prep.unit)]));
