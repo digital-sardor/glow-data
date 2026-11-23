@@ -36,6 +36,7 @@ export async function searchCabinet(query: string) {
   if (term.length < 2) return [];
   return await inCabinet(async sql => {
     if (!await can("growthStart", sql)) return [];
-    return findInCabinet(sql, term);
+    const results = await findInCabinet(sql, term);
+    return await can("services", sql) ? results : results.filter(item => item.kind !== "service");
   }) ?? [];
 }

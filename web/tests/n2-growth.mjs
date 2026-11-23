@@ -1,7 +1,11 @@
 // Новый набор работает только с временными кабинетами. Для приёмки открытых экранов:
 // N2_GROWTH_PREVIEW=1 TEST_BASE_URL=http://127.0.0.1:<порт> npm run test:n2:growth
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { randomUUID } from "node:crypto";
+import { mkdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { changeArchive, undoArchive } from "../features/growth/archive-data.ts";
+import { writeFeedback } from "../features/growth/feedback-data.ts";
 import { reviewContacts, writeImport } from "../features/growth/import-data.ts";
 import { findInCabinet } from "../features/growth/search-data.ts";
 import { withTestCabinet } from "./helpers/n2-cabinet.mjs";
@@ -20,6 +24,108 @@ query(`select pg_advisory_lock(742167081);\n${migration}`);
 query(`select pg_advisory_lock(742167081);\n${migration}`);
 const requireOpen = process.env.N2_GROWTH_PREVIEW === "1";
 
+const shots = process.env.N2_GROWTH_SHOTS;
+if (shots) mkdirSync(shots, { recursive: true });
+
+async function layout(page, name, width, theme, scope = ".growth-page") {
+  await page.mouse.move(1, 1);
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(220);
+  assert.deepEqual(await page.evaluate(audit, { touch: width < 1024, scope }), [], `${name} ${width} ${theme}`);
+  if (shots) await page.screenshot({ path: join(shots, `${name.split("/").at(-1)}-${width}-${theme}.png`), fullPage: true });
+}
+
+async function verifyToolsData(owner, other) {
+  const feedbackKey = randomUUID();
+  const clientId = await owner.inCabinet(async sql => {
+    const [{ id }] = await sql`insert into glow.clients (name) values ('Клиент для архива') returning id`;
+    await writeFeedback(sql, feedbackKey, "Проверка изоляции сообщения.");
+    await writeFeedback(sql, feedbackKey, "Повтор не заменяет запись.");
+    const [message] = await sql`select body from glow.developer_feedback where id = ${feedbackKey}`;
+    assert.equal(message.body, "Проверка изоляции сообщения.");
+    return id;
+  });
+
+  const { token } = await owner.inCabinet(sql => changeArchive(sql, clientId, "archive"));
+  await other.inCabinet(async sql => {
+    assert.equal(await changeArchive(sql, clientId, "restore"), null);
+    assert.equal(await undoArchive(sql, clientId, token), null);
+    assert.equal((await sql`select id from glow.developer_feedback where id = ${feedbackKey}`).length, 0);
+  });
+
+  await owner.inCabinet(async sql => {
+    assert.deepEqual(await undoArchive(sql, clientId, token), { archived: false });
+    assert.equal(await undoArchive(sql, clientId, token), null, "Один токен действует только один раз");
+    const archived = await changeArchive(sql, clientId, "archive");
+    assert.equal(await changeArchive(sql, clientId, "archive"), null, "Повтор архива не заменяет токен");
+    const restored = await changeArchive(sql, clientId, "restore");
+    assert.equal(await undoArchive(sql, clientId, archived.token), null, "Старый токен недействителен");
+    await sql`update glow.clients set archive_changed_at = clock_timestamp() - interval '6 seconds' where id = ${clientId}`;
+    assert.equal(await undoArchive(sql, clientId, restored.token), null, "Истёкшее окно отмены закрыто на сервере");
+  });
+}
+
+async function verifyTools(page, owner) {
+  const archive = "/cabinet/growth/archive";
+  const feedback = "/cabinet/growth/feedback";
+  const news = "/cabinet/growth/new";
+  const response = await page.goto(archive);
+  if (requireOpen) assert.equal(response?.status(), 200);
+  if (response?.status() === 404) {
+    for (const path of [feedback, news]) assert.equal((await page.goto(path))?.status(), 404);
+    return;
+  }
+  assert.equal(response?.status(), 200);
+
+  const [{ id }] = await owner.inCabinet(sql => sql`select id from glow.clients where name = 'Дилноза Проверочная'`);
+  const record = `/cabinet/clients/${id}`;
+  await page.goto(record);
+  await page.getByRole("button", { name: "В архив", exact: true }).click();
+  await page.getByRole("button", { name: "Отменить архивирование" }).click();
+  await page.getByText("Действие отменено.").waitFor();
+  await page.getByRole("button", { name: "В архив", exact: true }).click();
+  await page.getByRole("button", { name: "Отменить архивирование" }).waitFor({ state: "hidden" });
+  await page.getByRole("button", { name: "Вернуть из архива" }).waitFor();
+  assert.equal((await owner.inCabinet(sql => findInCabinet(sql, "901112345"))).length, 0);
+  assert.equal((await owner.inCabinet(sql => sql`select id from glow.appointments where client_id = ${id}`)).length, 1,
+    "Архивирование не меняет существующую запись");
+
+  await page.goto("/cabinet/clients");
+  assert.equal(await page.getByText("Дилноза Проверочная", { exact: true }).count(), 0);
+  await page.getByRole("link", { name: "Архив", exact: true }).click();
+  await page.getByRole("link", { name: /Дилноза Проверочная/ }).waitFor();
+
+  for (const width of [375, 440, 768, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    for (const theme of ["light", "dark"]) {
+      await page.evaluate(value => localStorage.setItem("glow-theme", value), theme);
+      for (const path of ["/cabinet/growth", archive, feedback, news]) {
+        await page.goto(path);
+        if (path === feedback) {
+          await page.getByRole("textbox", { name: "Сообщение" }).fill("Проверка формы во временном кабинете.");
+        }
+        await layout(page, path, width, theme);
+      }
+    }
+  }
+
+  await page.goto(archive);
+  await page.getByRole("link", { name: /Дилноза Проверочная/ }).click();
+  await page.getByRole("button", { name: "Вернуть из архива" }).click();
+  await page.getByRole("button", { name: "Отменить восстановление" }).click();
+  await page.getByText("Действие отменено.").waitFor();
+  await page.getByRole("button", { name: "Вернуть из архива" }).click();
+  await page.getByText("Клиент возвращён в список.").waitFor();
+  await page.goto("/cabinet/clients");
+  await page.getByText("Дилноза Проверочная", { exact: true }).first().waitFor();
+
+  await page.goto(feedback);
+  await page.getByRole("textbox", { name: "Сообщение" }).fill("Проверка формы во временном кабинете.");
+  await page.getByRole("button", { name: "Сохранить сообщение" }).click();
+  await page.getByText("Сообщение сохранено в кабинете.").waitFor();
+  assert.equal((await owner.inCabinet(sql => sql`select id from glow.developer_feedback where body = 'Проверка формы во временном кабинете.'`)).length, 1);
+}
+
 async function verifyShare(page, owner) {
   const paths = ["/cabinet/growth/windows", "/cabinet/growth/price"];
   await owner.inCabinet(async sql => {
@@ -34,11 +140,13 @@ async function verifyShare(page, owner) {
     await sql`insert into glow.appointments (client_id, service_id, scheduled_on, scheduled_at, duration_minutes)
       values (${client.id}, ${service.id}, glow.business_date() + 1, '10:00', 60)`;
   });
+  let accessible = false;
   for (const path of paths) {
     const response = await page.goto(path);
     if (requireOpen) assert.equal(response?.status(), 200);
     if (response?.status() === 404) continue;
     assert.equal(response?.status(), 200);
+    accessible = true;
     for (const width of [375, 440, 768, 1440]) {
       await page.setViewportSize({ width, height: 900 });
       for (const theme of ["light", "dark"]) {
@@ -61,10 +169,23 @@ async function verifyShare(page, owner) {
         const bytes = readFileSync(await download.path());
         assert.equal(bytes.subarray(1, 4).toString(), "PNG");
         assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1080, 1920]);
-        await page.mouse.move(1, 1);
-        await page.waitForTimeout(220);
-        assert.deepEqual(await page.evaluate(audit, { touch: width < 768, scope: ".growth-page" }), [], `${path} ${width} ${theme}`);
+        await layout(page, path, width, theme);
       }
+    }
+  }
+  if (accessible) {
+    await page.goto("/cabinet/settings/services");
+    await page.getByRole("link", { name: "Скачать прайс" }).click();
+    await page.waitForURL("**/cabinet/growth/price");
+    await page.goto("/cabinet");
+    await page.getByRole("link", { name: "Картинка свободных окон" }).click();
+    await page.waitForURL("**/cabinet/growth/windows");
+    try {
+      await owner.inCabinet(sql => sql`insert into glow.cabinet_prefs (key, value) values ('cabinet-tier', 'basic')
+        on conflict (cabinet_id, key) do update set value = excluded.value`);
+      for (const path of paths) assert.equal((await page.goto(path))?.status(), 404);
+    } finally {
+      await owner.inCabinet(sql => sql`update glow.cabinet_prefs set value = 'pro' where key = 'cabinet-tier'`);
     }
   }
 }
@@ -78,6 +199,7 @@ await withTestCabinet("growth-a", async owner => {
     assert.equal((await other.inCabinet(sql => findInCabinet(sql, "Дилноза"))).length, 0);
     assert.equal((await owner.inCabinet(sql => findInCabinet(sql, "%_"))).length, 0);
     assert.equal(await other.inCabinet(sql => writeImport(sql, contacts)), 1, "Телефон во втором кабинете независим");
+    await verifyToolsData(owner, other);
   });
 
   const browser = await browserForTest();
@@ -119,12 +241,18 @@ await withTestCabinet("growth-a", async owner => {
       for (const name of ["Записать", "Новый клиент", "Приход", "Расход"]) {
         assert.equal(await dialog.getByRole("link", { name, exact: true }).count(), 1, name);
       }
+      await dialog.getByRole("searchbox").fill("Расход");
+      await dialog.getByRole("link", { name: "Расход", exact: true }).waitFor();
+      await dialog.getByRole("searchbox").fill("Препараты");
+      await dialog.getByRole("link", { name: "Препараты", exact: true }).waitFor();
       await dialog.getByRole("searchbox").fill("Ойдин");
       await dialog.getByRole("link", { name: /Ойдин Проверочная/ }).click();
       await page.waitForURL(/\/cabinet\/clients\/[\w-]+/);
       await page.getByRole("heading", { name: "Ойдин Проверочная" }).waitFor();
       await page.setViewportSize({ width: 375, height: 812 });
       await page.goto("/cabinet");
+      assert.equal(await page.getByRole("navigation", { name: "Кабинет" }).locator("ul a").count(), 5);
+      assert.equal(await page.getByRole("navigation", { name: "Кабинет" }).getByRole("button", { name: "Поиск по кабинету" }).count(), 0);
       await page.getByRole("button", { name: "Поиск по кабинету" }).filter({ visible: true }).first().click();
       const mobileDialog = page.getByRole("dialog", { name: "Поиск по кабинету" });
       await mobileDialog.getByRole("link", { name: "Приход" }).click();
@@ -152,16 +280,20 @@ await withTestCabinet("growth-a", async owner => {
           await page.getByLabel("Список клиентов").fill(contacts);
           await page.getByRole("button", { name: "Предпросмотр" }).click();
           await page.getByText("Дубль", { exact: true }).first().waitFor();
-          await page.mouse.move(1, 1);
-          await page.waitForTimeout(220);
-          await page.evaluate(() => document.fonts.ready);
-          assert.deepEqual(await page.evaluate(audit, { touch: width < 768, scope: ".growth-page" }), [], `Импорт ${width} ${theme}`);
+          await layout(page, path, width, theme);
+          await page.keyboard.press("Control+k");
+          const dialog = page.getByRole("dialog", { name: "Поиск по кабинету" });
+          await dialog.waitFor();
+          await layout(page, "search", width, theme, ".growth-search");
+          await page.keyboard.press("Escape");
+          await dialog.waitFor({ state: "hidden" });
         }
       }
     }
     await verifyShare(page, owner);
+    await verifyTools(page, owner);
   } finally {
     await browser.close();
   }
 });
-console.log("n2-growth: части А и Б, изоляция, параллельный импорт и доступ в браузере проверены");
+console.log("n2-growth: части А, Б, В, изоляция, параллельный импорт, срок отмены и доступ в браузере проверены");

@@ -14,12 +14,36 @@ const actions: { name: string; href: string; icon: IconName; expense?: boolean }
   { name: "Приход", href: "/cabinet/stock?receive=#receive", icon: "stock" },
   { name: "Расход", href: "/cabinet/settings#add-expense", icon: "finance", expense: true },
 ];
+const sections: { name: string; href: string; icon: IconName; services?: boolean }[] = [
+  { name: "Сегодня", href: "/cabinet", icon: "today" },
+  { name: "Клиенты", href: "/cabinet/clients", icon: "clients" },
+  { name: "Препараты", href: "/cabinet/stock", icon: "stock" },
+  { name: "Финансы", href: "/cabinet/finances", icon: "finance" },
+  { name: "Услуги", href: "/cabinet/settings/services", icon: "plan", services: true },
+  { name: "Настройки", href: "/cabinet/settings", icon: "settings" },
+];
 const groups: { kind: SearchResult["kind"]; title: string; icon: IconName }[] = [
   { kind: "client", title: "Клиенты", icon: "clients" },
   { kind: "appointment", title: "Записи", icon: "today" },
   { kind: "service", title: "Услуги", icon: "plan" },
   { kind: "stock", title: "Препараты", icon: "stock" },
 ];
+
+function SearchLinks({ title, entries, close }: {
+  title: string; entries: { name: string; href: string; icon: IconName }[]; close: () => void;
+}) {
+  if (!entries.length) return null;
+  return <section className="growth-result-group">
+    <h3>{title}</h3>
+    <ul className="list">
+      {entries.map(item => <li key={item.href}>
+        <a tabIndex={0} className="lrow" href={item.href} onClick={close}>
+          <Icon name={item.icon} /><span className="lrow-main">{item.name}</span><Icon name="chevron-right" />
+        </a>
+      </li>)}
+    </ul>
+  </section>;
+}
 
 export function GrowthSearchButton() {
   const enabled = useCan("growthStart");
@@ -39,7 +63,11 @@ export function GrowthTools() {
   const [reply, setReply] = useState<{ term: string; matches: SearchResult[]; failed?: boolean } | null>(null);
   const term = query.trim();
   const current = reply?.term === term ? reply : null;
-  const matches = (current?.matches ?? []).filter(item => item.kind !== "service" || services);
+  const matches = current?.matches ?? [];
+  const normalized = term.toLocaleLowerCase("ru");
+  const quick = actions.filter(item => (!item.expense || expenses) && (term.length < 2 || item.name.toLocaleLowerCase("ru").includes(normalized)));
+  const pages = term.length >= 2 ? sections.filter(item => (!item.services || services) && item.name.toLocaleLowerCase("ru").includes(normalized)) : [];
+  const resultCount = matches.length + quick.length + pages.length;
 
   function close() {
     setOpen(false);
@@ -87,18 +115,14 @@ export function GrowthTools() {
   if (!enabled) return null;
   return <Sheet open={open} onClose={close} title="Поиск по кабинету">
     <div className="stack growth-search">
-      <Input label="Имя, телефон, услуга или препарат" type="search" data-autofocus={keyboard ? "" : undefined} maxLength={100} autoComplete="off"
+      <Input label="Клиент, запись, услуга или раздел" type="search" data-autofocus={keyboard ? "" : undefined} maxLength={100} autoComplete="off"
         value={query} onChange={event => setQuery(event.target.value)} />
-      {term.length < 2 ? <ul className="list" aria-label="Быстрые действия">
-        {actions.filter(item => !item.expense || expenses).map(item => <li key={item.href}>
-          <a tabIndex={0} className="lrow" href={item.href} onClick={close}>
-            <Icon name={item.icon} /><span className="lrow-main">{item.name}</span><Icon name="chevron-right" />
-          </a>
-        </li>)}
-      </ul> : <>
+      <SearchLinks title="Быстрые действия" entries={quick} close={close} />
+      <SearchLinks title="Разделы" entries={pages} close={close} />
+      {term.length >= 2 && <>
         <p className="small muted" role="status">
           {!current ? "Идёт поиск…" : current.failed ? "Не удалось найти. Измените запрос и попробуйте ещё раз."
-            : matches.length ? `Найдено: ${matches.length}` : "Совпадений нет"}
+            : resultCount ? `Найдено: ${resultCount}` : "Совпадений нет"}
         </p>
         {groups.map(group => {
           const items = matches.filter(match => match.kind === group.kind);
