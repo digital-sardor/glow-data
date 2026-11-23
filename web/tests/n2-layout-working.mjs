@@ -114,7 +114,9 @@ export async function checkWorkingLayout(audit) {
         const extra = await acrossReload(discovery, () => additionalScreens(discovery, ids, enabled));
         if (process.env.N2_LAYOUT_CANDIDATES === "1") {
           const expected = ["growth", "growth-search", "growth-import", "growth-import-preview", "growth-archive", "growth-new", "growth-feedback"];
-          if (tier === "pro") expected.push("growth-windows", "growth-price", "medical-show", "medical-show-exit", "medical-passport", "notifications");
+          expected.push("finance-tab-dynamics", "finance-tab-clients", "finance-tab-services", "finance-tab-operations");
+          if (tier === "pro") expected.push("growth-windows", "growth-price", "medical-show", "medical-show-exit", "medical-passport", "notifications",
+            "finance-tab-planning", "retention-tab-queue", "retention-tab-care", "retention-tab-sources");
           for (const name of expected) assert.ok(extra.some(s => s.name === name), "Нет входа в " + name + " для " + tier);
         }
         const screens = [...workingScreens(ids, tier, enabled), ...extra].filter(screen => !names || names.includes(screen.name));

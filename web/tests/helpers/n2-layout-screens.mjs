@@ -163,11 +163,11 @@ export async function additionalScreens(page, ids, enabled) {
       });
     }
   }
-  const tabGroups = [{ prefix: "finance", path: financePath(ids), ready: "#operations" }];
+  const tabGroups = [{ prefix: "finance", path: financePath(ids), ready: 'main [role="tablist"][aria-label="Разделы финансов"] [role="tab"]' }];
   if (enabled.retention) tabGroups.push({ prefix: "retention", path: "/cabinet/retention", ready: "main h1" });
   for (const group of tabGroups) {
     await links(group.path, 'a[href^="/cabinet/"]');
-    await page.locator(group.ready).first().waitFor({ state: "attached" });
+    await page.locator(group.ready).first().waitFor();
     const tabs = await page.locator('main [role="tab"][aria-controls]').evaluateAll(items =>
       items.map(el => ({ id: el.id.replace(/^tab-/, ""), panel: el.getAttribute("aria-controls") })));
     for (const tab of tabs) {

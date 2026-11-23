@@ -46,3 +46,7 @@
   .growth-menu li:nth-child(n + 3) { border-top: 1px solid var(--line); }
   .growth-menu li:nth-child(even) { border-left: 1px solid var(--line); }
 }
+
+.growth-archive-menu[open] > summary {
+  margin-block-end: var(--s-2);
+}
