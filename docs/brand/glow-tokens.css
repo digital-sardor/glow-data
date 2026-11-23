@@ -1,4 +1,4 @@
-/* Glow Data — токены обеих тем. Создано сборкой книги (издание 07). Правки вносить в docs/brand/src/css/01-tokens.css. */
+/* Glow Data — токены обеих тем. Создано сборкой книги (издание 08). Правки вносить в docs/brand/src/css/01-tokens.css. */
 /* ============ Glow Data · токены ============
    Три слоя: шкалы (не зависят от темы) → смысловые цвета темы → компоненты.
    Компоненты читают только смысловые имена. Светлая тема открывается первой (D-013). */
@@ -68,7 +68,7 @@
   --stagger: 45ms;
 
   /* слои */
-  --z-base: 0; --z-sticky: 10; --z-header: 20; --z-dock: 25; --z-rail: 30; --z-tabbar: 30; --z-dropdown: 35; --z-scrim: 39; --z-sheet: 40; --z-dialog: 50; --z-tip: 60; --z-toast: 70;
+  --z-base: 0; --z-sticky: 10; --z-header: 20; --z-dock: 25; --z-rail: 30; --z-tabbar: 30; --z-dropdown: 35; --z-scrim: 39; --z-sheet: 40; --z-dialog: 50; --z-pop: 55; --z-tip: 60; --z-toast: 70;
 }
 
 /* theme:light */

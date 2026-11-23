@@ -16,6 +16,8 @@
   const PER = 10;
   const NAME = { 'Начисление': 'Услуга' }; // слово для специалиста; в данных остаётся «начисление»
   const nm = (k) => NAME[k] || k;
+  const MG = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
+  const WD = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
 
   $$('.tbl[data-table="ops"]').forEach((root) => {
     const all = window.GD.ops.map((o, i) => ({ ...o, i }));
@@ -42,7 +44,10 @@
       thead.innerHTML = `<tr><th class="c-check"><label class="check"><input type="checkbox" data-all ${allSel ? 'checked' : ''} aria-label="Выбрать все на странице"><span class="box">${ico('check')}</span></label></th>${COLS.map((c) => `<th class="${c.num ? 'num' : ''}" ${st.sort === c.k ? `aria-sort="${st.dir > 0 ? 'ascending' : 'descending'}"` : ''}><button type="button" data-sort="${c.k}">${c.num ? ico('sort-up') : ''}${c.l}${c.num ? '' : ico('sort-up')}</button></th>`).join('')}<th class="c-exp"><span class="sr">Подробности</span></th></tr>`;
       const allBox = $('[data-all]', thead); if (allBox) allBox.indeterminate = someSel && !allSel;
       tbody.classList.toggle('anim', animate);
-      tbody.innerHTML = slice.map((o, i) => `<tr class="r${st.sel.has(o.id) ? ' is-sel' : ''}${st.open === o.id ? ' is-open' : ''}" data-id="${o.id}" style="--i:${animate ? i : 0}" tabindex="0" aria-expanded="${st.open === o.id}">
+      // По дате — с заголовком дня, как в «Финансах» приложения (правило вёрстки 9): дата 17 px, между днями воздух.
+      const byDay = st.sort === 'date'; root.classList.toggle('by-day', byDay);
+      const dayHead = (o, i) => { if (!byDay || (i && slice[i - 1].date === o.date)) return ''; const n = rows.filter((x) => x.date === o.date).length, dt = new Date(o.date + 'T00:00:00Z'); return `<tr class="tbl-day"><th colspan="${COLS.length + 2}" scope="colgroup">${dt.getUTCDate()} ${MG[dt.getUTCMonth()]}<small>${WD[dt.getUTCDay()]} · ${n} ${n % 10 === 1 && n % 100 !== 11 ? 'операция' : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'операции' : 'операций'}</small></th></tr>`; };
+      tbody.innerHTML = slice.map((o, i) => dayHead(o, i) + `<tr class="r${st.sel.has(o.id) ? ' is-sel' : ''}${st.open === o.id ? ' is-open' : ''}" data-id="${o.id}" style="--i:${animate ? i : 0}" tabindex="0" aria-expanded="${st.open === o.id}">
 <td class="c-check"><label class="check"><input type="checkbox" data-row ${st.sel.has(o.id) ? 'checked' : ''} aria-label="Выбрать: ${o.client}, ${dshort(o.date)}"><span class="box">${ico('check')}</span></label></td>
 <td class="c-date">${dshort(o.date)}</td><td class="c-client strong">${o.client}</td>
 <td class="c-op"><span class="op-d">${dshort(o.date)} · </span><span class="tag ${KIND_TAG[o.kind]}">${nm(o.kind)}</span> <span class="op-t">${o.title.length > 34 ? o.title.slice(0, 33) + '…' : o.title}</span></td>

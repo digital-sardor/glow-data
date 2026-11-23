@@ -1,5 +1,6 @@
 // Компоненты и их состояния.
 import { reference } from '../parts/reference.mjs';
+import layers from '../parts/layers.mjs';
 const I = (n, c = '') => `<svg class="i ${c}" aria-hidden="true"><use href="#i-${n}"/></svg>`;
 const chk = (label, attrs = '') => `<label class="check"><input type="checkbox" ${attrs}><span class="box">${I('check')}</span>${label}</label>`;
 const rad = (label, name, attrs = '') => `<label class="radio"><input type="radio" name="${name}" ${attrs}><span class="box"></span>${label}</label>`;
@@ -93,24 +94,24 @@ export default [
   },
   {
     id: 'navigation', group: 'Компоненты', title: 'Навигация',
-    lead: 'На телефоне — нижняя панель из трёх разделов и кнопка записи. На ноутбуке — боковая панель слева. Активный пункт: синяя подложка и залитый знак.',
+    lead: 'Пять разделов: Сегодня, Клиенты, Препараты, Финансы, Аналитика. На телефоне — нижняя панель, на ноутбуке (от 1000 px) — боковая панель слева. Активный пункт: синяя подложка и залитый знак. Профиль — внизу боковой панели и в шапке на телефоне.',
     html: ({ d }) => `
 <div class="g2" style="align-items:start">
   <div class="stage"><span class="stage-label">Телефон: нижняя панель</span>
     <div style="max-width:400px;margin:14px auto 0;border:1px solid var(--line);border-radius:22px;overflow:hidden;background:var(--surface)">
       <div style="height:90px;display:grid;place-items:center;color:var(--ink-4);font-size:var(--t-xs)">содержание экрана</div>
-      <nav class="tabbar" aria-label="Разделы"><button type="button" aria-current="page">${I('today')}Сегодня</button><button type="button">${I('clients')}Клиенты</button><button type="button">${I('finance')}Финансы</button></nav>
+      <nav class="tabbar" aria-label="Разделы"><button type="button" aria-current="page">${I('today')}Сегодня</button><button type="button">${I('clients')}Клиенты</button><button type="button">${I('stock')}Препараты</button><button type="button">${I('finance')}Финансы</button><button type="button">${I('bars')}Аналитика</button></nav>
     </div>
-    <p class="cap">Высота 56 px плюс нижняя безопасная зона. Подпись 11 px · 650. Панель полупрозрачная с размытием, под ней прокручивается список.</p>
+    <p class="cap">Высота 56 px плюс нижняя безопасная зона. Подпись 11 px · 650. Панель плотная: поверхность на 97 %, размытие 24 px и мягкая тень сверху — текст под ней не просвечивает. Пока на телефоне открыта клавиатура, панель прячется.</p>
   </div>
   <div class="stage"><span class="stage-label">Ноутбук: боковая панель</span>
     <div style="display:grid;grid-template-columns:220px 1fr;margin-top:14px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--surface);min-height:300px">
       <nav class="side" aria-label="Разделы"><div class="side-brand">Glow Data</div>
-        <a href="#navigation" aria-current="page">${I('today')}Сегодня<span class="count">${d.scene.visits.length}</span></a><a href="#navigation">${I('clients')}Клиенты<span class="count">${d.clients.length}</span></a><a href="#navigation">${I('finance')}Финансы</a><a href="#navigation">${I('stock')}Препараты<span class="count">${d.batches.filter((b) => b.left > 0).length}</span></a>
-        <div class="side-foot"><a href="#navigation">${I('settings')}Настройки</a></div></nav>
+        <a href="#navigation" aria-current="page">${I('today')}Сегодня<span class="count">${d.scene.visits.length}</span></a><a href="#navigation">${I('clients')}Клиенты<span class="count">${d.clients.length}</span></a><a href="#navigation">${I('stock')}Препараты</a><a href="#navigation">${I('finance')}Финансы</a><a href="#navigation">${I('bars')}Аналитика</a>
+        <div class="side-foot"><a href="#navigation" class="side-prof"><span class="av-ini">ОР</span><span>Ойдин Рашидова<small>Кабинет на Чиланзаре</small></span></a></div></nav>
       <div style="display:grid;place-items:center;color:var(--ink-4);font-size:var(--t-xs)">содержание</div>
     </div>
-    <p class="cap">Ширина 220 px, на 1024 px сворачивается до 64 px с одними знаками. Счётчики — тихий текст справа, без плашек. Настройки прижаты к низу.</p>
+    <p class="cap">Ширина 220 px, на 1024 px сворачивается до 64 px с одними знаками. Счётчики — тихий текст справа, без плашек. Внизу — профиль: тема, «Имя и кабинет», «Первые шаги», «Выйти». Отдельного экрана «Настройки» нет.</p>
   </div>
 </div>
 <div class="sub"><h3>Вкладки внутри экрана</h3></div>
@@ -150,6 +151,7 @@ export default [
   </div>
 </div>`,
   },
+  layers,
   {
     id: 'photos', group: 'Компоненты', title: 'Фото до и после',
     lead: 'Снимок показывается целиком, в исходных пропорциях, на нейтральном фоне. Сравнение — ползунком. Увеличение — двойным касанием, щипком или колесом с Ctrl.',

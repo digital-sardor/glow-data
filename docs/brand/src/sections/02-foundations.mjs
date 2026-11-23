@@ -1,4 +1,5 @@
 // Основы: цвет, контраст, типографика, деньги и даты, сетка, глубина, пиктограммы, движение.
+import rules from '../parts/rules.mjs';
 const sw = (v, name, note) => `<div class="swatch"><div class="swatch-c" style="background:var(--${v})"></div><div class="swatch-t"><b>${name}</b><span>${note}</span></div></div>`;
 
 export default [
@@ -80,7 +81,7 @@ ${[
   {
     id: 'money', group: 'Основы', title: 'Деньги и даты',
     lead: 'Суммы хранятся и показываются целыми числами в сумах. Правила записи одни для карточки, таблицы, графика и сообщения.',
-    html: ({ d, lib: { money, dm, range } }) => {
+    html: ({ d, lib: { money, dm, range, short, rounded } }) => {
       const p4 = d.dilnoza.plan.steps[3];
       return `<div class="spec"><div class="spec-scroll"><table>
 <thead><tr><th>Что</th><th>Как выглядит</th><th>Правило</th></tr></thead>
@@ -89,7 +90,10 @@ ${[
 <tr><td>Отрицательная</td><td>${money(-400000, { tone: true })}</td><td>Знак «−» (минус, не дефис) и цвет. Цвет никогда не один</td></tr>
 <tr><td>Поступление</td><td>${money(4000000, { sign: true, tone: true })}</td><td>Плюс ставится только там, где рядом бывают минусы</td></tr>
 <tr><td>Ноль</td><td>${money(0)}</td><td>В таблицах ноль заменяется тире, в итогах пишется числом</td></tr>
-<tr><td>На графике</td><td><b style="font-weight:650">35,8</b> <span style="color:var(--ink-3);font-size:var(--t-xs)">млн сум</span></td><td>Оси и подписи в миллионах с одной запятой, точное число — в подсказке и таблице</td></tr>
+<tr><td>В плитке</td><td><b style="font-weight:650">${money(15750000)}</b></td><td>Если сумма помещается — пишется целиком. Короткая форма только там, где места нет</td></tr>
+<tr><td>Коротко</td><td>${short(33700000)} · ${short(36450000)} · ${short(34000000)} · ${short(950000)}</td><td>Строки списков, подписи, узкие места. После запятой 0, 1 или 3 цифры — двух не бывает: «36,45 млн» нельзя (D-037)</td></tr>
+<tr><td>Узкая плитка</td><td><b style="font-weight:650">${rounded(36450000)}</b> <span style="color:var(--ink-3);font-size:var(--t-xs)">млн</span><br><span style="color:var(--ink-3);font-size:var(--t-xs)">${money(36450000)}</span></td><td>Округлено до одной цифры, а точная сумма — мелко строкой ниже. Только когда плитка уже 190 px</td></tr>
+<tr><td>На графике</td><td><span style="color:var(--ink-3);font-size:var(--t-xs)">0 · 20 · 40 млн</span></td><td>Деления оси могут быть короче правила выше. Точное число — в подсказке и в таблице под графиком</td></tr>
 <tr><td>Аванс</td><td><span class="tag tag-accent">Аванс ${money(d.dilnoza.balanceMorning, { unit: false })}</span></td><td>Деньги клиента у специалиста. Синий: это обязательство, а не доход</td></tr>
 <tr><td>Долг</td><td><span class="tag tag-bad">Долг ${money(300000, { unit: false })}</span></td><td>Услуга оказана, оплаты нет. Пишется положительным числом со словом «долг»</td></tr>
 <tr><td>Точная дата</td><td>${dm('2026-11-19')}, чт</td><td>Месяц словом. Год — только если он не текущий</td></tr>
@@ -132,9 +136,10 @@ ${[[375, 'Малый телефон', 'Одна колонка, нижняя п�
   </tbody></table></div></div>
 </div>`,
   },
+  rules,
   {
     id: 'depth', group: 'Основы', title: 'Поверхности и глубина',
-    lead: 'Глубину дают белая поверхность, волосяная линия и мягкая тень в цвет чернил. Серых заливок под блоками нет. Стекло используется в двух местах: шапка и нижняя панель.',
+    lead: 'Глубину дают белая поверхность, волосяная линия и мягкая тень в цвет чернил. Серых заливок под блоками нет. Стекла как украшения нет. Нижняя панель телефона плотная: поверхность на 97 %, размытие 24 px и тень сверху — строки под ней не просвечивают.',
     html: () => `
 <div class="duo">${['light', 'dark'].map((t) => `<div data-theme="${t}"><span class="duo-tag">${t === 'light' ? 'Светлая' : 'Тёмная'}</span><div class="elev">
 <div style="border:1px solid var(--line-soft);background:var(--bg)">Фон<small>bg, без тени</small></div>
@@ -155,7 +160,7 @@ ${[[375, 'Малый телефон', 'Одна колонка, нижняя п�
     id: 'icons', group: 'Основы', title: 'Пиктограммы',
     lead: 'Свой набор на сетке 24 × 24: линия 1,6, скруглённые концы, поле 2 px. У предметных знаков — шприц, ампула, партия, зоны лица, пара «до и после», примерное окно — тот же характер. Активный пункт получает мягкую заливку.',
     html: ({ icons, lib: { ico } }) => {
-      const names = { today: 'Сегодня', clients: 'Клиенты', finance: 'Финансы', stock: 'Склад', plan: 'План', settings: 'Настройки', menu: 'Меню', search: 'Поиск', syringe: 'Шприц', ampoule: 'Ампула', vial: 'Флакон', batch: 'Партия', face: 'Лицо', zones: 'Зоны лица', compare: 'До и после', camera: 'Снять фото', image: 'Снимок', zoom: 'Увеличить', agreement: 'Договорённость', window: 'Примерное окно', course: 'Курс', advance: 'Аванс', debt: 'Долг', refund: 'Возврат', reverse: 'Обратная запись', cash: 'Наличные', card: 'Карта', transfer: 'Перевод', drop: 'Препарат', shield: 'Противопоказания', tag: 'Метка', percent: 'Скидка', bars: 'Столбцы', line: 'Линия', donut: 'Кольцо', table: 'Таблица', heat: 'Загрузка', waterfall: 'Водопад', filter: 'Фильтр', sort: 'Сортировка', 'sort-up': 'По возрастанию', 'sort-down': 'По убыванию', columns: 'Столбцы таблицы', density: 'Плотность', download: 'Скачать', plus: 'Добавить', minus: 'Убрать', close: 'Закрыть', check: 'Готово', more: 'Ещё', edit: 'Правка', trash: 'Удалить', copy: 'Копировать', link: 'Ссылка', external: 'Открыть', refresh: 'Обновить', phone: 'Позвонить', send: 'Написать', bell: 'Напоминание', lock: 'Доступ', eye: 'Показать', 'eye-off': 'Скрыть', logout: 'Выйти', expand: 'Развернуть', laptop: 'Ноутбук', device: 'Телефон', 'arrow-up': 'Вверх', 'arrow-down': 'Вниз', 'arrow-right': 'Стрелка вперёд', 'arrow-left': 'Стрелка назад', 'arrow-up-right': 'Рост', 'arrow-down-right': 'Спад', 'chevron-right': 'Перейти', 'chevron-left': 'Вернуться', 'chevron-down': 'Раскрыть', 'chevron-up': 'Свернуть', info: 'Справка', warn: 'Внимание', error: 'Ошибка', success: 'Успех', clock: 'Время', empty: 'Пусто', offline: 'Нет связи', sun: 'Светлая тема', moon: 'Тёмная тема', sparkle: 'Новое', grip: 'Перетащить' };
+      const names = { today: 'Сегодня', clients: 'Клиенты', finance: 'Финансы', stock: 'Препараты', bars: 'Аналитика', plan: 'План', settings: 'Имя и кабинет', menu: 'Меню', search: 'Поиск', syringe: 'Шприц', ampoule: 'Ампула', vial: 'Флакон', batch: 'Партия', face: 'Лицо', zones: 'Зоны лица', compare: 'До и после', camera: 'Снять фото', image: 'Снимок', zoom: 'Увеличить', agreement: 'Договорённость', window: 'Примерное окно', course: 'Курс', advance: 'Аванс', debt: 'Долг', refund: 'Возврат', reverse: 'Обратная запись', cash: 'Наличные', card: 'Карта', transfer: 'Перевод', drop: 'Препарат', shield: 'Противопоказания', tag: 'Метка', percent: 'Скидка', bars: 'Столбцы', line: 'Линия', donut: 'Кольцо', table: 'Таблица', heat: 'Загрузка', waterfall: 'Водопад', filter: 'Фильтр', sort: 'Сортировка', 'sort-up': 'По возрастанию', 'sort-down': 'По убыванию', columns: 'Столбцы таблицы', density: 'Плотность', download: 'Скачать', plus: 'Добавить', minus: 'Убрать', close: 'Закрыть', check: 'Готово', more: 'Ещё', edit: 'Правка', trash: 'Удалить', copy: 'Копировать', link: 'Ссылка', external: 'Открыть', refresh: 'Обновить', phone: 'Позвонить', send: 'Написать', bell: 'Напоминание', lock: 'Доступ', eye: 'Показать', 'eye-off': 'Скрыть', logout: 'Выйти', expand: 'Развернуть', laptop: 'Ноутбук', device: 'Телефон', 'arrow-up': 'Вверх', 'arrow-down': 'Вниз', 'arrow-right': 'Стрелка вперёд', 'arrow-left': 'Стрелка назад', 'arrow-up-right': 'Рост', 'arrow-down-right': 'Спад', 'chevron-right': 'Перейти', 'chevron-left': 'Вернуться', 'chevron-down': 'Раскрыть', 'chevron-up': 'Свернуть', info: 'Справка', warn: 'Внимание', error: 'Ошибка', success: 'Успех', clock: 'Время', empty: 'Пусто', offline: 'Нет связи', sun: 'Светлая тема', moon: 'Тёмная тема', sparkle: 'Новое', grip: 'Перетащить' };
       const groups = [['Навигация', ['today', 'clients', 'finance', 'stock', 'plan', 'settings', 'menu', 'search']], ['Предметная область', ['syringe', 'ampoule', 'vial', 'batch', 'drop', 'face', 'zones', 'compare', 'camera', 'image', 'zoom', 'agreement', 'window', 'course', 'shield', 'advance', 'debt', 'refund', 'reverse', 'cash', 'card', 'transfer', 'tag', 'percent']], ['Данные', ['bars', 'line', 'donut', 'table', 'heat', 'waterfall', 'filter', 'sort', 'sort-up', 'sort-down', 'columns', 'density', 'download']], ['Действия', ['plus', 'minus', 'close', 'check', 'more', 'edit', 'trash', 'copy', 'link', 'external', 'refresh', 'phone', 'send', 'bell', 'lock', 'eye', 'eye-off', 'logout', 'expand', 'laptop', 'device', 'grip']], ['Стрелки и состояния', ['arrow-up', 'arrow-down', 'arrow-right', 'arrow-left', 'arrow-up-right', 'arrow-down-right', 'chevron-right', 'chevron-left', 'chevron-down', 'chevron-up', 'info', 'warn', 'error', 'success', 'clock', 'empty', 'offline', 'sun', 'moon', 'sparkle']]];
       const listed = new Set(groups.flatMap((g) => g[1]));
       const lost = Object.keys(icons).filter((n) => !listed.has(n));
@@ -213,6 +218,7 @@ st.addEventListener('click',function(e){var b=e.target.closest('[data-copy]');if
 <tr><td>Строка таблицы</td><td>Высота раскрывается, стрелка поворачивается</td><td>240 мс · e-out</td><td>То же</td></tr>
 <tr><td>Сообщение</td><td>Поднимается снизу, уходит туда же. Ошибка сама не исчезает</td><td>380 мс вход, 200 мс выход · 4 с показа</td><td>То же</td></tr>
 <tr><td>Действия с клавиатуры</td><td>Без анимации: переход по строкам, поиск, смена сортировки</td><td>0 мс</td><td>—</td></tr>
+<tr><td>Последний кадр</td><td>Анимация появления держит только первый кадр до старта — <code>backwards</code>. Не <code>both</code> и не <code>forwards</code>: застывший сдвиг ломает слои всплывающих окон (глава «Слои и всплывающие окна»)</td><td>—</td><td>То же</td></tr>
 <tr><td>Уменьшение движения</td><td>Сдвиги, рост и счёт отключены. Остаются смена цвета и мгновенная смена состояния</td><td>—</td><td>—</td></tr>
 </tbody></table></div></div>`,
   },

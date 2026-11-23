@@ -8,6 +8,7 @@ import { aggregate } from '../../demo-data/aggregate.mjs';
 import * as lib from './lib.mjs';
 import { icons, sprite } from './icons.mjs';
 import { extra } from './extra.mjs';
+import { v8data } from './v8data.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const version = Number(process.argv[2] ?? 4);
@@ -20,6 +21,7 @@ const d = aggregate(cabinet);
 // «Сегодня» кабинета (meta.today) — периоды, финансы, склад.
 d.scene = aggregate({ ...cabinet, meta: { ...cabinet.meta, today: cabinet.meta.scenarioDay || cabinet.meta.today } }).today;
 const x = extra(cabinet, d);
+const v8 = v8data(cabinet);
 
 // ---- токены: читаем значения обеих тем, чтобы считать контраст из тех же чисел ----
 const tokensCss = read('css/01-tokens.css');
@@ -34,13 +36,19 @@ const js = list('js', '.js').map((f) => read('js/' + f)).join('\n;\n');
 const font = read('assets/manrope.b64').trim();
 const img = (f) => `data:image/webp;base64,${readFileSync(join(here, 'assets', f)).toString('base64')}`;
 const assets = { before: img('face-before.webp'), after: img('face-after.webp') };
+// Издание 8: у каждого клиента своё вымышленное лицо (docs/demo-data/photos → make-faces.py).
+// Картинка встраивается один раз переменной CSS; в разметке — span с background-image: var(--f-…).
+const faceFiles = readdirSync(join(here, 'assets/faces')).filter((f) => f.endsWith('.webp')).sort();
+const faceVar = (f) => '--f-' + f.replace('.webp', '');
+assets.face = (id, kind = 'ava') => `var(--f-${id}-${kind})`;
+assets.hasFace = (id) => faceFiles.includes(`${id}-ava.webp`);
 
 const sections = [];
 for (const f of list('sections', '.mjs')) {
   const mod = (await import(pathToFileURL(join(here, 'sections', f)).href + `?v=${Date.now()}`)).default;
   sections.push(...(Array.isArray(mod) ? mod : [mod]));
 }
-const ctx = { d, x, lib, icons, tokens, assets, version, sections, cabinet };
+const ctx = { d, x, v8, lib, icons, tokens, assets, version, sections, cabinet };
 const groups = [...new Set(sections.map((s) => s.group))];
 sections.forEach((s, i) => { s.n = String(i + 1).padStart(2, '0'); });
 
@@ -78,13 +86,14 @@ body = body.replace(/(.{0,40})<div class="spec"><div class="spec-scroll"><table(
   return `${pre}<div class="spec"><div class="spec-scroll"><table class="stk"${attrs}>${body2}</table>`;
 });
 body = body.replace(/<div class="spec-scroll"/g, '<div class="spec-scroll" tabindex="0" role="region" aria-label="Таблица. Прокручивается вбок"');
-const imgCss = `:root{--img-before:url(${assets.before});--img-after:url(${assets.after})}`;
+const imgCss = `:root{--img-before:url(${assets.before});--img-after:url(${assets.after});${faceFiles.map((f) => `${faceVar(f)}:url(data:image/webp;base64,${readFileSync(join(here, 'assets/faces', f)).toString('base64')})`).join(';')}}`;
 
 // данные для графиков и таблиц в браузере: только то, что нужно скриптам
 const clientData = {
   months: d.months, year: d.year, cur: d.cur, prev: d.prev, services: d.services, heat: d.heat, stock: d.stock,
   batches: d.batches, clients: d.clients, ops: d.ops, dilnoza: d.dilnoza, today: d.today, debtors: d.debtors, advances: d.advances,
   x, period: d.meta.period, servicesYear: d.services.year,
+  v8: { people: v8.people.map(({ notes, ...p }) => ({ ...p, pin: (notes.find((n) => n.pinned) || {}).body || '' })), seg: v8.segCounts, pulse: v8.pulse, an: v8.analytics, st: v8.stock, today: v8.today },
 };
 
 const favicon = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#2347A8"/><path d="M21.5 12.2A6.6 6.6 0 1 0 22.6 17H16.4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>')}`;

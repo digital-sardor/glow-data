@@ -11,7 +11,11 @@
     if (parent) parent.appendChild(n);
     return n;
   };
-  const mln = (v, d = 1) => { const s = (v / 1e6).toFixed(d).replace('.', ','); return s.replace(/,0+$/, '').replace('-', '−'); };
+  /* d = 2 — «по правилу D-037»: 0, 1 или 3 цифры после запятой, двух не бывает (как web/lib/money-format.ts). */
+  const mln = (v, d = 1) => {
+    if (d === 2) { const a = Math.round(Math.abs(v)), k = a % 1e6 === 0 ? 0 : a % 1e5 === 0 ? 1 : 3; return (v < 0 ? '−' : '') + (a / 1e6).toFixed(k).replace('.', ','); }
+    const s = (v / 1e6).toFixed(d).replace('.', ','); return s.replace(/,0+$/, '').replace('-', '−');
+  };
   const sum = (a, f) => a.reduce((n, x) => n + f(x), 0);
 
   // монотонное сглаживание Фритча — Карлсона: кривая не выходит за значения соседних точек

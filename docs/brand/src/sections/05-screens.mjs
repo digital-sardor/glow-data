@@ -4,11 +4,11 @@ const seg = (role, opts, label) => `<div class="seg seg-sm" data-role="${role}" 
 
 const shell = (ctx, active, inner, task = false) => {
   const { d } = ctx;
-  const nav = [['today', 'Сегодня', d.scene.visits.length], ['clients', 'Клиенты', d.clients.length], ['finance', 'Финансы', '']];
+  const nav = [['today', 'Сегодня', d.scene.visits.length], ['clients', 'Клиенты', d.clients.length], ['stock', 'Препараты', ''], ['finance', 'Финансы', ''], ['bars', 'Аналитика', '']];
   return `<div class="app">
 <div class="app-chrome"><i></i><i></i><i></i><span>${I('lock')}glowdata.app</span></div>
 <div class="app-status"><span>9:41</span><span><i></i></span></div>
-<nav class="side app-side" aria-label="Разделы"><div class="side-brand">Glow Data</div>${nav.map(([k, l, c]) => `<a href="#screens-list" ${k === active ? 'aria-current="page"' : ''} aria-label="${l}">${I(k)}${l}${c !== '' ? `<span class="count">${c}</span>` : ''}</a>`).join('')}<a href="#screens-list" aria-label="Препараты">${I('stock')}Препараты</a><div class="side-foot"><a href="#screens-list" aria-label="Настройки">${I('settings')}Настройки</a></div></nav>
+<nav class="side app-side" aria-label="Разделы"><div class="side-brand">Glow Data</div>${nav.map(([k, l, c]) => `<a href="#screens-list" ${k === active ? 'aria-current="page"' : ''} aria-label="${l}">${I(k)}${l}${c !== '' ? `<span class="count">${c}</span>` : ''}</a>`).join('')}<div class="side-foot"><a href="#screens-list" class="side-prof" aria-label="Профиль: Ойдин Рашидова"><span class="av-ini">ОР</span><span>Ойдин Рашидова<small>Кабинет на Чиланзаре</small></span></a></div></nav>
 <div class="app-main">${inner}</div>
 ${task ? '<div class="app-nohome"></div>' : `<nav class="tabbar app-tabbar" aria-label="Разделы">${nav.map(([k, l]) => `<button type="button" ${k === active ? 'aria-current="page"' : ''}>${I(k)}${l}</button>`).join('')}</nav>`}
 </div>`;

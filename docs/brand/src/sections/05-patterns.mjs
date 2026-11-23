@@ -9,7 +9,7 @@ const spec = (head, rows) => `<div class="spec"><div class="spec-scroll"><table>
 const phone = (inner, label, cls = '') => `<div class="mini-phone ${cls}" role="img" aria-label="${label}"><div class="mp-notch"></div>${inner}</div>`;
 const MG = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 
-const M = (v) => (v / 1e6).toFixed(2).replace('.', ',');
+const M = (v) => { const a = Math.round(Math.abs(v)), k = a % 1e6 === 0 ? 0 : a % 1e5 === 0 ? 1 : 3; return (v < 0 ? '−' : '') + (a / 1e6).toFixed(k).replace('.', ','); }; // D-037
 export default [
   /* ---------------- 1. Период и сравнение ---------------- */
   {
@@ -19,15 +19,16 @@ export default [
       const T = d.today.date, day = Number(T.slice(8)), mon = MG[Number(T.slice(5, 7)) - 1];
       return `
 <div class="stage pp" data-period data-pp-state="range">
-  <div class="pp-bar">
+  <div class="pp-state-row"><span class="stage-label pp-state"><i></i><span data-pp-statelabel>Отрезок выбран</span></span></div>
+  <div class="pp-barwrap"><div class="pp-bar">
     <div class="pp-trig-wrap">
-      <button type="button" class="pp-shift icon-btn icon-btn-line icon-btn-sm" data-pp-shift="-1" aria-label="Сдвинуть на период назад">${I('chevron-left')}</button>
-      <button type="button" class="pp-trigger" data-pp-trigger aria-haspopup="dialog" aria-expanded="true">${I('today')}<span><b>1–${day} ${mon}</b><small>к прошлому периоду</small></span>${I('chevron-down')}</button>
-      <button type="button" class="pp-shift icon-btn icon-btn-line icon-btn-sm" data-pp-shift="1" aria-label="Сдвинуть на период вперёд">${I('chevron-right')}</button>
+      <button type="button" class="pp-shift" data-pp-shift="-1" aria-label="Сдвинуть на период назад">${I('chevron-left')}</button>
+      <button type="button" class="pp-trigger" data-pp-trigger aria-haspopup="dialog" aria-expanded="true">${I('today')}<span><b>Этот месяц</b><small>1–${day} ${mon.slice(0, 3)}</small></span>${I('chevron-down')}</button>
+      <button type="button" class="pp-shift" data-pp-shift="1" aria-label="Сдвинуть на период вперёд">${I('chevron-right')}</button>
     </div>
-    <span class="grow"></span>
-    <span class="stage-label pp-state"><i></i><span data-pp-statelabel>Отрезок выбран</span></span>
-  </div>
+    <p class="pp-caption" data-pp-caption>Сравнение с 1–${day} октября</p>
+    <label class="pp-client"><span class="input"><select aria-label="Клиент"><option>Весь кабинет</option><option>Дилноза Юсупова</option></select>${I('chevron-down')}</span></label>
+  </div></div>
   <div class="pp-win" role="dialog" aria-label="Выбор периода">
     <nav class="pp-presets" aria-label="Готовые периоды">
       ${[['today', 'Сегодня'], ['yesterday', 'Вчера'], ['7d', '7 дней'], ['30d', '30 дней'], ['this-month', 'Этот месяц'], ['last-month', 'Прошлый месяц'], ['quarter', 'Этот квартал'], ['ytd', 'С начала года'], ['12m', '12 месяцев'], ['all', 'Всё время']].map(([v, t]) => `<button type="button" data-pp-preset="${v}" aria-pressed="false">${t}</button>`).join('')}
@@ -80,13 +81,13 @@ export default [
 
 <div class="sub"><h3>Разная длина отрезков</h3></div>
 <div class="g2" style="align-items:start">
-  <div class="dd dd-no"><div class="dd-body" style="display:block;text-align:left"><div class="kpi-l">Выручка · 1–${day} ${mon} к октябрю целиком</div><div class="pp-k-v">−40 %</div></div><div class="dd-note">${I('close')}Процент от сумм разной длины: ${day} дней против 31. Падение мнимое</div></div>
+  <div class="dd dd-no"><div class="dd-body" style="display:block;text-align:left"><div class="kpi-l">Выручка · 1–${day} ${mon} к октябрю целиком</div><div class="pp-k-v">−${Math.round((1 - d.months.at(-1).revenue / d.months.at(-2).revenue) * 100)} %</div></div><div class="dd-note">${I('close')}Процент от сумм разной длины: ${day} дней против 31. Падение мнимое</div></div>
   <div class="dd dd-yes"><div class="dd-body" style="display:block;text-align:left"><div class="kpi-l">Выручка · <i class="pp-neq-i" style="font-style:normal">≠</i> длина отрезков</div><div class="pp-k-cmp" style="margin-top:6px"><span>Сумма — подпись «≠ длина»</span><span>В день — главное сравнение</span></div></div><div class="dd-note">${I('check')}Две строки: сумма и «в среднем за день». Знак «≠» и подсказка объясняют, почему суммы не сравнивают</div></div>
 </div>
 
 <div class="sub"><h3>На телефоне — лист снизу</h3></div>
 <div class="g2" style="align-items:start">
-  ${phone(`<div class="mp-head"><b>Финансы</b><span class="avatar avatar-sm">НС</span></div>
+  ${phone(`<div class="mp-head"><b>Финансы</b><span class="avatar avatar-sm">ОР</span></div>
   <div class="mp-scrim"></div>
   <div class="mp-sheet"><div class="sheet-grab"></div><div class="mp-sh-h"><b>Период</b><button type="button" class="icon-btn icon-btn-sm" aria-label="Закрыть">${I('close')}</button></div>
   <div class="seg seg-sm" style="width:100%"><button type="button" aria-pressed="true" style="flex:1">Период</button><button type="button" aria-pressed="false" style="flex:1">Сравнение</button></div>
@@ -125,20 +126,20 @@ ${spec(['Правило', 'Как'], [
   /* ---------------- 2. Профиль и настройки ---------------- */
   {
     id: 'profile', group: G, title: 'Профиль и настройки',
-    lead: '«Выйти» уходит из нижней панели (D-026). Аватар в шапке открывает меню профиля: кто вошёл, тема, настройки и выход. Выход стоит последним, отдельно, и спрашивает подтверждение.',
+    lead: '«Выйти» уходит из нижней панели (D-026). Профиль открывается из низа боковой панели на ноутбуке и из аватара в шапке на телефоне: кто вошёл, тема, «Имя и кабинет», «Первые шаги» и выход. Выход стоит последним, отдельно, и спрашивает подтверждение. Отдельного экрана «Настройки» нет — всё, что настраивается в первой версии, помещается в это меню.',
     html: ({ lib: { initials } }) => {
-      const who = 'Нигора Саидова', mail = 'nigora@example.test', cab = 'Кабинет на Чиланзаре';
+      const who = 'Ойдин Рашидова', mail = 'demo@example.test', cab = 'Кабинет на Чиланзаре';
       const menu = (cls = '') => `<div class="pmenu ${cls}" role="menu" aria-label="Меню профиля">
   <div class="pm-who"><span class="avatar avatar-lg">${initials(who)}</span><span><b>${who}</b><small>${mail}</small><em>${cab}</em></span></div>
-  <div class="pm-sec"><span class="pm-l">Тема</span><div class="seg seg-sm pm-theme" role="group" aria-label="Тема"><button type="button" data-set-theme="light" aria-pressed="true">${I('sun')}Светлая</button><button type="button" data-set-theme="dark" aria-pressed="false">${I('moon')}Тёмная</button><button type="button" data-pm-system aria-pressed="false">${I('laptop')}Как в системе</button></div></div>
-  <button type="button" role="menuitem" class="pm-i">${I('settings')}<span>Настройки профиля</span>${I('chevron-right', 'pm-end')}</button>
+  <div class="pm-sec"><span class="pm-l">Тема</span><div class="seg seg-sm pm-theme" role="group" aria-label="Тема"><button type="button" data-set-theme="light" aria-pressed="true">${I('sun')}Светлая</button><button type="button" data-set-theme="dark" aria-pressed="false">${I('moon')}Тёмная</button><button type="button" data-pm-system aria-pressed="false">${I('laptop')}Авто</button></div></div>
+  <button type="button" role="menuitem" class="pm-i">${I('settings')}<span>Имя и кабинет</span><span class="count">Изменить</span></button>
   <button type="button" role="menuitem" class="pm-i">${I('sparkle')}<span>Первые шаги</span><span class="count">2 из 5</span></button>
   <hr>
   <button type="button" role="menuitem" class="pm-i pm-out" data-pm-out>${I('logout')}<span>Выйти</span></button>
 </div>`;
       return `
 <div class="g2" style="align-items:start">
-  <div class="stage"><span class="stage-label">Ноутбук · низ боковой панели, меню растёт вверх</span>
+  <div class="stage"><span class="stage-label">Ноутбук · кнопка внизу боковой панели</span>
     <div class="pm-desk">
       ${menu('pop')}
       <button type="button" class="pm-row is-open" aria-haspopup="menu" aria-expanded="true"><span class="avatar">${initials(who)}</span><span><b>${who}</b><small>${mail}</small></span>${I('chevron-up')}</button>
@@ -161,28 +162,21 @@ ${spec(['Правило', 'Как'], [
   ])}
 </div>
 
-<div class="sub"><h3>Экран «Настройки»</h3></div>
-<p style="margin:-4px 0 12px"><span class="reserve">${I('info', 'i-16')}Вид в запасе · в приложении пока нет: в базе нет имени и названия кабинета, тема живёт в меню профиля</span></p>
-<div class="stage stage-flush"><div class="st-wrap">
-  <nav class="st-nav" aria-label="Разделы настроек"><button type="button" aria-current="page">${I('clients')}Профиль</button><button type="button">${I('today')}Кабинет</button><button type="button">${I('sun')}Вид</button></nav>
-  <div class="st-body">
-    <h4>Профиль</h4>
-    <div class="st-grid">
-      <label class="field"><span class="label">Имя<span class="hint">как видят в шапке</span></span><span class="input"><input value="${who}"></span></label>
-      <label class="field"><span class="label">Почта</span><span class="input is-readonly">${I('lock')}<input value="${mail}" readonly aria-readonly="true"></span><span class="hint">Почта — логин. Сменить можно через поддержку</span></label>
-      <label class="field"><span class="label">Название кабинета</span><span class="input"><input value="${cab}"></span><span class="hint hint-ok">${I('check', 'i-16')}Сохранено · 14:02</span></label>
-      <div class="field"><span class="label">Пароль</span><button type="button" class="btn">${I('lock')}Сменить пароль</button></div>
-    </div>
-    <div class="st-row">${sw('Тёмная тема, когда тёмная в системе', true)}<span class="hint">Работает, если в меню выбрано «Как в системе»</span></div>
-  </div>
-</div></div>
-${spec(['Раздел', 'Что внутри', 'Сохранение'], [
-  ['Профиль', 'Имя, почта (только чтение), пароль', 'Поле — при уходе с поля, тихая строка «Сохранено · время». Пароль — своей кнопкой'],
-  ['Кабинет', 'Название, часовой пояс «Ташкент», валюта — сум без выбора', 'Так же'],
-  ['Вид', 'Тема, плотность таблиц на ноутбуке', 'Сразу, без кнопки'],
-  ['Не показываем', 'Роли, рассылки, оплату подписки — их нет в первой версии', '—'],
-])}
-<p class="cap">Телефон: список разделов строками 56 px → экран раздела со стрелкой «назад». Ноутбук: разделы слева 220 px, содержание справа до 640 px.</p>`;
+<div class="sub"><h3>«Имя и кабинет»</h3><p>Единственное, что меняется в профиле первой версии. Форма открывается в том же листе (на ноутбуке — в окне 420 px), на месте меню.</p></div>
+<div class="g2" style="align-items:start">
+  <div class="stage stage-plain"><div class="dialog pm-edit" role="dialog" aria-label="Имя и кабинет"><h4>Имя и кабинет</h4>
+    <label class="field"><span class="label">Ваше имя</span><span class="input"><input value="${who}" maxlength="60"></span></label>
+    <label class="field"><span class="label">Название кабинета</span><span class="input"><input value="${cab}" maxlength="60"></span><span class="hint">Можно оставить пустым. Почта — ${mail} — остаётся логином.</span></label>
+    <div class="dialog-foot"><button class="btn btn-ghost" type="button">Отмена</button><button class="btn btn-primary" type="button" data-toast="Сохранено" data-toast-icon="success">Сохранить</button></div></div></div>
+  ${spec(['Что', 'Как'], [
+    ['Имя', 'До 60 знаков, обязательно. Видно в профиле и в образцах сообщений клиенту'],
+    ['Название кабинета', 'До 60 знаков, можно пусто. Строкой под именем в меню'],
+    ['Почта', 'Только чтение — это логин'],
+    ['Имени нет', 'В меню вместо имени почта, у пункта подпись «Не указано»'],
+    ['Тема', 'Светлая, Тёмная или Авто (как в системе) — прямо в меню, без кнопки «Сохранить»'],
+    ['Не показываем', 'Пароль, роли, рассылки, оплату подписки — их нет в первой версии'],
+  ])}
+</div>`;
     },
   },
 

@@ -47,7 +47,12 @@
 
   const cmpRange = (s) => {
     if (!s.cmp) return null;
-    if (s.mode === 'prev') { const n = len(s.a, s.b); return [add(s.a, -n), add(s.a, -1)]; }
+    if (s.mode === 'prev') {
+      // как web/lib/periods.ts: для месяца — те же дни прошлого месяца, квартал — на 3 месяца, год — на 12
+      const k = { 'this-month': 1, 'last-month': 1, quarter: 3, ytd: 12, '12m': 12 }[s.p];
+      if (k) return [addMonths(s.a, -k), addMonths(s.b, -k)];
+      const n = len(s.a, s.b); return [add(s.a, -n), add(s.a, -1)];
+    }
     if (s.mode === 'month') return [addMonths(s.a, -1), addMonths(s.b, -1)];
     if (s.mode === 'year') return [addMonths(s.a, -12), addMonths(s.b, -12)];
     return s.ca && s.cb ? [s.ca, s.cb] : null;
@@ -114,8 +119,12 @@
   function drawResult() {
     const s = applied, cr = cmpRange(s);
     const n = len(s.a, s.b);
-    $('[data-pp-trigger] b', root).textContent = nice(s.a, s.b);
-    $('[data-pp-trigger] small', root).textContent = cr ? `к ${nice(cr[0], cr[1], true)}` : 'без сравнения';
+    // как в приложении (D-038): «Этот месяц · 1–23 ноя» в кнопке, сравнение — подписью рядом
+    const pre = PRESETS.find((x) => x[0] === s.p);
+    $('[data-pp-trigger] b', root).textContent = pre && s.p !== 'custom' ? pre[1] : nice(s.a, s.b, true);
+    const sm = $('[data-pp-trigger] small', root); sm.textContent = pre && s.p !== 'custom' ? nice(s.a, s.b, true) : ''; sm.hidden = !sm.textContent;
+    const cap = $('[data-pp-caption]', root);
+    if (cap) { const m = cr ? len(cr[0], cr[1]) : 0; cap.textContent = cr ? `Сравнение с ${nice(cr[0], cr[1])}${m !== n ? ` · отрезки разной длины: ${n} ${plural(n, 'день', 'дня', 'дней')} и ${m} ${plural(m, 'день', 'дня', 'дней')}, главное — в среднем за день` : ''}` : 'Сравнение выключено'; }
     $$('[data-pp-tlabel]', root).forEach((x) => { x.textContent = nice(s.a, s.b, true); });
     const A = stats(s.a, s.b), B = cr ? stats(cr[0], cr[1]) : null;
     const diffLen = B && B.n !== A.n;
@@ -132,7 +141,7 @@
           cmpHtml = `<div class="pp-k-cmp"><span>${diffLen ? '<i class="pp-neq-i" data-tip="Отрезки разной длины. Сравнивайте среднее за день">≠</i>' : ''}Сумма ${dl(p)} <small>было ${f(B[k])}</small></span><span>В день ${per(ad)} ${dl(pd)} <small>было ${per(bd)}</small></span></div>`;
         }
       }
-      return `<div class="pp-k${diffLen ? ' neq' : ''}"><div class="kpi-l">${l}</div><div class="pp-k-v">${f(v)}</div>${cmpHtml}</div>`;
+      return `<div class="pp-k${diffLen ? ' neq' : ''}"><div class="kpi-l">${l}</div><div class="pp-k-v">${isM ? `${fmt(v)}<i class="pp-unit">${NB}сум</i>` : f(v)}</div>${cmpHtml}</div>`;
     }).join('');
     $('[data-pp-tiles]', root).innerHTML = tiles;
     drawLine(s.a, s.b, cr);

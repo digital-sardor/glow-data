@@ -266,7 +266,8 @@ button.lrow:active, a.lrow:active, .lrow.is-press { background: var(--wash-press
 @keyframes pop-in { from { opacity: 0; transform: scale(0.96); } }
 
 /* навигация приложения */
-.tabbar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--surface) 88%, transparent); backdrop-filter: blur(16px) saturate(1.5); -webkit-backdrop-filter: blur(16px) saturate(1.5); border-top: 1px solid var(--line); }
+.tabbar { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 6px 4px calc(6px + env(safe-area-inset-bottom)); background: color-mix(in srgb, var(--surface) 97%, transparent); backdrop-filter: saturate(1.4) blur(24px); -webkit-backdrop-filter: saturate(1.4) blur(24px); box-shadow: 0 -10px 24px -18px rgba(18, 24, 38, 0.28); }
+[data-theme="dark"] .tabbar { box-shadow: 0 -10px 24px -16px rgba(0, 0, 0, 0.7); }
 .tabbar button { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 0 4px; border-radius: 12px; font-size: var(--t-micro); font-weight: 650; color: var(--ink-3); transition: color var(--d-fast) var(--e-out), transform var(--d-press) var(--e-out); }
 .tabbar button .i { width: 24px; height: 24px; stroke-width: 1.55; }
 .tabbar button[aria-current="page"] { color: var(--accent-ink); }
