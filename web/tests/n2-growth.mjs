@@ -80,9 +80,11 @@ async function verifyTools(page, owner) {
   const [{ id }] = await owner.inCabinet(sql => sql`select id from glow.clients where name = 'Дилноза Проверочная'`);
   const record = `/cabinet/clients/${id}`;
   await page.goto(record);
+  await page.locator(".growth-archive-menu:not([open]) > summary").click();
   await page.getByRole("button", { name: "В архив", exact: true }).click();
   await page.getByRole("button", { name: "Отменить архивирование" }).click();
   await page.getByText("Действие отменено.").waitFor();
+  await page.locator(".growth-archive-menu:not([open]) > summary").click();
   await page.getByRole("button", { name: "В архив", exact: true }).click();
   await page.getByRole("button", { name: "Отменить архивирование" }).waitFor({ state: "hidden" });
   await page.getByRole("button", { name: "Вернуть из архива" }).waitFor();
@@ -177,7 +179,8 @@ async function verifyShare(page, owner) {
     await page.goto("/cabinet/settings/services");
     await page.getByRole("link", { name: "Скачать прайс" }).click();
     await page.waitForURL("**/cabinet/growth/price");
-    await page.goto("/cabinet");
+    // Второй вход к картинке окон — в «Настройки → График» рядом с рабочими часами (Ядро убрало строку из «Сегодня», 24.11).
+    await page.goto("/cabinet/settings#settings-schedule");
     await page.getByRole("link", { name: "Картинка свободных окон" }).click();
     await page.waitForURL("**/cabinet/growth/windows");
     try {

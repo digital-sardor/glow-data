@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ProLock } from "../../components/ui/cards";
-import { ActionLink, PageHeader } from "../../components/ui";
+import { ActionLink, PageHeader, Section } from "../../components/ui";
 import { accessFor, features, type FeatureKey } from "../../lib/features";
 import { currentTier } from "./data";
 
@@ -11,7 +11,7 @@ export async function FeatureGate({ feature, children, preview, hideZero = false
   feature: FeatureKey;
   hideZero?: boolean;
   /** Закрыт целый раздел: страница с заголовком и пояснением, а не одинокая карточка (K, круг 4). */
-  page?: { title: string; back?: string; backLabel?: string; about: string };
+  page?: { title: string; back?: string; backLabel?: string; about: string; details?: ReactNode };
   children: ReactNode;
   preview?: () => Promise<ProMetric | null>;
 }) {
@@ -26,7 +26,7 @@ export async function FeatureGate({ feature, children, preview, hideZero = false
   if (!page) return lock;
   return <div className="page">
     <PageHeader title={page.title} back={page.back ?? "/cabinet"} backLabel={page.backLabel ?? "Сегодня"} />
-    <p className="page-about">{page.about}</p>
+    <Section title="Сейчас в вашем кабинете" description={page.about}>{page.details}</Section>
     {lock}
   </div>;
 }

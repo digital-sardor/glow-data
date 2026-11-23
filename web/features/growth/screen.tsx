@@ -1,5 +1,5 @@
 import { notFound, redirect } from "next/navigation";
-import { ActionLink, Empty, Icon, PageHeader, Section } from "../../components/ui";
+import { ActionLink, Empty, Icon, PageHeader, Section, type IconName } from "../../components/ui";
 import { accessFor, can } from "../../lib/features";
 import { hadSession, inCabinet } from "../../lib/session";
 import { dateText } from "../../lib/dates";
@@ -81,23 +81,30 @@ export async function GrowthPage({ params }: { params: Promise<{ section?: strin
   </div>;
   if (current) notFound();
 
+  /* Главная (перестройка 24.11, круг 5 критиков: «три карточки по 1–3 кнопки, ниже пустота»): один список строк,
+     как в «Настройках» — значок, название, одна строка пояснения, шеврон. Адреса и проверки доступа прежние. */
+  const tools: { href: string; icon: IconName; label: string; hint: string }[] = [
+    ...(access.start ? [{ href: root + "/import", icon: "clients" as const, label: "Импорт клиентов", hint: "Имя и телефон, до 100 строк" }] : []),
+    ...(access.tools ? [{ href: root + "/archive", icon: "eye-off" as const, label: "Архив клиентов", hint: "Можно вернуть в список" }] : []),
+    ...(access.share ? [
+      { href: root + "/windows", icon: "today" as const, label: "Свободные окна", hint: "Сторис на ближайшие 7 дней" },
+      { href: root + "/price", icon: "tag" as const, label: "Прайс", hint: "Картинка с услугами и ценами" },
+    ] : []),
+    ...(access.tools ? [
+      { href: root + "/new", icon: "sparkle" as const, label: "Что нового", hint: "Изменения в кабинете" },
+      { href: root + "/feedback", icon: "send" as const, label: "Написать разработчику", hint: "Ошибка или идея" },
+    ] : []),
+  ];
   return <div className="page growth-page">
     <PageHeader actions={search} title="Инструменты кабинета" back="/cabinet/settings" backLabel="Настройки" />
-    {access.start && <Section title="Быстрый старт">
-      <ActionLink href={root + "/import"} icon="clients">Импорт клиентов</ActionLink>
-    </Section>}
-    {access.share && <Section title="Картинки для публикаций">
-      <div className="growth-actions">
-        <ActionLink href={root + "/windows"} icon="today">Свободные окна</ActionLink>
-        <ActionLink href={root + "/price"} icon="download">Прайс</ActionLink>
-      </div>
-    </Section>}
-    {access.tools && <Section title="Кабинет">
-      <div className="growth-actions">
-        <ActionLink href={root + "/archive"} icon="clients">Архив клиентов</ActionLink>
-        <ActionLink href={root + "/new"} icon="sparkle">Что нового</ActionLink>
-        <ActionLink href={root + "/feedback"}>Написать разработчику</ActionLink>
-      </div>
-    </Section>}
+    <nav className="card card-flush growth-menu" aria-label="Инструменты кабинета">
+      <ul>{tools.map(tool => <li key={tool.href}>
+        <a href={tool.href} className="growth-menu-row">
+          <span className="growth-menu-icon"><Icon name={tool.icon} /></span>
+          <span className="growth-menu-text"><b>{tool.label}</b><small>{tool.hint}</small></span>
+          <Icon name="chevron-right" className="growth-menu-chev" />
+        </a>
+      </li>)}</ul>
+    </nav>
   </div>;
 }

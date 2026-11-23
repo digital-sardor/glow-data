@@ -19,11 +19,11 @@ const modules: ModuleSlots[] = [medical, schedule, dayplan, services, stock, ret
 
 /* Закрытые функции разделов с числом кабинета. Слоты, которым нужна клиентка или запись, сюда не входят. */
 async function lockedMetrics(requests: { name: keyof SlotProps; context: unknown }[]) {
-  const tier = await currentTier();
   const seen = new Set<FeatureKey>();
   const out: { feature: FeatureKey; metric: ProMetric }[] = [];
   for (const { name, context } of requests) for (const module of modules) for (const entry of module[name] ?? []) {
-    if (seen.has(entry.feature) || accessFor(entry.feature, tier) !== "locked" || !entry.preview) continue;
+    // Список один для обеих версий: функции, закрытые в Базовой. В Pro они отмечены «Открыто».
+    if (seen.has(entry.feature) || accessFor(entry.feature, "basic") === "open" || !entry.preview) continue;
     seen.add(entry.feature);
     const metric = await (entry.preview as (props: unknown) => Promise<ProMetric | null>)(context).catch(() => null);
     if (metric) out.push({ feature: entry.feature, metric });
@@ -42,24 +42,32 @@ export async function ProPage() {
   });
   const date = clock?.today ?? "";
   const period = { date, from: clock?.first ?? date, to: date, clientId: null };
-  const items = tier === "pro" ? [] : await lockedMetrics([
+  const items = await lockedMetrics([
     { name: "today", context: { date } }, { name: "todayEnd", context: { date } }, { name: "clients", context: { date } },
     { name: "finances", context: period }, { name: "analytics", context: period }, { name: "stock", context: {} },
     { name: "settingsServices", context: {} }, { name: "settingsSchedule", context: {} },
     { name: "settingsTemplates", context: {} }, { name: "settingsExpenses", context: {} },
   ]);
   const extra: { feature: FeatureKey; metric: ProMetric }[] = [];
-  if (tier !== "pro" && !items.some(item => item.feature === "retention") && features.retention.ready)
+  if (!items.some(item => item.feature === "retention") && features.retention.ready)
     extra.push({ feature: "retention", metric: await retentionPreview({ date }) });
-  const rows = [...extra, ...items].filter(item => item.metric.value !== 0);
+  // Одинаковое число с одинаковой подписью (три функции показывают «приёмов за четыре недели») — одной строкой
+  // с названиями через запятую, а не тремя одинаковыми строками (круг 6).
+  const grouped = new Map<string, { features: FeatureKey[]; metric: ProMetric }>();
+  for (const item of [...extra, ...items].filter(item => item.metric.value !== 0)) {
+    const key = `${item.metric.label}|${item.metric.value}|${item.metric.unit ?? ""}`;
+    const row = grouped.get(key);
+    if (row) row.features.push(item.feature); else grouped.set(key, { features: [item.feature], metric: item.metric });
+  }
+  const rows = [...grouped.values()];
   return <div className="page">
     <PageHeader title="Что даёт Pro" back="/cabinet" backLabel="Сегодня"
-      subtitle={tier === "pro" ? "Сейчас включена Pro: всё ниже уже открыто" : "Цифры — из вашего кабинета"} />
-    {rows.length > 0 && <Section title="Что откроется сразу">
-      <ul className="list pro-page-list">{rows.map(({ feature, metric }) =>
-        <li key={feature} className="lrow">
-          <span className="lrow-main"><span className="lrow-title">{features[feature].title}</span><span className="lrow-sub">{metric.label}</span></span>
-          <span className="lrow-end num">{metric.value.toLocaleString("ru-RU")}{metric.unit ? ` ${metric.unit}` : ""}</span>
+      subtitle={tier === "pro" ? "У вас Pro: всё ниже открыто. Цифры — из вашего кабинета" : "Цифры — из вашего кабинета"} />
+    {rows.length > 0 && <Section title={tier === "pro" ? "Что даёт Pro сейчас" : "Что откроется сразу"}>
+      <ul className="list pro-page-list">{rows.map(({ features: keys, metric }) =>
+        <li key={keys[0]} className="lrow">
+          <span className="lrow-main"><span className="lrow-title">{keys.map(key => features[key].title).join(", ")}</span><span className="lrow-sub">{metric.label}</span></span>
+          <span className="lrow-end num">{metric.value.toLocaleString("ru-RU")}{metric.unit ? ` ${metric.unit}` : ""}{tier === "pro" && <span className="pro-open">Открыто</span>}</span>
         </li>)}</ul>
     </Section>}
     <Section title="Версия кабинета" id="version" description="Переключить можно в любой момент, данные не меняются.">

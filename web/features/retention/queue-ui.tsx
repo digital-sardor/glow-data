@@ -106,7 +106,7 @@ export function Queue({ rows, templates, windows }: { rows: DueItem[]; templates
             tone={kind === "debt" ? "bad" : kind === "course" ? "warn" : "accent"} amount={row.amount ?? undefined}
             amountLabel={row.amountLabel ?? undefined}
             meta={row.lastSent ? <>Последнее сообщение {dateText(row.lastSent)}</> : undefined}
-            action={<Button size="sm" icon="send" aria-label={`Написать: ${row.name}`}
+            action={<Button size="sm" variant="ghost" icon="send" aria-label={`Написать: ${row.name}`}
               onClick={() => setSelected({ id: row.clientId, kind })}>Написать</Button>} />)}
         </ActionList>
         {activeFilter !== kind && !expanded.includes(kind) && rows.length > 3 && <div className="action-more">

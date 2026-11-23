@@ -674,3 +674,4 @@ html body .pro-page-list .lrow-sub { white-space: normal; }
 html[data-theme="dark"] body :is(.card, .ui-section.card) { box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.05), 0 1px 2px rgb(0 0 0 / 0.45), 0 8px 24px -16px rgb(0 0 0 / 0.6); }
 /* Вкладки на телефоне: пять вкладок помещаются без обрезки последней («Расчёты», круг 4). */
 @container page (max-width: 400px) { html body .tabs { gap: 14px; } html body .tabs .count { margin-left: 3px; } }
+html body .pro-open { margin-left: 10px; padding: 2px 8px; border-radius: var(--r-pill); background: var(--good-soft); color: var(--good); font-size: var(--t-xs); font-weight: 650; }

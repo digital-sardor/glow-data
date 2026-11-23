@@ -54,6 +54,18 @@ export async function RetentionPage() {
   </div>;
 }
 
+/** Базовая: сколько поводов есть в кабинете — без имён, только числа (страница закрытого раздела). */
+export async function RetentionTeaser() {
+  const rows = await dueList();
+  const items = reasons.map(kind => ({ kind, count: new Set(rows.filter(row => row.kind === kind).map(row => row.clientId)).size }))
+    .filter(item => item.count > 0);
+  if (!items.length) return <p className="muted small">Пока некому напомнить.</p>;
+  return <ul className="list">{items.map(({ kind, count }) => <li key={kind} className="lrow">
+    <span className="lrow-main"><span className="lrow-title">{labels[kind]}</span></span>
+    <span className="lrow-end num">{count} {plural(count, "клиентка", "клиентки", "клиенток")}</span>
+  </li>)}</ul>;
+}
+
 export async function RetentionToday({ date }: { date: string }) {
   const rows = await dueList(date);
   const summary = summarizeQueue(rows);

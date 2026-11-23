@@ -326,6 +326,10 @@ async function checkGrowthBrowser(user, data) {
     await page.getByLabel("Ответила").check();
     await page.getByRole("button", { name: "Сохранить результат" }).click();
     await page.getByText("Записалась", { exact: true }).waitFor();
+    // Карточка после перестройки (Ядро, 24.11): «Кто порекомендовал» — в «О клиенте» на вкладке «Обзор»; на телефоне блок свёрнут.
+    await page.goto(`/cabinet/clients/${data.campaign.id}#profile`);
+    if (await page.locator("#profile").getAttribute("open") === null && await page.locator("#profile > summary").isVisible())
+      await page.locator("#profile > summary").click();
     await page.getByLabel("Кто порекомендовал").selectOption(data.referral.id);
     await page.getByRole("button", { name: "Сохранить рекомендацию" }).click();
     await page.getByText("Эта рекомендация замкнёт цепочку.", { exact: false }).waitFor();

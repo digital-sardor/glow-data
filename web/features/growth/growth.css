@@ -26,3 +26,23 @@
 }
 .growth-editor { max-inline-size: calc(var(--w-sheet-max) + var(--s-16)); }
 .growth-page .growth-export:has(.growth-poster:only-child) { max-inline-size: var(--w-sheet-max); }
+
+/* Главная «Инструментов кабинета» — строки как в «Настройках» (перестройка 24.11, поток К). */
+.growth-menu ul { list-style: none; margin: 0; padding: 0; }
+.growth-menu li + li { border-top: 1px solid var(--line); }
+.growth-menu-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) 20px; align-items: center; gap: 14px;
+  min-height: 64px; padding: 10px 16px; color: var(--ink); text-decoration: none; }
+.growth-menu-icon { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--accent-soft); color: var(--accent-ink); }
+.growth-menu-icon svg { width: 20px; height: 20px; }
+.growth-menu-text { display: grid; gap: 2px; min-width: 0; }
+.growth-menu-text b { font-weight: 650; font-size: var(--t-body); }
+.growth-menu-text small { color: var(--ink-3); font-size: var(--t-sm); font-weight: 550; }
+.growth-menu-chev { width: 18px; height: 18px; color: var(--ink-3); }
+@media (hover: hover) and (pointer: fine) { .growth-menu-row:hover { background: var(--surface-2); } }
+.growth-menu-row:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+@container page (min-width: 1000px) {
+  .growth-menu ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .growth-menu li + li { border-top: 0; }
+  .growth-menu li:nth-child(n + 3) { border-top: 1px solid var(--line); }
+  .growth-menu li:nth-child(even) { border-left: 1px solid var(--line); }
+}
