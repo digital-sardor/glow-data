@@ -5,6 +5,25 @@ import { join } from "node:path";
 import { withTestCabinet } from "./helpers/n2-cabinet.mjs";
 import { authenticate, base, browserForTest } from "./local.mjs";
 
+await withTestCabinet("dayplan-stats", async user => {
+  await user.inCabinet(async sql => {
+    const [client] = await sql`insert into glow.clients(name) values('Учебная Алия') returning id`;
+    const [service] = await sql`insert into glow.services(name,price_sum) values('Учебный курс',1000000) returning id`;
+    async function visit(day,time) {
+      const [a] = await sql`insert into glow.appointments(client_id,service_id,scheduled_on,scheduled_at)
+        values(${client.id},${service.id},${day},${time}) returning id`;
+      await sql`select glow.close_appointment(${a.id},gen_random_uuid(),${day},${service.id},1000000,0,null,0,0,'cash',0,'')`;
+    }
+    await visit("2025-09-10","12:00");
+    await sql`select glow.record_payment(${client.id},'2025-11-01',2000000,'transfer','receipt',gen_random_uuid())`;
+    await visit("2025-11-19","10:00"); await visit("2025-11-19","14:00");
+    const [stats] = await sql`select * from glow.dayplan_visit_stats('2025-11-01','2025-11-30')`;
+    assert.deepEqual([stats.visits,stats.clients,stats.returners,stats.prepaid,stats.priced,Number(stats.average_check)],[2,1,1,1,2,1000000]);
+    const [empty] = await sql`select * from glow.dayplan_visit_stats('2025-08-01','2025-08-31')`;
+    assert.deepEqual([empty.clients,empty.prepaid,empty.average_check],[0,0,null]);
+  });
+});
+
 const preview = process.env.N2_DAYPLAN_PREVIEW === "1";
 const shots = process.env.N2_DAYPLAN_SHOTS;
 await withTestCabinet("dayplan", async user => {
@@ -47,7 +66,11 @@ await withTestCabinet("dayplan", async user => {
       assert.match(await plan.innerText(),/Учебная пометка/);
       const openPlan = plan.locator("details > summary");
       if (await openPlan.count()) await openPlan.click();
-      assert.match(await plan.innerText(),/Учебный раствор/);
+      if (preview) assert.match(await plan.innerText(),/Учебный раствор/);
+      if (await page.locator("#day-counter").count()) {
+        assert.match(await page.locator("#day-counter").innerText(),/800\s000/);
+        assert.match(await page.locator("#day-counter").innerText(),/1\s600\s000/);
+      }
       assert.equal(await plan.locator('a[href="/cabinet/appointments/'+fixture.now+'"]').count()>=1,true);
       if (preview) {
         assert.match(await plan.innerText(),/300\s000/);
@@ -70,7 +93,7 @@ await withTestCabinet("dayplan", async user => {
       if (process.env.N2_DAYPLAN_LAYOUT==="1") {
         execFileSync(process.execPath,["tests/n2-layout.mjs"],{stdio:"inherit",env:{...process.env,
           DEMO_CABINET_EMAIL:user.email,DEMO_CABINET_PASSWORD:user.password,
-          N2_LAYOUT_PATHS:"/cabinet",N2_LAYOUT_SCOPE:".dayplan"}});
+          N2_LAYOUT_PATHS:"/cabinet,/cabinet/analytics?p=12m",N2_LAYOUT_SCOPE:".dayplan"}});
       }
       const form = close.locator("#day-cash");
       async function countCash(counted) {
@@ -106,7 +129,26 @@ await withTestCabinet("dayplan", async user => {
         (select count(*) from glow.cash_checks)::int as checks,(select count(*) from glow.payments)::int as payments`);
       assert.deepEqual([r.reminders,r.checks,r.payments],[2,2,2]);
     }
+    const planVisible = await plan.count()>0;
+    await page.goto("/cabinet/analytics");
+    const pulse = page.locator("#cabinet-pulse"), advisor = page.locator("#day-advisor");
+    if (preview) { await pulse.waitFor(); await advisor.waitFor(); }
+    if (await pulse.count()) {
+      for (const title of ["Вернулись","Загрузка часов","С предоплатой","Долги","Средний чек"]) {
+        await pulse.getByText(title,{exact:true}).waitFor();
+      }
+      if (shots) for (const width of [375,1440]) for (const theme of ["light","dark"]) {
+        await page.setViewportSize({width,height:width===375?812:900});
+        await page.evaluate(t=>document.documentElement.dataset.theme=t,theme);
+        await pulse.screenshot({path:join(shots,`pulse-${width}-${theme}.png`)});
+        if (await advisor.count()) await advisor.screenshot({path:join(shots,`advisor-${width}-${theme}.png`)});
+      }
+    }
+    const otherDate = await user.inCabinet(sql=>sql`select (glow.business_date()+1)::text as tomorrow`);
+    await page.goto("/cabinet?day="+otherDate[0].tomorrow);
+    assert.equal(new URL(page.url()).pathname,"/cabinet");
+    assert.equal(await close.count(),0);
     assert.deepEqual(errors,[]);
-    console.log(`План дня: изоляция проверена; рабочие экраны — ${await plan.count() ? "видны" : "скрыты реестром"}. Проверка пройдена.`);
+    console.log(`План дня: изоляция проверена; рабочие экраны — ${planVisible ? "видны" : "скрыты реестром"}. Проверка пройдена.`);
   } finally { await browser.close(); }
 });

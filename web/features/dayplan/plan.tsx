@@ -1,4 +1,5 @@
 import "./dayplan.css";
+import { DayCounter } from "./insights-ui";
 import { DayLink } from "./jump";
 import { ActionLink, Disclosure, Empty, Section, Stack } from "../../components/ui";
 import { ActionItem, ActionList, NowCard } from "../../components/ui/cards";
@@ -26,8 +27,8 @@ export async function TodayPlan({date,view}:{date:string;view?:string}) {
   const groups = kinds.map(kind => actions.filter(row => row.kind === kind));
   const highlights = groups.flatMap(group => group.slice(0,1));
   const visible = [...highlights,...groups.flatMap(group => group.slice(1))].slice(0,15);
-  return <div className={current ? "cols cols-even dayplan" : "dayplan"} id="day-plan">
-    {current && balance && <NowCard when={`${current.time}–${endTime(current.time,current.minutes)}`}
+  return <div className="cols cols-even dayplan" id="day-plan">
+    <div className="col">{current && balance && <NowCard when={`${current.time}–${endTime(current.time,current.minutes)}`}
       status={wait > 0 ? `Через ${wait} мин` : "Идёт приём"} name={current.name} service={current.service ?? "Услуга пока не указана"}
       facts={[
         ...(current.contraindications ? [{icon:"shield" as const,tone:"warn" as const,text:current.contraindications}] : []),
@@ -38,6 +39,7 @@ export async function TodayPlan({date,view}:{date:string;view?:string}) {
       ]}
       action={<ActionLink href={appointmentUrl(current.id)} variant="primary">Открыть приём</ActionLink>}
       aside={<ActionLink href={`/cabinet/clients/${current.clientId}`}>Карта клиента</ActionLink>} />}
+    <DayCounter {...plan.counter} /></div>
     <Section title="План дня" icon="plan" count={actions.length}>
       {actions.length ? <Stack><ActionRows rows={visible.slice(0,4)} />
         {visible.length>4 && <Disclosure summary={`Ещё в плане · ${visible.length-4}`}><ActionRows rows={visible.slice(4)} /></Disclosure>}

@@ -1,6 +1,7 @@
+import { inCabinet } from "../../lib/session";
 import { cache } from "react";
 import { can } from "../../lib/features";
-import { businessClock, cabinet, dateText } from "../../lib/practice";
+import { businessClock, dateText } from "../../lib/practice";
 import { clientBalance } from "../../lib/balances";
 import { readDue, readTemplates } from "../retention/data";
 import { readCare } from "../retention/care";
@@ -14,7 +15,7 @@ export type DayAction = {
   title: string; reason: string; amount?: number; amountLabel?: string; href: string; button: string;
 };
 
-export const dayPlan = cache((date: string) => cabinet(async sql => {
+export const dayPlan = cache((date: string) => inCabinet(async sql => {
   const clock = await businessClock(sql);
   if (date !== clock.day || !await can("dayplan",sql)) return null;
   const rows = await openBookings(sql,date);
@@ -56,7 +57,10 @@ export const dayPlan = cache((date: string) => cabinet(async sql => {
       id:"buy-"+item.productId,kind:"buy",title:item.name,reason:`Купить ${formatQty(item.buyMilli,item.unit)} до ${dateText(list.until)}. В наличии ${formatQty(item.availableMilli,item.unit)}.`,
       href:"/cabinet/stock#stock2-stockForecast",button:"К закупке"});
   }
-  return { actions, current, balance, last, clock, passport, visitNotes:await can("visitNotes",sql) };
+  const [ledger] = await sql<{earned:string}[]>`select coalesce(sum(amount_sum),0)::text as earned from glow.charges where recorded_on=${date}`;
+  const counter = {earned:Number(ledger.earned),pending:today.reduce((sum,row)=>sum+(row.price ?? 0),0),
+    unknown:today.filter(row=>row.price===null).length};
+  return { actions, counter, current, balance, last, clock, passport, visitNotes:await can("visitNotes",sql) };
 }));
 
 export async function dayActions(date: string): Promise<DayAction[]> {
@@ -64,7 +68,7 @@ export async function dayActions(date: string): Promise<DayAction[]> {
 }
 
 export function bookingPreview({date}:{date:string}) {
-  return cabinet(async sql => {
+  return inCabinet(async sql => {
     if (date !== (await businessClock(sql)).day) return null;
     const [r] = await sql<{count:number}[]>`select count(*)::int as count from glow.appointments where scheduled_on=${date} and status='booked'`;
     return {value:r.count,label:"Записей в расписании на сегодня"};

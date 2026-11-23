@@ -1,16 +1,17 @@
+import { inCabinet } from "../../lib/session";
 import { DayLink } from "./jump";
 import { randomUUID } from "node:crypto";
 import { ActionLink, Disclosure, MoneyInput, Section, Stack } from "../../components/ui";
 import { CloseDayList, type CloseDayItem } from "../../components/ui/close-day";
 import { MutationForm } from "../../components/ui/mutation-form";
-import { businessClock, cabinet, dateText, money } from "../../lib/practice";
+import { businessClock, dateText, money } from "../../lib/practice";
 import { cashDay } from "../profit/cash";
 import { messageHref } from "../retention/messages";
 import { appointmentUrl, openBookings } from "./bookings";
 import { countCash, reviewReminder } from "./close-actions";
 
 export async function DayClose({date}:{date:string}) {
-  const data = await cabinet(async sql => {
+  const data = await inCabinet(async sql => {
     const clock = await businessClock(sql);
     if (date > clock.day) return null;
     const bookings = await openBookings(sql,date);
