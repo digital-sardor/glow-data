@@ -1,3 +1,4 @@
+import { FeatureSlot } from "../../../features/tier/outlet";
 import Link from "next/link";
 import { ProfileButton } from "../../../components/ui/profile-menu";
 import { notFound } from "next/navigation";
@@ -144,6 +145,7 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
     <SeenFinances already={head.seen} />
     <PageHeader title="Финансы" subtitle={<>{rangeText(state, today)}{clientName && <> · {clientName}</>}</>} actions={<ProfileButton place="head" />} />
     {picker(state, cmp)}
+    <FeatureSlot name="finances" context={{ date: today, from: state.from, to: state.to, clientId: head.client }} />
     <Suspense key={periodHref(state)} fallback={<Skeleton kind="finances" />}>
       <FinanceBody state={state} cmp={cmp} client={head.client} blank={head.blank} today={today} />
     </Suspense>

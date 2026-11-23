@@ -17,6 +17,16 @@
 Каждый пишет в свой файл статуса. Сигнал начала для U/S/R/V/D/G/E — отдельная строка «ЯДРО ГОТОВО» в YA.md.
 Старые функции в кабинетах по умолчанию доступны как раньше (Pro). Для новой функции флажок изначально выключен.
 
+## Как подключаться
+
+- Каждый модуль владеет своим `web/features/<модуль>/slots.ts`. Экспорт `slots: ModuleSlots`. Для примера: `{ today: [{ feature: "schedule", Component: Week }], settingsSchedule: [{ feature: "schedule", Component: Hours }] }`. Компонент получает параметры слота, типы — в `web/features/tier/slots.ts`. Импорты идут через обычный TypeScript, перезапуск приложения не нужен.
+- Слоты: `today` и `todayEnd` (выбранная дата), `appointment` и `appointmentFields` (поля внутри открытой формы, вложенные формы здесь запрещены), `client`, `clients`, `stock`, `finances`, `analytics`, `welcome`. Настройки: `settingsServices`, `settingsSchedule`, `settingsTemplates`, `settingsExpenses`. Привязать существующий ввод/серверное действие — заявкой с именем обработчика.
+- `web/lib/features.ts`: `await can("ключ")` на сервере или `await can("ключ", sql)` внутри транзакции действия. В клиентском компоненте E можно сразу вызвать `useCan("clientViews" | "stockMovements" | …)` из `web/features/tier/client.tsx`. Оболочка передаёт проверенные разрешения кабинета. У закрываемой Pro-карточки передайте `preview(props) → { label, value, unit? }` с числом из своего кабинета. Без preview закрытый блок скрыт. Выключенный флажок не запускает запросы модуля.
+- Базовые ключи: services, repeatVisit, visitNotes, stock2, schedule, closeDay. Проверенные до ночи Pro-ключи для E: analytics, clientViews, flexibleComparison, stockMovements. Остальные ключи и уровни — в реестре. Не хватило ключа — заявка YA.
+- Временный кабинет: `import { withTestCabinet } from "./helpers/n2-cabinet.mjs"`. Вызов `await withTestCabinet("services", async ({ id, email, password, inCabinet }) => { ... })`. `await inCabinet(async sql => ...)` запускает транзакцию с правами приложения. Для браузера: `authenticate(page, { email, password }, false)` из `tests/local.mjs`. Очистка своих таблиц и фото выполняется в finally.
+- Локальные миграции: из web выполнить `npm run migrate:local`. Файлы n2 применяются по алфавиту, после старых схем. Своя миграция должна выдерживать повтор. Для таблиц с cabinet_id используйте RLS и политику `using (cabinet_id = glow.current_cabinet())` к glow_app. Межтабличные ссылки — с cabinet_id.
+- Тесты: `npm run test:n2:<имя модуля>`, имена совпадают с файлами в таблице. `test:n2:core` — версия и обход таблиц. Общий `test:night2` включает core, services, stock2, schedule, retention, profit, dayplan, demo, existing и layout. Файлы suite демо и существующего интерфейса пишут G и E. Падающий или отсутствующий набор не считается проверенным.
+
 ## Заявки
 
 Добавляйте в конец строку с буквой, точным путём, нужным изменением и способом проверки. YA отвечает под заявкой, сохраняя исходный текст.

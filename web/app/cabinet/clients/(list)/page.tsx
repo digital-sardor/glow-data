@@ -1,3 +1,4 @@
+import { FeatureSlot } from "../../../../features/tier/outlet";
 import { Reveal } from "../../../../components/ui/reveal";
 import { ActionLink, PageHeader } from "../../../../components/ui";
 import { HashSheet } from "../../../../components/ui/hash-sheet";
@@ -31,6 +32,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
     <Reveal />
     <PageHeader title="Клиенты" subtitle={subtitle}
       actions={<><ActionLink href="#new-client" variant="primary" size="sm" icon="plus">Новый клиент</ActionLink><ProfileButton place="head" /></>} />
+    <FeatureSlot name="clients" context={{ date: data.clock.day }} />
     <ClientsWorkspace clients={data.clients} pulse={data.pulse} today={data.clock.day} tags={data.tags} initial={initial} />
     {/* «Новый клиент» — по кнопке в шапке, листом (на ноутбуке — окном), а не формой внизу страницы. */}
     <HashSheet hash="#new-client" title="Новый клиент">

@@ -1,3 +1,4 @@
+import { FeatureSlot } from "../../../features/tier/outlet";
 import Link from "next/link";
 import { FeatureGate, type ProMetric } from "../../../features/tier/gate";
 import { can } from "../../../lib/features";
@@ -75,6 +76,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
 
   if (head.blank) return <div className="page">
     <PageHeader title="Аналитика" subtitle="Ответы о вашем кабинете по месяцам, дням и услугам" actions={<ProfileButton place="head" />} />
+    <FeatureSlot name="analytics" context={{ date: today, from: head.state?.from ?? today, to: head.state?.to ?? today, clientId: null }} />
     <section className="card"><Empty icon="bars" title="Аналитика появится после первых приёмов">
       Здесь будет видно, в какие месяцы и дни приходят чаще, какие процедуры берут дороже и кто возвращается. Считается по завершённым приёмам.
     </Empty></section>
@@ -91,6 +93,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   return <div className="page">
     <PageHeader title="Аналитика" subtitle={rangeText(state, today)} actions={<ProfileButton place="head" />} />
     {picker(state, cmp)}
+    <FeatureSlot name="analytics" context={{ date: today, from: state.from, to: state.to, clientId: null }} />
     <Suspense key={periodHref(state, {}, BASE)} fallback={<Skeleton kind="finances" />}>
       <AnalyticsBody range={{ from: state.from, to: state.to }} cmp={cmp} today={today} />
     </Suspense>

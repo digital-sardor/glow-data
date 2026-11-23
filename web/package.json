@@ -26,7 +26,19 @@
     "test:stock": "node --env-file=.env.local tests/stock.mjs",
     "test:testers": "node --env-file=.env.local tests/testers-g2.mjs",
     "test:overlays": "node --env-file=.env.local tests/overlays.mjs",
-    "test:evening": "node --env-file=.env.local tests/evening.mjs"
+    "test:evening": "node --env-file=.env.local tests/evening.mjs",
+    "migrate:local": "docker compose --env-file ../infra/.env.local -f ../infra/compose.yaml run --rm -T migrate",
+    "test:n2:core": "node --env-file=.env.local tests/n2-core.mjs",
+    "test:n2:services": "node --env-file=.env.local tests/n2-services.mjs",
+    "test:n2:stock2": "node --env-file=.env.local tests/n2-stock2.mjs",
+    "test:n2:schedule": "node --env-file=.env.local tests/n2-schedule.mjs",
+    "test:n2:retention": "node --env-file=.env.local tests/n2-retention.mjs",
+    "test:n2:profit": "node --env-file=.env.local tests/n2-profit.mjs",
+    "test:n2:dayplan": "node --env-file=.env.local tests/n2-dayplan.mjs",
+    "test:n2:demo": "node --env-file=.env.local tests/n2-demo.mjs",
+    "test:n2:existing": "node --env-file=.env.local tests/n2-existing.mjs",
+    "test:n2:layout": "node --env-file=.env.local tests/n2-layout.mjs",
+    "test:night2": "npm run test:n2:core && npm run test:n2:services && npm run test:n2:stock2 && npm run test:n2:schedule && npm run test:n2:retention && npm run test:n2:profit && npm run test:n2:dayplan && npm run test:n2:demo && npm run test:n2:existing && npm run test:n2:layout"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1175.0",

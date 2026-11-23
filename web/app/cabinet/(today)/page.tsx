@@ -1,3 +1,4 @@
+import { FeatureSlot } from "../../../features/tier/outlet";
 import Link from "next/link";
 import { Reveal } from "../../../components/ui/reveal";
 import { ActionLink, Disclosure, Empty, Icon, Money, PageHeader, Section, Tag } from "../../../components/ui";
@@ -208,6 +209,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         {!isToday && <Link className="link-quiet" href="/cabinet">К сегодняшнему дню</Link>}
       </div>
     </PageHeader>
+    <FeatureSlot name="today" context={{ date: day }} />
 
     {showSteps && <FirstStepsCard steps={data.steps} appointmentHref={data.openAppointment} />}
     {stepsLine && <FirstStepsLine steps={data.steps} />}
@@ -245,6 +247,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         </Section>}
       </div>
     </div>
+    <FeatureSlot name="todayEnd" context={{ date: day }} />
     <QuickAppointment key={day} save={quickAppointment} clients={[...data.clients]} services={data.services.map(item => item.name)}
       day={day} time={nextSlot(clock.time)} client={data.clients.some(item => item.id === preset) ? preset : undefined}
       stamp={`${day}:${data.appointments.length}`} busy={[...data.busy]} today={clock.day} />

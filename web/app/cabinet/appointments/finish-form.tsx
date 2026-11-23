@@ -35,12 +35,13 @@ export function ClearCloseDraft({ appointmentId }: { appointmentId: string }) {
   return null;
 }
 
-export function FinishForm({ save, appointmentId, requestKey, service, price, batches, photos, advance, advanceValue, aside, back, early }: {
+export function FinishForm({ save, appointmentId, requestKey, service, price, batches, photos, advance, advanceValue, aside, fields, back, early }: {
   save: (state: FormState, data: FormData) => Promise<FormState>;
   appointmentId: string; requestKey: string; service: string; price: string; batches: BatchChoice[];
   photos: Photo[]; advance: string; advanceValue: string;
   /** Справа на ноутбуке под итогом (прошлый визит, заметки); на телефоне — после формы. */
   aside?: React.ReactNode;
+  fields?: React.ReactNode;
   back: string;
   /** Запись ещё не наступила — день записи словами («27 ноября»): закрыть можно только с подтверждением (T3-03). */
   early?: string;
@@ -136,6 +137,7 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
           </dl>
           {uploading && <p className="note">Фото ещё загружается — кнопка станет доступна после загрузки.</p>}
         </div>}>
+        {fields}
         <input type="hidden" name="key" value={requestKey} />
         {restored && <p className="draft-note" role="status"><Icon name="refresh" />Вернули несохранённые данные этого приёма.
           <button type="button" className="link-btn" onClick={resetDraft}>Начать заново</button></p>}

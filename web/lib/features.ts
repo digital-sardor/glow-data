@@ -39,6 +39,10 @@ export function accessFor(key: FeatureKey, tier: Tier): FeatureAccess {
   return feature.tier === "basic" || tier === "pro" ? "open" : "locked";
 }
 
+export function openFeatures(tier: Tier) {
+  return (Object.keys(features) as FeatureKey[]).filter(key => accessFor(key, tier) === "open");
+}
+
 /** Для действия записи передайте его sql: уровень и изменение проверяются в одной транзакции кабинета. */
 export async function can(key: FeatureKey, sql?: TransactionSql) {
   if (!features[key].ready) return false;

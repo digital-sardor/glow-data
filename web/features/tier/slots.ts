@@ -1,0 +1,33 @@
+import type { ComponentType } from "react";
+import type { FeatureKey } from "../../lib/features";
+import type { ProMetric } from "./gate";
+
+type EmptyProps = Record<string, never>;
+type DateProps = { date: string };
+type AppointmentProps = DateProps & { appointmentId: string; clientId: string; visitId: string | null; status: string };
+type PeriodProps = { date: string; from: string; to: string; clientId: string | null };
+
+export type SlotProps = {
+  today: DateProps;
+  todayEnd: DateProps;
+  appointment: AppointmentProps;
+  appointmentFields: AppointmentProps;
+  client: DateProps & { clientId: string };
+  clients: DateProps;
+  finances: PeriodProps;
+  analytics: PeriodProps;
+  stock: EmptyProps;
+  welcome: EmptyProps;
+  settingsServices: EmptyProps;
+  settingsSchedule: EmptyProps;
+  settingsTemplates: EmptyProps;
+  settingsExpenses: EmptyProps;
+};
+
+type Entry<P> = {
+  feature: FeatureKey;
+  Component: ComponentType<P>;
+  preview?: (props: P) => Promise<ProMetric | null>;
+};
+
+export type ModuleSlots = { [K in keyof SlotProps]?: readonly Entry<SlotProps[K]>[] };

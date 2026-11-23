@@ -1,3 +1,4 @@
+import { FeatureSlot } from "../../../../features/tier/outlet";
 import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
 import { ActionLink, Banner, Disclosure, Empty, Icon, Input, PageHeader, Row, Section, Tag } from "../../../../components/ui";
@@ -51,6 +52,8 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
     return { appointment, last, current, photos, balance, batches, agreement, paid };
   });
   const { appointment, last, current, balance } = data;
+  const slotContext = { date: appointment.day, appointmentId: id, clientId: appointment.client_id,
+    visitId: appointment.visit, status: appointment.status };
   const clientPath = `/cabinet/clients/${appointment.client_id}`;
   const advance = BigInt(balance.advance), debt = BigInt(balance.debt);
   return <div className="page">
@@ -58,6 +61,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
       subtitle={<>{dateText(appointment.day)} · {appointment.time}{appointment.service && ` · ${appointment.service}`}{appointment.step && ` · шаг ${appointment.step} плана`}</>}
       actions={<ActionLink href={clientPath} size="sm" variant="quiet" icon="clients" className="act-compact" aria-label="Карточка клиента">
         <span className="act-label">Карточка клиента</span></ActionLink>} />
+    <FeatureSlot name="appointment" context={slotContext} />
     {appointment.contraindications && <Banner tone="warn" icon="shield"><strong>Противопоказания.</strong> {appointment.contraindications}</Banner>}
     {current ? <div className="cols cols-flow">
       <div className="col">
@@ -112,7 +116,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
       </div>
     </Section> : <>
       {/* Открытый приём: форма на всю ширину; на ноутбуке итог с кнопкой — карточкой справа, под ним прошлый визит. */}
-      <FinishForm appointmentId={id} requestKey={randomUUID()} save={closeVisit.bind(null, id)}
+      <FinishForm fields={<FeatureSlot name="appointmentFields" context={slotContext} />} appointmentId={id} requestKey={randomUUID()} save={closeVisit.bind(null, id)}
         service={appointment.service ?? ""} price={appointment.price ?? ""} batches={[...data.batches]}
         photos={[...data.photos]} advance={money(balance.advance)} advanceValue={balance.advance} back={`/cabinet?day=${appointment.day}`}
         early={appointment.day > appointment.today ? dateText(appointment.day) : undefined}
