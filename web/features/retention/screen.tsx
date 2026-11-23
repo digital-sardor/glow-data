@@ -1,17 +1,24 @@
 import { ActionLink, Disclosure, Field, Money, PageHeader, Section, Stack } from "../../components/ui";
 import { MutationForm } from "../../components/ui/mutation-form";
 import { dateText } from "../../lib/dates";
+import { can } from "../../lib/features";
+import { FeatureGate } from "../tier/gate";
 import { inCabinet } from "../../lib/session";
 import { saveTemplate } from "./actions";
 import { dueList, readContact, readDue, readTemplates, retentionPreview } from "./data";
-import { channelNames, labels, reasons } from "./messages";
+import { careKeys, channelNames, labels, reasons, type MessageKey } from "./messages";
 import { ContactPreference, Queue } from "./queue-ui";
 import { summarizeQueue } from "./queue";
+import { messageWindows, touchJournal } from "./care";
+import { Campaigns, RetentionCare, RetentionResults, RetentionSources, OutcomeForm } from "./growth";
 
 export { retentionPreview };
 
 export async function RetentionPage() {
-  const data = await inCabinet(async sql => ({ rows: await readDue(sql), templates: await readTemplates(sql) }));
+  const data = await inCabinet(async sql => {
+    const rows = await readDue(sql);
+    return { rows, templates: await readTemplates(sql), windows: await messageWindows(sql, rows.map(row => row.serviceName)) };
+  });
   if (!data) return null;
   const summary = summarizeQueue(data.rows);
   return <div className="page">
@@ -21,6 +28,9 @@ export async function RetentionPage() {
       {summary.priced > 0 && <p>Потенциал возврата <Money value={summary.total} /> · с известной ценой у {summary.priced} из {summary.count}</p>}
       {summary.debt > 0 && <p>Долг к напоминанию <Money value={summary.debt} /></p>}
       <Queue {...data} />
+      <FeatureGate feature="followup"><RetentionCare /><RetentionResults /></FeatureGate>
+      <FeatureGate feature="campaigns"><Campaigns /></FeatureGate>
+      <FeatureGate feature="referrals"><RetentionSources /></FeatureGate>
     </Stack>
   </div>;
 }
@@ -39,14 +49,22 @@ export async function RetentionToday({ date }: { date: string }) {
 }
 
 export async function RetentionClient({ clientId }: { clientId: string }) {
-  const contact = await inCabinet(sql => readContact(sql, clientId));
+  const contact = await inCabinet(async sql => {
+    const result = await readContact(sql, clientId);
+    const outcomes = result && await can("followup", sql) ? await touchJournal(sql, clientId) : [];
+    return result && { ...result, outcomes };
+  });
   if (!contact) return null;
   return <Section title="Журнал касаний" icon="send" id="retention-contact">
     <Stack>
       {!contact.log.length ? <p>Отправленные сообщения ещё не отмечены.</p> :
-        <div className="list">{contact.log.map(item => <div className="lrow" key={item.id}>
-          <div><strong>{labels[item.key]}</strong><p>{channelNames[item.channel as keyof typeof channelNames]} · {dateText(item.date)} · {item.time}</p></div>
-        </div>)}</div>}
+        <Stack small>{contact.log.map(item => {
+          const outcome = contact.outcomes.find(row => row.id === item.id);
+          return <div key={item.id} className="lrow">
+            <div><strong>{labels[item.key]}</strong><p>{channelNames[item.channel as keyof typeof channelNames]} · {dateText(item.date)} · {item.time}</p></div>
+            {outcome && <OutcomeForm item={outcome} />}
+          </div>;
+        })}</Stack>}
       {contact.muted ? <p>Не беспокоить</p> :
         contact.snoozedUntil && <p>Отложено до {dateText(contact.snoozedUntil)}</p>}
       <ContactPreference clientId={clientId} choice={contact.muted || contact.snoozedUntil ? "resume" : "mute"} />
@@ -55,15 +73,20 @@ export async function RetentionClient({ clientId }: { clientId: string }) {
 }
 
 export async function RetentionTemplates() {
-  const templates = await inCabinet(readTemplates);
-  if (!templates) return null;
+  const data = await inCabinet(async sql => {
+    const keys: MessageKey[] = [...reasons];
+    if (await can("followup", sql)) keys.push(...careKeys);
+    if (await can("campaigns", sql)) keys.push("campaign");
+    return { templates: await readTemplates(sql), keys };
+  });
+  if (!data) return null;
   return <Section title="Шаблоны сообщений" id="templates" icon="send"
     description="В черновик можно подставить {имя}, {сумма} и {окна}.">
-    <Stack>{reasons.map(key => <Disclosure key={key} summary={labels[key]} quiet>
+    <Stack>{data.keys.map(key => <Disclosure key={key} summary={labels[key]} quiet>
       <MutationForm save={saveTemplate} submit="Сохранить шаблон" done="Шаблон сохранён">
         <input type="hidden" name="key" value={key} />
         <Field label="Текст шаблона">
-          <textarea name="body" defaultValue={templates[key]} rows={3} required maxLength={1000} />
+          <textarea name="body" defaultValue={data.templates[key]} rows={3} required maxLength={1000} />
         </Field>
       </MutationForm>
     </Disclosure>)}</Stack>

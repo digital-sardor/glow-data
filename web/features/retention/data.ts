@@ -1,11 +1,11 @@
 import type { TransactionSql } from "postgres";
 import { inCabinet } from "../../lib/session";
-import { defaultTemplates, messageLink, reasons, type MessageClient, type Reason } from "./messages";
+import { defaultTemplates, messageLink, templateKeys, type MessageClient, type MessageKey, type Reason } from "./messages";
 import { summarizeQueue } from "./queue";
 
-export type DueItem = MessageClient & {
+export type ContactItem = MessageClient & {
   clientId: string;
-  kind: Reason;
+  kind: MessageKey;
   due: string;
   serviceName: string | null;
   visitId: string | null;
@@ -14,6 +14,8 @@ export type DueItem = MessageClient & {
   detail: string;
   lastSent: string | null;
 };
+
+export type DueItem = ContactItem & { kind: Reason };
 
 export async function readDue(sql: TransactionSql, date?: string, clientId?: string) {
   const rows = await sql<(Omit<DueItem, "amount"> & { amount: string | null })[]>`
@@ -37,7 +39,7 @@ export async function retentionPreview({ date }: { date?: string } = {}) {
 export async function readTemplates(sql: TransactionSql) {
   const saved = await sql<{ key: string; body: string }[]>`select key, body from glow.retention_templates`;
   const byKey = new Map(saved.map(row => [row.key, row.body]));
-  return Object.fromEntries(reasons.map(key => [key, byKey.get(key) ?? defaultTemplates[key]])) as Record<Reason, string>;
+  return Object.fromEntries(templateKeys.map(key => [key, byKey.get(key) ?? defaultTemplates[key]])) as Record<MessageKey, string>;
 }
 
 export async function readContact(sql: TransactionSql, clientId: string) {
@@ -46,7 +48,7 @@ export async function readContact(sql: TransactionSql, clientId: string) {
       coalesce(p.do_not_contact, false) as muted, p.snoozed_until::text as "snoozedUntil"
     from glow.clients c left join glow.retention_preferences p on p.client_id = c.id where c.id = ${clientId}`;
   if (!client) return null;
-  const log = await sql<{ id: string; key: Reason; channel: string; date: string; time: string }[]>`
+  const log = await sql<{ id: string; key: MessageKey; channel: string; date: string; time: string }[]>`
     select id, template_key as key, channel, (sent_at at time zone 'Asia/Tashkent')::date::text as date,
       to_char(sent_at at time zone 'Asia/Tashkent', 'HH24:MI') as time
     from glow.retention_touches where client_id = ${clientId} order by sent_at desc, id desc limit 30`;

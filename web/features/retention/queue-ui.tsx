@@ -7,8 +7,8 @@ import { MessageComposer } from "../../components/ui/message";
 import { MutationForm } from "../../components/ui/mutation-form";
 import { dateText } from "../../lib/dates";
 import { changeContact, recordTouch } from "./actions";
-import type { DueItem } from "./data";
-import { channelNames, labels, messageHref, phoneDigits, reasons, renderTemplate, type Channel, type Reason } from "./messages";
+import type { ContactItem, DueItem } from "./data";
+import { channelNames, labels, messageHref, phoneDigits, reasons, renderTemplate, type Channel, type MessageKey, type Reason } from "./messages";
 
 const icons: Record<Reason, IconName> = {
   course: "course", repeat: "clock", control: "check", cancelled: "close", long: "clock", birthday: "sparkle", debt: "debt",
@@ -34,15 +34,16 @@ export function ContactPreference({ clientId, choice }: { clientId: string; choi
   </MutationForm>;
 }
 
-export function ContactComposer({ row, alternatives = [], templates, windows, children }: {
-  row: DueItem;
-  alternatives?: DueItem[];
-  templates: Record<Reason, string>;
+export function ContactComposer({ row, alternatives = [], templates, windows, campaignId, children }: {
+  row: ContactItem;
+  alternatives?: ContactItem[];
+  templates: Record<MessageKey, string>;
   windows?: string;
+  campaignId?: string;
   children?: React.ReactNode;
 }) {
   const [channel, setChannel] = useState<Channel>(row.channel === "whatsapp" ? "whatsapp" : "telegram");
-  const [opened, setOpened] = useState<{ id: string; key: Reason; channel: Channel } | null>(null);
+  const [opened, setOpened] = useState<{ id: string; key: MessageKey; channel: Channel } | null>(null);
   const drafts = [row, ...alternatives].map(({ kind, amount }) => ({
     key: kind, label: labels[kind], text: renderTemplate(templates[kind], { name: row.name, amount, windows }),
   }));
@@ -55,13 +56,15 @@ export function ContactComposer({ row, alternatives = [], templates, windows, ch
       to={row.name} phone={row.phone} channel={channel} templates={drafts} defaultKey={row.kind}
       hint={phoneDigits(row.phone) ? "Сообщение останется черновиком. Отправьте его в мессенджере." : "Укажите корректный номер в карточке клиента."}
       hrefFor={text => messageHref({ ...row, channel }, text)}
-      onOpen={key => setOpened({ id: crypto.randomUUID(), key: key as Reason, channel })}
+      onOpen={key => setOpened({ id: crypto.randomUUID(), key: key as MessageKey, channel })}
     />
     {opened && <MutationForm key={opened.id} save={recordTouch} submit="Отметить отправленным" done="Касание записано">
       <input type="hidden" name="id" value={opened.id} />
       <input type="hidden" name="clientId" value={row.clientId} />
       <input type="hidden" name="key" value={opened.key} />
       <input type="hidden" name="channel" value={opened.channel} />
+      {opened.key.startsWith("care_") && row.visitId && <input type="hidden" name="visitId" value={row.visitId} />}
+      {campaignId && <input type="hidden" name="campaignId" value={campaignId} />}
     </MutationForm>}
     <div className="links-row">
       <ContactPreference clientId={row.clientId} choice="snooze" />
@@ -71,7 +74,7 @@ export function ContactComposer({ row, alternatives = [], templates, windows, ch
   </Stack>;
 }
 
-export function Queue({ rows, templates, windows }: { rows: DueItem[]; templates: Record<Reason, string>; windows?: string }) {
+export function Queue({ rows, templates, windows }: { rows: DueItem[]; templates: Record<MessageKey, string>; windows: Record<string, string> }) {
   const [filter, setFilter] = useState<Reason | "all">("all");
   const [selected, setSelected] = useState<{ id: string; kind: Reason } | null>(null);
   const items = reasons.map(kind => ({ kind, rows: rows.filter(row => row.kind === kind) })).filter(group => group.rows.length);
@@ -99,7 +102,7 @@ export function Queue({ rows, templates, windows }: { rows: DueItem[]; templates
       </Section>)}
     <Sheet open={!!active} onClose={() => setSelected(null)} title={active ? `Написать: ${active.name}` : "Написать"}>
       {active && <ContactComposer key={active.clientId + active.kind} row={active}
-        alternatives={rows.filter(row => row.clientId === active.clientId && row.kind !== active.kind)} templates={templates} windows={windows}>
+        alternatives={rows.filter(row => row.clientId === active.clientId && row.kind !== active.kind)} templates={templates} windows={active.serviceName ? windows[active.serviceName] : undefined}>
         <ActionLink href={`/cabinet/clients/${active.clientId}#retention-contact`} variant="ghost">Журнал касаний</ActionLink>
       </ContactComposer>}
     </Sheet>

@@ -1,10 +1,14 @@
 export const reasons = ["course", "repeat", "control", "cancelled", "long", "birthday", "debt"] as const;
 export type Reason = typeof reasons[number];
+export const careKeys = ["care_day_two", "care_day_fourteen", "care_repeat"] as const;
+export type CareKey = typeof careKeys[number];
+export type MessageKey = Reason | CareKey | "campaign";
+export const templateKeys: MessageKey[] = [...reasons, ...careKeys, "campaign"];
 export type Channel = "whatsapp" | "telegram";
 export const channelNames: Record<Channel, string> = { telegram: "Telegram", whatsapp: "WhatsApp" };
 export type MessageClient = { name: string; phone: string; channel: string };
 
-export const labels: Record<Reason, string> = {
+export const labels: Record<MessageKey, string> = {
   course: "Курс прервался",
   repeat: "Пора на повтор",
   control: "Контрольный визит",
@@ -12,9 +16,13 @@ export const labels: Record<Reason, string> = {
   long: "Давно не была",
   birthday: "День рождения",
   debt: "Долг",
+  care_day_two: "Самочувствие",
+  care_day_fourteen: "Результат",
+  care_repeat: "Перед повтором",
+  campaign: "Приглашение на визит",
 };
 
-export const defaultTemplates: Record<Reason, string> = {
+export const defaultTemplates: Record<MessageKey, string> = {
   course: "{имя}, добрый день! Хотите подобрать удобное время для следующего визита? {окна}",
   repeat: "{имя}, здравствуйте! Если хотите запланировать следующий визит, давайте подберём дату. {окна}",
   control: "{имя}, добрый день! Напоминаю о контрольном визите. Когда вам удобно? {окна}",
@@ -22,6 +30,10 @@ export const defaultTemplates: Record<Reason, string> = {
   long: "{имя}, здравствуйте! Давно не виделись. Если захотите записаться, я помогу выбрать время. {окна}",
   birthday: "{имя}, с днём рождения! Желаю вам здоровья и радостного дня.",
   debt: "{имя}, добрый день! Напоминаю об остатке по оплате: {сумма}. Если нужно, сверим расчёты вместе.",
+  care_day_two: "{имя}, здравствуйте! Как вы себя чувствуете после визита? Если есть вопросы, напишите мне.",
+  care_day_fourteen: "{имя}, добрый день! Как вам результат после визита? Если удобно, пришлите фото, чтобы мы могли его обсудить.",
+  care_repeat: "{имя}, здравствуйте! Скоро подойдёт время следующего визита. Хотите подобрать удобную дату? {окна}",
+  campaign: "{имя}, здравствуйте! Если вы давно хотели записаться, давайте подберём удобное время. {окна}",
 };
 
 export type TemplateContext = { name: string; amount?: number | null; windows?: string };
@@ -55,10 +67,10 @@ export function messageHref(client: MessageClient, text: string) {
 }
 
 /** Pure link builder with built-in defaults; callers may pass a saved template and context. */
-export function messageLink(client: MessageClient, templateKey: Reason, body = defaultTemplates[templateKey], context: Omit<TemplateContext, "name"> = {}) {
+export function messageLink(client: MessageClient, templateKey: MessageKey, body = defaultTemplates[templateKey], context: Omit<TemplateContext, "name"> = {}) {
   return messageHref(client, renderTemplate(body, { ...context, name: client.name }));
 }
 
-export function isReason(value: string): value is Reason {
+export function isTemplateKey(value: string): value is MessageKey {
   return Object.hasOwn(labels, value);
 }

@@ -4,28 +4,20 @@ import { revalidatePath } from "next/cache";
 import { can } from "../../lib/features";
 import type { FormState } from "../../lib/practice";
 import { inCabinet } from "../../lib/session";
-import { isReason, messageHref, templateTokens } from "./messages";
-
-const uuid = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i;
-const field = (data: FormData, key: string) => String(data.get(key) ?? "").trim();
-const unavailable = "Действие недоступно в этом кабинете.";
-
-function refresh(clientId?: string) {
-  revalidatePath("/cabinet");
-  revalidatePath("/cabinet/retention");
-  revalidatePath("/cabinet/analytics");
-  if (clientId) revalidatePath(`/cabinet/clients/${clientId}`);
-}
+import { isTemplateKey, messageHref, templateTokens } from "./messages";
+import { field, refresh, unavailable, uuid } from "./form";
 
 export async function saveTemplate(_: FormState, data: FormData): Promise<FormState> {
   const key = field(data, "key"), body = field(data, "body");
   const knownTokens = new Set<string>(templateTokens);
-  if (!isReason(key) || !body || [...body].length > 1000) return { error: "Введите текст до 1000 знаков." };
+  if (!isTemplateKey(key) || !body || [...body].length > 1000) return { error: "Введите текст до 1000 знаков." };
   if ([...body.matchAll(/\{[^{}]*\}/gu)].some(match => !knownTokens.has(match[0]))) {
     return { error: "Проверьте слова для подстановки в фигурных скобках." };
   }
   const saved = await inCabinet(async sql => {
     if (!await can("templates", sql)) return false;
+    if (key === "campaign" && !await can("campaigns", sql)) return false;
+    if (key.startsWith("care_") && !await can("followup", sql)) return false;
     await sql`insert into glow.retention_templates (key, body) values (${key}, ${body})
       on conflict (cabinet_id, key) do update set body = excluded.body`;
     return true;
@@ -58,18 +50,30 @@ export async function changeContact(_: FormState, data: FormData): Promise<FormS
 
 export async function recordTouch(_: FormState, data: FormData): Promise<FormState> {
   const id = field(data, "id"), clientId = field(data, "clientId"), key = field(data, "key"), channel = field(data, "channel");
-  if (!uuid.test(id) || !uuid.test(clientId) || !isReason(key) || (channel !== "whatsapp" && channel !== "telegram")) {
+  if (!uuid.test(id) || !uuid.test(clientId) || !isTemplateKey(key) || (channel !== "whatsapp" && channel !== "telegram")) {
     return { error: "Проверьте получателя и шаблон." };
   }
+  const visitId = field(data, "visitId"), campaignId = field(data, "campaignId");
+  const required = key === "campaign" ? "campaigns" : key.startsWith("care_") ? "followup" : "retention";
+  if ((required === "followup" ? !uuid.test(visitId) : !!visitId) ||
+    (required === "campaigns" ? !uuid.test(campaignId) : !!campaignId)) return { error: "Проверьте основание для сообщения." };
   const saved = await inCabinet(async sql => {
-    if (!await can("retention", sql)) return false;
+    if (!await can("retention", sql) || !await can(required, sql)) return false;
     const [client] = await sql<{ name: string; phone: string; muted: boolean }[]>`
       select c.name, c.phone, coalesce(p.do_not_contact, false) as muted
       from glow.clients c left join glow.retention_preferences p on p.client_id = c.id where c.id = ${clientId}`;
     if (!client || client.muted || !messageHref({ ...client, channel }, "check")) return false;
-    await sql`insert into glow.retention_touches (id, client_id, template_key, channel)
-      values (${id}, ${clientId}, ${key}, ${channel}) on conflict (id) do nothing`;
-    return true;
+    const [touch] = await sql`insert into glow.retention_touches (id, client_id, template_key, channel, source_visit_id, campaign_id)
+      select ${id}, ${clientId}, ${key}, ${channel}, ${visitId || null}::uuid, ${campaignId || null}::uuid
+      where (${required} <> 'followup' or exists (
+        select from glow.retention_care_due(glow.business_date()) where client_id = ${clientId} and visit_id = ${visitId || null} and kind = ${key}
+      )) and (${required} <> 'campaigns' or exists (
+        select from glow.retention_campaign_members m join glow.retention_campaigns c on c.id = m.campaign_id
+        where m.client_id = ${clientId} and c.id = ${campaignId || null} and c.closed_on is null
+      )) on conflict do nothing returning id`;
+    if (touch) return true;
+    const [repeat] = await sql`select from glow.retention_touches where client_id = ${clientId} and id = ${id}`;
+    return !!repeat;
   });
   if (!saved) return { error: unavailable };
   refresh(clientId);

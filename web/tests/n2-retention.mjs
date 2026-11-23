@@ -206,3 +206,125 @@ await withTestCabinet("retention", async first => {
   }
 });
 console.log("Возврат А: семь причин, реальные суммы, дата, фильтры, ссылки и изоляция кабинетов.");
+
+async function seedGrowth(sql) {
+  const [clock] = await sql`select glow.business_date()::text as today, (glow.business_date() + 1)::text as tomorrow`;
+  await sql`update glow.profiles set owner_name = 'Ойдин'`;
+  const [service] = await sql`insert into glow.services (name, price_sum, minutes)
+    values ('Уход из теста', 1000000, 60) returning id`;
+  await sql`insert into glow.service_passports (service_id, repeat_from_days, repeat_to_days) values (${service.id}, 28, 35)`;
+  const clients = await sql`insert into glow.clients (name, phone, contact_channel, source)
+    values ('Дилноза Уход', ${phone}, 'telegram', 'По рекомендации'), ('Мадина Кампания', ${phone}, 'whatsapp', 'Instagram'),
+      ('Гулнора Цепочка', ${phone}, 'telegram', 'По рекомендации'), ('Малика Срок', ${phone}, 'telegram', '')
+    returning id, name`;
+  const [care, campaign, referral, recent] = clients;
+  const visits = await sql`insert into glow.visits (client_id, visited_on) values
+    (${care.id}, glow.business_date() - 2), (${campaign.id}, glow.business_date() - 120),
+    (${referral.id}, glow.business_date() - 16), (${recent.id}, glow.business_date() - 26)
+    returning id, client_id, visited_on::text`;
+  for (const visit of visits) {
+    await sql`insert into glow.charges (client_id, visit_id, service_id, recorded_on, amount_sum)
+      values (${visit.client_id}, ${visit.id}, ${service.id}, ${visit.visited_on}, 1000000)`;
+  }
+  const appointments = await sql`insert into glow.appointments (client_id, service_id, scheduled_on, scheduled_at, created_at)
+    values (${care.id}, ${service.id}, glow.business_date() + 1, '10:00', now() - interval '1 hour')
+    returning id`;
+  await sql`insert into glow.schedule_week (weekday, starts_at, ends_at)
+    select day, '10:00'::time, '12:00'::time from generate_series(0, 6) day`;
+  return { ...clock, care, campaign, referral, recent, visits, service: service.id, oldAppointment: appointments[0].id };
+}
+
+async function checkGrowthData(user, data) {
+  await user.inCabinet(async sql => {
+    await sql`insert into glow.retention_care_settings (service_id) values (${data.service})`;
+    const steps = await sql`select client_id, kind from glow.retention_care_due(${data.today})`;
+    assert.deepEqual(new Map(steps.map(row => [row.client_id, row.kind])), new Map([
+      [data.care.id, "care_day_two"], [data.referral.id, "care_day_fourteen"], [data.recent.id, "care_repeat"],
+    ]));
+    assert.deepEqual((await sql`select client_id from glow.retention_campaign_candidates(${data.service}, 2, ${data.today})`)
+      .map(row => row.client_id), [data.campaign.id]);
+    await sql`insert into glow.retention_referrals (client_id, referrer_id)
+      values (${data.campaign.id}, ${data.care.id}), (${data.referral.id}, ${data.campaign.id})`;
+    assert.deepEqual((await sql`select * from glow.retention_referred(${data.care.id}) order by depth`).map(row => [row.client_id, row.depth]),
+      [[data.campaign.id, 1], [data.referral.id, 2]]);
+    assert.equal((await sql`select * from glow.retention_gold(${data.today})`).length, 1);
+    const [touch] = await sql`insert into glow.retention_touches (client_id, template_key, channel, sent_at)
+      values (${data.care.id}, 'repeat', 'telegram', now() - interval '2 hours') returning id`;
+    await sql`insert into glow.retention_outcomes (client_id, touch_id, appointment_id)
+      values (${data.care.id}, ${touch.id}, ${data.oldAppointment})`;
+    const [booked] = await sql`select appointment_id, visit_id from glow.retention_touch_results(${data.today}) where touch_id = ${touch.id}`;
+    assert.equal(booked.appointment_id, data.oldAppointment);
+    assert.equal(booked.visit_id, null);
+    const [visit] = await sql`insert into glow.visits (client_id, appointment_id, visited_on)
+      values (${data.care.id}, ${data.oldAppointment}, glow.business_date() + 1) returning id`;
+    await sql`insert into glow.charges (client_id, visit_id, service_id, recorded_on, amount_sum)
+      values (${data.care.id}, ${visit.id}, ${data.service}, glow.business_date() + 1, 1000000),
+        (${data.care.id}, ${visit.id}, ${data.service}, glow.business_date() + 1, -200000)`;
+    const [completed] = await sql`select visit_id, revenue::text from glow.retention_touch_results(${data.tomorrow}) where touch_id = ${touch.id}`;
+    assert.equal(completed.visit_id, visit.id);
+    assert.equal(completed.revenue, "800000");
+  });
+}
+
+async function checkGrowthBrowser(user, data) {
+  if (process.env.RETENTION_GROWTH_ENABLED !== "1") return;
+  const browser = await browserForTest();
+  try {
+    const context = await browser.newContext({ baseURL: base.href, viewport: { width: 375, height: 812 }, hasTouch: true });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await authenticate(page, user, false);
+    await page.goto("/cabinet/retention");
+    await page.getByRole("heading", { name: "Цепочки заботы" }).waitFor();
+    const care = page.locator("#retention-care");
+    await care.getByText(data.care.name, { exact: true }).waitFor();
+    await care.getByText(data.recent.name, { exact: true }).waitFor();
+    await care.getByText(data.recent.name, { exact: true }).locator("..").locator("..").getByRole("button", { name: "Написать" }).click();
+    const sheet = page.getByRole("dialog");
+    assert.match(await sheet.getByRole("textbox", { name: "Текст сообщения" }).inputValue(), /Есть время .* в (?:10|11):00/);
+    await page.keyboard.press("Escape");
+    await sheet.waitFor({ state: "hidden" });
+    await page.locator("#retention-campaigns").getByText("Создать кампанию", { exact: true }).click();
+    await page.getByLabel("Название кампании").fill("Вернуть после ухода");
+    await page.getByLabel("Услуга", { exact: true }).selectOption(data.service);
+    await page.getByRole("button", { name: "Собрать список" }).click();
+    const campaign = page.locator("#retention-campaigns").getByText("Вернуть после ухода", { exact: true });
+    await campaign.waitFor();
+    await campaign.click();
+    await page.locator("#retention-campaigns").getByText(data.campaign.name, { exact: true }).waitFor();
+    await page.locator("#retention-campaigns").getByRole("button", { name: "Написать", exact: true }).click();
+    const dest = sheet.getByRole("link", { name: "Открыть WhatsApp" });
+    await dest.evaluate(el => el.addEventListener("click", event => event.preventDefault(), { once: true }));
+    await dest.click();
+    await sheet.getByRole("button", { name: "Отметить отправленным" }).click();
+    await sheet.waitFor({ state: "hidden" });
+    await page.locator("#retention-campaigns").getByText(/Написали 1/).waitFor();
+    const [appt] = await user.inCabinet(sql => sql`insert into glow.appointments (client_id, service_id, scheduled_on, scheduled_at)
+      values (${data.campaign.id}, ${data.service}, glow.business_date() + 2, '11:00') returning id`);
+    await page.goto(`/cabinet/clients/${data.campaign.id}#retention-contact`);
+    await page.getByText("Отметить результат", { exact: true }).click();
+    await page.getByLabel("Запись после сообщения").selectOption(appt.id);
+    await page.getByLabel("Ответила").check();
+    await page.getByRole("button", { name: "Сохранить результат" }).click();
+    await page.getByText("Записалась", { exact: true }).waitFor();
+    await page.getByLabel("Кто порекомендовал").selectOption(data.referral.id);
+    await page.getByRole("button", { name: "Сохранить рекомендацию" }).click();
+    await page.getByText("Эта рекомендация замкнёт цепочку.", { exact: false }).waitFor();
+    await page.goto("/cabinet/settings#care-settings");
+    await page.locator("#care-settings").getByText("Уход из теста", { exact: true }).click();
+    await page.getByLabel("Уточнить результат").uncheck();
+    await page.getByRole("button", { name: "Сохранить цепочку" }).click();
+    await page.getByText("Цепочка сохранена", { exact: true }).waitFor();
+    await page.goto("/cabinet/retention");
+    assert.equal(await page.locator("#retention-care").getByText(data.referral.name, { exact: true }).count(), 0);
+    assert.deepEqual(errors, []);
+  } finally { await browser.close(); }
+}
+
+await withTestCabinet("retention-growth", async user => {
+  const data = await user.inCabinet(seedGrowth);
+  await checkGrowthData(user, data);
+  await checkGrowthBrowser(user, data);
+});
+console.log("Возврат Б: цепочки, кампании, связи с визитом и выручкой, рекомендации и золотые клиентки.");
