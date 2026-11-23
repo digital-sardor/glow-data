@@ -626,13 +626,14 @@ function ClientTable({ rows, state, sort, open, selecting, picked, onSort, onPic
       case "status": return <StatusPill status={c.status} />;
       case "phone": return c.phone ? <span className="cl-nowrap">{c.phone}</span> : <span className="cl-muted">—</span>;
       case "last": return c.last ? <span title={dateText(c.last)}>{dateShort(c.last)}<small>{agoText(c.daysSince)}</small></span> : <span className="cl-muted">—</span>;
-      case "next": return c.nextDay ? <span>{dateShort(c.nextDay)}<small>{c.nextTime}{c.nextService ? ` · ${c.nextService}` : ""}</small></span> : <span className="cl-muted">—</span>;
+      case "next": return c.nextDay ? <span title={c.nextService ?? undefined}>{dateShort(c.nextDay)}<small className="cl-cell-clip">{c.nextTime}{c.nextService ? ` · ${c.nextService}` : ""}</small></span> : <span className="cl-muted">—</span>;
       case "visits": return c.visits || <span className="cl-muted">—</span>;
       case "revenue": return Number(c.revenue) ? compactSum(Number(c.revenue)) : <span className="cl-muted">—</span>;
       case "check": return c.avgCheck ? compactAvg(c.avgCheck) : <span className="cl-muted">—</span>;
       case "balance": return Number(c.balance) ? <BalanceTag value={c.balance} /> : <span className="cl-muted">—</span>;
       case "interval": return c.interval ? <span>раз в {daysText(c.interval)}</span> : <span className="cl-muted">—</span>;
-      case "tags": return c.tags.length ? <span className="cl-row-tags">{c.tags.map(tag => <span key={tag} className="cl-tag">{tag}</span>)}</span> : <span className="cl-muted">—</span>;
+      // В таблице одна метка и «+N», полный список — во всплывающей подписке (находка T1-11: метки резались краем).
+      case "tags": return c.tags.length ? <span className="cl-row-tags" title={c.tags.join(", ")}><span className="cl-tag">{c.tags[0]}</span>{c.tags.length > 1 && <span className="cl-tag">+{c.tags.length - 1}</span>}</span> : <span className="cl-muted">—</span>;
       case "source": return c.source || <span className="cl-muted">—</span>;
       case "birthday": return c.birthday ? <span>{dateShort("2000" + c.birthday.slice(4)).slice(0, 5)}{c.birthdayIn !== null && c.birthdayIn <= 14 && <small>{inText(c.birthdayIn)}</small>}</span> : <span className="cl-muted">—</span>;
     }

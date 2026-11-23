@@ -145,10 +145,15 @@ function MonthsBlock({ data }: { data: Analytics }) {
   const sorted = [...full].sort((a, b) => b.revenue - a.revenue);
   const best = sorted[0], worst = sorted[sorted.length - 1];
   return <Section title="Месяцы" icon="bars" description="Сколько разных клиентов было и сколько они принесли" className="an-block">
-    <ChartSwitch label="месяцы" chart={<Columns caption="Клиенты и выручка по месяцам" unit="count"
-      columns={rows.map(row => ({ label: row.label, full: row.full, values: [row.clients], partial: row.partial }))}
-      keys={[{ label: "Клиентов", color: "var(--s1)" }]}
-      line={{ label: "Выручка", color: "var(--s2)", unit: "sum", values: rows.map(row => row.visits || row.revenue ? row.revenue : null) }} />}
+    {/* Две величины с разными единицами — два графика друг под другом, а не две шкалы на одном (находка T1-22, правило книги). */}
+    <ChartSwitch label="месяцы" chart={<div className="an-pair">
+      <Columns caption="Клиенты по месяцам" unit="count" height={170}
+        columns={rows.map(row => ({ label: row.label, full: row.full, values: [row.clients], partial: row.partial }))}
+        keys={[{ label: "Клиентов", color: "var(--s1)" }]} />
+      <Columns caption="Выручка по месяцам" unit="sum" height={170}
+        columns={rows.map(row => ({ label: row.label, full: row.full, values: [row.revenue], partial: row.partial }))}
+        keys={[{ label: "Выручка", color: "var(--s2)" }]} />
+    </div>}
       table={<table className="tbl"><thead><tr><th>Месяц</th><th className="num">Клиентов</th><th className="num">Новых</th><th className="num">Визитов</th>
         <th className="num">Выручка</th><th className="num">Касса</th><th className="num">Средний чек</th><th className="num">На клиента</th></tr></thead>
         <tbody>{rows.map(row => <tr key={row.month} data-month={row.month.slice(0, 7)}><td>{row.full}{row.partial ? " · неполный" : ""}</td>
@@ -170,9 +175,13 @@ function PricesBlock({ data }: { data: Analytics }) {
   const total = data.tiers.reduce((all, tier) => all + tier.visits, 0);
   return <Section title="Дешёвые и дорогие процедуры" icon="tag" className="an-block"
     description={data.bounds ? `Ступени — трети цен визитов за период: дешёвые до ${sum(data.bounds.low)}, дорогие — дороже ${sum(data.bounds.high)}` : "Цены визитов по месяцам"}>
-    <ChartSwitch label="цены" chart={<Columns caption="Доли ценовых ступеней и средний чек по месяцам" unit="count" mode="percent"
-      columns={rows.map(row => ({ label: row.label, full: row.full, values: row.tiers, partial: row.partial }))} keys={keys}
-      line={{ label: "Средний чек", color: "var(--ink)", unit: "sum", values: rows.map(row => row.check) }} />}
+    <ChartSwitch label="цены" chart={<div className="an-pair">
+      <Columns caption="Доли ценовых ступеней по месяцам" unit="count" mode="percent" height={170}
+        columns={rows.map(row => ({ label: row.label, full: row.full, values: row.tiers, partial: row.partial }))} keys={keys} />
+      <Columns caption="Средний чек по месяцам" unit="sum" height={150}
+        columns={rows.map(row => ({ label: row.label, full: row.full, values: [row.check ?? 0], partial: row.partial }))}
+        keys={[{ label: "Средний чек", color: "var(--ink-3)" }]} />
+    </div>}
       table={<table className="tbl"><thead><tr><th>Месяц</th><th className="num">Визитов</th><th className="num">Средний чек</th>
         <th className="num">Дешёвые</th><th className="num">Средние</th><th className="num">Дорогие</th></tr></thead>
         <tbody>{rows.map(row => { const n = row.tiers[0] + row.tiers[1] + row.tiers[2]; return <tr key={row.month} data-month={row.month.slice(0, 7)}>

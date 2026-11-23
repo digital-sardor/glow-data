@@ -14,6 +14,6 @@ export function DayJump({ day }: { day: string }) {
         const year = Number(event.target.value.slice(0, 4));
         if (event.target.value !== day && year >= 2000 && year <= 2100) form.current?.requestSubmit();
       }} />
-    <button type="submit" className="visually-hidden">Показать</button>
+    <button type="submit" className="visually-hidden" tabIndex={-1}>Показать день</button>
   </form>;
 }

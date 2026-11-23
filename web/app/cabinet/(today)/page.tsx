@@ -179,7 +179,8 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   // Лента видна сама, пока не пройдены шаги по данным; одна только метка «Финансов» (она живёт в браузере) ленту не возвращает.
   const workLeft = !(data.steps.stock && data.steps.client && data.steps.visit && data.steps.agreement);
   const showSteps = (workLeft && !stepsHidden) || askSteps === "1";
-  const stepsLine = !showSteps && data.steps.done < data.steps.total;
+  // Строка «Первые шаги N из 5» — только пока есть работа по данным (находка T1-24): метка «Финансов» одна её не держит.
+  const stepsLine = !showSteps && workLeft;
 
   return <div className="page">
     <Reveal />

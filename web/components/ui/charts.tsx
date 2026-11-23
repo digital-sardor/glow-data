@@ -59,7 +59,7 @@ function niceMax(value: number) {
 export const mln = (value: number) => value === 0 ? "0" : inUnit(value, "млн");
 // Деления оси — до двух знаков, чтобы шаг читался ровным (0,75 · 1,5 · 2,25).
 const tickText = (value: number) => value === 0 ? "0" : (value / 1_000_000).toLocaleString("ru-RU", { maximumFractionDigits: 2 });
-export const sum = (value: number) => `${value < 0 ? "−" : ""}${Math.abs(value).toLocaleString("ru-RU")} сум`;
+export const sum = (value: number) => `${value < 0 ? "−" : ""}${Math.abs(value).toLocaleString("ru-RU")}\u00a0сум`;
 
 /** Наведение и касание: открыта одна подсказка на странице, касание мимо графика её закрывает. */
 /** Столбики и точки графика с клавиатуры: фокус на графике, ←/→ по точкам, Home/End — края, Esc — убрать подсказку. */
@@ -131,11 +131,13 @@ export function Legend({ items }: { items: { label: string; color: string; kind?
 }
 
 /** Плавная линия с областью и прошлым периодом пунктиром. */
-export function LineChart({ labels, series, height = 240, unit = "млн сум", caption }: {
+export function LineChart({ labels, series, height = 240, unit = "млн сум", caption, partialLast = false }: {
   labels: string[];
   series: { label: string; color: string; values: (number | null)[]; dashed?: boolean; area?: boolean;
     /** Подпись точки в подсказке (своя дата у каждого ряда при сравнении). */ points?: string[] }[];
   height?: number; unit?: string; caption: string;
+  /** Последняя точка — неполная неделя или месяц (находка T1-14): отрезок к ней пунктиром, подпись «идёт». */
+  partialLast?: boolean;
 }) {
   const [ref, width] = useWidth(640);
   const [hover, setHover] = useHover(ref);
@@ -173,19 +175,23 @@ export function LineChart({ labels, series, height = 240, unit = "млн сум"
         </g>
         {series.slice().reverse().map(item => {
           const points = item.values.map((value, index) => value === null ? null : [x(index), y(value)] as Pt).filter((point): point is Pt => point !== null);
-          const path = monotonePath(points);
+          const cut = partialLast && points.length > 2 && item.values.at(-1) !== null && item.values.at(-1) !== undefined;
+          const path = monotonePath(cut ? points.slice(0, -1) : points);
+          const full = cut ? monotonePath(points) : path;
           return <g key={item.label}>
             {item.area && points.length > 1 && <path className="chart-area draw-fade" fill={`url(#${gradient})`}
-              d={`${path}L${points.at(-1)![0]},${y(0)}L${points[0][0]},${y(0)}Z`} />}
+              d={`${full}L${points.at(-1)![0]},${y(0)}L${points[0][0]},${y(0)}Z`} />}
             <path className={item.dashed ? "chart-line-prev" : "chart-line draw-line"} pathLength={item.dashed ? undefined : 1}
               stroke={item.dashed ? undefined : item.color} d={path} />
+            {cut && <path className="chart-line-partial" stroke={item.dashed ? "var(--ink-3)" : item.color}
+              d={`M${points.at(-2)![0]},${points.at(-2)![1]}L${points.at(-1)![0]},${points.at(-1)![1]}`} />}
           </g>;
         })}
         {lastIndex >= 0 && hover === null && <g>
           <circle className="chart-dot" cx={x(lastIndex)} cy={y(main.values[lastIndex] ?? 0)} r={4.5} fill={main.color} />
           {/* Подпись последней точки, как в книге: итог виден без наведения. */}
           <text className="chart-last" x={x(lastIndex) - (lastIndex > count / 2 ? 8 : -8)} y={Math.max(pad.t + 10, y(main.values[lastIndex] ?? 0) - 10)}
-            textAnchor={lastIndex > count / 2 ? "end" : "start"}>{mln(main.values[lastIndex] ?? 0)} {unit}</text>
+            textAnchor={lastIndex > count / 2 ? "end" : "start"}>{mln(main.values[lastIndex] ?? 0)} {unit}{partialLast && lastIndex === count - 1 ? " · идёт" : ""}</text>
         </g>}
         {hover !== null && <g>
           <line className="chart-cursor" x1={x(hover)} x2={x(hover)} y1={pad.t} y2={height - pad.b} />

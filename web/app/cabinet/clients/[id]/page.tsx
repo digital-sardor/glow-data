@@ -129,21 +129,21 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
     ...data.history.map(visit => ({ key: "v" + visit.id, kind: "visit" as const, day: visit.day,
       node: <VisitDetails visit={visit} back={back} /> })),
     ...upcoming.map(appointment => ({ key: "a" + appointment.id, kind: "appointment" as const, day: appointment.day,
-      node: <Link className="cl-tl-link" href={`/cabinet/appointments/${appointment.id}`}><b>{dateText(appointment.day)} · {appointment.time}</b>
+      node: <Link className="cl-tl-link" href={`/cabinet/appointments/${appointment.id}`}><b><span className="cl-tl-date">{dateText(appointment.day)} · </span>{appointment.time}</b>
         <span>Запись впереди{appointment.service ? ` · ${appointment.service}` : ""}</span></Link> })),
     ...data.entries.filter(entry => entry.ledger === "payments" || !data.history.some(visit => visit.services.some(line => line.id === entry.id))).map(entry => ({
       key: "m" + entry.id, kind: "money" as const, day: entry.day,
       node: <div className="cl-tl-money">
-        <b>{dateText(entry.day)}</b>
+        <b className="cl-tl-date">{dateText(entry.day)}</b>
         <span>{entry.kind === "receipt" ? (entry.reversal ? "Отмена возврата" : "Оплата") : entry.kind === "refund" ? (entry.reversal ? "Отмена оплаты" : "Возврат") : entry.reversal ? "Отмена начисления" : "Начисление"}
           {entry.method ? ` · ${paymentMethods[entry.method]}` : ""}{entry.note ? ` · ${entry.note}` : ""}</span>
         <Money value={entry.kind === "refund" ? -BigInt(entry.amount) : BigInt(entry.amount)} signed={entry.kind === "receipt"} />
       </div> })),
     ...data.agreements.map(agreement => ({ key: "g" + agreement.id, kind: "agreement" as const, day: agreement.created,
-      node: <div className="cl-tl-text"><b>{dateText(agreement.created)} · договорились</b><span>{agreement.note}</span>
+      node: <div className="cl-tl-text"><b><span className="cl-tl-date">{dateText(agreement.created)} · </span>договорились</b><span>{agreement.note}</span>
         <small>{windowText(agreement.from, agreement.to)}{agreement.done ? ` · выполнено${agreement.resolved ? " " + dateText(agreement.resolved) : ""}` : " · ждёт"}</small></div> })),
     ...data.notes.map(note => ({ key: "n" + note.id, kind: "note" as const, day: note.at,
-      node: <div className="cl-tl-text"><b>{dateText(note.at)} · заметка{note.pinned ? " · закреплена" : ""}</b><span>{note.body}</span></div> })),
+      node: <div className="cl-tl-text"><b><span className="cl-tl-date">{dateText(note.at)} · </span>заметка{note.pinned ? " · закреплена" : ""}</b><span>{note.body}</span></div> })),
     ...(data.unlinkedPhotos.length ? [{ key: "photos", kind: "photo" as const, day: data.unlinkedPhotos[0].day,
       node: <div className="cl-tl-text"><b>Фото без визита</b><PhotoLinks photos={data.unlinkedPhotos} back={back} /></div> }] : []),
   ].sort((a, b) => b.day.localeCompare(a.day) || a.key.localeCompare(b.key));
@@ -151,7 +151,8 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   const thisYear = today.slice(0, 4);
   const years = [...new Set(items.map(item => item.day.slice(0, 4)))];
   const timelineList = (rows: Item[]) => <ol className="cl-tl">{rows.map((item, i) => <li key={item.key} className="cl-tl-item" data-kind={item.kind}
-    data-day-start={i > 0 && rows[i - 1].day.slice(0, 10) !== item.day.slice(0, 10) ? "" : undefined}>
+    data-day-start={i > 0 && rows[i - 1].day.slice(0, 10) !== item.day.slice(0, 10) ? "" : undefined}
+    data-same-day={i > 0 && rows[i - 1].day.slice(0, 10) === item.day.slice(0, 10) ? "" : undefined}>
     <span className="cl-tl-dot" aria-hidden="true"><Icon name={timelineIcon(item.kind)} /></span>
     <div className="cl-tl-body">{item.node}</div>
   </li>)}</ol>;
@@ -160,11 +161,11 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   const numbers: { label: string; value: ReactNode; note?: string }[] = [
     { label: "Выручка всего", value: Number(c.revenue) ? fullSum(Number(c.revenue)) : "—" },
     { label: "Визитов", value: c.visits || "—", note: data.appointments.length > c.visits ? `записей всего ${data.appointments.length}` : undefined },
+    { label: "Следующий визит", value: next ? dateText(next.day) : expected ? `≈ ${dateText(expected)}` : "—", note: next ? `запись, ${next.time}` : expected ? "по ритму, записи нет" : undefined },
     { label: "Средний чек", value: c.avgCheck ? fullSum(c.avgCheck) : "—" },
     { label: "Первый визит", value: c.first ? dateText(c.first) : "—" },
     { label: "Последний визит", value: c.last ? dateText(c.last) : "—", note: c.last ? agoText(c.daysSince) : undefined },
     { label: "Обычный интервал", value: c.interval ? daysText(c.interval) : "—", note: c.interval ? "между визитами" : "нужно два визита" },
-    { label: "Следующий визит", value: next ? dateText(next.day) : expected ? `≈ ${dateText(expected)}` : "—", note: next ? `запись, ${next.time}` : expected ? "по ритму, записи нет" : undefined },
   ];
 
   return <div className="page cl-card">
@@ -250,13 +251,22 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
             </Disclosure>
           </Section>
 
-          <Section title="Договорённости" id="agreements" icon="agreement" count={open.length || undefined}>
-            {data.agreements.length > 0 && <ul className="cl-agrees"><ShowMore first={3} more="Ещё">{data.agreements.map(agreement => <li key={agreement.id} className="agree agree-compact" data-state={agreement.done ? "done" : "due"}>
+          <Section title="Договорённости" id="agreements" icon="agreement"
+            description={data.agreements.length ? `Открыто: ${open.length}${data.agreements.length > open.length ? ` · выполнено: ${data.agreements.length - open.length}` : ""}` : undefined}>
+            {open.length > 0 && <ul className="cl-agrees"><ShowMore first={3} more="Ещё">{open.map(agreement => <li key={agreement.id} className="agree agree-compact" data-state={agreement.done ? "done" : "due"}>
               <div className="agree-body">
                 <p>{agreement.note}</p>
                 <small className="agree-window"><Icon name={agreement.done ? "check" : "window"} />{windowText(agreement.from, agreement.to)}{agreement.done && " · выполнено"}</small>
               </div>
             </li>)}</ShowMore></ul>}
+            {data.agreements.length > open.length && <Disclosure summary={`Выполненные · ${data.agreements.length - open.length}`}>
+              <ul className="cl-agrees">{data.agreements.filter(agreement => agreement.done).map(agreement => <li key={agreement.id} className="agree agree-compact" data-state="done">
+                <div className="agree-body">
+                  <p>{agreement.note}</p>
+                  <small className="agree-window"><Icon name="check" />{windowText(agreement.from, agreement.to)} · выполнено</small>
+                </div>
+              </li>)}</ul>
+            </Disclosure>}
             <Disclosure summary="Новая договорённость" icon="plus" open={data.agreements.length === 0}>
               <MutationForm save={addAgreement.bind(null, id)} submit="Добавить договорённость">
                 <Field label="О чём договорились"><textarea name="note" maxLength={1000} required /></Field>

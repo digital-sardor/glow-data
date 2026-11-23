@@ -31,6 +31,11 @@ export async function endSession() {
   jar.delete(cookieName);
 }
 
+/** Есть ли в браузере кука входа (возможно, уже недействительная): тогда при отказе пишем «Вы вышли из кабинета». */
+export async function hadSession() {
+  return Boolean((await cookies()).get(cookieName)?.value);
+}
+
 // The transaction owns both the session lookup and the tenant context.
 // No cabinet identifier comes from a URL, form, or client header.
 export async function inCabinet<T>(

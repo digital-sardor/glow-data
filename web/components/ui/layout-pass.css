@@ -364,3 +364,45 @@ html .svc-sum b, html .svc-sum span { white-space: normal; overflow-wrap: anywhe
 html .appts-dropped { margin-top: 10px; }
 html .appts-dropped .appt { opacity: 0.8; }
 html .tfoot-note { color: var(--ink-3); font-weight: 550; }
+
+/* 16. Круг G4 — видимые дефекты из разбора тестировщиков. */
+/* T2-27: на узком экране метка состояния записи уходит под имя — имени хватает одной строки. */
+@container page (max-width: 520px) {
+  html .appt { grid-template-columns: 52px minmax(0, 1fr) auto; grid-template-areas: "time who money" "time end end"; row-gap: 4px; }
+  html .appt-time { grid-area: time; align-self: start; }
+  html .appt-who { grid-area: who; }
+  html .appt-money { grid-area: money; }
+  html .appt-end { grid-area: end; justify-self: start; }
+  html .appt-end:empty { display: none; }
+}
+/* T2-13: на телефоне при открытой клавиатуре (фокус в поле ввода) нижняя панель разделов прячется,
+   закреплённая кнопка опускается к низу — поле и кнопка отправки не закрыты. */
+@media (pointer: coarse) and (max-width: 999px) {
+  /* Панель возвращается с задержкой: нажатие на кнопку у края экрана снимает фокус с поля,
+     и панель не должна успеть встать под палец между нажатием и отпусканием. */
+  html .app .nav { transition: visibility 0s linear .4s; }
+  html .app .dock { transition: opacity var(--d-fast) var(--e-out), transform var(--d-fast) var(--e-out), bottom 0s linear .4s; }
+  html .app:has(:is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea):focus) .nav { visibility: hidden; transition-delay: 0s; }
+  html .app:has(:is(input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"]), textarea):focus) .dock { bottom: 0; transition-delay: 0s; }
+}
+/* T2-17: низ листа с панелью действий — без полосы содержимого под панелью. */
+html .sheet-body:has(> .cl-sheet > .cl-sheet-foot), html .sheet-body:has(.cl-sheet-foot) { padding-bottom: 0; }
+/* T2-24: длинный текст поиска не упирается в «×» и подсказку клавиши. */
+html .search input { padding-right: 12px; }
+html .search input::-webkit-search-cancel-button { margin-left: 10px; }
+/* T2-28: панель закрытия приёма на телефоне — одна строка итога и кнопки; разбивка видна в полях формы. */
+@media (max-width: 999px) { html .close-total-line { display: none; } }
+/* Т3-23: последняя карточка страницы не прячется под плавающей кнопкой и нижней панелью. */
+@media (max-width: 999px) { html .page:has(.dock) { padding-bottom: 120px; } }
+html .chart-line-partial { fill: none; stroke-width: 2; stroke-dasharray: 3 4; stroke-linecap: round; opacity: 0.75; }
+html .an-pair { display: grid; gap: 18px; }
+/* T2-04: переход в раздел — тонкая полоса загрузки сверху экрана, пока страница не пришла. */
+html .nav-pending {
+  position: fixed; top: 0; left: 0; z-index: var(--z-toast); width: 100%; height: 3px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, var(--accent) 40%, var(--accent) 60%, transparent);
+  background-size: 50% 100%; background-repeat: no-repeat; animation: nav-pending 1.1s var(--e-out) 150ms infinite backwards;
+}
+@keyframes nav-pending { from { background-position: -50% 0; } to { background-position: 150% 0; } }
+@media (prefers-reduced-motion: reduce) { html .nav-pending { animation: none; background: var(--accent); opacity: 0.6; } }
+/* T2-07: на телефоне главные числа карточки — листаемая полоса, ячейка по ширине значения (без многоточия). */
+@container page (max-width: 599px) { html .cl-card .cl-numbers > div { min-width: max-content; } }

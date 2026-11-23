@@ -228,6 +228,11 @@ async function FinanceBody({ state, cmp, client, blank, today }: { state: Period
     return { bucket, total };
   });
   const nowSeries = fill(state, data.nowDays!);
+  // Последняя неделя или месяц не полные (находка T1-14) — на графике отрезок к ним пунктиром и «идёт».
+  const lastBucket = nowSeries.at(-1)?.bucket;
+  const monthEnd = (day: string) => new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 0)).toISOString().slice(0, 10);
+  const partialLast = !state.cumulative && !!lastBucket && (state.step === "week" ? length(lastBucket) < 7
+    : state.step === "month" ? lastBucket.to !== monthEnd(lastBucket.from) : false);
   const cmpSeries = cmp && data.cmpDays ? fill(cmp, data.cmpDays) : [];
   const count = Math.max(nowSeries.length, cmpSeries.length);
   const running = (list: { total: number }[]) => { let acc = 0; return list.map(item => state.cumulative ? (acc += item.total) : item.total); };
@@ -303,7 +308,7 @@ async function FinanceBody({ state, cmp, client, blank, today }: { state: Period
             <Link className={state.cumulative ? "chip is-on" : "chip"} href={chartHref({ cumulative: !state.cumulative })} aria-pressed={state.cumulative} scroll={false}>
               <Icon name={state.cumulative ? "check" : "line"} />Нарастающим итогом</Link>
           </div>
-          {nowSeries.length >= 3 && !empty ? <LineChart caption={`${metricName} за ${nowText}${cmp && !noCompare ? `, пунктир — ${cmpText}` : ""}`}
+          {nowSeries.length >= 3 && !empty ? <LineChart partialLast={partialLast && count === nowSeries.length} caption={`${metricName} за ${nowText}${cmp && !noCompare ? `, пунктир — ${cmpText}` : ""}`}
             labels={axis}
             series={[
               { label: nowText, color: "var(--s1)", values: Array.from({ length: count }, (_, index) => index < nowValues.length && nowSeries[index].bucket.from <= today ? nowValues[index] : null), area: true,

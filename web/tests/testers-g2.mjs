@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { authenticate, browserForTest, checkMobile, cleanCabinet, credentials, mobileContext, query } from "./local.mjs";
+import { authenticate, base, browserForTest, checkMobile, cleanCabinet, credentials, mobileContext, query } from "./local.mjs";
 
 /* Находки тестировщиков T1–T3, исправленные в чате G (G2):
    отмена записи и «не пришла», дата визита задним числом, закрытие будущей записи с подтверждением,
@@ -94,6 +94,24 @@ try {
   // Подпись сравнения целого месяца — датами, а не «Сравнение с Октябрь» (T1 № 9).
   await page.goto("/cabinet/finances?p=last-month");
   assert.match(await page.getByTestId("compare-line").textContent(), /^Сравнение с 1–\d+ [а-я]+/);
+
+  // 6. Круг G4. «Всё время» — без сравнения (T1-20).
+  await page.goto("/cabinet/finances?p=all");
+  assert.equal(await page.getByTestId("compare-line").textContent(), "Сравнение выключено");
+  // Потерянная сессия — понятная строка на «Входе» (Т3-17); выход кнопкой её не показывает.
+  const lost = await browser.newContext({ baseURL: base.href });
+  await lost.addCookies([{ name: "glow_session", value: "0".repeat(64), url: base.href }]);
+  const lostPage = await lost.newPage();
+  await lostPage.goto("/cabinet");
+  await lostPage.waitForURL(/\/login\?expired=1/);
+  await lostPage.getByText("Вы вышли из кабинета").waitFor();
+  await lost.close();
+  const fresh = await browser.newContext({ baseURL: base.href });
+  const freshPage = await fresh.newPage();
+  await freshPage.goto("/cabinet");
+  await freshPage.waitForURL(/\/login$/);
+  assert.equal(await freshPage.getByText("Вы вышли из кабинета").count(), 0, "без входа — без строки о выходе");
+  await fresh.close();
 
   assert.deepEqual(errors, []);
   await context.close();

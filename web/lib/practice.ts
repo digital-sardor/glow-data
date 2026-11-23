@@ -1,7 +1,7 @@
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import type { TransactionSql } from "postgres";
-import { inCabinet } from "./session";
+import { hadSession, inCabinet } from "./session";
 
 export type FormState = { error: string };
 export class InputError extends Error {}
@@ -61,7 +61,7 @@ export function dateWindow(data: FormData) {
 
 export async function cabinet<T>(query: (sql: TransactionSql) => Promise<T>) {
   const result = await inCabinet(query);
-  if (result === null) redirect("/login");
+  if (result === null) redirect(await hadSession() ? "/login?expired=1" : "/login");
   return result;
 }
 

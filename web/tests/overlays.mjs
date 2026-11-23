@@ -83,6 +83,35 @@ try {
       await page.waitForURL("**/cabinet");
       await page.evaluate(theme => { localStorage.setItem("glow-theme", theme); document.documentElement.dataset.theme = theme; }, scheme);
 
+      // Низ страницы доступен (Т3-23): прокрутили до конца — последний элемент управления не закрыт кнопкой и панелью.
+      for (const [name, path] of pages.filter(([name]) => !["quick", "stock-receive"].includes(name))) {
+        await page.goto(path);
+        await page.waitForLoadState("networkidle");
+        await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+        await page.waitForTimeout(300);
+        const covered = await page.evaluate(() => {
+          const items = [...document.querySelectorAll("main a, main button, main input, main summary")].filter(el => {
+            const r = el.getBoundingClientRect();
+            return r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight + 1 && !el.closest(".dock, .form-actions-dock, .visually-hidden")
+              && getComputedStyle(el).visibility !== "hidden" && el.checkVisibility?.({ opacityProperty: true }) !== false;
+          });
+          const last = items.sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom)[0];
+          if (!last) return null;
+          const r = last.getBoundingClientRect();
+          const top = document.elementFromPoint(r.left + r.width / 2, Math.min(r.top + r.height / 2, innerHeight - 2));
+          return top && (last === top || last.contains(top) || top.contains(last)) ? null : `${last.textContent?.trim().slice(0, 30)} закрыт ${top?.className}`;
+        });
+        if (covered) failures.push(`${name} @${width}: низ страницы — ${covered}`);
+      }
+
+      // Клавиатура на телефоне (T2-13): пока фокус в поле, нижняя панель разделов не закрывает поле.
+      if (width < 768) {
+        await page.goto("/cabinet/clients");
+        await page.getByRole("searchbox").first().focus();
+        const hidden = await page.evaluate(() => !matchMedia("(pointer: coarse)").matches || getComputedStyle(document.querySelector(".nav")).visibility === "hidden");
+        if (!hidden) failures.push(`clients @${width}: при фокусе в поиске нижняя панель видна`);
+      }
+
       for (const [name, path] of pages) {
         const open = async () => {
           await page.goto(path);

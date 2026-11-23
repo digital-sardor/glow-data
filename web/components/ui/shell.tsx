@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from ".";
 import { ProfileButton } from "./profile-menu";
@@ -18,6 +18,13 @@ function current(pathname: string, href: string) {
   return pathname.startsWith(href);
 }
 
+/** Пока раздел грузится, полоса сверху экрана и подсветка нажатого раздела (находка T2-04):
+    при медленной сети видно, что нажатие принято. Каркас самих «Финансов» — внутри страницы, после проверки клиента. */
+function Pending() {
+  const { pending } = useLinkStatus();
+  return pending ? <span className="nav-pending" role="progressbar" aria-label="Раздел загружается" /> : null;
+}
+
 export function CabinetNav() {
   const pathname = usePathname();
   // Экраны-задачи на телефоне идут без нижней панели: промах мимо главной кнопки не уводит с экрана.
@@ -29,7 +36,7 @@ export function CabinetNav() {
     <ul className="nav-list">
       {sections.map(section => <li key={section.href}>
         <Link className="nav-link" href={section.href} aria-current={current(pathname, section.href) ? "page" : undefined}>
-          <Icon name={section.icon} /><span>{section.label}</span>
+          <Icon name={section.icon} /><span>{section.label}</span><Pending />
         </Link>
       </li>)}
     </ul>

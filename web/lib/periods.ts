@@ -112,7 +112,8 @@ export function readPeriod(params: Record<string, string | string[] | undefined>
   } else range = presetRange(preset, today, first);
 
   const cmpParam = one("cmp");
-  const compare: CompareMode | null = cmpParam === "off" ? null
+  // «Всё время» сравнивать не с чем (находка T1-20): сравнение выключено.
+  const compare: CompareMode | null = cmpParam === "off" || preset === "all" ? null
     : compareList.some(item => item.key === cmpParam) ? cmpParam as CompareMode : "prev";
   let cfrom: string | null = null, cto: string | null = null;
   if (compare === "custom") {

@@ -6,7 +6,7 @@ import { Icon, Notice } from "../components/ui";
 import { login, register } from "./auth-actions";
 import { russianValidity } from "../components/ui/validity";
 
-export function AuthForm({ creating = false }: { creating?: boolean }) {
+export function AuthForm({ creating = false, expired = false }: { creating?: boolean; expired?: boolean }) {
   const [state, action, pending] = useActionState(creating ? register : login, { error: "" });
   const [visible, setVisible] = useState(false);
   // Почта управляется состоянием: после ошибки входа React сбрасывает форму, а почту вводить заново не нужно.
@@ -35,6 +35,7 @@ export function AuthForm({ creating = false }: { creating?: boolean }) {
           </div>
           {creating && <p className="field-hint" id="password-hint">От 12 до 128 символов.</p>}
         </div>
+        {expired && !state.error && <Notice>Вы вышли из кабинета: сессия закончилась. Войдите снова.</Notice>}
         {state.error && <Notice error>{state.error}</Notice>}
         <button className="btn btn-primary btn-lg btn-block" disabled={pending} aria-busy={pending || undefined}>
           {pending && <span className="spinner" aria-hidden="true" />}{creating ? "Создать кабинет" : "Войти"}
