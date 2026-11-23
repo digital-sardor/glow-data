@@ -51,8 +51,8 @@ try {
   assert.equal((await finish.getByLabel("Цена, сум", { exact: true }).inputValue()).replace(/\s/g, ""), "1000000");
   await finish.getByLabel("Партия", { exact: true }).selectOption({ label: "Препарат курса · Партия B · 5 (шприц)" });
   assert.equal(await finish.getByLabel("Количество из партии").inputValue(), "1");
-  await finish.getByRole("switch", { name: /из аванса/ }).tap();
-  assert.equal(await finish.getByRole("switch", { name: /из аванса/ }).getAttribute("aria-checked"), "true");
+  // Аванс гасит долг всегда (находка T1 № 1): форма говорит, сколько спишется, переключателя нет.
+  await finish.locator(".advance-line").getByText(/Из аванса спишется\s+1\s000\s000 сум/).waitFor();
   await finish.getByLabel("Следующий этап").selectOption({ label: "Через 3–4 недели" });
   await checkMobile(page, "03-close-440");
   await doubleSubmit(page, finish.getByRole("button", { name: "Завершить", exact: true }));

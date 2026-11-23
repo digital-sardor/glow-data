@@ -44,7 +44,10 @@ async function monthly(sql: TransactionSql, client: string | null, to: string, c
   const first = monthStart(to, -11);
   const months = Array.from({ length: 12 }, (_, index) => monthStart(first, index));
   const payments = await sql<{ month: string; method: string; kind: string; amount: string }[]>`
-    select to_char(recorded_on, 'YYYY-MM') as month, method, kind, sum(amount_sum)::text as amount
+    select to_char(recorded_on, 'YYYY-MM') as month, method,
+      -- Обратная запись платежа — исправление, а не возврат: вычитается из той же стороны (как в glow.finance_totals).
+      case when reversal_of is null then kind when kind = 'refund' then 'receipt' else 'refund' end as kind,
+      sum(case when reversal_of is null then amount_sum else -amount_sum end)::text as amount
     from glow.payments where recorded_on between ${first} and ${cut} and (${client}::uuid is null or client_id = ${client})
     group by 1, 2, 3`;
   const totals = await Promise.all(months.map(month => totalsFor(sql, client, month, end(month))));
@@ -167,8 +170,9 @@ async function FinanceBody({ state, cmp, client, blank, today }: { state: Period
         where c.recorded_on between ${cmp.from} and ${cmp.to} and (${client}::uuid is null or c.client_id = ${client})
         group by 1` : [],
       methods: await sql<{ method: string; amount: string }[]>`
-        select case method when 'unspecified' then 'cash' else method end as method, sum(amount_sum)::text as amount
-        from glow.payments where kind = 'receipt' and recorded_on between ${state.from} and ${state.to}
+        select case method when 'unspecified' then 'cash' else method end as method,
+          sum(case when reversal_of is null then amount_sum else -amount_sum end)::text as amount
+        from glow.payments where ((kind = 'receipt' and reversal_of is null) or (kind = 'refund' and reversal_of is not null)) and recorded_on between ${state.from} and ${state.to}
           and (${client}::uuid is null or client_id = ${client})
         group by 1`,
       services: await sql<{ name: string; amount: string }[]>`
@@ -184,8 +188,8 @@ async function FinanceBody({ state, cmp, client, blank, today }: { state: Period
         select c.id, c.name, sum(e.v)::text as balance from e join glow.clients c on c.id = e.client_id
         where (${client}::uuid is null or c.id = ${client})
         group by c.id, c.name having sum(e.v) <> 0 order by sum(e.v)`,
-      operations: await sql<{ id: string; day: string; name: string; client_id: string; kind: string; method: keyof typeof paymentMethods; amount: string }[]>`
-        select p.id, p.recorded_on::text as day, c.name, c.id as client_id, p.kind, p.method, p.amount_sum::text as amount
+      operations: await sql<{ id: string; day: string; name: string; client_id: string; kind: string; reversal: boolean; method: keyof typeof paymentMethods; amount: string }[]>`
+        select p.id, p.recorded_on::text as day, c.name, c.id as client_id, p.kind, p.reversal_of is not null as reversal, p.method, p.amount_sum::text as amount
         from glow.payments p join glow.clients c on c.id = p.client_id
         where p.recorded_on between ${state.from} and ${state.to} and (${client}::uuid is null or p.client_id = ${client})
         order by p.recorded_on desc, p.id limit 12`,
@@ -210,7 +214,7 @@ async function FinanceBody({ state, cmp, client, blank, today }: { state: Period
   const tileUnit = commonUnit(kpis.map(kpi => Number(totals[kpi.key])));
   const rowUnit = commonUnit([totals.receipts, totals.refunds, totals.costs].map(Number));
   const debtors = (data.balances ?? []).filter(item => Number(item.balance) < 0);
-  const advances = (data.balances ?? []).filter(item => Number(item.balance) > 0);
+  const advances = (data.balances ?? []).filter(item => Number(item.balance) > 0).sort((a, b) => Number(b.balance) - Number(a.balance));
   const services = data.services ?? [];
   const top = services.slice(0, 5).map((item, index) => ({ label: item.name, value: Number(item.amount), color: seriesColor[index] }));
   const rest = services.slice(5).reduce((all, item) => all + Number(item.amount), 0);
@@ -231,7 +235,7 @@ async function FinanceBody({ state, cmp, client, blank, today }: { state: Period
   const stepWord = { day: "день", week: "неделя", month: "месяц" }[state.step];
   const axis = Array.from({ length: count }, (_, index) => unequal
     ? `${stepWord} ${index + 1}` : bucketLabel((nowSeries[index] ?? cmpSeries[index]).bucket, state.step));
-  const nowText = rangeText(state, today), cmpText = cmp ? rangeText(cmp, today) : "";
+  const nowText = rangeText(state, today), cmpText = cmp ? rangeText(cmp, today, false, false) : "";
   const metricName = metric === "cash" ? "Касса" : "Выручка";
   const chartHref = (change: Partial<PeriodState>) => periodHref(state, change);
   const partialMonth = state.to !== monthEnd(state.to);
@@ -323,10 +327,10 @@ async function FinanceBody({ state, cmp, client, blank, today }: { state: Period
                 ...(index === 0 || all[index - 1].day !== item.day ? [<tr key={`day-${item.day}`} className="tbl-day"><th colSpan={3} scope="rowgroup">{dateText(item.day)}<small>{weekdayText(item.day)}</small></th></tr>] : []),
                 <tr key={item.id}>
                 <td><Link href={`/cabinet/clients/${item.client_id}#finances`}>{item.name}</Link></td>
-                <td>{item.kind === "refund" ? <Tag tone="bad">Возврат</Tag> : <span className="pay-tag" data-method={item.method}><Tag>{paymentMethods[item.method]}</Tag></span>}</td>
+                <td>{item.reversal ? <Tag tone="outline">Отмена ошибки</Tag> : item.kind === "refund" ? <Tag tone="bad">Возврат</Tag> : <span className="pay-tag" data-method={item.method}><Tag>{paymentMethods[item.method]}</Tag></span>}</td>
                 <td className="r"><b className={item.kind === "refund" ? "money-neg" : undefined}>{money(item.kind === "refund" ? -BigInt(item.amount) : item.amount)}</b></td>
               </tr>])}</tbody>
-              <tfoot><tr><td colSpan={2}>Итого по {data.operations.length} {data.operations.length === 1 ? "операции" : "операциям"}</td>
+              <tfoot><tr><td colSpan={2}>Сумма этих {data.operations.length} {data.operations.length === 1 ? "операции" : "операций"}<small className="tfoot-note"> · итог периода — «Касса» выше</small></td>
                 <td className="r"><b>{money(data.operations.reduce((all, item) => all + (item.kind === "refund" ? -BigInt(item.amount) : BigInt(item.amount)), BigInt(0)))}</b></td></tr></tfoot>
             </table>
           </div> : <div style={{ padding: "0 18px 18px" }}><Empty icon="table" title="Платежей за период нет." /></div>}
@@ -349,9 +353,16 @@ async function FinanceBody({ state, cmp, client, blank, today }: { state: Period
         })()}
         <Section title="Выручка по услугам" icon={cmp && !noCompare ? "bars" : "donut"} description={cmp && !noCompare ? `${nowText} к ${cmpText}${unequal ? " · сравнение пересчитано на ту же длину" : ""}` : nowText}>
           {cmp && !noCompare && services.length ? <CompareBars caption="Выручка по услугам: выбранный период и сравнение" nowLabel={nowText} cmpLabel={cmpText}
-            rows={services.slice(0, 6).map(item => ({ label: item.name, now: Number(item.amount),
+            rows={(() => {
               // Разная длина отрезков: сравнение пересчитано на ту же длину (глава «Период и сравнение» — честно, «в среднем за день»).
-              before: Math.round(Number(data.cmpServices?.find(row => row.name === item.name)?.amount ?? 0) * (unequal ? nowLength / cmpLength : 1)) || null }))} />
+              const was = (name: string) => Number(data.cmpServices?.find(row => row.name === name)?.amount ?? 0) * (unequal ? nowLength / cmpLength : 1);
+              const shown = services.length > 6 ? services.slice(0, 5) : services;
+              const rest = services.slice(shown.length);
+              // Все услуги в сумме: остальные — одной строкой, чтобы сумма строк совпадала с выручкой (находка T1 № 4).
+              return [...shown.map(item => ({ label: item.name, now: Number(item.amount), before: Math.round(was(item.name)) || null })),
+                ...(rest.length ? [{ label: `Остальные · ${rest.length}`, now: rest.reduce((all, item) => all + Number(item.amount), 0),
+                  before: Math.round(rest.reduce((all, item) => all + was(item.name), 0)) || null }] : [])];
+            })()} />
           : top.length ? <Donut caption="Доли выручки по услугам" parts={top} center={compactMoney(Number(totals.revenue))} /> :
             <div className="chart-empty"><Icon name="donut" />Услуг за период нет.</div>}
         </Section>

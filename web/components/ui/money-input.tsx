@@ -44,10 +44,15 @@ export function MoneyInput({ label, hint, name, value, defaultValue, onChange, i
   const described = [props["aria-describedby"], hint ? id + "-hint" : "", tooBig ? id + "-max" : ""].filter(Boolean).join(" ") || undefined;
   return <div className="field ui-field field-money">
     <label htmlFor={id}>{label}</label>
-    <input ref={input} id={id} type="text" inputMode="numeric" autoComplete="off" enterKeyHint="next" {...props}
-      min={undefined} max={undefined} step={undefined} value={group(digits)} onChange={change} aria-describedby={described} />
+    {/* «сум» стоит внутри рамки поля и не сползает к подсказке или ошибке под ним (находка T2-03). */}
+    <div className="money-box">
+      <input ref={input} id={id} type="text" inputMode="numeric" autoComplete="off" enterKeyHint="next" {...props}
+        min={undefined} max={undefined} step={undefined} value={group(digits)} onChange={change} aria-describedby={described}
+        onKeyDown={event => { props.onKeyDown?.(event); if (tooBig && (event.key === "Backspace" || event.key === "Delete" || event.key === "Escape")) setTooBig(false); }}
+        onBlur={event => { props.onBlur?.(event); setTooBig(false); }} />
+      <span className="unit-in" aria-hidden="true">сум</span>
+    </div>
     {name && <input type="hidden" name={name} value={digits} />}
-    <span className="unit-in" aria-hidden="true" style={hint ? { bottom: "auto", top: 24 } : undefined}>сум</span>
     {hint && <p className="field-hint" id={id + "-hint"}>{hint}</p>}
     {tooBig && <p className="field-hint field-error" id={id + "-max"} role="alert">Одна операция — не больше 1 000 000 000 сум. Проверьте, нет ли лишнего нуля.</p>}
   </div>;

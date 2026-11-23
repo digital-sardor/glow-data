@@ -7,12 +7,19 @@ import { agreeNextStep, nextWindow } from "../../lib/plans";
 
 export async function closeVisit(id: string, _: FormState, data: FormData) {
   return mutate(async sql => {
-    const [appointment] = await sql<{ client_id: string; visit_id: string | null }[]>`
-      select a.client_id, v.id as visit_id
+    const [appointment] = await sql<{ client_id: string; visit_id: string | null; status: string; day: string; today: string }[]>`
+      select a.client_id, v.id as visit_id, a.status, a.scheduled_on::text as day, glow.business_date()::text as today
       from glow.appointments a left join glow.visits v on v.appointment_id = a.id where a.id = ${id}`;
     if (!appointment) throw new InputError("Запись не найдена.");
     const path = `/cabinet/appointments/${id}`;
     if (appointment.visit_id) return path;
+    if (appointment.status !== "booked") throw new InputError("Запись отменена. Верните её, чтобы завершить приём.");
+    // Дата визита — день записи, если он уже прошёл (находка T3-01: прошлую неделю можно внести задним числом).
+    // Запись в будущем закрывается сегодняшним днём и только с подтверждением (T3-03).
+    if (appointment.day > appointment.today && data.get("confirmEarly") !== "on") {
+      throw new InputError("Запись ещё не наступила. Отметьте «Да, приём был сегодня» или перенесите запись.");
+    }
+    const visitDay = appointment.day < appointment.today ? appointment.day : appointment.today;
 
     const key = formId(data, "key");
     const service = await serviceByName(sql, field(data, "service", 160, true));
@@ -25,12 +32,15 @@ export async function closeVisit(id: string, _: FormState, data: FormData) {
     const advance = whole(data, "advance", { optional: true, label: "Зачесть из аванса" });
     if (discount > price) throw new InputError("Скидка больше цены. Проверьте скидку.");
     if (price === 0 && data.get("confirmFree") !== "on") throw new InputError("Цена 0 сум. Отметьте «Да, приём бесплатный» или укажите цену.");
+    if (received - (price - discount) >= 1_000_000 && received > 2 * (price - discount) && data.get("confirmOver") !== "on") {
+      throw new InputError("Получено намного больше цены. Отметьте «Да, излишек — в аванс» или исправьте сумму.");
+    }
     const method = paymentMethod(data);
     const notes = field(data, "notes");
     const upcoming = await nextWindow(sql, data);
     const agreement = field(data, "agreement") || upcoming?.agreement;
     const [result] = await sql<{ visit_id: string; created: boolean }[]>`
-      select * from glow.close_appointment(${id}, ${key}, glow.business_date(), ${service}, ${price}, ${discount},
+      select * from glow.close_appointment(${id}, ${key}, ${visitDay}::date, ${service}, ${price}, ${discount},
         ${batch}, ${quantity}, ${received}, ${method}, ${advance}, ${notes})`;
     if (result.created) {
       await sql`update glow.photos set visit_id = ${result.visit_id} where appointment_id = ${id} and uploaded_at is not null`;

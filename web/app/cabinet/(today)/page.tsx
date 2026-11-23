@@ -12,7 +12,7 @@ import { FirstStepsCard, FirstStepsLine } from "../first-steps-card";
 
 type Appointment = {
   id: string; client_id: string; name: string; time: string; service: string | null; minutes: number | null;
-  visit_id: string | null; balance: string; price: string | null;
+  visit_id: string | null; balance: string; price: string | null; status: "booked" | "cancelled" | "no_show";
 };
 type Agreement = { id: string; client_id: string; name: string; note: string; from: string | null; to: string | null };
 
@@ -70,7 +70,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     const monday = addDays(day, -((new Date(day + "T00:00:00Z").getUTCDay() + 6) % 7));
     const steps = await firstSteps(sql, financesSeen);
     const [open] = steps.visit ? [] : await sql<{ id: string }[]>`
-      select a.id from glow.appointments a where not exists (select from glow.visits v where v.appointment_id = a.id)
+      select a.id from glow.appointments a where a.status = 'booked' and not exists (select from glow.visits v where v.appointment_id = a.id)
       order by abs(a.scheduled_on - ${clock.day}::date), a.scheduled_at limit 1`;
     return {
       clock, day, monday, steps, openAppointment: open ? `/cabinet/appointments/${open.id}` : null,
@@ -79,12 +79,16 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       busy: await sql<{ day: string; time: string; minutes: number; name: string }[]>`
         select a.scheduled_on::text as day, to_char(a.scheduled_at, 'HH24:MI') as time, coalesce(s.minutes, 60)::int as minutes, c.name
         from glow.appointments a join glow.clients c on c.id = a.client_id left join glow.services s on s.id = a.service_id
-        where a.scheduled_on between ${addDays(clock.day, -7)} and ${addDays(clock.day, 120)}`,
+        where a.status = 'booked' and a.scheduled_on between ${addDays(clock.day, -7)} and ${addDays(clock.day, 120)}`,
       week: await sql<{ day: string; count: number }[]>`
         select scheduled_on::text as day, count(*)::int as count from glow.appointments
-        where scheduled_on between ${monday} and ${addDays(monday, 6)} group by scheduled_on`,
+        where status = 'booked' and scheduled_on between ${monday} and ${addDays(monday, 6)} group by scheduled_on`,
       appointments: await sql<Appointment[]>`
-        select a.id, c.id as client_id, c.name, to_char(a.scheduled_at, 'HH24:MI') as time, s.name as service, s.minutes, s.price_sum::text as price,
+        select a.id, c.id as client_id, c.name, to_char(a.scheduled_at, 'HH24:MI') as time,
+          -- У завершённой записи — услуга визита (находка T1 № 15), иначе — записанная.
+          coalesce((select s2.name from glow.charges ch2 join glow.services s2 on s2.id = ch2.service_id
+            where ch2.visit_id = v.id and ch2.reversal_of is null order by ch2.id limit 1), s.name) as service,
+          s.minutes, s.price_sum::text as price, a.status,
           v.id as visit_id,
           (select coalesce(sum(case when p.kind = 'receipt' then p.amount_sum else -p.amount_sum end), 0)
              from glow.payments p where p.client_id = c.id)
@@ -99,6 +103,10 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     };
   });
   const { clock, day } = data;
+  const all = data.appointments;
+  // Отменённые и неявки — отдельно внизу: не занимают время дня и не считаются в «Завершено N из M».
+  const dropped = all.filter(item => item.status !== "booked");
+  Object.assign(data, { appointments: all.filter(item => item.status === "booked") });
   const isToday = day === clock.day;
   const counts = new Map(data.week.map(item => [item.day, item.count]));
   const done = data.appointments.filter(item => item.visit_id).length;
@@ -121,7 +129,8 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   // Пересечения (находка U № 5): записи, идущие одновременно, раскладываются по дорожкам и помечаются.
   const lanes: number[] = [];
   const laneOf = spans.map(span => { let lane = lanes.findIndex(end => end <= span.start); if (lane < 0) lane = lanes.length; lanes[lane] = span.end; return lane; });
-  const overlapping = spans.map((span, index) => spans.some((other, j) => j !== index && other.start < span.end && span.start < other.end));
+  // Пересечение важно только для ещё не завершённых записей (находка T3-20).
+  const overlapping = spans.map((span, index) => span.state !== "done" && spans.some((other, j) => j !== index && other.state !== "done" && other.start < span.end && span.start < other.end));
   const laneCount = Math.max(1, lanes.length);
   const scaleFrom = Math.min(9 * 60, ...spans.map(span => Math.floor(span.start / 60) * 60));
   const scaleTo = Math.max(20 * 60, ...spans.map(span => Math.ceil(span.end / 60) * 60));
@@ -205,6 +214,11 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         <Section title={`Записи · ${dateText(day)}`} count={data.appointments.length}
           description={data.appointments.length ? `Завершено ${done} из ${data.appointments.length}` : undefined}>
           {appointments}
+          {dropped.length > 0 && <ul className="list appts-dropped" aria-label="Отменённые записи">{dropped.map(item => <li key={item.id}>
+            <Link className="lrow" href={`/cabinet/appointments/${item.id}`}>
+              <span className="lrow-main"><span className="lrow-title">{item.time} · {item.name}</span><span className="lrow-sub">{item.service ?? "Услуга не указана"}</span></span>
+              <span className="lrow-end"><Tag tone="outline">{item.status === "cancelled" ? "Отменена" : "Не пришла"}</Tag><Icon name="chevron-right" className="lrow-chev" /></span>
+            </Link></li>)}</ul>}
         </Section>
       </div>
       <div className="col col-sticky">

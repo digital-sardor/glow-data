@@ -57,6 +57,24 @@ export async function reschedule(id: string, _: FormState, data: FormData) {
   });
 }
 
+/** Отменить запись или отметить «не пришла» (и вернуть обратно). Завершённую запись не трогаем.
+    Запись остаётся в истории со статусом; шаг плана, если был, снова ждёт записи. */
+export async function setAppointmentStatus(id: string, status: "booked" | "cancelled" | "no_show", _: FormState, __: FormData) {
+  return mutate(async sql => {
+    if (!["booked", "cancelled", "no_show"].includes(status)) throw new InputError("Неизвестный статус записи.");
+    const [row] = await sql<{ day: string; step: string | null }[]>`
+      select a.scheduled_on::text as day, a.plan_step_id as step from glow.appointments a
+      where a.id = ${id} and not exists (select from glow.visits where appointment_id = a.id)`;
+    if (!row) throw new InputError("Завершённую запись отменить нельзя.");
+    if (status !== "booked" && row.step) {
+      await sql`update glow.plan_steps set status = 'agreed' where id = ${row.step} and status = 'booked'`;
+      await sql`update glow.appointments set plan_step_id = null where id = ${id}`;
+    }
+    await sql`update glow.appointments set status = ${status} where id = ${id}`;
+    return `/cabinet/appointments/${id}`;
+  });
+}
+
 export async function addAgreement(clientId: string, _: FormState, data: FormData) {
   return mutate(async sql => {
     const note = field(data, "note", 1000, true);

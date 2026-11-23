@@ -204,6 +204,14 @@ begin
 end $$;
 
 create index if not exists appointments_by_day on glow.appointments (cabinet_id, scheduled_on, scheduled_at);
+-- Статус записи (docs/domain.md: «Запись — клиент, время, услуга, статус»; находки T1 № 8, T3-02):
+-- booked — записан; cancelled — отменена; no_show — не пришла. Завершённая запись — та, у которой есть визит.
+alter table glow.appointments add column if not exists status text not null default 'booked';
+do $$ begin
+  if not exists (select from pg_constraint where conname = 'appointments_status_check') then
+    alter table glow.appointments add constraint appointments_status_check check (status in ('booked', 'cancelled', 'no_show'));
+  end if;
+end $$;
 create index if not exists visits_by_client on glow.visits (cabinet_id, client_id, visited_on desc);
 create index if not exists charges_by_date on glow.charges (cabinet_id, recorded_on, client_id);
 create index if not exists payments_by_date on glow.payments (cabinet_id, recorded_on, client_id);
@@ -239,7 +247,7 @@ end $$;
 
 grant update (phone, name, source, contraindications, notes) on glow.clients to glow_app;
 grant update (owner_name, cabinet_title, updated_at) on glow.profiles to glow_app;
-grant update (scheduled_on, scheduled_at) on glow.appointments to glow_app;
+grant update (scheduled_on, scheduled_at, status, plan_step_id) on glow.appointments to glow_app;
 grant update (status) on glow.plans to glow_app;
 grant update (window_from, window_to, estimate_sum, status) on glow.plan_steps to glow_app;
 grant update (resolved_on) on glow.agreements to glow_app;

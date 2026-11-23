@@ -98,8 +98,11 @@ export function readPeriod(params: Record<string, string | string[] | undefined>
     : presetParam === "custom" || one("from") || one("to") ? "custom" : fallback;
   let range: Range;
   if (preset === "custom") {
-    const from = one("from") ?? "", to = one("to") ?? "";
-    if (!validDate(from) || !validDate(to)) return { state: null, error: "Укажите обе даты периода полностью.", from, to };
+    const from = one("from") ?? "", asked = one("to") ?? "";
+    if (!validDate(from) || !validDate(asked)) return { state: null, error: "Укажите обе даты периода полностью.", from, to: asked };
+    // Будущее закрыто не только стрелкой, но и адресом и своими датами (находка T1 № 2): «по» обрезаем до сегодня.
+    if (from > today) return { state: null, error: "Период ещё не наступил — данных нет. Выберите даты не позже сегодняшней.", from, to: asked };
+    const to = asked > today ? today : asked;
     if (from > to) return { state: null, error: "Дата «по» раньше даты «с». Поменяйте их местами.", from, to };
     if (length({ from, to }) > MAX_DAYS) return { state: null, error: "Период длиннее трёх лет. Выберите короче.", from, to };
     range = { from, to };
@@ -116,6 +119,8 @@ export function readPeriod(params: Record<string, string | string[] | undefined>
     cfrom = one("cfrom") ?? ""; cto = one("cto") ?? "";
     if (!validDate(cfrom) || !validDate(cto)) return { state: null, error: "Укажите обе даты отрезка сравнения.", ...range };
     if (cfrom > cto) return { state: null, error: "В отрезке сравнения дата «по» раньше даты «с».", ...range };
+    if (cfrom > today) return { state: null, error: "Отрезок сравнения ещё не наступил. Выберите прошлые даты.", ...range };
+    if (cto > today) cto = today;
     if (length({ from: cfrom, to: cto }) > MAX_DAYS) return { state: null, error: "Отрезок сравнения длиннее трёх лет.", ...range };
   }
   const days = length(range);
@@ -178,13 +183,15 @@ const m = (value: string) => Number(value.slice(5, 7)) - 1;
 const d = (value: string) => Number(value.slice(8));
 
 /** «1–23 ноября», «28 сентября – 4 октября», «1 декабря 2025 – 23 ноября 2026». Год — если он не текущий или отрезок через год. */
-export function rangeText(range: Range, today: string, short = false) {
+/** Подпись отрезка. whole — целый месяц назвать месяцем («Октябрь») — только для заголовков; в подписях сравнения
+    («с …», «к …», «пунктир — …») всегда даты: «1–30 сентября» (находка T1 № 9: «Сравнение с Сентябрь»). */
+export function rangeText(range: Range, today: string, short = false, whole = true) {
   const names = short ? abbr : gen;
   const year = range.from.slice(0, 4) !== range.to.slice(0, 4) || range.to.slice(0, 4) !== today.slice(0, 4);
   const tail = (value: string) => year ? ` ${value.slice(0, 4)}` : "";
   if (range.from === range.to) return `${d(range.from)} ${names[m(range.from)]}${tail(range.to)}`;
   if (range.from.slice(0, 7) === range.to.slice(0, 7)) {
-    if (d(range.from) === 1 && range.to === monthEnd(range.to) && !short) return `${nom[m(range.to)]}${tail(range.to)}`;
+    if (d(range.from) === 1 && range.to === monthEnd(range.to) && !short && whole) return `${nom[m(range.to)]}${tail(range.to)}`;
     return `${d(range.from)}–${d(range.to)} ${names[m(range.to)]}${tail(range.to)}`;
   }
   const yearFrom = range.from.slice(0, 4) !== range.to.slice(0, 4) ? ` ${range.from.slice(0, 4)}` : "";
@@ -201,6 +208,6 @@ export const presetLabel = (key: PeriodState["preset"]) => presetList.find(item 
 export function compareCaption(state: Range, cmp: Range | null, today: string, perDay = false) {
   if (!cmp) return "Сравнение выключено";
   const a = length(state), b = length(cmp);
-  const base = `Сравнение с ${rangeText(cmp, today)}`;
+  const base = `Сравнение с ${rangeText(cmp, today, false, false)}`;
   return a === b ? base : `${base} · отрезки разной длины: ${daysText(a)} и ${daysText(b)}${perDay ? ", главное — в среднем за день" : ""}`;
 }

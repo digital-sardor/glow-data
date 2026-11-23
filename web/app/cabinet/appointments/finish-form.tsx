@@ -33,14 +33,18 @@ export function ClearCloseDraft({ appointmentId }: { appointmentId: string }) {
   return null;
 }
 
-export function FinishForm({ save, appointmentId, requestKey, service, price, batches, photos, advance, advanceValue, aside, back }: {
+export function FinishForm({ save, appointmentId, requestKey, service, price, batches, photos, advance, advanceValue, aside, back, early }: {
   save: (state: FormState, data: FormData) => Promise<FormState>;
   appointmentId: string; requestKey: string; service: string; price: string; batches: BatchChoice[];
   photos: Photo[]; advance: string; advanceValue: string;
   /** Справа на ноутбуке под итогом (прошлый визит, заметки); на телефоне — после формы. */
   aside?: React.ReactNode;
   back: string;
+  /** Запись ещё не наступила — день записи словами («27 ноября»): закрыть можно только с подтверждением (T3-03). */
+  early?: string;
 }) {
+  const [earlyOk, setEarlyOk] = useState(false);
+  const [overOk, setOverOk] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [serviceName, setServiceName] = useState(service);
   // Раскрыто сразу, только если цену или услугу надо ввести; дальше открытием управляет пользователь.
@@ -93,9 +97,10 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
   const available = number(advanceValue);
   const due = Math.max(0, number(amounts.price) - number(amounts.discount));
   const received = number(amounts.received);
-  // Сервер принимает из аванса ровно остаток к оплате в пределах аванса — переключатель считает эту сумму сам.
+  // Учёт всегда гасит долг авансом (баланс клиента — платежи минус начисления), поэтому форма показывает то же самое:
+  // из аванса уходит остаток к оплате в пределах аванса (находка T1 № 1 — переключатель обещал другой долг).
   const suggested = Math.min(available, Math.max(due - received, 0));
-  const fromAdvance = useAdvance ? suggested : 0;
+  const fromAdvance = suggested;
   const rest = due - fromAdvance - received;
   const update = (key: keyof typeof amounts) => (event: React.ChangeEvent<HTMLInputElement>) =>
     setAmounts(current => ({ ...current, [key]: event.target.value }));
@@ -133,6 +138,11 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
           <button type="button" className="link-btn" onClick={resetDraft}>Начать заново</button></p>}
 
         <div className="close-main">
+        {early && <div className="refund-warn" role="alert">
+          <p><Icon name="info" /><span><b>Запись на {early} ещё не наступила.</b> Если приём был сегодня, отметьте это — визит запишется сегодняшним днём. Иначе перенесите запись.</span></p>
+          <label className="check-row"><input type="checkbox" name="confirmEarly" required checked={earlyOk} onChange={event => setEarlyOk(event.target.checked)} />
+            Да, приём был сегодня</label>
+        </div>}
         <div className="form-group">
           <h3>Что сделали</h3>
           <div className="svc-sum">
@@ -202,17 +212,20 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
 
         <div className="form-group">
           <h3>Оплата</h3>
-          {available > 0 ? <button type="button" role="switch" aria-checked={useAdvance} className="switch-row"
-            onClick={() => setUseAdvance(value => !value)} disabled={suggested === 0 && !useAdvance}>
-            <span className="switch-text"><b>{suggested > 0 ? `Списать ${sum(suggested)} из аванса` : "Списать из аванса"}</b>
-              <small>{suggested > 0 ? `В авансе ${advance}` : "Всё оплачено — из аванса списывать нечего"}</small></span>
-            <span className="switch" aria-hidden="true"><i /></span>
-          </button> : <p className="field-hint">Аванса у клиента нет.</p>}
+          {available > 0 ? <p className="advance-line"><Icon name="advance" />
+            <span>{fromAdvance > 0 ? <>Из аванса спишется <b>{sum(fromAdvance)}</b> · в авансе {advance}</> : <>В авансе {advance} — списывать нечего, всё оплачено</>}</span></p>
+            : <p className="field-hint">Аванса у клиента нет.</p>}
           <input type="hidden" name="advance" value={fromAdvance ? String(fromAdvance) : ""} />
           <Row>
             <MoneyInput label="Получено сейчас, сум" name="received" value={amounts.received} onChange={update("received")} placeholder="0" />
             <PaymentMethod />
           </Row>
+          {/* Переплата крупнее цены и больше миллиона — частая опечатка (лишний ноль, T3-04): просим подтвердить. */}
+          {received - due >= 1_000_000 && received > 2 * due && <div className="refund-warn" role="alert">
+            <p><Icon name="info" /><span><b>Получено на {sum(received - due)} больше цены.</b> Излишек уйдёт клиенту в аванс. Проверьте, нет ли лишнего нуля.</span></p>
+            <label className="check-row"><input type="checkbox" name="confirmOver" required checked={overOk} onChange={event => setOverOk(event.target.checked)} />
+              Да, излишек — в аванс</label>
+          </div>}
           {due - fromAdvance > 0 && received === 0 && <div className="quick">
             <button type="button" className="chip" onClick={() => setAmounts(current => ({ ...current, received: String(due - fromAdvance) }))}>
               <Icon name="cash" />{fromAdvance > 0 ? "Остальное получено" : "Получено всё"}: {sum(due - fromAdvance)}

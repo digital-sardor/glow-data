@@ -324,3 +324,22 @@ html .date-ph { display: none; }
   html .date-field[data-empty]:not(:focus-within) input::-webkit-datetime-edit { opacity: 0; }
   html .date-field[data-empty]:focus-within .date-ph { display: none; }
 }
+
+/* 14. Находки тестировщиков T1–T3 (чат G, G2). */
+/* T2-03: «сум» — внутри рамки поля суммы, а не по низу всего блока (иначе налезает на ошибку). */
+html .field-money .money-box { position: relative; display: grid; }
+html .field-money .money-box .unit-in { top: 0; bottom: 0; height: auto; }
+/* T1 № 1: строка «Из аванса спишется …» вместо переключателя. */
+html .advance-line { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--ink); font-size: var(--t-sm); font-weight: 550; }
+html .advance-line svg { width: 18px; height: 18px; flex: none; color: var(--accent-ink); margin-top: 1px; }
+html .advance-line b { font-weight: 750; white-space: nowrap; }
+/* T2-01: деньги в чеке приёма не обрезаются — длинная сумма переносит плитки в строки. */
+html .ledger-sum dd { overflow: visible; text-overflow: clip; white-space: nowrap; }
+html .ledger-sum { container: ledger / inline-size; }
+@container ledger (max-width: 420px) { html .ledger-sum .is-key dd { font-size: clamp(0.9375rem, 5.2cqi, 1.125rem); } }
+@container ledger (max-width: 300px) { html .ledger-sum { grid-template-columns: 1fr; } }
+/* T2-02: «Да, приём бесплатный» — строкой во всю ширину, слова не рвутся. */
+html .refund-warn:has(> .check-row) { flex-direction: column; }
+html .refund-warn:has(> .check-row) > p { display: flex; gap: 10px; margin: 0; }
+html .refund-warn .check-row, html .refund-warn .check-row * { overflow-wrap: normal; word-break: normal; hyphens: manual; }
+html .refund-warn > .check-row { width: 100%; }

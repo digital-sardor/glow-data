@@ -147,7 +147,7 @@ export function PeriodPicker({ today, first, state, compare, client, prev, next,
 
   const label = state ? (state.preset === "custom" ? rangeText(state, today, true) : presetLabel(state.preset)) : "Период";
   const sub = !state ? "Выберите даты" : compare ? `${state.preset === "custom" ? "" : rangeText(state, today, true) + " · "}к ${rangeText(compare, today, true)}` : `${state.preset === "custom" ? "" : rangeText(state, today, true) + " · "}без сравнения`;
-  const summary = error ?? `${rangeText(main, today)} · ${daysText(length(main))}${cmp ? ` — к ${rangeText(cmp, today)}${unequal ? ` · ${daysText(length(cmp))}` : ""}` : ""}`;
+  const summary = error ?? `${rangeText(main, today)} · ${daysText(length(main))}${cmp ? ` — к ${rangeText(cmp, today, false, false)}${unequal ? ` · ${daysText(length(cmp))}` : ""}` : ""}`;
 
   const monthsShown = useMemo(() => [view, monthStart(view, 1)], [view]);
   const inRange = (value: string, range: Range | null) => Boolean(range && value >= range.from && value <= range.to);

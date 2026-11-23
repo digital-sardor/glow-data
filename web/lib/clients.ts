@@ -70,7 +70,7 @@ export function clientRecords(sql: TransactionSql, clientId: string | null = nul
       from glow.payments where client_id = c.id) pm on true
     left join lateral (select a.scheduled_on as day, to_char(a.scheduled_at, 'HH24:MI') as time, s.name as service
       from glow.appointments a left join glow.services s on s.id = a.service_id
-      where a.client_id = c.id and a.scheduled_on >= glow.business_date()
+      where a.client_id = c.id and a.scheduled_on >= glow.business_date() and a.status = 'booked'
         and not exists (select from glow.visits x where x.appointment_id = a.id)
       order by a.scheduled_on, a.scheduled_at limit 1) nx on true
     left join lateral (select s.name as service from glow.visits x

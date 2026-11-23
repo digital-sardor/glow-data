@@ -9,7 +9,7 @@ import { Tabs } from "../../../components/ui/tabs";
 import { ChartSwitch, Columns, Heat } from "../../../components/analytics/charts";
 import { PeriodPicker } from "../finances/period-picker";
 import { analyticsFor, LAPSED_DAYS, MIN_HYPOTHESIS, MIN_MONTH_VISITS, MIN_VISITS, periodTotals, RETURN_DAYS, type Analytics } from "../../../lib/analytics";
-import { compareCaption, compareRange, periodHref, rangeText, readPeriod, shiftPeriod, type PeriodState, type Range } from "../../../lib/periods";
+import { compareCaption, compareRange, length, periodHref, rangeText, readPeriod, shiftPeriod, type PeriodState, type Range } from "../../../lib/periods";
 import { businessClock, cabinet, dateText } from "../../../lib/practice";
 
 /* «Аналитика» (D-035): шесть вопросов косметолога о своём кабинете и ответы одной строкой под каждым графиком.
@@ -82,7 +82,8 @@ async function AnalyticsBody({ range, cmp, today }: { range: Range; cmp: Range |
     const [data, now, before] = await Promise.all([analyticsFor(sql, range, today), periodTotals(sql, range), cmp ? periodTotals(sql, cmp) : null]);
     return { data, now, before };
   });
-  const cmpText = cmp ? `к ${rangeText(cmp, today, true)}` : null;
+  // Разная длина отрезков: «Аналитика» сравнивает суммы целиком — так и подписываем (находка T1 № 5; «Финансы» пишут «в день»).
+  const cmpText = cmp ? `к ${rangeText(cmp, today, true)}${length(cmp) !== length(range) ? ", в сумме" : ""}` : null;
   if (data.visits === 0) return <section className="card"><Empty icon="bars" title="За этот период приёмов нет">Выберите период длиннее или «12 месяцев».</Empty></section>;
 
   return <>

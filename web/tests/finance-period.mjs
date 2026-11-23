@@ -85,7 +85,7 @@ try {
   await page.waitForURL(url => url.searchParams.get("p") === "last-month" && url.searchParams.get("cmp") === "year");
   const october = summary.months.find(m => m.key === "2026-10");
   await checkAmounts(page, { revenue: october.revenue, cash: october.cash });
-  await page.getByTestId("compare-line").filter({ hasText: /Октябрь 2025/ }).waitFor();
+  await page.getByTestId("compare-line").filter({ hasText: /1–31 октября 2025/ }).waitFor();
   // Запоминание: голый адрес из меню открывает последний выбор на этом устройстве.
   await page.goto("/cabinet/finances");
   await page.waitForURL(url => url.searchParams.get("p") === "last-month" && url.searchParams.get("cmp") === "year");

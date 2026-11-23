@@ -69,8 +69,8 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
       unlinkedPhotos: await sql<(Photo & { day: string })[]>`
         select id, kind, angle, (created_at at time zone 'Asia/Tashkent')::date::text as day from glow.photos where client_id = ${id}
           and visit_id is null and appointment_id is null and uploaded_at is not null order by created_at`,
-      appointments: await sql<{ id: string; day: string; time: string; service: string | null; visit: string | null }[]>`
-        select a.id, a.scheduled_on::text as day, to_char(a.scheduled_at, 'HH24:MI') as time, s.name as service, v.id as visit
+      appointments: await sql<{ id: string; day: string; time: string; service: string | null; visit: string | null; status: string }[]>`
+        select a.id, a.scheduled_on::text as day, to_char(a.scheduled_at, 'HH24:MI') as time, s.name as service, v.id as visit, a.status
         from glow.appointments a left join glow.services s on a.service_id = s.id
         left join glow.visits v on v.appointment_id = a.id
         where a.client_id = ${id} order by a.scheduled_on desc, a.scheduled_at desc`,
@@ -87,7 +87,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   const open = data.agreements.filter(agreement => !agreement.done);
   const advance = BigInt(data.balance.advance), debt = BigInt(data.balance.debt);
   const photos = [...data.history.flatMap(visit => visit.photos), ...data.unlinkedPhotos];
-  const upcoming = data.appointments.filter(appointment => !appointment.visit && appointment.day >= today).reverse();
+  const upcoming = data.appointments.filter(appointment => !appointment.visit && appointment.status === "booked" && appointment.day >= today).reverse();
   const next = upcoming[0];
   const activePlan = data.plans.find(plan => plan.status === "active");
   const nextStep = activePlan?.steps.find(step => ["proposed", "agreed", "booked", "postponed"].includes(step.status));
@@ -306,6 +306,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
                 <span className="lrow-sub">{appointment.service ?? "Услуга не указана"}</span>
               </span>
               <span className="lrow-end">{appointment.visit ? <span className="tag tag-good has-icon"><Icon name="check" />Завершён</span> :
+                appointment.status !== "booked" ? <span className="tag tag-outline">{appointment.status === "cancelled" ? "Отменена" : "Не пришла"}</span> :
                 appointment.day >= today ? <span className="tag tag-accent">Впереди</span> : <span className="tag tag-warn">Не закрыт</span>}
                 <Icon name="chevron-right" className="lrow-chev" /></span>
             </Link>

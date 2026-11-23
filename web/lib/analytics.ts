@@ -133,7 +133,7 @@ export async function analyticsFor(sql: TransactionSql, range: Range, today: str
       from glow.visits v where v.visited_on <= ${today} order by v.client_id, v.visited_on`,
     sql<{ client: string }[]>`
       select distinct a.client_id as client from glow.appointments a
-      where a.scheduled_on >= ${today} and not exists (select 1 from glow.visits v where v.appointment_id = a.id)`,
+      where a.scheduled_on >= ${today} and a.status = 'booked' and not exists (select 1 from glow.visits v where v.appointment_id = a.id)`,
   ]);
 
   const firstOf = new Map(firsts.map(row => [row.client, row.first]));

@@ -6,7 +6,7 @@ import { clientBalance } from "../../../../lib/balances";
 import { visitHistory } from "../../../../lib/history";
 import type { Photo } from "../../../../lib/photo-metadata";
 import { cabinet, dateText, money, paymentMethods, requireId, windowText } from "../../../../lib/practice";
-import { reschedule } from "../../actions";
+import { reschedule, setAppointmentStatus } from "../../actions";
 import { closeVisit } from "../../visit-actions";
 import { VisitDetails } from "../../visit-details";
 import { ClearCloseDraft, FinishForm, type BatchChoice } from "../finish-form";
@@ -16,7 +16,7 @@ const ZERO = BigInt(0);
 
 type Appointment = {
   client_id: string; client: string; day: string; time: string; service: string | null; price: string | null;
-  contraindications: string; notes: string; visit: string | null; step: number | null;
+  contraindications: string; notes: string; visit: string | null; step: number | null; status: "booked" | "cancelled" | "no_show"; today: string;
 };
 
 export default async function AppointmentPage({ params }: { params: Promise<{ id: string }> }) {
@@ -25,7 +25,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
     const [appointment] = await sql<Appointment[]>`
       select c.id as client_id, c.name as client, c.contraindications, c.notes, a.scheduled_on::text as day,
         to_char(a.scheduled_at, 'HH24:MI') as time, s.name as service, coalesce(p.estimate_sum, s.price_sum) as price,
-        v.id as visit, p.position as step
+        v.id as visit, p.position as step, a.status, glow.business_date()::text as today
       from glow.appointments a join glow.clients c on c.id = a.client_id
       left join glow.plan_steps p on p.id = a.plan_step_id
       left join glow.services s on s.id = coalesce(a.service_id, p.service_id)
@@ -72,6 +72,14 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
             {data.paid?.amount ? <>Получено сейчас <b>{money(data.paid.amount)}</b>{data.paid.method && data.paid.method !== "unspecified" && ` · ${paymentMethods[data.paid.method].toLowerCase()}`}</>
               : "На приёме оплата не принималась"}
           </p>
+          {/* Сколько ушло из аванса (находка T3-08): аванс до приёма = нынешний баланс − оплата + стоимость. */}
+          {(() => {
+            const charge = current.services.filter(line => !line.reversed).reduce((all, line) => all + BigInt(line.amount), ZERO);
+            const paid = BigInt(data.paid?.amount ?? 0);
+            const before = BigInt(balance.advance) - BigInt(balance.debt) - paid + charge;
+            const used = before > ZERO && charge > paid ? (before < charge - paid ? before : charge - paid) : ZERO;
+            return used > ZERO ? <p className="receipt-paid" data-testid="from-advance">Из аванса <b>{money(used.toString())}</b></p> : null;
+          })()}
           <dl className="ledger-sum">
             <div className={advance > ZERO ? "is-advance is-key" : "is-zero is-key"}><dt>Аванс</dt><dd data-testid="remaining-advance">{money(balance.advance)}</dd></div>
             <div className={debt > ZERO ? "is-debt is-key" : "is-zero is-key"}><dt>Долг</dt><dd data-testid="remaining-debt">{money(balance.debt)}</dd></div>
@@ -96,11 +104,18 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
   </Section>
         {appointment.notes && <Section title="Заметки о клиенте" icon="edit"><p className="small">{appointment.notes}</p></Section>}
       </div>
-    </div> : <>
+    </div> : appointment.status !== "booked" ? <Section title={appointment.status === "cancelled" ? "Запись отменена" : "Клиент не пришёл"} icon="clock">
+      <p className="small muted">Запись осталась в истории клиента со статусом «{appointment.status === "cancelled" ? "Отменена" : "Не пришла"}». В расписании дня она стоит отдельно и не занимает время.</p>
+      <div className="links-row">
+        <MutationForm save={setAppointmentStatus.bind(null, id, "booked")} submit="Вернуть запись" icon="refresh" done="Запись возвращена"><></></MutationForm>
+        <ActionLink href={`/cabinet?day=${appointment.day}`} size="sm" variant="quiet" icon="today">К расписанию</ActionLink>
+      </div>
+    </Section> : <>
       {/* Открытый приём: форма на всю ширину; на ноутбуке итог с кнопкой — карточкой справа, под ним прошлый визит. */}
       <FinishForm appointmentId={id} requestKey={randomUUID()} save={closeVisit.bind(null, id)}
         service={appointment.service ?? ""} price={appointment.price ?? ""} batches={[...data.batches]}
         photos={[...data.photos]} advance={money(balance.advance)} advanceValue={balance.advance} back={`/cabinet?day=${appointment.day}`}
+        early={appointment.day > appointment.today ? dateText(appointment.day) : undefined}
         aside={<>
           <Section className="prev-visit" title="Прошлый визит" icon="clock">
     {last ? <VisitDetails visit={last} back={`/cabinet/appointments/${id}`} /> :
@@ -115,6 +130,14 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
             <Input type="time" label="Новое время" name="time" defaultValue={appointment.time} required />
           </Row>
         </MutationForm>
+      </Disclosure>
+      {/* Отменить или отметить неявку (находки T1 № 8, T3-02): запись остаётся в истории со статусом. */}
+      <Disclosure summary="Отменить запись" icon="close">
+        <p className="small muted">Запись уйдёт из расписания дня, но останется в истории клиента. Вернуть можно в любой момент.</p>
+        <div className="links-row">
+          <MutationForm save={setAppointmentStatus.bind(null, id, "cancelled")} submit="Отменить запись" icon="close" done="Запись отменена"><></></MutationForm>
+          <MutationForm save={setAppointmentStatus.bind(null, id, "no_show")} submit="Клиент не пришёл" icon="clock" done="Отмечено: не пришла"><></></MutationForm>
+        </div>
       </Disclosure>
     </>}
   </div>;

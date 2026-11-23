@@ -13,11 +13,17 @@ create or replace function glow.finance_totals(
   after_costs bigint, advance bigint, debt bigint
 )
 language sql stable as $$
+  -- Обратная запись платежа — не возврат клиенту (находки T1 № 3, T3-14): отмена поступления уменьшает
+  -- «Поступления», отмена возврата — «Возвраты». Касса, авансы и долги от этого не меняются.
   with entries as (
     select client_id, recorded_on, amount_sum as receipt, 0::bigint as refund, 0::bigint as charge
-      from glow.payments where kind = 'receipt'
+      from glow.payments where kind = 'receipt' and reversal_of is null
     union all
-    select client_id, recorded_on, 0, amount_sum, 0 from glow.payments where kind = 'refund'
+    select client_id, recorded_on, -amount_sum, 0, 0 from glow.payments where kind = 'refund' and reversal_of is not null
+    union all
+    select client_id, recorded_on, 0, amount_sum, 0 from glow.payments where kind = 'refund' and reversal_of is null
+    union all
+    select client_id, recorded_on, 0, -amount_sum, 0 from glow.payments where kind = 'receipt' and reversal_of is not null
     union all
     select client_id, recorded_on, 0, 0, amount_sum from glow.charges
   ), selected as (
@@ -135,7 +141,8 @@ begin
     raise exception 'Проверьте цену, скидку и оплату.' using errcode = 'P0001';
   end if;
   if p_advance > 0 then
-    select advance into available from glow.finance_totals(p_date, p_date, appointment.client_id);
+    -- Аванс — на сегодня: приём задним числом (дата записи) гасит долг тем авансом, что есть у клиента сейчас.
+    select advance into available from glow.finance_totals(p_date, greatest(p_date, glow.business_date()), appointment.client_id);
     applied := least(available, greatest(net_price - p_received, 0));
     if p_advance <> applied then
       raise exception 'При такой оплате из аванса засчитывается % сум.', applied using errcode = 'P0001';
