@@ -1,4 +1,5 @@
-import { Disclosure, Empty, Icon, Input, MoneyInput, PageHeader, Row, Section, Tag } from "../../../components/ui";
+import { ActionLink, Disclosure, Empty, Icon, Input, MoneyInput, PageHeader, Row, Section, Tag } from "../../../components/ui";
+import { ValueBars } from "../../../components/ui/charts";
 import { ProfileButton } from "../../../components/ui/profile-menu";
 import { MutationForm } from "../../../components/ui/mutation-form";
 import { stockEntries, type StockEntry } from "../../../lib/ledger-history";
@@ -39,11 +40,31 @@ export default async function StockPage() {
   for (const batch of data.batches) groups.set(batch.name, [...(groups.get(batch.name) ?? []), batch]);
   const total = data.batches.reduce((all, batch) => all + BigInt(batch.value), BigInt(0));
   const recent = data.entries.slice(0, 20), older = data.entries.slice(20);
+  // Глава книги «Склад»: остаток по препаратам (по себестоимости) и сроки партий — только то, что уже лежит на складе.
+  const live = data.batches.filter(batch => Number(batch.quantity) > 0);
+  const byProduct = [...groups].map(([name, batches]) => ({ name, value: batches.reduce((all, batch) => all + Number(batch.value), 0),
+    count: batches.reduce((all, batch) => all + Number(batch.quantity), 0), unit: batches[0].unit })).filter(item => item.count > 0).sort((a, b) => b.value - a.value);
+  const bySoon = [...live].sort((a, b) => a.expiry.localeCompare(b.expiry)).slice(0, 6);
+  const mlnText = (value: number) => value >= 1_000_000 ? `${(value / 1_000_000).toLocaleString("ru-RU", { maximumFractionDigits: 2 })} млн сум` : money(value);
 
   return <div className="page">
-    <PageHeader title="Препараты" subtitle={data.batches.length ? <>Остаток на складе по себестоимости: {money(total)}</> : "Партии препаратов и их движение"} actions={<ProfileButton place="head" />} />
+    <PageHeader title="Препараты" subtitle={data.batches.length ? <>Остаток на складе по себестоимости: {money(total)}</> : "Партии препаратов и их движение"} actions={<><ActionLink href="#receive" variant="primary" size="sm" icon="plus" className="only-narrow">Приход</ActionLink><ProfileButton place="head" /></>} />
     <div className="cols">
       <div className="col">
+        {live.length > 0 && <Section title="Остаток и сроки" icon="bars" description="Сколько денег лежит на складе и какие партии подойдут к сроку первыми">
+          <div className="stock-charts">
+            <div className="stack-sm"><h3 className="small-head">По препаратам</h3>
+              <ValueBars caption="Остаток по препаратам по себестоимости" rows={byProduct.map(item => ({ label: item.name, value: item.value,
+                text: mlnText(item.value), note: `${item.count} · ${item.unit}` }))} /></div>
+            <div className="stack-sm"><h3 className="small-head">Ближайшие сроки</h3>
+              <ValueBars caption="Партии по сроку годности, ближайшие сверху" rows={bySoon.map(batch => {
+                const until = days(today, batch.expiry);
+                return { label: `${batch.name} · ${batch.series}`, value: Math.max(until, 0), text: dateText(batch.expiry),
+                  tone: until < 0 ? "bad" as const : until <= 90 ? "warn" as const : undefined,
+                  note: until < 0 ? "Срок истёк — не использовать" : `${until} дн. до срока · осталось ${batch.quantity}` };
+              })} /></div>
+          </div>
+        </Section>}
         <Section title="Партии" icon="batch" count={data.batches.filter(batch => Number(batch.quantity) > 0).length}
           description="Одна клетка — одна единица. Серым — уже израсходовано.">
           {groups.size ? [...groups].map(([name, batches]) => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
 
 /* Графики Glow Data. Линии — монотонное сглаживание Фритча — Карлсона (D-023):
    кривая не выходит за значения соседних точек и не уходит под ноль, где данных ниже нуля нет. */
@@ -64,6 +64,21 @@ const tickText = (value: number) => value === 0 ? "0" : (value / 1_000_000).toLo
 export const sum = (value: number) => `${value < 0 ? "−" : ""}${Math.abs(value).toLocaleString("ru-RU")} сум`;
 
 /** Наведение и касание: открыта одна подсказка на странице, касание мимо графика её закрывает. */
+/** Столбики и точки графика с клавиатуры: фокус на графике, ←/→ по точкам, Home/End — края, Esc — убрать подсказку. */
+function chartKeys(count: number, hover: number | null, set: (value: number | null) => void) {
+  return {
+    tabIndex: 0,
+    onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => {
+      const moves: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 };
+      if (event.key in moves) { event.preventDefault(); set(Math.min(count - 1, Math.max(0, (hover ?? (moves[event.key] > 0 ? -1 : count)) + moves[event.key]))); }
+      else if (event.key === "Home") { event.preventDefault(); set(0); }
+      else if (event.key === "End") { event.preventDefault(); set(count - 1); }
+      else if (event.key === "Escape") set(null);
+    },
+    onBlur: () => set(null),
+  };
+}
+
 function useHover(stage: RefObject<HTMLDivElement | null>) {
   const id = useId();
   const [hover, setHover] = useState<number | null>(null);
@@ -94,6 +109,20 @@ function Tip({ x, y, width, title, rows }: { x: number; y: number; width: number
       <span>{row.color && <i style={{ background: row.color }} />}{row.label}</span><span>{row.value}</span>
     </div>)}
   </div>;
+}
+
+/** Легенда-кнопки (глава книги «Графики»): нажатие прячет ряд, двойное — оставляет только его. Последний видимый ряд не прячется. */
+export function ToggleLegend({ items, hidden, onChange }: { items: { key: string; label: string; color: string }[]; hidden: string[]; onChange: (next: string[]) => void }) {
+  const toggle = (key: string) => {
+    const next = hidden.includes(key) ? hidden.filter(item => item !== key) : [...hidden, key];
+    if (next.length < items.length) onChange(next);
+  };
+  return <div className="chart-legend chart-legend-btns" role="group" aria-label="Ряды графика">{items.map(item =>
+    <button key={item.key} type="button" aria-pressed={!hidden.includes(item.key)} onClick={() => toggle(item.key)}
+      onDoubleClick={() => onChange(items.filter(other => other.key !== item.key).map(other => other.key))}
+      title="Нажатие прячет ряд, двойное — оставляет только его">
+      <i style={{ background: item.color }} />{item.label}
+    </button>)}</div>;
 }
 
 export function Legend({ items }: { items: { label: string; color: string; kind?: "bar" | "line" | "dashed" }[] }) {
@@ -132,7 +161,7 @@ export function LineChart({ labels, series, height = 240, unit = "млн сум"
 
   return <div className="chart">
     <Legend items={series.map(item => ({ label: item.label, color: item.color, kind: item.dashed ? "dashed" : "line" }))} />
-    <div className="chart-stage" ref={ref} data-hover={hover !== null ? "" : undefined}>
+    <div className="chart-stage" ref={ref} data-hover={hover !== null ? "" : undefined} {...chartKeys(count, hover, setHover)}>
       <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={caption}
         onPointerMove={move} onPointerDown={move} onPointerLeave={event => event.pointerType === "mouse" && setHover(null)}>
         <defs><linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
@@ -184,6 +213,9 @@ export function StackedBars({ columns, keys, height = 240, caption }: {
   const [ref, width] = useWidth(640);
   const [hover, setHover] = useHover(ref);
   const pattern = useId();
+  const [hidden, setHidden] = useState<string[]>([]);
+  const allKeys = keys;
+  keys = keys.filter(key => !hidden.includes(key.key));
   const pad = { l: 34, r: 8, t: 12, b: 26 };
   const totals = columns.map(column => keys.reduce((total, key) => total + (column.parts[key.key] ?? 0), 0));
   const negMax = Math.max(0, ...columns.map(column => column.negative ?? 0));
@@ -200,8 +232,11 @@ export function StackedBars({ columns, keys, height = 240, caption }: {
   const best = columns.length > 2 ? totals.reduce((top, value, index) => !columns[index].partial && value > 0 && (top < 0 || value > totals[top]) ? index : top, -1) : -1;
 
   return <div className="chart">
-    <Legend items={[...keys.map(key => ({ label: key.label, color: key.color })), ...(negMax > 0 ? [{ label: "Возвраты", color: "var(--bad)" }] : [])]} />
-    <div className="chart-stage" ref={ref} data-hover={hover !== null ? "" : undefined}>
+    <div className="chart-legend-row">
+      <ToggleLegend items={allKeys} hidden={hidden} onChange={setHidden} />
+      {negMax > 0 && <Legend items={[{ label: "Возвраты", color: "var(--bad)" }]} />}
+    </div>
+    <div className="chart-stage" ref={ref} data-hover={hover !== null ? "" : undefined} {...chartKeys(columns.length, hover, setHover)}>
       <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={caption}
         onPointerLeave={event => event.pointerType === "mouse" && setHover(null)}>
         <defs><pattern id={pattern} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -294,4 +329,36 @@ export function Donut({ parts, center, caption }: { parts: { label: string; valu
       <span className="pct">{Math.round((part.value / total) * 100)} %</span>
     </li>)}</ul>
   </div>;
+}
+
+/** Горизонтальные полосы «этот период и сравнение» (глава «Графики», сгруппированные горизонтальные столбцы).
+    Толстая полоса — выбранный период, тонкая под ней — сравнение. Подписи и суммы — текстом, цвет не единственный признак. */
+export function CompareBars({ rows, nowLabel, cmpLabel, caption }: {
+  rows: { label: string; now: number; before: number | null }[]; nowLabel: string; cmpLabel: string | null; caption: string;
+}) {
+  const max = Math.max(1, ...rows.flatMap(row => [row.now, row.before ?? 0]));
+  return <figure className="hbars" aria-label={caption}>
+    {cmpLabel && <Legend items={[{ label: nowLabel, color: "var(--s1)" }, { label: cmpLabel, color: "var(--ink-4)" }]} />}
+    <ul>{rows.map((row, index) => {
+      const delta = row.before ? Math.round(((row.now - row.before) / row.before) * 100) : null;
+      return <li key={row.label} style={{ animationDelay: `${index * 40}ms` }}>
+        <div className="hbars-head"><span>{row.label}</span><b className="num">{mln(row.now)} млн</b>
+          {cmpLabel && <small className="num" data-good={delta === null || delta === 0 ? undefined : String(delta > 0)}>{delta === null ? "новое" : `${delta > 0 ? "+" : delta < 0 ? "−" : ""}${Math.abs(delta)} %`}</small>}</div>
+        <div className="hbars-track"><i className="hbars-now" style={{ width: `${(row.now / max) * 100}%` }} /></div>
+        {cmpLabel && <div className="hbars-track hbars-track-prev"><i style={{ width: `${((row.before ?? 0) / max) * 100}%` }} /></div>}
+      </li>;
+    })}</ul>
+  </figure>;
+}
+
+/** Простые полосы значения (остаток по препаратам): подпись, полоса, точное значение справа. */
+export function ValueBars({ rows, caption }: { rows: { label: string; value: number; text: string; tone?: "warn" | "bad"; note?: string }[]; caption: string }) {
+  const max = Math.max(1, ...rows.map(row => row.value));
+  return <figure className="hbars hbars-plain" aria-label={caption}>
+    <ul>{rows.map((row, index) => <li key={row.label} style={{ animationDelay: `${index * 40}ms` }} data-tone={row.tone}>
+      <div className="hbars-head"><span>{row.label}</span><b className="num">{row.text}</b></div>
+      <div className="hbars-track"><i className="hbars-now" style={{ width: `${Math.max((row.value / max) * 100, row.value > 0 ? 2 : 0)}%` }} /></div>
+      {row.note && <small className="hbars-note">{row.note}</small>}
+    </li>)}</ul>
+  </figure>;
 }

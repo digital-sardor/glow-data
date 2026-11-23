@@ -3,7 +3,7 @@ import { ProfileButton } from "../../../components/ui/profile-menu";
 import { notFound } from "next/navigation";
 import type { TransactionSql } from "postgres";
 import { Avatar, Banner, Button, Disclosure, Empty, Field, Icon, Input, Notice, PageHeader, Row, Section, Select, shortMoney, Tag } from "../../../components/ui";
-import { Donut, LineChart, Sparkline, StackedBars } from "../../../components/ui/charts";
+import { CompareBars, Donut, LineChart, Sparkline, StackedBars } from "../../../components/ui/charts";
 import { totalsFor, type Totals } from "../../../lib/balances";
 import { ClientFilter, PeriodPicker, RememberPeriod } from "./period-picker";
 import { cookies } from "next/headers";
@@ -164,6 +164,16 @@ async function FinanceBody({ state, cmp, client, blank, today }: { state: Period
       cmp ? dailyFor(sql, client, cmp) : null,
     ]);
     return { blank, totals, previous, months, nowDays, cmpDays,
+      cmpServices: cmp ? await sql<{ name: string; amount: string }[]>`
+        select coalesce(s.name, 'Без услуги') as name, sum(c.amount_sum)::text as amount
+        from glow.charges c left join glow.services s on s.id = c.service_id
+        where c.recorded_on between ${cmp.from} and ${cmp.to} and (${client}::uuid is null or c.client_id = ${client})
+        group by 1` : [],
+      methods: await sql<{ method: string; amount: string }[]>`
+        select case method when 'unspecified' then 'cash' else method end as method, sum(amount_sum)::text as amount
+        from glow.payments where kind = 'receipt' and recorded_on between ${state.from} and ${state.to}
+          and (${client}::uuid is null or client_id = ${client})
+        group by 1`,
       services: await sql<{ name: string; amount: string }[]>`
         select coalesce(s.name, 'Без услуги') as name, sum(c.amount_sum)::text as amount
         from glow.charges c left join glow.services s on s.id = c.service_id
@@ -312,11 +322,13 @@ async function FinanceBody({ state, cmp, client, blank, today }: { state: Period
             <table className="tbl tbl-cards">
               <thead><tr><th>Дата</th><th>Клиент</th><th>Операция</th><th className="r">Сумма</th></tr></thead>
               <tbody>{data.operations.map(item => <tr key={item.id}>
-                <td className="num">{dateShort(item.day)}</td>
+                <td style={{ fontVariantNumeric: "tabular-nums" }}>{dateShort(item.day)}</td>
                 <td><Link href={`/cabinet/clients/${item.client_id}#finances`}>{item.name}</Link></td>
-                <td>{item.kind === "refund" ? <Tag tone="bad">Возврат</Tag> : <Tag tone="good">{paymentMethods[item.method]}</Tag>}</td>
+                <td>{item.kind === "refund" ? <Tag tone="bad">Возврат</Tag> : <span className="pay-tag" data-method={item.method}><Tag>{paymentMethods[item.method]}</Tag></span>}</td>
                 <td className="r"><b className={item.kind === "refund" ? "money-neg" : undefined}>{money(item.kind === "refund" ? -BigInt(item.amount) : item.amount)}</b></td>
               </tr>)}</tbody>
+              <tfoot><tr><td colSpan={3}>Итого по {data.operations.length} {data.operations.length === 1 ? "операции" : "операциям"}</td>
+                <td className="r"><b>{money(data.operations.reduce((all, item) => all + (item.kind === "refund" ? -BigInt(item.amount) : BigInt(item.amount)), BigInt(0)))}</b></td></tr></tfoot>
             </table>
           </div> : <div style={{ padding: "0 18px 18px" }}><Empty icon="table" title="Платежей за период нет." /></div>}
         </Section>
@@ -328,8 +340,20 @@ async function FinanceBody({ state, cmp, client, blank, today }: { state: Period
         <Section title="Авансы клиентов" icon="advance" count={advances.length} description="Деньги, за которые ещё не оказаны услуги" flush>
           {advances.length ? <MoneyList items={advances} kind="advance" /> : <div style={{ padding: "0 18px 18px" }}><Empty icon="advance" title="Авансов нет." /></div>}
         </Section>
-        <Section title="Выручка по услугам" icon="donut" description={nowText}>
-          {top.length ? <Donut caption="Доли выручки по услугам" parts={top} center={`${shortMoney(Number(totals.revenue)).number} ${shortMoney(Number(totals.revenue)).unit}`} /> :
+        {(() => {
+          const methods = methodKeys.map(item => ({ label: item.label, color: item.color, value: Number(data.methods?.find(row => row.method === item.key)?.amount ?? 0) })).filter(item => item.value > 0);
+          const paid = methods.reduce((all, item) => all + item.value, 0);
+          return <Section title="Способы оплаты" icon="donut" description={`${nowText} · поступления без возвратов`}>
+            {methods.length ? <Donut caption="Доли поступлений по способам оплаты" parts={methods} center={`${shortMoney(paid).number} ${shortMoney(paid).unit}`} /> :
+              <div className="chart-empty"><Icon name="donut" />Поступлений за период нет.</div>}
+          </Section>;
+        })()}
+        <Section title="Выручка по услугам" icon={cmp && !noCompare ? "bars" : "donut"} description={cmp && !noCompare ? `${nowText} к ${cmpText}${unequal ? " · сравнение пересчитано на ту же длину" : ""}` : nowText}>
+          {cmp && !noCompare && services.length ? <CompareBars caption="Выручка по услугам: выбранный период и сравнение" nowLabel={nowText} cmpLabel={cmpText}
+            rows={services.slice(0, 6).map(item => ({ label: item.name, now: Number(item.amount),
+              // Разная длина отрезков: сравнение пересчитано на ту же длину (глава «Период и сравнение» — честно, «в среднем за день»).
+              before: Math.round(Number(data.cmpServices?.find(row => row.name === item.name)?.amount ?? 0) * (unequal ? nowLength / cmpLength : 1)) || null }))} />
+          : top.length ? <Donut caption="Доли выручки по услугам" parts={top} center={`${shortMoney(Number(totals.revenue)).number} ${shortMoney(Number(totals.revenue)).unit}`} /> :
             <div className="chart-empty"><Icon name="donut" />Услуг за период нет.</div>}
         </Section>
       </div>

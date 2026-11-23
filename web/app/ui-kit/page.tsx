@@ -6,7 +6,9 @@ import {
   Avatar, Banner, Button, Disclosure, Empty, Field, Icon, Input, MoneyInput, Notice, Row, Section, Select, Tag, shortMoney, type IconName,
 } from "../../components/ui";
 import { Tabs } from "../../components/ui/tabs";
-import { Donut, LineChart, Sparkline, StackedBars } from "../../components/ui/charts";
+import { CompareBars, Donut, LineChart, Sparkline, StackedBars, ValueBars } from "../../components/ui/charts";
+import { Skeleton } from "../../components/ui/skeleton";
+import { FirstStepsLine } from "../cabinet/first-steps-card";
 import { icons } from "../../components/ui/icons";
 
 export const metadata: Metadata = { title: "UI kit" };
@@ -19,7 +21,9 @@ type Summary = {
   months: Month[];
   cur: { days: { d: number; cumRevenue: number }[] };
   prev: { days: { d: number; cumRevenue: number }[] };
-  services: { cur: { total: number; rows: { name: string; revenue: number }[] } };
+  services: { cur: { total: number; rows: { id: string; name: string; revenue: number }[] } };
+  /** Выручка услуг за 1–23 октября — посчитана из docs/demo-data/demo-cabinet.json для образца сравнения. */
+  october: Record<string, number>;
 };
 
 const colors = ["bg", "surface", "surface-2", "surface-3", "line", "line-strong", "field-line", "ink", "ink-2", "ink-3", "ink-4",
@@ -159,6 +163,19 @@ function Kit({ summary }: { summary: Summary }) {
       <div className="chart-empty"><Icon name="line" />Пустое состояние графика: для линии нужно хотя бы два дня с данными.</div>
     </Section>
 
+    <Section title="Новое в книге v7" icon="sparkle" description="Легенда-кнопки (у столбиков выше), полосы сравнения, остаток склада, каркас загрузки, строка первых шагов.">
+      <CompareBars caption="Услуги: ноябрь к октябрю" nowLabel="1–23 ноября" cmpLabel="1–23 октября"
+        rows={rows.slice(0, 4).map(row => ({ label: row.name, now: row.revenue, before: summary.october[row.id] ?? null }))} />
+      <ValueBars caption="Остаток по препаратам" rows={[
+        { label: "Ревиталь HA 2 мл", value: 2_000_000, text: "2 млн сум", note: "4 · шприц" },
+        { label: "Мезококтейль 5 мл", value: 1_400_000, text: "1,4 млн сум", note: "7 · ампула" },
+        { label: "Пилинг-состав 30 мл", value: 140_000, text: "140 000 сум", note: "2 · флакон" },
+      ]} />
+      <FirstStepsLine steps={{ stock: true, client: true, visit: false, agreement: false, finances: false, done: 2, total: 5 }} />
+      <Skeleton kind="finances" />
+      <div className="row" style={{ gap: 8, flexWrap: "wrap" }}><Button variant="primary" disabled>Применить</Button><Tag>Нейтральная · контур</Tag><span className="count">12</span></div>
+    </Section>
+
     <Section title="План, партия, деньги клиента" icon="plan">
       <div className="plan-rail" aria-hidden="true"><i data-status="done" /><i data-status="done" /><i data-status="agreed" /><i data-status="proposed" /></div>
       <ol className="steps">
@@ -175,8 +192,8 @@ function Kit({ summary }: { summary: Summary }) {
       <div className="tbl-wrap" style={{ margin: 0, padding: "0 18px 12px" }}><table className="tbl tbl-cards">
         <thead><tr><th>Дата</th><th>Клиент</th><th>Операция</th><th className="r">Сумма</th></tr></thead>
         <tbody>
-          <tr><td>1 сен</td><td><a href="#">Дилноза Юсупова</a></td><td><Tag tone="good">Перевод</Tag></td><td className="r"><b>4 000 000 сум</b></td></tr>
-          <tr><td>26 ноя</td><td><a href="#">Дилноза Юсупова</a></td><td><Tag tone="bad">Возврат</Tag></td><td className="r"><b className="money-neg">−400 000 сум</b></td></tr>
+          <tr><td>01.09</td><td><a href="#">Дилноза Юсупова</a></td><td><Tag tone="good">Перевод</Tag></td><td className="r"><b>4 000 000 сум</b></td></tr>
+          <tr><td>26.11</td><td><a href="#">Дилноза Юсупова</a></td><td><Tag tone="bad">Возврат</Tag></td><td className="r"><b className="money-neg">−400 000 сум</b></td></tr>
         </tbody>
       </table></div>
     </Section>
@@ -190,10 +207,13 @@ function Kit({ summary }: { summary: Summary }) {
 export default async function UiKitPage() {
   if (process.env.NODE_ENV !== "development") notFound();
   const summary = JSON.parse(await readFile(join(process.cwd(), "../docs/demo-data/demo-summary.json"), "utf8")) as Summary;
+  const cabinet = JSON.parse(await readFile(join(process.cwd(), "../docs/demo-data/demo-cabinet.json"), "utf8")) as { accruals: { date: string; amount: number; serviceId: string }[] };
+  summary.october = {};
+  for (const item of cabinet.accruals) if (item.date >= "2026-10-01" && item.date <= "2026-10-23") summary.october[item.serviceId] = (summary.october[item.serviceId] ?? 0) + item.amount;
   return <main className="kit">
     <header className="kit-head">
       <div className="auth-brand"><span className="brand-mark" aria-hidden="true">GD</span>Glow Data · UI kit</div>
-      <p className="small muted">Только локально. Источник: DESIGN.md, docs/brand/ui-kit-spec.md, токены издания 06. Числа — из docs/demo-data.</p>
+      <p className="small muted">Только локально. Источник: DESIGN.md, docs/brand/ui-kit-spec.md, токены издания 07. Числа — из docs/demo-data.</p>
     </header>
     <div className="kit-grid">
       <section data-theme="light" className="kit-theme" aria-label="Светлая тема"><h2 className="kit-theme-title"><Icon name="sun" />Светлая</h2><Kit summary={summary} /></section>

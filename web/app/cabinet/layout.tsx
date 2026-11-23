@@ -18,8 +18,9 @@ export default async function CabinetLayout({ children }: { children: ReactNode 
   return <ProfileProvider value={{ email: account.email, name: account.profile?.name ?? null, title: account.profile?.title ?? null,
     logout, steps: { done: account.steps.done, total: account.steps.total } }}>
     <div className="app">
+      <a className="skip-link" href="#content">Перейти к содержимому</a>
       <CabinetNav />
-      <main className="app-main">{children}</main>
+      <main className="app-main" id="content" tabIndex={-1}>{children}</main>
       <Reveal skip={STREAMED} />
       <Suspense fallback={null}><Toaster /></Suspense>
     </div>

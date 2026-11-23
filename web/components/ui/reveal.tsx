@@ -26,7 +26,7 @@ export function Reveal({ skip = [] }: { skip?: string[] }) {
         block.classList.replace("reveal-wait", "reveal-in");
         block.addEventListener("animationend", () => { block.classList.remove("reveal-in"); block.style.animationDelay = ""; }, { once: true });
       }
-    }, { rootMargin: "0px 0px -40px 0px" });
+    }, { rootMargin: "0px 0px 60px 0px" });
     for (const block of blocks) { block.classList.add("reveal-wait"); observer.observe(block); }
     return () => { observer.disconnect(); blocks.forEach(block => block.classList.remove("reveal-wait", "reveal-in")); };
     // skip — постоянный список из макета.
