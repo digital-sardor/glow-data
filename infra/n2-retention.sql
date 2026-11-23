@@ -88,7 +88,8 @@ language sql stable set search_path = pg_catalog, glow as $$
     from visit_totals group by client_id
   ), booked as (
     select distinct a.client_id from glow.appointments a join clients c on c.id = a.client_id
-    where a.scheduled_on >= p_date and a.status not in ('cancelled', 'no_show')
+    where a.scheduled_on >= p_date and a.status = 'booked'
+      and not exists (select from glow.visits v where v.appointment_id = a.id and v.visited_on <= p_date)
   ), accounts as (
     -- Тип обратной записи платежа противоположен исходному (glow.record_payment и glow.finance_totals).
     select x.client_id, sum(x.delta)::bigint as balance from (
@@ -138,6 +139,7 @@ language sql stable set search_path = pg_catalog, glow as $$
     where (a.resolved_on is null or a.resolved_on > p_date) and a.created_on <= p_date
       and a.window_from <= p_date + 7
       and (a.visit_id is null or a.visit_id = v.id)
+      and not exists (select from glow.payment_dues d where d.agreement_id = a.id)
     union all
     select v.client_id, reason.rank, reason.kind, v.visited_on + reason.days, v.service_name, v.id,
       case when reason.kind = 'repeat' then v.price_sum end,

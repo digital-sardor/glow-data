@@ -143,6 +143,21 @@ create table if not exists glow.cash_checks (
   unique(cabinet_id,request_key)
 );
 
+-- Обе формы сверки (в «Финансах» и в закрытии дня) хранят один снимок на ключ.
+create or replace function glow.check_cash_replay() returns trigger language plpgsql as $$
+declare previous glow.cash_checks%rowtype;
+begin
+  perform glow.lock_cabinet();
+  select * into previous from glow.cash_checks where cabinet_id=new.cabinet_id and request_key=new.request_key;
+  if found and (previous.checked_on,previous.opening_sum,previous.counted_sum)
+    is distinct from (new.checked_on,new.opening_sum,new.counted_sum) then
+    raise exception 'Эта сверка уже сохранена. Обновите форму и пересчитайте кассу.';
+  end if;
+  return new;
+end $$;
+create or replace trigger valid_cash_replay before insert on glow.cash_checks
+  for each row execute function glow.check_cash_replay();
+
 create table if not exists glow.payment_dues (
   id uuid primary key default gen_random_uuid(),
   cabinet_id uuid not null default glow.current_cabinet() references glow.cabinets,
