@@ -11,6 +11,7 @@ try {
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   await authenticate(page, user);
+  const cabinetId = query(`select cabinet_id from glow.accounts where email = '${user.email}';`);
   // Новый кабинет: лента «Начните за 5 шагов» (D-032), ни один шаг ещё не отмечен.
   await page.goto("/cabinet");
   const steps = page.getByTestId("first-steps");
@@ -46,7 +47,8 @@ try {
   await page.getByRole("button", { name: "Сохранить платёж" }).click();
   const box = page.getByRole("checkbox", { name: "Да, вернуть больше аванса" });
   assert.equal(await box.evaluate(node => node.validity.valueMissing), true, "без флажка форма не уходит");
-  assert.equal(query(`select count(*) from glow.payments p join glow.clients c on c.id = p.client_id where c.name = 'Вымышленная клиентка возврата' and p.kind = 'refund';`), "0");
+  assert.equal(query(`select count(*) from glow.payments p join glow.clients c on c.id = p.client_id
+    where c.cabinet_id = '${cabinetId}' and c.name = 'Вымышленная клиентка возврата' and p.kind = 'refund';`), "0");
   await box.check();
   await page.getByRole("button", { name: "Сохранить платёж" }).click();
   await checkAmounts(page, { "client-debt": 50000 });
@@ -59,7 +61,8 @@ try {
   await sheet.getByText("Выбран существующий клиент").waitFor();
   await sheet.getByRole("button", { name: "Записать", exact: true }).click();
   await page.getByRole("link", { name: /Вымышленная клиентка возврата/ }).first().waitFor();
-  assert.equal(query(`select count(*) from glow.clients where name = 'Вымышленная клиентка возврата';`), "1", "дубля нет");
+  assert.equal(query(`select count(*) from glow.clients
+    where cabinet_id = '${cabinetId}' and name = 'Вымышленная клиентка возврата';`), "1", "дубля нет");
   await page.locator(".toast").getByText("Клиент записан").waitFor();
 
   // Закрытие приёма: черновик переживает перезагрузку (U № 8), цена 0 — только с подтверждением (U № 3).
@@ -77,7 +80,8 @@ try {
   const free = page.getByRole("checkbox", { name: "Да, приём бесплатный" });
   await page.getByRole("button", { name: "Завершить", exact: true }).click();
   assert.equal(await free.evaluate(node => node.validity.valueMissing), true, "цена 0 без подтверждения не уходит");
-  assert.equal(query(`select count(*) from glow.visits v join glow.clients c on c.id = v.client_id where c.name = 'Вымышленная клиентка возврата';`), "0");
+  assert.equal(query(`select count(*) from glow.visits v join glow.clients c on c.id = v.client_id
+    where c.cabinet_id = '${cabinetId}' and c.name = 'Вымышленная клиентка возврата';`), "0");
   await free.check();
   await page.getByRole("button", { name: "Завершить", exact: true }).click();
   await page.getByText("Всё сохранено").waitFor();

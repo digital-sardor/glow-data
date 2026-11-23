@@ -38,6 +38,7 @@ try {
   const errors = [];
   page.on("pageerror", error => errors.push(error.message));
   await authenticate(page, user);
+  const cabinetId = query(`select cabinet_id from glow.accounts where email = '${user.email}';`);
 
   // 1. Отмена записи: уходит из расписания в отдельный список, остаётся в карточке, возвращается.
   await book(page, "Отмена Проверочная", today, "11:00");
@@ -55,7 +56,8 @@ try {
   await page.getByText("Отменить запись", { exact: true }).first().click();
   await page.getByRole("button", { name: "Клиент не пришёл" }).click();
   await page.getByRole("heading", { name: "Клиент не пришёл" }).waitFor();
-  assert.equal(query(`select a.status from glow.appointments a join glow.clients c on c.id = a.client_id where c.name = 'Отмена Проверочная';`), "no_show");
+  assert.equal(query(`select a.status from glow.appointments a join glow.clients c on c.id = a.client_id
+    where c.cabinet_id = '${cabinetId}' and c.name = 'Отмена Проверочная';`), "no_show");
 
   // 2. Запись в прошлом закрывается датой записи (T3-01).
   const past = shift(-3);
@@ -63,7 +65,8 @@ try {
   await close(page, "200000", "200000");
   await page.getByRole("button", { name: "Завершить", exact: true }).click();
   await page.getByRole("region", { name: "Приём завершён" }).waitFor();
-  assert.equal(query(`select v.visited_on from glow.visits v join glow.clients c on c.id = v.client_id where c.name = 'Прошлая Проверочная';`), past);
+  assert.equal(query(`select v.visited_on from glow.visits v join glow.clients c on c.id = v.client_id
+    where c.cabinet_id = '${cabinetId}' and c.name = 'Прошлая Проверочная';`), past);
 
   // 3. Будущая запись — только с подтверждением, визит сегодняшним днём (T3-03).
   await book(page, "Будущая Проверочная", shift(4), "13:00");
@@ -76,11 +79,12 @@ try {
   await finish.getByLabel("Да, излишек — в аванс").check();
   await page.getByRole("button", { name: "Завершить", exact: true }).click();
   await page.getByRole("region", { name: "Приём завершён" }).waitFor();
-  assert.equal(query(`select v.visited_on from glow.visits v join glow.clients c on c.id = v.client_id where c.name = 'Будущая Проверочная';`), today);
+  assert.equal(query(`select v.visited_on from glow.visits v join glow.clients c on c.id = v.client_id
+    where c.cabinet_id = '${cabinetId}' and c.name = 'Будущая Проверочная';`), today);
 
   // 4. Отмена ошибочного платежа — не возврат (T1 № 3, T3-14): «Поступления» и «Возвраты» без неё.
-  const client = query("select id from glow.clients where name = 'Прошлая Проверочная';");
-  const [payment, cabinetId] = query(`select id, cabinet_id from glow.payments where client_id = '${client}';`).split("|");
+  const client = query(`select id from glow.clients where cabinet_id = '${cabinetId}' and name = 'Прошлая Проверочная';`);
+  const payment = query(`select id from glow.payments where cabinet_id = '${cabinetId}' and client_id = '${client}';`);
   query(`insert into glow.payments (cabinet_id, client_id, amount_sum, method, kind, recorded_on, reversal_of, note)
     values ('${cabinetId}', '${client}', 200000, 'cash', 'refund', glow.business_date(), '${payment}', 'Обратная запись');`);
   assert.equal(query(`select receipts || '|' || refunds || '|' || cash from glow.finance_totals('${past}', glow.business_date(), '${client}');`), "0|0|0");

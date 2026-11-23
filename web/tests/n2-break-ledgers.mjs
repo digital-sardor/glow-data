@@ -178,3 +178,38 @@ test("повтор сверки закрытия дня подтверждает
     assert.deepEqual([...rows], [{ opening: 1000, expected: 1100, counted: 1100 }]);
   });
 });
+
+test("чужие идентификаторы не дают менять деньги, склад, расписание или читать услуги", async () => {
+  await withTestCabinet("break-actions", owner => withTestCabinet("break-actions-other", async other => {
+    const f = await owner.inCabinet(async sql => {
+      const base = await seed(sql);
+      const [expense] = await sql`insert into glow.expenses(recorded_on,category,amount_sum)
+        values (${base.day},'Учебный расход',1000) returning id`;
+      return { ...base, expense: expense.id };
+    });
+
+    const denied = [
+      sql => sql`select glow.reverse_expense(${f.expense},${f.day})`,
+      sql => sql`select glow.take_booking_deposit(${f.appointment},100,'cash',${randomUUID()})`,
+      sql => sql`select glow.stock2_count(${f.batch},1000,1,'Учебный пересчёт',${randomUUID()})`,
+      sql => sql`select glow.stock2_open(${f.batch},${f.day},2,1000,${randomUUID()})`,
+    ];
+    for (const attempt of denied) await assert.rejects(other.inCabinet(attempt), { code: "P0001" });
+
+    await other.inCabinet(async sql => {
+      const moved = await sql`update glow.appointments set scheduled_at='11:00' where id=${f.appointment} returning id`;
+      const [price] = await sql`select glow.service_price_on(${f.service},${f.day}) as value`;
+      assert.equal(moved.length, 0);
+      assert.equal(price.value, null);
+      assert.equal((await sql`select from glow.retention_due(${f.day},${f.client})`).length, 0);
+    });
+
+    const [unchanged] = await owner.inCabinet(sql => sql`select
+      (select count(*)::int from glow.expenses) as expenses,
+      (select count(*)::int from glow.payments) as payments,
+      (select count(*)::int from glow.stock2_vials) as vials,
+      (select quantity_milli::int from glow.stock2_balances where id=${f.batch}) as quantity,
+      (select to_char(scheduled_at,'HH24:MI') from glow.appointments where id=${f.appointment}) as time`);
+    assert.deepEqual(unchanged, { expenses: 1, payments: 0, vials: 0, quantity: 1000, time: "10:00" });
+  }));
+});
