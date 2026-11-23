@@ -24,6 +24,7 @@ export async function closeVisit(id: string, _: FormState, data: FormData) {
     const received = whole(data, "received", { optional: true, label: "Получено сейчас" });
     const advance = whole(data, "advance", { optional: true, label: "Зачесть из аванса" });
     if (discount > price) throw new InputError("Скидка больше цены. Проверьте скидку.");
+    if (price === 0 && data.get("confirmFree") !== "on") throw new InputError("Цена 0 сум. Отметьте «Да, приём бесплатный» или укажите цену.");
     const method = paymentMethod(data);
     const notes = field(data, "notes");
     const upcoming = await nextWindow(sql, data);
@@ -53,6 +54,14 @@ export async function clientPayment(id: string, _: FormState, data: FormData) {
     const note = field(data, "note");
     const kind = field(data, "kind", 16, true);
     if (kind !== "receipt" && kind !== "refund") throw new InputError("Выберите платёж или возврат.");
+    // Возврат больше аванса не запрещён (D-025), но только с подтверждением. Повтор того же ключа — без проверки, это тот же платёж.
+    if (kind === "refund" && data.get("confirmOver") !== "on") {
+      const [{ advance, repeat }] = await sql<{ advance: string; repeat: boolean }[]>`
+        select (select advance from glow.finance_totals('-infinity'::date, glow.business_date(), ${id}))::text as advance,
+          exists(select 1 from glow.payments where request_key = ${key}) as repeat`;
+      if (!repeat && amount > Number(advance)) throw new InputError(
+        `Возврат больше аванса на ${(amount - Number(advance)).toLocaleString("ru-RU")} сум. Отметьте «Да, вернуть больше аванса», если это верно.`);
+    }
     await sql`select glow.record_payment(${id}, glow.business_date(), ${amount}, ${method}, ${kind}, ${key}, null, ${note})`;
     return `/cabinet/clients/${id}#finances`;
   });

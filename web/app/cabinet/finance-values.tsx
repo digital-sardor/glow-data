@@ -6,17 +6,18 @@ const ZERO = BigInt(0);
 /** Деньги клиента: восемь величин сеткой. Текст каждого значения — «N сум», на нём держатся автотесты. */
 export function FinanceValues({ totals }: { totals: Totals }) {
   const advance = BigInt(totals.advance), debt = BigInt(totals.debt);
-  const cell = (label: string, id: string, value: string, className = "") =>
-    <div className={className + (BigInt(value) === ZERO ? " is-zero" : "")}><dt>{label}</dt><dd data-testid={id}>{money(value)}</dd></div>;
+  // Термины бухгалтерии остаются (docs/domain.md), под каждой цифрой — что это простыми словами (находка U).
+  const cell = (label: string, id: string, value: string, note: string, className = "") =>
+    <div className={className + (BigInt(value) === ZERO ? " is-zero" : "")}><dt>{label}</dt><dd data-testid={id}>{money(value)}</dd><p className="ledger-note">{note}</p></div>;
   return <dl className="ledger-sum">
-    {cell("Аванс", "client-advance", totals.advance, advance > ZERO ? "is-key is-advance" : "is-key")}
-    {cell("Долг", "client-debt", totals.debt, debt > ZERO ? "is-key is-debt" : "is-key")}
-    {cell("Поступления", "receipts", totals.receipts)}
-    {cell("Возвраты", "refunds", totals.refunds)}
-    {cell("Касса", "cash", totals.cash)}
-    {cell("Выручка", "revenue", totals.revenue)}
-    {cell("Себестоимость препаратов", "costs", totals.costs)}
-    {cell("Остаток после затрат", "after-costs", totals.after_costs)}
+    {cell("Аванс", "client-advance", totals.advance, "Деньги клиента на будущие услуги", advance > ZERO ? "is-key is-advance" : "is-key")}
+    {cell("Долг", "client-debt", totals.debt, "Услуги оказаны, но не оплачены", debt > ZERO ? "is-key is-debt" : "is-key")}
+    {cell("Поступления", "receipts", totals.receipts, "Сколько клиент заплатил")}
+    {cell("Возвраты", "refunds", totals.refunds, "Сколько вернули клиенту")}
+    {cell("Касса", "cash", totals.cash, "Получено деньгами: заплатил минус вернули")}
+    {cell("Выручка", "revenue", totals.revenue, "Оказано услуг на эту сумму")}
+    {cell("Себестоимость препаратов", "costs", totals.costs, "Препараты, потраченные на клиента")}
+    {cell("Остаток после затрат", "after-costs", totals.after_costs, "Заработано чистыми: выручка минус препараты")}
   </dl>;
 }
 

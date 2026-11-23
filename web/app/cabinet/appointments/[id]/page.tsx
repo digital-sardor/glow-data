@@ -9,7 +9,7 @@ import { cabinet, dateText, money, paymentMethods, requireId, windowText } from 
 import { reschedule } from "../../actions";
 import { closeVisit } from "../../visit-actions";
 import { VisitDetails } from "../../visit-details";
-import { FinishForm, type BatchChoice } from "../finish-form";
+import { ClearCloseDraft, FinishForm, type BatchChoice } from "../finish-form";
 import { PhotoCapture } from "../photo-capture";
 
 const ZERO = BigInt(0);
@@ -61,6 +61,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
     {appointment.contraindications && <Banner tone="warn" icon="shield"><strong>Противопоказания.</strong> {appointment.contraindications}</Banner>}
     {current ? <div className="cols cols-flow">
       <div className="col">
+        <ClearCloseDraft appointmentId={id} />
         <Section className="order-top" title="Приём завершён" icon="success">
           <div className="receipt-hero">
             <span className="ok" aria-hidden="true"><Icon name="check" /></span>
@@ -99,7 +100,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
       {/* Открытый приём: форма на всю ширину; на ноутбуке итог с кнопкой — карточкой справа, под ним прошлый визит. */}
       <FinishForm appointmentId={id} requestKey={randomUUID()} save={closeVisit.bind(null, id)}
         service={appointment.service ?? ""} price={appointment.price ?? ""} batches={[...data.batches]}
-        photos={[...data.photos]} advance={money(balance.advance)} advanceValue={balance.advance}
+        photos={[...data.photos]} advance={money(balance.advance)} advanceValue={balance.advance} back={`/cabinet?day=${appointment.day}`}
         aside={<>
           <Section className="prev-visit" title="Прошлый визит" icon="clock">
     {last ? <VisitDetails visit={last} back={`/cabinet/appointments/${id}`} /> :

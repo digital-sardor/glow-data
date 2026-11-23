@@ -24,7 +24,7 @@ try {
 
   await page.getByRole("link", { name: "Сегодня", exact: true }).click();
   await page.getByRole("link", { name: "Записать клиента" }).click();
-  await page.getByLabel("Имя нового клиента").fill("Вымышленная клиентка");
+  await page.getByLabel("Клиент", { exact: true }).fill("Вымышленная клиентка");
   await page.getByLabel("Услуга", { exact: true }).fill("Процедура курса");
   await page.getByRole("button", { name: "Записать", exact: true }).click();
   await page.getByRole("link", { name: /Вымышленная клиентка/ }).click();
@@ -35,7 +35,9 @@ try {
     if (response.url().startsWith("http://127.0.0.1:54332/") && response.request().method() === "PUT") upload = response;
   });
   await page.getByLabel("Снять или выбрать фото").setInputFiles(file);
-  await page.getByText("Фото сохранено.", { exact: true }).waitFor();
+  await page.locator(".ui-notice").getByText(/Фото «До» сохранено — следующее снимем как «После»/).waitFor();
+  assert.equal(await page.getByLabel("Тип фото", { exact: true }).inputValue(), "after", "после «до» полоса сама переходит на «после»");
+  await page.locator(".toast").getByText("Фото «До» сохранено").waitFor();
   assert.equal(upload?.status(), 200, "Прямой PUT в хранилище");
   const signed = new URL(upload.url());
   assert.equal(signed.searchParams.get("X-Amz-Expires"), "60");

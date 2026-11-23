@@ -1,10 +1,11 @@
-import { ActionLink, Empty, PageHeader, Section } from "../../../components/ui";
-import { ProfileButton } from "../../../components/ui/profile-menu";
-import { ClientList, type ClientRow } from "../../../components/ui/client-list";
-import { MutationForm } from "../../../components/ui/mutation-form";
-import { cabinet } from "../../../lib/practice";
-import { saveClient } from "../actions";
-import { ClientFields } from "./client-fields";
+import { Reveal } from "../../../../components/ui/reveal";
+import { ActionLink, Empty, PageHeader, Section } from "../../../../components/ui";
+import { ProfileButton } from "../../../../components/ui/profile-menu";
+import { ClientList, type ClientRow } from "../../../../components/ui/client-list";
+import { MutationForm } from "../../../../components/ui/mutation-form";
+import { cabinet } from "../../../../lib/practice";
+import { saveClient } from "../../actions";
+import { ClientFields } from "../client-fields";
 
 export default async function ClientsPage() {
   const clients = await cabinet(sql => sql<ClientRow[]>`
@@ -15,12 +16,13 @@ export default async function ClientsPage() {
         - (select coalesce(sum(ch.amount_sum), 0) from glow.charges ch where ch.client_id = c.id))::text as balance
     from glow.clients c order by c.name, c.id`);
   return <div className="page">
+    <Reveal />
     <PageHeader title="Клиенты" subtitle={clients.length ? `В базе ${clients.length}` : "База пока пустая"}
       actions={<><ActionLink href="#new-client" variant="primary" size="sm" icon="plus">Новый клиент</ActionLink><ProfileButton place="head" /></>} />
     <div className="cols">
       <Section title="Все клиенты" icon="clients" count={clients.length}>
         {clients.length ? <ClientList clients={[...clients]} /> :
-          <Empty icon="clients" title="Клиентов пока нет.">Добавьте первого клиента в форме «Новый клиент» или сразу запишите его на экране «Сегодня».</Empty>}
+          <Empty icon="clients" title="Пока никого.">Запишите клиента на «Сегодня» — карточка создастся сама. Или добавьте вручную в форме «Новый клиент».</Empty>}
       </Section>
       <Section title="Новый клиент" id="new-client" icon="plus" className="col-sticky">
         <MutationForm save={saveClient.bind(null, null)} submit="Добавить клиента" variant="primary" icon="check"><ClientFields /></MutationForm>

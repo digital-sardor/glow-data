@@ -11,7 +11,7 @@ try {
   const name = "Быстрая запись · вымышленный клиент";
   const started = performance.now();
   await page.getByRole("link", { name: "Записать клиента" }).click();
-  await page.getByLabel("Имя нового клиента").fill(name);
+  await page.getByLabel("Клиент", { exact: true }).fill(name);
   await page.getByRole("button", { name: "Записать", exact: true }).click();
   const appointment = page.getByRole("link", { name: new RegExp(name) });
   await appointment.waitFor();
@@ -28,7 +28,7 @@ try {
   await page.getByText("Редактировать карточку").click();
   await page.getByLabel("Заметки", { exact: true }).fill("Вымышленная заметка");
   await page.getByRole("button", { name: "Сохранить карточку" }).click();
-  await page.getByRole("definition").filter({ hasText: "Вымышленная заметка" }).waitFor();
+  await page.locator(".client-notes").filter({ hasText: "Вымышленная заметка" }).waitFor();
   await page.getByLabel("О чём договорились").fill("Написать после процедуры");
   await page.getByRole("button", { name: "Добавить договорённость" }).click();
   await page.getByText(/Написать после процедуры/).waitFor();

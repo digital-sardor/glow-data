@@ -108,8 +108,10 @@ export function whole(data: FormData, key: string, options: { min?: number; max?
   // Потолок одной операции — 1 млрд сум: защита от лишних нулей, которые ломают отчёты.
   const min = options.min ?? 0, max = options.max ?? 1_000_000_000;
   if (!/^[0-9]+$/.test(value) || !Number.isSafeInteger(amount) || amount < min || amount > max) {
-    const range = `целое число от ${min.toLocaleString("ru-RU")} до ${max.toLocaleString("ru-RU")}`;
-    throw new InputError(options.label ? `${options.label}: введите ${range}.` : `Введите ${range}.`);
+    const range = amount > max && max === 1_000_000_000
+      ? "не больше 1 000 000 000 сум за одну операцию. Проверьте, нет ли лишнего нуля"
+      : `целое число от ${min.toLocaleString("ru-RU")} до ${max.toLocaleString("ru-RU")}`;
+    throw new InputError(options.label ? `${options.label}: ${amount > max && max === 1_000_000_000 ? "" : "введите "}${range}.` : `${amount > max && max === 1_000_000_000 ? "Сумма — " : "Введите "}${range}.`);
   }
   return amount;
 }

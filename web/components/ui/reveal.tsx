@@ -5,9 +5,14 @@ import { useEffect } from "react";
 
 /* Появление при прокрутке (ui-kit-spec): блок ниже первого экрана поднимается на 8 px и проявляется, когда до него докрутили.
    Служебный класс снимается после появления. Если в системе «уменьшить движение» — ничего не делаем. */
-export function Reveal() {
+// Экраны со скелетом загрузки приходят потоком: их HTML виден раньше, чем React его «оживит».
+// Там Reveal ставит сама страница (эффект в ней срабатывает только после оживления), иначе класс расходится с сервером.
+export const STREAMED = ["/cabinet", "/cabinet/clients"];
+
+export function Reveal({ skip = [] }: { skip?: string[] }) {
   const pathname = usePathname();
   useEffect(() => {
+    if (skip.includes(pathname)) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !("IntersectionObserver" in window)) return;
     const blocks = [...document.querySelectorAll<HTMLElement>(".app-main .ui-section")]
       .filter(block => block.getBoundingClientRect().top > window.innerHeight);
@@ -24,6 +29,8 @@ export function Reveal() {
     }, { rootMargin: "0px 0px -40px 0px" });
     for (const block of blocks) { block.classList.add("reveal-wait"); observer.observe(block); }
     return () => { observer.disconnect(); blocks.forEach(block => block.classList.remove("reveal-wait", "reveal-in")); };
+    // skip — постоянный список из макета.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pathname]);
   return null;
 }

@@ -1,22 +1,30 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
-import { Field, Input, Row, Select } from "../../components/ui";
+import { useCallback, useEffect, useId, useMemo, useState, type KeyboardEvent } from "react";
+import { Icon, Input, Row } from "../../components/ui";
 import { Sheet } from "../../components/ui/pickers";
 import { MutationForm } from "../../components/ui/mutation-form";
+import { nameMatches } from "../../lib/translit";
 import type { FormState } from "../../lib/practice";
 
 const HASH = "#quick-appointment";
+export type Busy = { day: string; time: string; minutes: number; name: string };
+const minutesOf = (time: string) => { const [h, m] = time.split(":").map(Number); return h * 60 + m; };
+const clock = (minutes: number) => `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
+const monthsGen = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+const longDay = (day: string) => `${Number(day.slice(8))} ${monthsGen[Number(day.slice(5, 7)) - 1]} ${day.slice(0, 4)}`;
 
 /* Быстрая запись — одна точка входа: кнопка «Записать клиента» (в шапке на ноутбуке, внизу на телефоне)
    ведёт на #quick-appointment, и форма открывается листом снизу (на ноутбуке — окном по центру).
-   Ссылка «Записать» из карточки клиента приходит с ?client=… — клиент уже выбран. */
-export function QuickAppointment({ save, clients, services, day, time, client, stamp }: {
+   Поле «Клиент» одно: при вводе видны совпадения среди клиентов (и по латинице), выбор не создаёт дубль (находка U № 1).
+   Пересечение по времени и прошлая дата — предупреждения, не запрет (№ 5, № 6). */
+export function QuickAppointment({ save, clients, services, day, time, client, stamp, busy, today }: {
   save: (state: FormState, data: FormData) => Promise<FormState>;
   clients: { id: string; name: string }[]; services: string[];
   day: string; time: string; client?: string;
   /** Меняется после новой записи (день и число записей): лист закрывается сам. */
   stamp: string;
+  busy: Busy[]; today: string;
 }) {
   const [open, setOpen] = useState(false);
   const sync = useCallback(() => setOpen(window.location.hash === HASH), []);
@@ -39,19 +47,76 @@ export function QuickAppointment({ save, clients, services, day, time, client, s
   }, []);
 
   return <Sheet open={open} onClose={close} title="Записать клиента">
-    <MutationForm save={save} submit="Записать" variant="primary" icon="check" block>
-      <Input label="Имя нового клиента" name="name" maxLength={160} autoComplete="off" placeholder="Например, Севара Рахимова"
-        hint="Новый клиент создаётся сразу вместе с записью." />
-      {clients.length > 0 && <Field label="Существующий клиент"><Select name="clientId" defaultValue={client ?? ""}>
-        <option value="">Выберите клиента</option>
-        {clients.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </Select></Field>}
-      <Row>
-        <Input type="date" label="Дата записи" name="day" defaultValue={day} required />
-        <Input type="time" label="Время записи" name="time" defaultValue={time} required />
-      </Row>
-      <Input label="Услуга" name="service" list="services" maxLength={160} autoComplete="off" />
-      <datalist id="services">{services.map(name => <option key={name} value={name} />)}</datalist>
-    </MutationForm>
+    <QuickForm key={String(open)} save={save} clients={clients} services={services} day={day} time={time} client={client} busy={busy} today={today} />
   </Sheet>;
+}
+
+function QuickForm({ save, clients, services, day: initialDay, time: initialTime, client, busy, today }: {
+  save: (state: FormState, data: FormData) => Promise<FormState>; clients: { id: string; name: string }[]; services: string[];
+  day: string; time: string; client?: string; busy: Busy[]; today: string;
+}) {
+  const preset = clients.find(item => item.id === client) ?? null;
+  const [chosen, setChosen] = useState(preset);
+  const [text, setText] = useState("");
+  const [active, setActive] = useState(0);
+  const [listOpen, setListOpen] = useState(false);
+  const [day, setDay] = useState(initialDay);
+  const [time, setTime] = useState(initialTime);
+  const listId = useId();
+
+  const matches = useMemo(() => text.trim().length >= 2 ? clients.filter(item => nameMatches(item.name, text)).slice(0, 6) : [], [clients, text]);
+  const exact = !chosen && clients.find(item => item.name.trim().toLowerCase() === text.trim().toLowerCase());
+  const showList = listOpen && !chosen && matches.length > 0;
+
+  function choose(item: { id: string; name: string }) { setChosen(item); setText(""); setListOpen(false); }
+  function keys(event: KeyboardEvent<HTMLInputElement>) {
+    if (!showList) return;
+    if (event.key === "ArrowDown") { event.preventDefault(); setActive(i => (i + 1) % matches.length); }
+    else if (event.key === "ArrowUp") { event.preventDefault(); setActive(i => (i - 1 + matches.length) % matches.length); }
+    else if (event.key === "Enter") { event.preventDefault(); choose(matches[active]); }
+    else if (event.key === "Escape") { event.stopPropagation(); setListOpen(false); }
+  }
+
+  // Пересечение: те же часы в тот же день (длительность — по услуге, без неё 60 мин).
+  const start = /^\d{2}:\d{2}$/.test(time) ? minutesOf(time) : null;
+  const clash = start === null ? [] : busy.filter(item => item.day === day && minutesOf(item.time) < start + 60 && start < minutesOf(item.time) + (item.minutes || 60));
+  const past = /^\d{4}-\d{2}-\d{2}$/.test(day) && day < today;
+
+  return <MutationForm save={save} submit="Записать" variant="primary" icon="check" block done="Клиент записан">
+    <div className={chosen ? "field ui-field combo is-chosen" : "field ui-field combo"}>
+      <label htmlFor={listId + "-input"}>Клиент</label>
+      {chosen ? <div className="combo-chosen">
+        <span className="avatar avatar-sm" aria-hidden="true">{chosen.name.split(/\s+/).map(part => part[0]).slice(0, 2).join("").toUpperCase()}</span>
+        <span className="combo-chosen-text"><b>{chosen.name}</b><small>Выбран существующий клиент</small></span>
+        <button type="button" className="btn btn-sm btn-quiet" onClick={() => setChosen(null)} id={listId + "-input"}>Другой</button>
+        <input type="hidden" name="clientId" value={chosen.id} />
+      </div> : <>
+        <input id={listId + "-input"} className="input" name="name" maxLength={160} autoComplete="off" value={text} required
+          placeholder="Имя или фамилия, например Севара" role="combobox" aria-expanded={showList} aria-controls={listId} aria-autocomplete="list"
+          aria-activedescendant={showList ? `${listId}-${active}` : undefined}
+          onChange={event => { setText(event.target.value); setActive(0); setListOpen(true); }} onKeyDown={keys}
+          onFocus={() => setListOpen(true)} onBlur={() => window.setTimeout(() => setListOpen(false), 150)} />
+        {showList && <ul className="combo-list" role="listbox" id={listId} aria-label="Похожие клиенты">
+          {matches.map((item, index) => <li key={item.id} id={`${listId}-${index}`} role="option" aria-selected={index === active}
+            onPointerDown={event => event.preventDefault()} onClick={() => choose(item)}>
+            <Icon name="clients" /><span>{item.name}</span><small>выбрать</small>
+          </li>)}
+        </ul>}
+        <p className={exact ? "field-hint field-warn" : "field-hint"}>
+          {exact ? <>Клиент «{exact.name}» уже есть. <button type="button" className="link-btn" onClick={() => choose(exact)}>Выбрать его</button>, чтобы не создавать второго.</>
+            : matches.length ? "Выберите из списка или продолжайте ввод — новый клиент создастся вместе с записью."
+            : text.trim().length >= 2 ? "Такого клиента нет — новый создастся вместе с записью." : "Начните вводить — покажем похожих клиентов."}
+        </p>
+      </>}
+    </div>
+    <Row>
+      <Input type="date" label="Дата записи" name="day" value={day} onChange={event => setDay(event.target.value)} required />
+      <Input type="time" label="Время записи" name="time" value={time} onChange={event => setTime(event.target.value)} required />
+    </Row>
+    {past && <p className="field-hint field-warn" role="status"><Icon name="info" />Это прошлая дата — {longDay(day)}. Запись встанет в прошлое; проверьте год.</p>}
+    {clash.length > 0 && <p className="field-hint field-warn" role="status"><Icon name="clock" />
+      В это время уже {clash.length === 1 ? "записан клиент" : `записано ${clash.length}`}: {clash.map(item => `${item.name} ${item.time}–${clock(minutesOf(item.time) + (item.minutes || 60))}`).join(", ")}. Записать можно и так.</p>}
+    <Input label="Услуга" name="service" list="services" maxLength={160} autoComplete="off" />
+    <datalist id="services">{services.map(name => <option key={name} value={name} />)}</datalist>
+  </MutationForm>;
 }

@@ -102,13 +102,14 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
   const params = await searchParams;
   const data = await cabinet(async sql => {
     const { day } = await businessClock(sql);
-    const [{ first }] = await sql<{ first: string }[]>`select coalesce(least(
-      (select min(recorded_on) from glow.payments), (select min(recorded_on) from glow.charges)), glow.business_date())::text as first`;
+    const [{ first, blank }] = await sql<{ first: string; blank: boolean }[]>`select coalesce(least(
+      (select min(recorded_on) from glow.payments), (select min(recorded_on) from glow.charges)), glow.business_date())::text as first,
+      not exists(select 1 from glow.payments) and not exists(select 1 from glow.charges) as blank`;
     const clients = await sql<{ id: string; name: string }[]>`select id, name from glow.clients order by name, id`;
     const read = readPeriod(params, day, first);
     const client = read.state?.client ?? (typeof params.client === "string" ? params.client : null) ?? null;
     if (client !== null && (!identifier(client) || !clients.some(item => item.id === client))) notFound();
-    if (!read.state) return { day, first, clients, client, error: read.error, state: null };
+    if (!read.state) return { day, first, blank, clients, client, error: read.error, state: null };
     const state = read.state;
     const cmp = compareRange(state);
     const [totals, previous, months, nowDays, cmpDays] = await Promise.all([
@@ -118,7 +119,7 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
       dailyFor(sql, client, state),
       cmp ? dailyFor(sql, client, cmp) : null,
     ]);
-    return {
+    return { blank,
       day, first, clients, client, error: null, state, cmp, totals, previous, months, nowDays, cmpDays,
       services: await sql<{ name: string; amount: string }[]>`
         select coalesce(s.name, 'Без услуги') as name, sum(c.amount_sum)::text as amount
@@ -208,7 +209,8 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
     <SeenFinances />
     <PageHeader title="Финансы" subtitle={<>{nowText}{clientName && <> · {clientName}</>}</>} actions={<ProfileButton place="head" />} />
     {picker(state, cmp)}
-    {empty && <Banner tone="accent" icon="info">За этот период движений нет. Выберите другой период или весь кабинет.</Banner>}
+    {empty && (data.blank ? <Banner tone="accent" icon="info">Цифры появятся после первого завершённого приёма или платежа.</Banner>
+      : <Banner tone="accent" icon="info">За этот период движений нет. Выберите другой период или весь кабинет.</Banner>)}
     {/* Плитки стоят прямо на странице, без карточки-обёртки, как в книге (глава screen-finance). */}
     <section className="kpi-block" aria-labelledby="period-summary">
       <div className="kpi-block-head">

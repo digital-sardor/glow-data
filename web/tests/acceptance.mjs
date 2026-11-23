@@ -42,7 +42,7 @@ try {
   await capturing.getByLabel("Снять или выбрать фото").setInputFiles({
     name: "dilnoza-before.png", mimeType: "image/png", buffer: demoImage,
   });
-  await capturing.getByText("Фото сохранено.", { exact: true }).waitFor();
+  await capturing.getByText(/Фото «До» сохранено/).waitFor();
   const newPhotoPath = await capturing.getByRole("link", { name: "Фото до", exact: true }).getAttribute("href");
   const newPhoto = newPhotoPath.split("/").at(-1);
 
@@ -103,7 +103,7 @@ try {
   await authenticate(page, stranger, false);
 
   await page.getByRole("link", { name: "Клиенты", exact: true }).tap();
-  await page.getByText("Клиентов пока нет.", { exact: true }).waitFor();
+  await page.getByText("Пока никого.", { exact: true }).waitFor();
   await page.getByRole("link", { name: "Финансы", exact: true }).tap();
   await checkAmounts(page, { receipts: 0, refunds: 0, cash: 0, revenue: 0, costs: 0, "period-advance": 0, "period-debt": 0 });
   await checkMobile(page, "07-isolated-finances-440");

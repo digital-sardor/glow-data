@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { nameMatches } from "../../lib/translit";
 import { useDeferredValue, useState } from "react";
 import { Avatar, Empty, Icon, Tag } from ".";
 
@@ -23,7 +24,7 @@ export function ClientList({ clients }: { clients: ClientRow[] }) {
     if (filter === "debt" && balance >= 0) return false;
     if (filter === "advance" && balance <= 0) return false;
     if (!deferred) return true;
-    return client.name.toLowerCase().includes(deferred) || (digits.length > 2 && client.phone.replace(/\D/g, "").includes(digits));
+    return nameMatches(client.name, deferred) || (digits.length > 2 && client.phone.replace(/\D/g, "").includes(digits));
   });
   const debts = clients.filter(client => Number(client.balance) < 0).length;
   const advances = clients.filter(client => Number(client.balance) > 0).length;

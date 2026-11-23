@@ -1,11 +1,13 @@
 "use client";
 
-import { startTransition, useActionState, type FormEvent, type ReactNode } from "react";
+import Link from "next/link";
+import { startTransition, useActionState, useEffect, useRef, type FormEvent, type ReactNode } from "react";
 import type { FormState } from "../../lib/practice";
 import { Icon, Notice, type IconName } from ".";
 import { russianValidity } from "./validity";
+import { dropToast, expectToast, settleToast } from "./toast";
 
-export function MutationForm({ children, submit, save, disabled = false, variant = "secondary", icon, dock = false, block = false, before }: {
+export function MutationForm({ children, submit, save, disabled = false, variant = "secondary", icon, dock = false, block = false, before, done, back, onSubmitStart }: {
   children: ReactNode;
   submit: string;
   save: (state: FormState, data: FormData) => Promise<FormState>;
@@ -17,27 +19,45 @@ export function MutationForm({ children, submit, save, disabled = false, variant
   block?: boolean;
   /** Строка над кнопкой (итог, подсказка). */
   before?: ReactNode;
+  /** Короткое подтверждение после успешной отправки («Платёж сохранён»). */
+  done?: string;
+  /** «Назад» рядом с закреплённой кнопкой — в зоне большого пальца. */
+  back?: { href: string; label: string };
+  onSubmitStart?: () => void;
 }) {
   const [state, action, pending] = useActionState(save, { error: "" });
+  const was = useRef(false);
+  useEffect(() => {
+    if (pending) { was.current = true; return; }
+    if (!was.current) return;
+    was.current = false;
+    if (state.error) dropToast(); else settleToast();
+  }, [pending, state]);
 
   function submitForm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending || disabled) return;
     const data = new FormData(event.currentTarget);
+    if (done) expectToast(done);
+    onSubmitStart?.();
     startTransition(() => action(data));
   }
 
   const className = ["btn", variant !== "secondary" && `btn-${variant}`, (dock || block) && "btn-block", dock && "btn-lg"].filter(Boolean).join(" ");
+  const button = <button type="submit" className={className} disabled={pending || disabled} aria-busy={pending || undefined}>
+    {pending ? <span className="spinner" aria-hidden="true" /> : icon && <Icon name={icon} />}
+    {pending ? "Сохраняем…" : submit}
+  </button>;
   return <form className="ui-stack" action={action} onSubmit={submitForm} aria-busy={pending} {...russianValidity}>
     {children}
     <div className={dock ? "form-actions form-actions-dock" : "form-actions"}>
       {/* Ошибка стоит у кнопки: в закреплённой панели телефона её видно сразу, без прокрутки. */}
       {state.error && !pending && <Notice error>{state.error}</Notice>}
       {before}
-      <button type="submit" className={className} disabled={pending || disabled} aria-busy={pending || undefined}>
-        {pending ? <span className="spinner" aria-hidden="true" /> : icon && <Icon name={icon} />}
-        {pending ? "Сохраняем…" : submit}
-      </button>
+      {back ? <div className="form-actions-row">
+        <Link className="btn btn-lg form-back" href={back.href} aria-label={back.label}><Icon name="chevron-left" /></Link>
+        {button}
+      </div> : button}
     </div>
   </form>;
 }

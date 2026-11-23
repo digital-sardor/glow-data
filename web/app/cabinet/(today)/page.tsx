@@ -1,10 +1,14 @@
 import Link from "next/link";
-import { ActionLink, Disclosure, Empty, Icon, Money, PageHeader, Section, Tag } from "../../components/ui";
-import { ProfileButton } from "../../components/ui/profile-menu";
-import { businessClock, cabinet, dateText, validDay, windowText } from "../../lib/practice";
-import { quickAppointment, resolveAgreement } from "./actions";
-import { QuickAppointment } from "./quick-appointment";
-import { DayJump } from "./day-jump";
+import { Reveal } from "../../../components/ui/reveal";
+import { ActionLink, Disclosure, Empty, Icon, Money, PageHeader, Section, Tag } from "../../../components/ui";
+import { ProfileButton } from "../../../components/ui/profile-menu";
+import { businessClock, cabinet, dateText, validDay, windowText } from "../../../lib/practice";
+import { quickAppointment, resolveAgreement } from "../actions";
+import { QuickAppointment } from "../quick-appointment";
+import { DayJump } from "../day-jump";
+import { cookies } from "next/headers";
+import { FINANCES_SEEN, firstSteps } from "../../../lib/first-steps";
+import { FirstStepsCard } from "../first-steps-card";
 
 type Appointment = {
   id: string; client_id: string; name: string; time: string; service: string | null; minutes: number | null;
@@ -55,16 +59,25 @@ const nextSlot = (time: string) => {
   return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 };
 
-export default async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: string; client?: string }> }) {
-  const { day: requested, client: preset } = await searchParams;
+export default async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: string; client?: string; steps?: string }> }) {
+  const { day: requested, client: preset, steps: askSteps } = await searchParams;
+  const financesSeen = (await cookies()).get(FINANCES_SEEN)?.value === "1";
   const data = await cabinet(async sql => {
     const clock = await businessClock(sql);
     const day = typeof requested === "string" && validDay(requested) ? requested : clock.day;
     const monday = addDays(day, -((new Date(day + "T00:00:00Z").getUTCDay() + 6) % 7));
+    const steps = await firstSteps(sql, financesSeen);
+    const [open] = steps.visit ? [] : await sql<{ id: string }[]>`
+      select a.id from glow.appointments a where not exists (select from glow.visits v where v.appointment_id = a.id)
+      order by abs(a.scheduled_on - ${clock.day}::date), a.scheduled_at limit 1`;
     return {
-      clock, day, monday,
+      clock, day, monday, steps, openAppointment: open ? `/cabinet/appointments/${open.id}` : null,
       clients: await sql<{ id: string; name: string }[]>`select id, name from glow.clients order by name, id`,
       services: await sql<{ name: string }[]>`select name from glow.services order by name`,
+      busy: await sql<{ day: string; time: string; minutes: number; name: string }[]>`
+        select a.scheduled_on::text as day, to_char(a.scheduled_at, 'HH24:MI') as time, coalesce(s.minutes, 60)::int as minutes, c.name
+        from glow.appointments a join glow.clients c on c.id = a.client_id left join glow.services s on s.id = a.service_id
+        where a.scheduled_on between ${addDays(clock.day, -7)} and ${addDays(clock.day, 120)}`,
       week: await sql<{ day: string; count: number }[]>`
         select scheduled_on::text as day, count(*)::int as count from glow.appointments
         where scheduled_on between ${monday} and ${addDays(monday, 6)} group by scheduled_on`,
@@ -92,8 +105,10 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const lateAgreements = dueAgreements.filter(item => item.to !== null && item.to < clock.day);
   const nowAgreements = dueAgreements.filter(item => !(item.to !== null && item.to < clock.day));
   const upcoming = data.agreements.filter(item => item.from && item.from > clock.day);
-  const soonAgreements = upcoming.slice(0, 4);
-  const laterAgreements = upcoming.slice(4);
+  // «Кому написать» (находка U): видны три самых срочных, остальное — под «Ещё N».
+  const urgent = [...lateAgreements, ...nowAgreements, ...upcoming];
+  const shown = new Set(urgent.slice(0, 3).map(item => item.id));
+  const rest = urgent.slice(3);
   // Текущая запись и следующая за ней выделяются; завершённые — тише.
   const states = data.appointments.map(item => {
     const start = minutesOf(item.time);
@@ -101,17 +116,24 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   });
   const nextIndex = isToday ? data.appointments.findIndex((item, index) => states[index] === "ahead" && minutesOf(item.time) >= now) : -1;
   const spans = data.appointments.map((item, index) => ({ start: minutesOf(item.time), end: minutesOf(item.time) + (item.minutes ?? 60), state: index === nextIndex ? "next" : states[index], name: item.name }));
+  // Пересечения (находка U № 5): записи, идущие одновременно, раскладываются по дорожкам и помечаются.
+  const lanes: number[] = [];
+  const laneOf = spans.map(span => { let lane = lanes.findIndex(end => end <= span.start); if (lane < 0) lane = lanes.length; lanes[lane] = span.end; return lane; });
+  const overlapping = spans.map((span, index) => spans.some((other, j) => j !== index && other.start < span.end && span.start < other.end));
+  const laneCount = Math.max(1, lanes.length);
   const scaleFrom = Math.min(9 * 60, ...spans.map(span => Math.floor(span.start / 60) * 60));
   const scaleTo = Math.max(20 * 60, ...spans.map(span => Math.ceil(span.end / 60) * 60));
   const at = (minutes: number) => `${((minutes - scaleFrom) / (scaleTo - scaleFrom)) * 100}%`;
 
   const appointments = data.appointments.length ? <>
     <div className="day-scale" aria-hidden="true">
-      <div className="day-scale-track">
+      <div className="day-scale-track" style={laneCount > 1 ? { height: 14 + laneCount * 12 } : undefined}>
         {Array.from({ length: (scaleTo - scaleFrom) / 60 + 1 }, (_, index) => scaleFrom + index * 60).map(minutes =>
           <span key={minutes} className="day-tick" style={{ left: at(minutes) }}>{(minutes - scaleFrom) % 120 === 0 ? hourLabel(minutes) : ""}</span>)}
-        {spans.map((span, index) => <i key={index} className="day-slot" data-state={span.state}
-          style={{ left: at(span.start), width: `calc(${at(span.end)} - ${at(span.start)} - 2px)` }} title={span.name} />)}
+        {spans.map((span, index) => <i key={index} className="day-slot" data-state={span.state} data-overlap={overlapping[index] ? "" : undefined}
+          style={{ left: at(span.start), width: `calc(${at(span.end)} - ${at(span.start)} - 2px)`,
+            top: `calc(4px + ${laneOf[index]} * (100% - 8px) / ${laneCount})`, bottom: "auto", height: `calc((100% - 8px) / ${laneCount} - ${laneCount > 1 ? 2 : 0}px)` }}
+          title={overlapping[index] ? `${span.name} — пересекается с другой записью` : span.name} />)}
         {isToday && now >= scaleFrom && now <= scaleTo && <b className="day-now" style={{ left: at(now) }} />}
       </div>
     </div>
@@ -122,7 +144,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         <Link className="appt" data-state={state} href={`/cabinet/appointments/${appointment.id}`}
           aria-label={`${appointment.time} · ${appointment.name}`}>
           <span className="appt-time"><b>{appointment.time}</b>{appointment.minutes && <small>{appointment.minutes} мин</small>}</span>
-          <span className="appt-who"><b>{appointment.name}</b><small>{appointment.service ?? "Услуга не указана"}</small></span>
+          <span className="appt-who"><b>{appointment.name}</b><small>{appointment.service ?? "Услуга не указана"}{overlapping[index] && <span className="appt-clash"> · пересекается по времени</span>}</small></span>
           <span className="appt-money">
             {appointment.price && <b>{BigInt(appointment.price).toLocaleString("ru-RU")} <i>сум</i></b>}
             <small data-tone={balance < ZERO ? "bad" : balance > ZERO ? "accent" : undefined}>
@@ -140,9 +162,14 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         </Link>
       </li>;
     })}</ul>
-  </> : <Empty icon="today" title="На этот день записей пока нет.">Нажмите «Записать клиента» — запись появится в списке по времени.</Empty>;
+  </> : data.steps.client ? <Empty icon="today" title="На этот день записей пока нет.">Нажмите «Записать клиента» — запись появится в списке по времени.</Empty>
+    : <Empty icon="today" title="Тут будет ваш день.">Запишите первого клиента — он появится здесь по времени. Начать можно с кнопки «Записать клиента».</Empty>;
+  // Лента видна сама, пока не пройдены шаги по данным; одна только метка «Финансов» (она живёт в браузере) ленту не возвращает.
+  const workLeft = !(data.steps.stock && data.steps.client && data.steps.visit && data.steps.agreement);
+  const showSteps = workLeft || askSteps === "1";
 
   return <div className="page">
+    <Reveal />
     <PageHeader title={isToday ? "Сегодня" : "Расписание"} subtitle={longDate(day)}
       actions={<>
         <ActionLink href="#quick-appointment" variant="primary" icon="plus" className="only-wide">Записать клиента</ActionLink>
@@ -168,6 +195,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       </div>
     </PageHeader>
 
+    {showSteps && <FirstStepsCard steps={data.steps} appointmentHref={data.openAppointment} />}
     <div className="cols cols-flow">
       <div className="col">
         <Section title={`Записи · ${dateText(day)}`} count={data.appointments.length}
@@ -179,13 +207,13 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         <Section className="order-2" title="Кому написать" id="agreements" icon="agreement" count={data.agreements.length}
           description={data.agreements.length ? `Срок пришёл: ${dueAgreements.length}${lateAgreements.length ? `, из них просрочено ${lateAgreements.length}` : ""}` : undefined}>
           {data.agreements.length ? <>
-            <AgreementGroup title="Срок прошёл" items={lateAgreements} day={day} today={clock.day} tone="warn" />
-            <AgreementGroup title="Пора написать" items={nowAgreements} day={day} today={clock.day} />
-            <AgreementGroup title="Скоро" items={soonAgreements} day={day} today={clock.day} tone="quiet" />
-            {laterAgreements.length > 0 && <Disclosure summary={`Позже: ещё ${laterAgreements.length}`} icon="window" quiet>
-              <ul>{laterAgreements.map(agreement => <AgreementRow key={agreement.id} agreement={agreement} day={day} today={clock.day} />)}</ul>
+            <AgreementGroup title="Срок прошёл" items={lateAgreements.filter(item => shown.has(item.id))} day={day} today={clock.day} tone="warn" />
+            <AgreementGroup title="Пора написать" items={nowAgreements.filter(item => shown.has(item.id))} day={day} today={clock.day} />
+            <AgreementGroup title="Скоро" items={upcoming.filter(item => shown.has(item.id))} day={day} today={clock.day} tone="quiet" />
+            {rest.length > 0 && <Disclosure summary={`Ещё ${rest.length}`} icon="window" quiet>
+              <ul>{rest.map(agreement => <AgreementRow key={agreement.id} agreement={agreement} day={day} today={clock.day} />)}</ul>
             </Disclosure>}
-          </> : <Empty icon="agreement" title="Открытых договорённостей пока нет.">Договорённость появляется после закрытия приёма или из карты клиента.</Empty>}
+          </> : <Empty icon="agreement" title="Открытых договорённостей пока нет.">Сюда попадают клиенты, которым пора напомнить о процедуре. Договорённость создаётся при закрытии приёма.</Empty>}
         </Section>
         {data.appointments.length > 0 && <Section className="order-4" title="День в цифрах" icon="bars">
           <dl className="kpi-row">
@@ -199,7 +227,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     </div>
     <QuickAppointment key={day} save={quickAppointment} clients={[...data.clients]} services={data.services.map(item => item.name)}
       day={day} time={nextSlot(clock.time)} client={data.clients.some(item => item.id === preset) ? preset : undefined}
-      stamp={`${day}:${data.appointments.length}`} />
+      stamp={`${day}:${data.appointments.length}`} busy={[...data.busy]} today={clock.day} />
     <div className="dock only-narrow-block">
       <ActionLink href="#quick-appointment" variant="primary" size="lg" icon="plus" block>Записать клиента</ActionLink>
     </div>

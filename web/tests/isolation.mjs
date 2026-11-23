@@ -39,7 +39,7 @@ try {
     await submit(page, email, password, "Создать кабинет");
     await page.waitForURL("**/cabinet");
     await page.getByRole("link", { name: "Клиенты", exact: true }).click();
-    await page.getByText("Клиентов пока нет.", { exact: true }).waitFor();
+    await page.getByText("Пока никого.", { exact: true }).waitFor();
     const cabinet = query(`select cabinet_id from glow.accounts where email='${email}';`);
     assert.match(cabinet, /^[a-f0-9-]{36}$/);
     query(`begin;

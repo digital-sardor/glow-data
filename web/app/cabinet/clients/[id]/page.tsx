@@ -15,8 +15,10 @@ import { ClientPlans } from "../../client-plans";
 import { ClientBalance } from "../../client-balance";
 import { PhotoLinks, VisitDetails } from "../../visit-details";
 import { ClientFields, type Client } from "../client-fields";
+import { OnceHint } from "../../../../components/ui/once-hint";
 
 const ZERO = BigInt(0);
+const visitWord = (n: number) => n % 10 === 1 && n % 100 !== 11 ? "визит" : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "визита" : "визитов";
 
 function AdvanceBar({ cash, revenue, advance }: { cash: string; revenue: string; advance: string }) {
   const paid = BigInt(cash), used = BigInt(revenue) < paid ? BigInt(revenue) : paid;
@@ -26,7 +28,7 @@ function AdvanceBar({ cash, revenue, advance }: { cash: string; revenue: string;
       {used > ZERO && <i className="used" style={{ width: share(used) }} />}
       {BigInt(advance) > ZERO && <i className="left" style={{ width: share(BigInt(advance)) }} />}
     </div>
-    <small>Списано <b>{money(used)}</b> из {money(paid)}</small>
+    <small>Осталось <b>{money(BigInt(advance))}</b> · на услуги ушло {money(used)} из внесённых {money(paid)}</small>
   </div>;
 }
 
@@ -61,6 +63,11 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   const open = data.agreements.filter(agreement => !agreement.done);
   // Все фото клиента одной сеткой: из визитов (новые сверху) и без визита.
   const photos = [...data.history.flatMap(visit => visit.photos), ...data.unlinkedPhotos];
+  const cutoff = (() => { const date = new Date(data.clock.day + "T00:00:00Z"); date.setUTCMonth(date.getUTCMonth() - 3); return date.toISOString().slice(0, 10); })();
+  // Свежие визиты: за 3 месяца, но не меньше трёх последних.
+  const recent = data.history.filter((visit, index) => visit.day >= cutoff || index < 3);
+  const older = data.history.slice(recent.length);
+  const years = [...new Set(older.map(visit => visit.day.slice(0, 4)))];
   return <div className="page">
     <PageHeader title={client.name} back="/cabinet/clients" backLabel="К списку клиентов"
       subtitle={[client.phone, client.source, `визитов: ${data.history.length}`].filter(Boolean).join(" · ")}
@@ -79,10 +86,22 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
         ]}>
           <div className="stack">
             <div className="card history-card">
-              {data.history.length ? <ol className="timeline">{data.history.map(visit => <li key={visit.id}>
-                <span className="t-dot" aria-hidden="true" />
-                <div className="t-body"><VisitDetails visit={visit} back={`/cabinet/clients/${id}`} /></div>
-              </li>)}</ol> : <Empty icon="sparkle" title="Завершённых процедур пока нет.">Процедура появится здесь после закрытия приёма.</Empty>}
+              {data.history.length ? <>
+                <ol className="timeline">{recent.map(visit => <li key={visit.id}>
+                  <span className="t-dot" aria-hidden="true" />
+                  <div className="t-body"><VisitDetails visit={visit} back={`/cabinet/clients/${id}`} /></div>
+                </li>)}</ol>
+                {/* Длинная история (находка U): последние 3 месяца сразу, раньше — по годам, свёрнуто. */}
+                {older.length > 0 && <Disclosure summary={`Раньше: ${older.length} ${visitWord(older.length)}`} icon="clock" quiet>
+                  {years.map(year => <div key={year} className="history-year">
+                    <h3>{year}</h3>
+                    <ol className="timeline">{older.filter(visit => visit.day.startsWith(year)).map(visit => <li key={visit.id}>
+                      <span className="t-dot" aria-hidden="true" />
+                      <div className="t-body"><VisitDetails visit={visit} back={`/cabinet/clients/${id}`} /></div>
+                    </li>)}</ol>
+                  </div>)}
+                </Disclosure>}
+              </> : <Empty icon="sparkle" title="Завершённых процедур пока нет.">Процедура появится здесь после закрытия приёма.</Empty>}
             </div>
             <Section title="Записи" id="appointments" icon="today" count={data.appointments.length}>
               {data.appointments.length ? <ul className="list">{data.appointments.map(appointment => <li key={appointment.id}>
@@ -114,28 +133,26 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
         </Tabs>
       </div>
       <div className="col col-sticky">
-        <Section className="order-first" title="Карточка клиента" icon="clients">
-          {/* Телефон и источник — в подзаголовке, противопоказания — плашкой сверху; здесь только заметки и деньги. */}
-          <div className="client-head">
-            <Avatar name={client.name} size="lg" />
-            <dl className="kv" style={{ flex: 1 }}>
-              <dt>Заметки</dt><dd>{client.notes || "—"}</dd>
-            </dl>
-          </div>
+        {/* Сводка клиента — коротко, одной карточкой: деньги и действие у долга, заметки строкой, правка по раскрытию (находки U № 9, 10). */}
+        <section className="card client-summary order-first" aria-label="Деньги и заметки клиента">
           <div className="client-money">
             <div className={BigInt(data.balance.advance) > ZERO ? "is-advance" : "is-zero"}>
-              <span><Term name="advance">Аванс</Term></span><b>{money(data.balance.advance)}</b>
-              {/* Полоса «списано / осталось», как «Остаток аванса» в книге: сколько из внесённого уже ушло на услуги. */}
-              {BigInt(data.balance.cash) > ZERO && <AdvanceBar cash={data.balance.cash} revenue={data.balance.revenue} advance={data.balance.advance} />}
+              <span><Term name="advance">Аванс</Term></span><b data-testid="card-advance">{money(data.balance.advance)}</b>
+              {BigInt(data.balance.advance) > ZERO ? <AdvanceBar cash={data.balance.cash} revenue={data.balance.revenue} advance={data.balance.advance} />
+                : <small className="client-money-note">{BigInt(data.balance.debt) > ZERO ? "Аванса нет — услуги оплачены не полностью" : "Свободных денег клиента нет"}</small>}
             </div>
             <div className={BigInt(data.balance.debt) > ZERO ? "is-debt" : "is-zero"}>
-              <span>Долг</span><b>{money(data.balance.debt)}</b>
+              <span>Долг</span><b data-testid="card-debt">{money(data.balance.debt)}</b>
+              {BigInt(data.balance.debt) > ZERO ? <ActionLink href={`/cabinet/clients/${id}?pay=1#payment`} size="sm" variant="primary" icon="cash" className="client-pay">Принять оплату</ActionLink>
+                : <small className="client-money-note">Клиент ничего не должен</small>}
             </div>
           </div>
-          <Disclosure summary="Редактировать карточку" icon="edit">
+          {BigInt(data.balance.debt) > ZERO && <OnceHint id="debt">Долг остаётся, если клиент заплатил меньше стоимости. Закрыть его можно одной кнопкой «Принять оплату».</OnceHint>}
+          {client.notes && <p className="client-notes"><Icon name="edit" />{client.notes}</p>}
+          <Disclosure summary="Редактировать карточку" icon="edit" quiet>
             <MutationForm save={saveClient.bind(null, id)} submit="Сохранить карточку" variant="primary"><ClientFields client={client} /></MutationForm>
           </Disclosure>
-        </Section>
+        </section>
         <Section title="Договорённости" id="agreements" icon="agreement" count={open.length || undefined}>
           {data.agreements.length > 0 && <ul>{data.agreements.map(agreement => <li key={agreement.id} className="agree agree-compact" data-state={agreement.done ? "done" : "due"}>
             <div className="agree-body">

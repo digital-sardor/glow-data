@@ -1,0 +1,93 @@
+// Деньги: потолок одной операции 1 млрд (D-027) и возврат больше аванса только с подтверждением (D-025).
+// Плюс подсказка существующего клиента в быстрой записи (находка U № 1) — чтобы не плодить дубли.
+import assert from "node:assert/strict";
+import { authenticate, browserForTest, checkAmounts, cleanCabinet, credentials, mobileContext, query } from "./local.mjs";
+
+const user = credentials("money");
+const browser = await browserForTest();
+try {
+  const page = await (await mobileContext(browser)).newPage();
+  page.setDefaultTimeout(8000);
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await authenticate(page, user);
+  // Новый кабинет: лента «Начните за 5 шагов» (D-032), ни один шаг ещё не отмечен.
+  await page.goto("/cabinet");
+  const steps = page.getByTestId("first-steps");
+  await steps.getByText("Начните за 5 шагов").waitFor();
+  assert.match(await steps.locator(".first-steps-count").innerText(), /0\s*\/\s*5/);
+  await page.getByRole("link", { name: "Клиенты", exact: true }).click();
+  await page.getByLabel("Имя клиента").fill("Вымышленная клиентка возврата");
+  await page.getByRole("button", { name: "Добавить клиента" }).click();
+  await page.getByRole("heading", { name: "Вымышленная клиентка возврата" }).waitFor();
+  const clientUrl = page.url();
+
+  // Потолок: 18 девяток не помещаются, поле держит не больше 1 000 000 000 и объясняет почему.
+  await page.getByRole("tab", { name: "Расчёты" }).click();
+  await page.getByText("Платёж или возврат", { exact: true }).click();
+  const amount = page.getByLabel("Сумма, сум", { exact: true });
+  await amount.pressSequentially("999999999999999999");
+  assert.ok(Number((await amount.inputValue()).replace(/\s/g, "")) <= 1_000_000_000, "поле не принимает больше потолка");
+  await page.getByRole("alert").filter({ hasText: "Одна операция — не больше 1 000 000 000 сум" }).waitFor();
+  await amount.fill("1000000000");
+  assert.equal((await amount.inputValue()).replace(/\s/g, ""), "1000000000");
+
+  // Аванс 100 000, затем возврат 150 000: предупреждение «на 50 000 больше», без флажка не отправится.
+  await amount.fill("100000");
+  await page.getByRole("button", { name: "Сохранить платёж" }).click();
+  await checkAmounts(page, { "client-advance": 100000 });
+  await page.goto(clientUrl);
+  await page.getByRole("tab", { name: "Расчёты" }).click();
+  await page.getByText("Платёж или возврат", { exact: true }).click();
+  await page.getByLabel("Операция", { exact: true }).selectOption("refund");
+  await page.getByLabel("Сумма, сум", { exact: true }).fill("150000");
+  await page.getByRole("alert").filter({ hasText: "Возврат больше аванса на 50 000 сум" }).waitFor();
+  await page.getByRole("button", { name: "Сохранить платёж" }).click();
+  const box = page.getByRole("checkbox", { name: "Да, вернуть больше аванса" });
+  assert.equal(await box.evaluate(node => node.validity.valueMissing), true, "без флажка форма не уходит");
+  assert.equal(query(`select count(*) from glow.payments p join glow.clients c on c.id = p.client_id where c.name = 'Вымышленная клиентка возврата' and p.kind = 'refund';`), "0");
+  await box.check();
+  await page.getByRole("button", { name: "Сохранить платёж" }).click();
+  await checkAmounts(page, { "client-debt": 50000 });
+
+  // Быстрая запись: при вводе имени видно существующего клиента, выбор не создаёт дубль.
+  await page.goto("/cabinet#quick-appointment");
+  const sheet = page.getByRole("dialog", { name: "Записать клиента" });
+  await sheet.getByLabel("Клиент", { exact: true }).fill("клиентка возв");
+  await sheet.getByRole("option", { name: /Вымышленная клиентка возврата/ }).click();
+  await sheet.getByText("Выбран существующий клиент").waitFor();
+  await sheet.getByRole("button", { name: "Записать", exact: true }).click();
+  await page.getByRole("link", { name: /Вымышленная клиентка возврата/ }).first().waitFor();
+  assert.equal(query(`select count(*) from glow.clients where name = 'Вымышленная клиентка возврата';`), "1", "дубля нет");
+  await page.locator(".toast").getByText("Клиент записан").waitFor();
+
+  // Закрытие приёма: черновик переживает перезагрузку (U № 8), цена 0 — только с подтверждением (U № 3).
+  await page.getByRole("link", { name: /Вымышленная клиентка возврата/ }).first().click();
+  await page.waitForURL(/\/cabinet\/appointments\//);
+  const appointmentUrl = page.url();
+  if (!(await page.getByLabel("Цена, сум", { exact: true }).isVisible())) await page.getByText("Изменить услугу или цену", { exact: true }).click();
+  await page.getByLabel("Услуга", { exact: true }).fill("Вымышленная консультация");
+  await page.getByLabel("Цена, сум", { exact: true }).fill("0");
+  await page.getByLabel("О чём договорились дальше").fill("Вымышленная договорённость из черновика");
+  await page.getByRole("alert").filter({ hasText: "Цена 0 сум — приём бесплатный?" }).waitFor();
+  await page.reload();
+  await page.getByText("Вернули несохранённые данные этого приёма.").waitFor();
+  assert.equal(await page.getByLabel("О чём договорились дальше").inputValue(), "Вымышленная договорённость из черновика");
+  const free = page.getByRole("checkbox", { name: "Да, приём бесплатный" });
+  await page.getByRole("button", { name: "Завершить", exact: true }).click();
+  assert.equal(await free.evaluate(node => node.validity.valueMissing), true, "цена 0 без подтверждения не уходит");
+  assert.equal(query(`select count(*) from glow.visits v join glow.clients c on c.id = v.client_id where c.name = 'Вымышленная клиентка возврата';`), "0");
+  await free.check();
+  await page.getByRole("button", { name: "Завершить", exact: true }).click();
+  await page.getByText("Всё сохранено").waitFor();
+  await page.locator(".toast").getByText("Приём завершён").waitFor();
+  assert.equal(await page.evaluate(url => localStorage.getItem("glow-close-draft:" + url.split("/").at(-1)), appointmentUrl), null, "черновик стёрт");
+  await page.goto("/cabinet");
+  assert.match(await steps.locator(".first-steps-count").innerText(), /3\s*\/\s*5/, "клиент, приём и договорённость отмечены сами");
+
+  assert.deepEqual(errors, []);
+  console.log("PASS: потолок 1 млрд в поле, возврат больше аванса с подтверждением, подсказка существующего клиента без дубля, лента шагов, черновик и цена 0 при закрытии приёма.");
+} finally {
+  await browser.close();
+  cleanCabinet(user.email);
+}

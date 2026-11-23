@@ -3,7 +3,9 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { CabinetNav } from "../../components/ui/shell";
 import { ProfileProvider } from "../../components/ui/profile-menu";
-import { Reveal } from "../../components/ui/reveal";
+import { Reveal, STREAMED } from "../../components/ui/reveal";
+import { Toaster } from "../../components/ui/toast";
+import { Suspense } from "react";
 import { FINANCES_SEEN, firstSteps } from "../../lib/first-steps";
 import { inCabinet } from "../../lib/session";
 import { logout } from "../auth-actions";
@@ -16,7 +18,8 @@ export default async function CabinetLayout({ children }: { children: ReactNode 
     <div className="app">
       <CabinetNav />
       <main className="app-main">{children}</main>
-      <Reveal />
+      <Reveal skip={STREAMED} />
+      <Suspense fallback={null}><Toaster /></Suspense>
     </div>
   </ProfileProvider>;
 }

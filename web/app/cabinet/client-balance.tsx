@@ -7,7 +7,7 @@ import { dateText, money, paymentMethods } from "../../lib/practice";
 import { adjustCharge } from "./finance-actions";
 import { BalanceBar, FinanceValues } from "./finance-values";
 import { ReverseEntry } from "./ledger-controls";
-import { PaymentMethod } from "./payment-fields";
+import { PaymentKindAmount, PaymentMethod } from "./payment-fields";
 import { clientPayment } from "./visit-actions";
 
 const entryLabels = { receipt: "Поступление", refund: "Возврат", charge: "Начисление" };
@@ -37,14 +37,9 @@ export function ClientBalance({ clientId, totals, entries, pay = false }: { clie
     <FinanceValues totals={totals} />
     <div className="disclosures">
       <Disclosure summary="Платёж или возврат" icon="cash" open={pay} id="payment">
-        <MutationForm save={clientPayment.bind(null, clientId)} submit="Сохранить платёж" variant="primary" icon="check">
+        <MutationForm save={clientPayment.bind(null, clientId)} submit="Сохранить платёж" variant="primary" icon="check" done="Платёж сохранён">
           <input type="hidden" name="key" value={randomUUID()} />
-          <Field label="Операция"><Select name="kind">
-            <option value="receipt">Поступление</option>
-            <option value="refund">Возврат</option>
-          </Select></Field>
-          <MoneyInput label="Сумма, сум" name="amount" min={1} required autoFocus={pay}
-            defaultValue={pay && totals.debt !== "0" ? totals.debt : undefined} />
+          <PaymentKindAmount advance={Number(totals.advance)} autoFocus={pay} amount={pay && totals.debt !== "0" ? totals.debt : undefined} />
           <PaymentMethod />
           <Input label="Примечание" name="note" maxLength={1000} />
         </MutationForm>

@@ -21,12 +21,12 @@ async function readDemoMessage(): Promise<string> {
 }
 
 export default async function Home() {
-  const message = await readDemoMessage();
+  // Строка из базы не показывается (служебная, находка U), но запрос остаётся: страница не откроется без связи с базой.
+  await readDemoMessage();
   return <main className="auth"><div className="auth-card">
     <div className="auth-brand"><span className="brand-mark" aria-hidden="true">GD</span>Glow Data</div>
     <h1>Glow Data</h1>
     <p className="muted">Кабинет косметолога: клиенты, фото до и после, закрытие приёма, препараты и деньги.</p>
-    <p className="small muted">{message}</p>
     <Link className="btn btn-primary btn-lg btn-block" href="/cabinet">Открыть кабинет</Link>
     <Link className="btn btn-block" href="/register">Создать кабинет</Link>
   </div></main>;

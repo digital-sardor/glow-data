@@ -53,7 +53,7 @@ try {
   await clientMoney.getByRole("button", { name: "Записать корректировку" }).click();
   await checkAmounts(page, { revenue: 1000000, "client-debt": 500000 });
   const entry = clientMoney.getByRole("listitem").filter({ hasText: "Учебный пересчёт" });
-  await entry.getByText("Исправить запись", { exact: true }).click();
+  await entry.getByText("Отменить обратной записью", { exact: true }).click();
   await entry.getByRole("button", { name: "Добавить обратную запись" }).click();
   await checkAmounts(page, { revenue: 800000, "client-debt": 300000 });
   await entry.getByText("Исправлено обратной записью.", { exact: true }).waitFor();

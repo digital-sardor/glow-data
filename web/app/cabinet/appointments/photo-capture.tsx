@@ -5,6 +5,7 @@ import { Button, Disclosure, Field, Icon, Input, Notice, Row, Select, Stack } fr
 import { PhotoTile } from "../../../components/ui/photo-tile";
 import { photoLabels, photoLimit, type Photo, type PhotoKind } from "../../../lib/photo-metadata";
 import { finishPhoto, reservePhoto } from "../photo-actions";
+import { toast } from "../../../components/ui/toast";
 
 async function browserPhoto(file: File): Promise<Blob> {
   if (["image/jpeg", "image/png", "image/webp"].includes(file.type)) return file;
@@ -28,6 +29,8 @@ async function browserPhoto(file: File): Promise<Blob> {
   }
 }
 
+const shortLabel = { before: "До", after: "После", control: "Контроль" } as const;
+
 type Draft = { id: string; file: File; kind: PhotoKind; angle: string; content?: Blob };
 
 export function PhotoCapture({ appointmentId, initial = "before", initialPhotos, onBusy, compact = false }: {
@@ -40,7 +43,7 @@ export function PhotoCapture({ appointmentId, initial = "before", initialPhotos,
   const [added, setAdded] = useState<Photo[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<PhotoKind | null>(null);
   const draft = useRef<Draft | null>(null);
   const sending = useRef(false);
   const inputId = useId();
@@ -51,7 +54,7 @@ export function PhotoCapture({ appointmentId, initial = "before", initialPhotos,
     sending.current = true;
     setBusy(true);
     onBusy?.(true);
-    setSaved(false);
+    setSaved(null);
     setError("");
     try {
       photo.content ??= await browserPhoto(photo.file);
@@ -80,7 +83,10 @@ export function PhotoCapture({ appointmentId, initial = "before", initialPhotos,
       }
       const ready = confirmation.photo;
       setAdded(list => [...list, ready]);
-      setSaved(true);
+      setSaved(photo.kind);
+      // После «до» следующий снимок почти всегда «после» — переключаем сами, тип можно поменять в раскрытии.
+      if (photo.kind === "before") setKind("after");
+      toast(`Фото «${shortLabel[photo.kind]}» сохранено`);
       draft.current = null;
     } catch {
       setError(photo.content ? "Не удалось загрузить фото. Повторите попытку." :
@@ -112,7 +118,7 @@ export function PhotoCapture({ appointmentId, initial = "before", initialPhotos,
   const caption = `${photoLabels[kind]}${angle.trim() ? " · " + angle.trim() : ""}`;
   const status = <>
     {busy && <Notice>Загружаем фото…</Notice>}
-    {saved && <Notice tone="good">Фото сохранено.</Notice>}
+    {saved && <Notice tone="good">Фото «{shortLabel[saved]}» сохранено{saved === "before" && kind === "after" ? " — следующее снимем как «После»" : ""}.</Notice>}
     {error && <Notice error>{error}</Notice>}
     {error && draft.current && <div><Button type="button" icon="refresh" onClick={() => {
       if (draft.current) void upload(draft.current);

@@ -78,7 +78,7 @@ export default async function StockPage() {
                 <ul className="batches">{empty.map(card)}</ul>
               </Disclosure>}
             </div>;
-          }) : <Empty icon="vial" title="Партий пока нет.">Запишите первый приход в форме «Поступление препарата»: препарат, серию, срок и себестоимость.</Empty>}
+          }) : <Empty icon="vial" title="Партий пока нет.">Здесь партии препаратов: что осталось и когда срок годности. Начните с прихода: что купили, сколько, по какой цене.</Empty>}
         </Section>
         <Section title="Движения по партиям" id="stock-history" icon="reverse" count={data.entries.length}
           description="Записи не удаляются: ошибка исправляется обратной записью.">
@@ -90,7 +90,7 @@ export default async function StockPage() {
           </> : <Empty icon="reverse" title="Движений пока нет." />}
         </Section>
       </div>
-      <Section title="Поступление препарата" icon="plus" className="col-sticky">
+      <Section title="Поступление препарата" icon="plus" className="col-sticky" id="receive">
         <MutationForm save={receiveBatch} submit="Записать приход" variant="primary" icon="check">
           <Input label="Препарат" name="product" list="stock-products" maxLength={160} required autoComplete="off" />
           <datalist id="stock-products">{data.products.map(product => <option key={product.name} value={product.name}>{product.unit}</option>)}</datalist>

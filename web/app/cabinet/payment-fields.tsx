@@ -1,4 +1,7 @@
-import { Field, Select } from "../../components/ui";
+"use client";
+
+import { useState } from "react";
+import { Field, Icon, MoneyInput, Select } from "../../components/ui";
 
 export function PaymentMethod() {
   return <Field label="Способ оплаты"><Select name="method" defaultValue="cash">
@@ -6,4 +9,33 @@ export function PaymentMethod() {
     <option value="transfer">Перевод</option>
     <option value="card">Карта</option>
   </Select></Field>;
+}
+
+const sum = (value: number) => value.toLocaleString("ru-RU") + " сум";
+
+/* Платёж или возврат в карточке клиента. Возврат больше аванса не запрещён (D-025), но требует подтверждения:
+   видно, на сколько больше, и без флажка «Да, вернуть больше аванса» форма не отправится. */
+export function PaymentKindAmount({ advance, amount: initial, autoFocus, kind: initialKind = "receipt" }: {
+  advance: number; amount?: string; autoFocus?: boolean; kind?: "receipt" | "refund";
+}) {
+  const [kind, setKind] = useState(initialKind);
+  const [amount, setAmount] = useState(initial ?? "");
+  const value = Number(amount) || 0;
+  const over = kind === "refund" && value > advance ? value - advance : 0;
+  return <>
+    <Field label="Операция"><Select name="kind" value={kind} onChange={event => setKind(event.target.value as "receipt" | "refund")}>
+      <option value="receipt">Поступление</option>
+      <option value="refund">Возврат</option>
+    </Select></Field>
+    <MoneyInput label="Сумма, сум" name="amount" min={1} required autoFocus={autoFocus} value={amount} onChange={event => setAmount(event.target.value)}
+      hint={kind === "refund" ? (advance > 0 ? `В авансе ${sum(advance)}.` : "Аванса у клиента нет.") : undefined} />
+    {over > 0 && <div className="refund-warn" role="alert">
+      <Icon name="warn" />
+      <div>
+        <b>Возврат больше аванса на {sum(over)}</b>
+        <p>{advance > 0 ? `В авансе ${sum(advance)}, возвращаете ${sum(value)}.` : `Аванса нет, возвращаете ${sum(value)}.`} Разница уйдёт клиенту в долг. Так бывает, например, при возврате за оказанную услугу.</p>
+        <label className="check-row"><input type="checkbox" name="confirmOver" required /><span>Да, вернуть больше аванса</span></label>
+      </div>
+    </div>}
+  </>;
 }

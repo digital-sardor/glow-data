@@ -4,6 +4,8 @@ import { useId, useLayoutEffect, useRef, useState, type ChangeEvent, type InputH
 
 // Дробная часть («1500,50», «1,5») отбрасывается целиком: суммы — целые сумы. Точки и пробелы разрядов просто убираются.
 const digitsOf = (value: unknown) => String(value ?? "").replace(/[.,]\d{1,2}$/, "").replace(/\D/g, "").replace(/^0+(?=\d)/, "").slice(0, 10);
+/** Потолок одной операции (D-027) — тот же, что проверяет сервер (`whole` в lib/practice.ts). */
+export const MONEY_MAX = 1_000_000_000;
 const group = (digits: string) => digits.replace(/\B(?=(\d{3})+(?!\d))/g, " ");
 
 /** Денежное поле: число с разрядами справа, «сум» внутри поля. На сервер уходит чистое целое число без пробелов. */
@@ -13,6 +15,7 @@ export function MoneyInput({ label, hint, name, value, defaultValue, onChange, i
   const id = givenId ?? generatedId;
   const controlled = value !== undefined;
   const [own, setOwn] = useState(() => digitsOf(defaultValue));
+  const [tooBig, setTooBig] = useState(false);
   const digits = controlled ? digitsOf(value) : own;
   const input = useRef<HTMLInputElement>(null);
   const caret = useRef<number | null>(null);
@@ -31,11 +34,14 @@ export function MoneyInput({ label, hint, name, value, defaultValue, onChange, i
     const raw = event.target.value;
     caret.current = digitsOf(raw.slice(0, event.target.selectionStart ?? raw.length)).length;
     const next = digitsOf(raw);
+    // Больше потолка поле не принимает: остаётся прежнее число, под полем — почему.
+    if (Number(next) > MONEY_MAX) { setTooBig(true); event.target.value = group(digits); return; }
+    setTooBig(false);
     if (!controlled) setOwn(next);
     onChange?.({ ...event, target: { ...event.target, value: next }, currentTarget: { ...event.currentTarget, value: next } } as ChangeEvent<HTMLInputElement>);
   }
 
-  const described = [props["aria-describedby"], hint ? id + "-hint" : ""].filter(Boolean).join(" ") || undefined;
+  const described = [props["aria-describedby"], hint ? id + "-hint" : "", tooBig ? id + "-max" : ""].filter(Boolean).join(" ") || undefined;
   return <div className="field ui-field field-money">
     <label htmlFor={id}>{label}</label>
     <input ref={input} id={id} type="text" inputMode="numeric" autoComplete="off" enterKeyHint="next" {...props}
@@ -43,5 +49,6 @@ export function MoneyInput({ label, hint, name, value, defaultValue, onChange, i
     {name && <input type="hidden" name={name} value={digits} />}
     <span className="unit-in" aria-hidden="true" style={hint ? { bottom: "auto", top: 24 } : undefined}>сум</span>
     {hint && <p className="field-hint" id={id + "-hint"}>{hint}</p>}
+    {tooBig && <p className="field-hint field-error" id={id + "-max"} role="alert">Одна операция — не больше 1 000 000 000 сум. Проверьте, нет ли лишнего нуля.</p>}
   </div>;
 }

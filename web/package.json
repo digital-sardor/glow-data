@@ -16,7 +16,8 @@
     "demo:dilnoza": "node --env-file=.env.local scripts/seed-control-example.mjs",
     "test:acceptance": "node --env-file=.env.local tests/acceptance.mjs",
     "test:finance": "node --env-file=.env.local tests/finance-period.mjs",
-    "test:local": "npm run test:domain && npm run test:isolation && npm run test:schedule && npm run test:visit && npm run test:plan && npm run test:finance && npm run test:acceptance",
+    "test:money": "node --env-file=.env.local tests/money-guards.mjs",
+    "test:local": "npm run test:domain && npm run test:isolation && npm run test:schedule && npm run test:visit && npm run test:plan && npm run test:finance && npm run test:money && npm run test:acceptance",
     "demo:cabinet": "node --env-file=.env.local scripts/load-demo-cabinet.mjs"
   },
   "dependencies": {

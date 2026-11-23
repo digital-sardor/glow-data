@@ -16,7 +16,7 @@ export function AuthForm({ creating = false }: { creating?: boolean }) {
       <div className="auth-brand"><span className="brand-mark" aria-hidden="true">GD</span>Glow Data</div>
       <div className="stack-sm">
         <h1>{creating ? "Создать кабинет" : "Вход в Glow Data"}</h1>
-        <p className="small muted">{creating ? "Для теста используйте вымышленную почту и новый пароль." : "Кабинет косметолога: клиенты, приёмы, препараты и деньги."}</p>
+        <p className="small muted">{creating ? "Почта и пароль — больше ничего не нужно. Кабинет откроется сразу." : "Клиенты, фото до и после, приёмы, препараты и деньги — в одном кабинете."}</p>
       </div>
       <form action={action} className="stack" aria-busy={pending} {...russianValidity}>
         <div className="field">

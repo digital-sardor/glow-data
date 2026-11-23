@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Disclosure, Field, Icon, Input, MoneyInput, Row, Section, Select } from "../../../components/ui";
 import { MutationForm } from "../../../components/ui/mutation-form";
 import type { FormState } from "../../../lib/practice";
@@ -8,6 +8,7 @@ import type { Photo } from "../../../lib/photo-metadata";
 import { PaymentMethod } from "../payment-fields";
 import { PhotoCapture } from "./photo-capture";
 import { Term } from "../../../components/ui/term";
+import { OnceHint } from "../../../components/ui/once-hint";
 
 export type BatchChoice = { id: string; name: string; series: string; quantity: string; unit: string };
 
@@ -20,12 +21,25 @@ const windows = [["3-4", "через 3–4 недели"], ["custom", "точн�
 
 /* Закрытие приёма — один экран, как в книге (глава screen-close): что сделали, партия с клетками и счётчиком,
    оплата с переключателем аванса, следующий этап чипами, итог и «Завершить» у нижнего края. */
-export function FinishForm({ save, appointmentId, requestKey, service, price, batches, photos, advance, advanceValue, aside }: {
+const draftKey = (id: string) => `glow-close-draft:${id}`;
+type CloseDraft = {
+  serviceName: string; amounts: { price: string; discount: string; received: string }; batch: string; quantity: string;
+  nextWindow: string; useAdvance: boolean; agreement: string; notes: string; from: string; to: string; freeOk: boolean;
+};
+
+/** Приём закрыт — черновик формы больше не нужен (находка U № 8). */
+export function ClearCloseDraft({ appointmentId }: { appointmentId: string }) {
+  useEffect(() => { try { localStorage.removeItem(draftKey(appointmentId)); } catch { /* закрытый режим */ } }, [appointmentId]);
+  return null;
+}
+
+export function FinishForm({ save, appointmentId, requestKey, service, price, batches, photos, advance, advanceValue, aside, back }: {
   save: (state: FormState, data: FormData) => Promise<FormState>;
   appointmentId: string; requestKey: string; service: string; price: string; batches: BatchChoice[];
   photos: Photo[]; advance: string; advanceValue: string;
   /** Справа на ноутбуке под итогом (прошлый визит, заметки); на телефоне — после формы. */
   aside?: React.ReactNode;
+  back: string;
 }) {
   const [uploading, setUploading] = useState(false);
   const [serviceName, setServiceName] = useState(service);
@@ -36,6 +50,46 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
   const [nextWindow, setNextWindow] = useState("");
   const [useAdvance, setUseAdvance] = useState(false);
   const [amounts, setAmounts] = useState({ price, discount: "", received: "" });
+  const [agreement, setAgreement] = useState("");
+  const [notes, setNotes] = useState("");
+  const [range, setRange] = useState({ from: "", to: "" });
+  const [freeOk, setFreeOk] = useState(false);
+  const [restored, setRestored] = useState(false);
+  const loaded = useRef(false);
+
+  // Черновик (находка U № 8): всё введённое живёт в браузере, пока приём не закрыт, — звонок или перезагрузка не стирают форму.
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(draftKey(appointmentId));
+      if (raw) {
+        const d = JSON.parse(raw) as CloseDraft;
+        setServiceName(d.serviceName); setAmounts(d.amounts); setQuantity(d.quantity); setNextWindow(d.nextWindow);
+        setUseAdvance(d.useAdvance); setAgreement(d.agreement); setNotes(d.notes); setRange({ from: d.from, to: d.to }); setFreeOk(d.freeOk);
+        if (batches.some(item => item.id === d.batch)) setBatch(d.batch);
+        setRestored(true);
+      }
+    } catch { /* повреждённый черновик — начинаем с чистой формы */ }
+    loaded.current = true;
+    // Только при открытии экрана.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [appointmentId]);
+  useEffect(() => {
+    if (!loaded.current) return;
+    const d: CloseDraft = { serviceName, amounts, batch, quantity, nextWindow, useAdvance, agreement, notes, from: range.from, to: range.to, freeOk };
+    const touched = serviceName !== service || amounts.price !== price || amounts.discount || amounts.received || batch || nextWindow
+      || useAdvance || agreement || notes || range.from || range.to;
+    try {
+      if (touched) localStorage.setItem(draftKey(appointmentId), JSON.stringify(d));
+      else localStorage.removeItem(draftKey(appointmentId));
+    } catch { /* закрытый режим */ }
+  }, [appointmentId, serviceName, amounts, batch, quantity, nextWindow, useAdvance, agreement, notes, range, freeOk, service, price]);
+  function resetDraft() {
+    try { localStorage.removeItem(draftKey(appointmentId)); } catch { /* закрытый режим */ }
+    loaded.current = false;
+    setServiceName(service); setAmounts({ price, discount: "", received: "" }); setBatch(""); setQuantity("1"); setNextWindow("");
+    setUseAdvance(false); setAgreement(""); setNotes(""); setRange({ from: "", to: "" }); setFreeOk(false); setRestored(false);
+    window.setTimeout(() => { loaded.current = true; }, 0);
+  }
   const available = number(advanceValue);
   const due = Math.max(0, number(amounts.price) - number(amounts.discount));
   const received = number(amounts.received);
@@ -52,8 +106,11 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
   const step = (delta: number) => setQuantity(String(Math.min(Math.max(1, used + delta), left || 1)));
 
   const priced = number(amounts.price) > 0;
+  // Цена 0 — не ошибка, но частая опечатка (находка U № 3): просим подтвердить, что приём бесплатный.
+  const free = amounts.price.trim() !== "" && amounts.price.replace(/\s/g, "") !== "" && Number(amounts.price.replace(/\s/g, "")) === 0;
   return <Section title="Закрытие приёма" id="finish" icon="check" className="close-card">
       <MutationForm save={save} submit="Завершить" disabled={uploading} variant="primary" icon="check" dock
+        done="Приём завершён" back={{ href: back, label: "Назад к расписанию" }}
         before={<div className="close-total" aria-live="polite">
           <div className="close-total-main">
             <span>{rest > 0 ? "Останется долг" : rest < 0 ? "Переплата уйдёт в аванс" : "Останется аванса"}</span>
@@ -72,6 +129,8 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
           {uploading && <p className="note">Фото ещё загружается — кнопка станет доступна после загрузки.</p>}
         </div>}>
         <input type="hidden" name="key" value={requestKey} />
+        {restored && <p className="draft-note" role="status"><Icon name="refresh" />Вернули несохранённые данные этого приёма.
+          <button type="button" className="link-btn" onClick={resetDraft}>Начать заново</button></p>}
 
         <div className="close-main">
         <div className="form-group">
@@ -92,10 +151,22 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
             </div>
           </Disclosure>
           {discountWrong && <p className="field-hint field-error" role="alert">Скидка больше цены.</p>}
+          {free && <div className="refund-warn" role="alert">
+            <p><Icon name="info" /><b>Цена 0 сум — приём бесплатный?</b> Если цену просто забыли, укажите её выше.</p>
+            <label className="check-row"><input type="checkbox" name="confirmFree" required checked={freeOk} onChange={event => setFreeOk(event.target.checked)} />
+              Да, приём бесплатный</label>
+          </div>}
         </div>
+
+        {/* Фото — сразу под «Что сделали» (находка U № 4): «до» снимают в начале приёма. После «до» полоса сама переходит на «после». */}
+        <section className="form-group" aria-label="Фото текущего приёма">
+          <h3>Фото</h3>
+          <PhotoCapture appointmentId={appointmentId} initialPhotos={photos} onBusy={setUploading} compact />
+        </section>
 
         <div className="form-group">
           <h3><span>Препарат и <Term name="batch">партия</Term></span></h3>
+          {batches.length > 0 && <OnceHint id="batch">Выберите, из какой упаковки вы работали. Так нужное количество спишется со склада.</OnceHint>}
           {/* Настоящий список прозрачен поверх карточки: свой выбор (меню или лист снизу), клавиатура и тесты работают как с обычным полем. */}
           <Select wrap={chosen ? "batch-pick is-chosen" : "batch-pick"} name="batch" aria-label="Партия" value={batch}
             onChange={event => { setBatch(event.target.value); setQuantity("1"); }} disabled={!batches.length}
@@ -152,6 +223,7 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
         <div className="form-group">
           <h3>Следующий этап</h3>
           <p className="field-label-row"><Term name="window">Окно</Term> следующей процедуры</p>
+          <OnceHint id="window">Когда примерно ждать клиента снова. Приложение само напомнит вам написать ему.</OnceHint>
           <div className="chips" role="radiogroup" aria-label="Окно следующей процедуры">
             {windows.map(([value, label]) => <button key={label} type="button" role="radio" aria-checked={nextWindow === value}
               className="chip" onClick={() => setNextWindow(value)}>{label}</button>)}
@@ -168,20 +240,15 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
             <p><b>Через 3–4 недели, примерно.</b> Договорённость появится на экране «Сегодня», когда окно откроется.</p>
           </div>}
           {nextWindow === "custom" && <Row>
-            <Input label="Окно с" type="date" name="from" required />
-            <Input label="Окно по" type="date" name="to" required />
+            <Input label="Окно с" type="date" name="from" required value={range.from} onChange={event => setRange(r => ({ ...r, from: event.target.value }))} />
+            <Input label="Окно по" type="date" name="to" required value={range.to} onChange={event => setRange(r => ({ ...r, to: event.target.value }))} />
           </Row>}
-          <Field label="О чём договорились дальше" hint={<><Term name="agreement">Договорённость</Term> появится на «Сегодня» в свой срок.</>}><textarea name="agreement" rows={2} maxLength={1000} placeholder="Например, написать о следующей процедуре" /></Field>
-          <Disclosure summary="Заметка о приёме" icon="edit" quiet>
-            <Field label="Заметка о приёме"><textarea name="notes" maxLength={1000} /></Field>
+          <Field label="О чём договорились дальше" hint={<><Term name="agreement">Договорённость</Term> появится на «Сегодня» в свой срок.</>}><textarea name="agreement" rows={2} maxLength={1000} placeholder="Например, написать о следующей процедуре"
+            value={agreement} onChange={event => setAgreement(event.target.value)} /></Field>
+          <Disclosure summary="Заметка о приёме" icon="edit" quiet open={notes !== "" || undefined}>
+            <Field label="Заметка о приёме"><textarea name="notes" maxLength={1000} value={notes} onChange={event => setNotes(event.target.value)} /></Field>
           </Disclosure>
         </div>
-
-        {/* Фото — полосой в конце, как в книге: «до» снимают в начале приёма, «после» — перед «Завершить». */}
-        <section className="form-group" aria-label="Фото текущего приёма">
-          <h3>Фото</h3>
-          <PhotoCapture appointmentId={appointmentId} initialPhotos={photos} onBusy={setUploading} compact />
-        </section>
         </div>
         {aside && <div className="close-side">{aside}</div>}
       </MutationForm>
