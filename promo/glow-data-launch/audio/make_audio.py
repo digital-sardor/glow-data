@@ -230,7 +230,7 @@ def build_music():
         name = chord_for(bar)
         root, notes = CH[name]
         # пэд
-        bright = {"intro": 0.05 + 0.08 * min(bar, 4), "N2": 0.08, "A": 0.55, "B": 0.75, "A2": 0.55, "M": 0.85, "C": 0.28, "D": 0.5, "E": 0.7}[sec]
+        bright = {"intro": 0.05 + 0.08 * min(bar, 4), "N2": 0.08, "A": 0.55, "B": 0.3, "A2": 0.55, "M": 0.85, "C": 0.28, "D": 0.5, "E": 0.7}[sec]
         g = {"intro": 0.75, "N2": 0.85, "A": 0.55, "B": 0.6, "A2": 0.55, "M": 0.6, "C": 0.62, "D": 0.8, "E": 0.7}[sec]
         pad_chord(notes, t0, BAR, bright, g, pads)
         # клавиши: восьмые по нотам аккорда
@@ -264,7 +264,7 @@ def build_music():
         if sec == "C" and bar - int(round(S["evening"] / BAR)) < 2 and bar * BAR >= S["evening"]:
             add(drums, K, t0, 0.55)
             kicks.append(t0)
-        if sec in ("A", "A2", "M", "B", "C"):
+        if sec in ("A", "A2", "M", "C"):
             for k in range(16 if sec != "B" else 8):
                 step = BEAT / 4 if sec != "B" else BEAT / 2
                 sw = 0.018 if k % 2 else 0
@@ -304,13 +304,18 @@ def build_music():
     pads *= duck[:, None]
     bass *= duck[:, None]
 
-    pads = hp(pads, 150, 2)
+    pads = hp(pads, 110, 2)
     music = reverb(pads, 3.0, 0.35) + reverb(keys, 2.2, 0.28) * 0.9 + reverb(bells, 3.2, 0.4) + bass + reverb(drums, 1.2, 0.08)
     # темнота глуше и тише, вдох перед вспышкой, подъём в деньгах, пауза на долгах
     tt = t_of(N)
     dark = (tt >= S["dark"]) & (tt < S["flash"])
     music[dark] = lp(music, 1800)[dark] * 0.72
     g = np.ones(N)
+    night = tt < S["dark"]
+    g[night] = 0.5 + 0.25 * np.clip((tt[night] - 0.6) / 4.2, 0, 1)
+    g[dark] = 0.62
+    g = np.where((tt >= S["quiet"]) & (tt < S["remind"]), 0.6, g)
+    g = np.where((tt >= 24.2) & (tt < 24.8), 0.7, g)
     g = np.where((tt >= 9.34) & (tt < S["flash"]), np.clip((9.40 - tt) / 0.06, 0, 1), g)
     mm = (tt >= S["money"]) & (tt < S["settle"])
     g[mm] = 0.82 + 0.36 * (tt[mm] - S["money"]) / (S["settle"] - S["money"])
@@ -318,7 +323,7 @@ def build_music():
     g = ss.lfilter([0.002], [1, -0.998], g) / 1.0  # сглаживаем ступени (~10 мс)
     g[(tt >= 9.40) & (tt < S["flash"])] = 0
     music *= g[:, None]
-    fade_n = int(1.3 * SR)
+    fade_n = int(0.9 * SR)
     music[N - fade_n:] *= np.linspace(1, 0, fade_n)[:, None] ** 1.5
     music = hp(music, 32)
     music = np.tanh(music * 0.9)
@@ -348,11 +353,75 @@ def anchor(x):
     return int(np.argmax(e >= 0.5 * e.max()))
 
 
+def chord_at(t):
+    return CH[chord_for(int(t // BAR))]
+
+
+def synth_hit(c):
+    """Удар с телом в 150–2000 Гц, в тон аккорду: на телефоне слышен, с басом не спорит."""
+    root, notes = chord_at(c["t"] + 0.05)
+    n = int(2.2 * SR)
+    t = t_of(n)
+    f0 = hz(root + 12)
+    body = np.sin(2 * np.pi * f0 * t) + 0.6 * np.sin(2 * np.pi * f0 * 2 * t) + 0.35 * np.sin(2 * np.pi * hz(notes[1] + 12) * t)
+    body = np.tanh(2.5 * body) * np.exp(-t / 0.55)
+    sub = np.sin(2 * np.pi * hz(root) * t) * np.exp(-t / 0.9) * 0.7
+    crack = bp(rng.standard_normal(n), 300, 3500) * np.exp(-t / 0.035) * 1.2
+    tail = lp(rng.standard_normal(n), 2500) * np.exp(-t / 0.4) * 0.25
+    x = (body * 1.0 + sub * 0.4 + crack * 1.6 + tail * 1.5) * np.minimum(t / 0.002, 1)
+    x = np.stack([x, x], axis=1)
+    return reverb(x, 2.6, 0.3) / np.abs(x).max()
+
+
+def synth_riser(c):
+    """Подъём: шум открывается фильтром, тон ползёт вверх на октаву, громкость растёт до конца."""
+    d = c["end"] - c["t"]
+    n = int(d * SR)
+    t = t_of(n)
+    k = t / d
+    noise = rng.standard_normal(n)
+    out = np.zeros(n)
+    for c0 in range(0, n, 2400):
+        seg = noise[c0:c0 + 2400]
+        fc = 400 + 7000 * (c0 / n) ** 1.8
+        out[c0:c0 + len(seg)] = bp(seg, fc * 0.5, min(fc * 1.6, SR * 0.45))
+    root, _ = chord_at(c["t"])
+    f = hz(root + 24) * 2 ** k
+    tone = np.sin(2 * np.pi * np.cumsum(f) / SR) * 0.5
+    x = (out * 0.8 + tone) * k ** 2.2
+    x = np.stack([x * (1 - 0.3 * k), x * (1 + 0.3 * k)], axis=1)
+    return x / np.abs(x).max()
+
+
+def synth_close(c):
+    """Закрывающая точка: колокольчиковый аккорд Fmaj9 с мягким низом."""
+    n = int(2.4 * SR)
+    x = np.zeros(n)
+    for i, m in enumerate((65, 69, 72, 76, 79)):
+        b = bell(m, 0.6)[:n]
+        x[int(i * 0.012 * SR):int(i * 0.012 * SR) + len(b)] += b[: n - int(i * 0.012 * SR)]
+    t = t_of(n)
+    x += np.sin(2 * np.pi * hz(53) * t) * np.exp(-t / 0.8) * 0.8
+    x = np.stack([x, x], axis=1)
+    return reverb(x, 2.4, 0.3) / np.abs(x).max()
+
+
 def build_sfx():
     buf = np.zeros((N, 2))
     log = []
     for c in CUES.get("sfx", []):
+        if c["file"].startswith("synth:"):
+            kind = c["file"][6:]
+            x = {"hit": synth_hit, "riser": synth_riser, "close": synth_close}[kind](c)
+            t = c["t"] + (0 if kind == "riser" else 1 / 30)
+            add(buf, x, t, 10 ** (c.get("db", 0) / 20))
+            log.append((c["t"], c["file"], 0))
+            continue
         x = load(c["file"])
+        if c.get("rate"):
+            n = len(x)
+            idx = np.arange(0, n - 1, c["rate"])
+            x = np.stack([np.interp(idx, np.arange(n), x[:, ch]) for ch in range(2)], axis=1)
         if c.get("align") == "end":
             x = x[-int((c["end"] - c["t"]) * SR):].copy()
             fi = int(0.4 * SR)
@@ -386,7 +455,7 @@ if __name__ == "__main__":
     wavfile.write(os.path.join(HERE, "out", "music.wav"), SR, music.astype(np.float32))
     wavfile.write(os.path.join(HERE, "out", "sfx.wav"), SR, sfx.astype(np.float32))
     # музыка приседает под шумы (до −4 дБ), чтобы щелчки не тонули
-    env = np.abs(sfx).max(axis=1)
+    env = np.abs(hp(sfx, 300, 2)).max(axis=1)
     env = ss.lfilter([1 - np.exp(-1 / (0.03 * SR))], [1, -np.exp(-1 / (0.03 * SR))], env)
     duck = 1 - 0.37 * np.clip(env / (env.max() * 0.25 + 1e-9), 0, 1)
     mix = music * 0.78 * duck[:, None] + sfx * CUES.get("sfx_gain", 0.55)

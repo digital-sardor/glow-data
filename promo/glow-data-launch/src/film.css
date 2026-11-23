@@ -98,7 +98,7 @@ small { font-size: 0.32em; font-weight: 600; color: var(--ink3); margin-left: 0.
 .phone { position: absolute; background: #0B0B0C; border-radius: 58px; padding: 14px; box-shadow: 0 40px 90px rgba(18,24,38,.25); }
 .phone .screen { position: relative; width: 100%; height: 100%; border-radius: 46px; overflow: hidden; background: #fff; }
 #nphone { left: 1150px; top: 100px; width: 400px; height: 860px; box-shadow: 0 0 140px rgba(110,140,255,.35); }
-.fmt-v #nphone { left: 290px; top: 420px; width: 500px; height: 1060px; }
+.fmt-v #nphone { left: 330px; top: 400px; width: 420px; height: 890px; }
 #nphone .screen { background: #0D0E10; }
 #nscroll { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; }
 #nscroll img { width: 100%; aspect-ratio: 1; object-fit: cover; opacity: .9; }
@@ -108,7 +108,7 @@ small { font-size: 0.32em; font-weight: 600; color: var(--ink3); margin-left: 0.
 .fmt-v #dcalc { left: 330px; top: 560px; }
 .dstick { position: absolute; width: 230px; height: 230px; background: #3A3523; color: #D9CC98; padding: 30px 26px; font-size: 36px; font-weight: 600; line-height: 1.2; border-radius: 4px; opacity: 0; }
 #d-s1 { left: 790px; top: 150px; } #d-s2 { left: 780px; top: 650px; } #d-s3 { left: 1660px; top: 760px; }
-.fmt-v #d-s1 { left: 60px; top: 1210px; } .fmt-v #d-s2 { left: 790px; top: 1230px; } .fmt-v #d-s3 { left: 790px; top: 470px; }
+.fmt-v #d-s1 { left: 60px; top: 1010px; } .fmt-v #d-s2 { left: 790px; top: 1040px; } .fmt-v #d-s3 { left: 790px; top: 470px; }
 #vping { position: absolute; left: 1480px; top: 80px; width: 330px; height: 86px; border-radius: 43px; background: #24262B; display: flex; align-items: center; gap: 14px; padding: 0 26px 0 16px; opacity: 0; box-shadow: 0 0 60px rgba(111,143,232,.35); }
 #vping .wave i { background: #5D6680; }
 #vping em { color: #C9CCD3; }
@@ -132,7 +132,7 @@ small { font-size: 0.32em; font-weight: 600; color: var(--ink3); margin-left: 0.
 .fmt-v .morning { left: 0; right: 0; top: 430px; text-align: center; font-size: 84px; }
 #dphone-cam { position: absolute; inset: 0; }
 #dphone { left: 1100px; top: 40px; width: 500px; height: 1000px; }
-.fmt-v #dphone { left: 280px; top: 430px; width: 520px; height: 1070px; }
+.fmt-v #dphone { left: 320px; top: 425px; width: 440px; height: 900px; }
 .app { background: #F6F7F9; }
 .app > * { position: relative; }
 .app { --s: 1.108; }
@@ -391,21 +391,25 @@ svg.chart, svg.spark { overflow: visible; }
 .fmt-v #dayLine { left: 60px; top: 960px; width: 960px; height: 330px; }
 
 #end { position: absolute; inset: 0; }
-.logo.sm { top: 150px; font-size: 110px; opacity: 0; }
-.end-q { left: 0; right: 0; top: 310px; text-align: center; font-size: 96px; line-height: 1.06; }
-.end-btn { position: absolute; left: 50%; width: 640px; margin-left: -320px; top: 690px; height: 140px; font-size: 56px; border-radius: 999px; box-shadow: 0 20px 50px rgba(35,71,168,.28); }
-.end-c { position: absolute; left: 0; right: 0; top: 870px; text-align: center; font-size: 44px; font-weight: 700; color: var(--navy); opacity: 0; }
-.end-p { position: absolute; left: 0; right: 0; top: 572px; text-align: center; font-size: 42px; color: var(--ink); font-weight: 680; opacity: 0; display: flex; justify-content: center; align-items: center; gap: 14px; }
+.logo.sm { top: 110px; font-size: 156px; opacity: 0; }
+.end-q { left: 0; right: 0; top: 330px; text-align: center; font-size: 96px; line-height: 1.06; }
+.end-btn { position: absolute; left: 50%; width: 640px; margin-left: -320px; top: 710px; height: 140px; font-size: 56px; border-radius: 999px; box-shadow: 0 20px 50px rgba(35,71,168,.28); }
+.end-c { position: absolute; left: 0; right: 0; top: 890px; text-align: center; font-size: 44px; font-weight: 700; color: var(--navy); opacity: 0; }
+.end-p { position: absolute; left: 0; right: 0; top: 590px; text-align: center; font-size: 50px; color: var(--ink); font-weight: 680; opacity: 0; display: flex; justify-content: center; align-items: center; gap: 14px; }
 .lock { width: 30px; height: 25px; border-radius: 6px; background: var(--navy); position: relative; display: inline-block; margin-top: 10px; }
 .lock::before { content: ""; position: absolute; left: 5px; top: -13px; width: 16px; height: 16px; border: 3px solid var(--navy); border-bottom: none; border-radius: 9px 9px 0 0; box-sizing: border-box; }
-.fmt-v .logo.sm { top: 330px; font-size: 104px; }
-.fmt-v .end-q { top: 500px; font-size: 84px; }
+.fmt-v .logo.sm { top: 290px; font-size: 140px; }
+.fmt-v .end-q { top: 510px; font-size: 84px; }
 .fmt-v .end-btn { top: 860px; width: 600px; margin-left: -300px; height: 136px; font-size: 52px; }
 .fmt-v .end-c { top: 1040px; }
-.fmt-v .end-p { top: 730px; font-size: 38px; }
+.fmt-v .end-p { top: 740px; font-size: 44px; }
 .odo-t { font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* v3: строка «Кому написать» — имя сверху, ниже срок и что написать, без переносов */
 .rm-t { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 0; min-width: 0; }
 .rm-t b { flex-basis: 100%; white-space: nowrap; }
 .rm-t em { order: 2; display: inline; margin-top: 4px; white-space: nowrap; }
 .rm-t span { order: 3; white-space: nowrap; }
+
+/* v4: чат по размеру содержимого */
+.sheet.chat { height: 640px; top: 220px; }
+.fmt-v .sheet.chat { height: 700px; top: 470px; }

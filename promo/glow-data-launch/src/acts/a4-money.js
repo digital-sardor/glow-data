@@ -1,4 +1,4 @@
-/* Акт IV «Деньги» (38,4–55,2). Все суммы — полные, из src/data.json (вечер 19 ноября, «Финансы» за 1–19 ноября). */
+/* Акт IV «Деньги» (38,4–50,4). Все суммы — полные, из src/data.json (вечер 19 ноября, «Финансы» за 1–19 ноября). */
 function actMoney(tl) {
   const F = D.fin;
   // ---- замеры до любых трансформаций ----
@@ -57,17 +57,17 @@ function actMoney(tl) {
   // такт 19: ныряем в линию кассы
   const sp = rectOf(main.querySelector(".spark"));
   gsap.set("#wall", { transformOrigin: `${sp.cx}px ${sp.cy}px` });
-  tl.to("#wall", { scale: 0.94, y: -30, opacity: 0, duration: 0.4, ease: "power2.in" }, 43.0);
-  tl.to("#cashHero", { opacity: 0, duration: 0.2 }, 43.0);
+  tl.to("#wall", { scale: 0.94, y: -30, opacity: 0, duration: 0.35, ease: "power2.in" }, 42.85);
+  tl.to("#cashHero", { opacity: 0, duration: 0.2 }, 42.85);
 
   // --- такты 19–20: ноябрь против октября, разница ---
   const svg = $("#cmpSvg");
   const mx = Math.max(F.cash, ...F.cashCumPrev) * 1.06;
   const oc = areaChart(svg, F.cashCumPrev, { color: "#A7ACB8", max: mx, width: isV ? 5 : 6, fillOpacity: 0, id: "oct", tipR: 6 });
   const nc = areaChart(svg, F.cashCum, { color: "#2347A8", max: mx, width: isV ? 8 : 10, fillOpacity: 0.22, id: "nov", tipR: isV ? 10 : 12 });
-  rise(tl, svg, 43.35, { y: 30, dur: 0.4, ease: "power3.out" });
-  drawChart(tl, oc, 43.45, 1.25);
-  drawChart(tl, nc, 43.5, 1.3);
+  rise(tl, svg, 43.0, { y: 30, dur: 0.4, ease: "power3.out" });
+  drawChart(tl, oc, 43.0, 1.2, "power2.out");
+  drawChart(tl, nc, 43.02, 1.35, "power2.out");
   const sr = rectOf(svg);
   const nEnd = nc.pts[nc.pts.length - 1], oEnd = oc.pts[oc.pts.length - 1];
   const nl = $("#cmpNov"), ol = $("#cmpOct");
@@ -88,65 +88,18 @@ function actMoney(tl) {
   const blen = br.getTotalLength();
   gsap.set(br, { strokeDasharray: blen, strokeDashoffset: blen });
   tl.to(br, { strokeDashoffset: 0, duration: 0.5, ease: "power2.inOut" }, 44.95);
-  tl.to(svg, { opacity: 0.3, duration: 0.35 }, 45.35);
+  tl.to(svg, { opacity: 0.25, y: isV ? 60 : 110, duration: 0.45, ease: "power2.inOut" }, 45.2);
   tl.to([nl, ol], { opacity: 0, duration: 0.2 }, 45.1);
   const dif = $("#diffOdo");
-  odoBuild(dif, fmtSum(F.cashDiff), "count");
-  tl.fromTo("#diff", { opacity: 0, scale: 0.94, transformOrigin: "0% 50%" }, { opacity: 1, scale: 1, duration: 0.5, ease: "expo.out", immediateRender: false }, 45.4);
-  odoCount(tl, dif, F.cashDiff, 45.42, 0.5, "power3.out");
+  dif.textContent = fmtSum(F.cashDiff); // итог сразу, без счёта: «+7 000 000» не должен «прыгать»
+  tl.fromTo("#diff", { opacity: 0, scale: 0.86, transformOrigin: "0% 50%" }, { opacity: 1, scale: 1, duration: 0.6, ease: "expo.out", immediateRender: false }, 45.4);
   rise(tl, "#diff .chip", 45.95, { y: 12, scale: 0.85 });
   tl.to(["#diff", "#cmp"], { opacity: 0, y: -50, duration: 0.3, ease: "power2.in" }, 47.85);
 
-  // --- такты 21–22: 12 месяцев, «больше чем вдвое» ---
-  rise(tl, "#yearHead", 48.0, { y: 24, dur: 0.5 });
-  const yo = $("#yearOdo");
-  odoBuild(yo, fmtSum(D.year.cash), "count");
-  odoCount(tl, yo, D.year.cash, 48.15, 1.45, "power2.out");
-  const bars = $$("#bars .bar");
-  const b3 = rectOf($("#bars3d"));
-  const maxV = Math.max(...D.months.map((m) => m.cash));
-  const room = b3.h - 44 - (isV ? 70 : 64);
-  bars.forEach((b, i) => {
-    const h = (Number(b.dataset.v) / maxV) * room;
-    const bar = b.querySelector("i");
-    bar.style.height = `${h.toFixed(1)}px`;
-    const bv = b.querySelector(".bv");
-    if (bv) bv.style.bottom = `${(h + 56).toFixed(1)}px`;
-    gsap.set(bar, { scaleY: 0 });
-    tl.to(bar, { scaleY: 1, duration: 0.7, ease: "expo.out" }, 48.1 + i * 0.045);
-  });
-  gsap.set("#bars3d", { transformPerspective: 1600, rotationX: 24, transformOrigin: "50% 100%" });
-  tl.to("#bars3d", { rotationX: 0, duration: 1.0, ease: "power2.inOut" }, 50.2);
-  ["#bvDec", "#bvOct"].forEach((s, i) => rise(tl, s, 50.55 + i * 0.1, { y: 12 }));
-  // дуга от декабря к октябрю (по раскладке без наклона)
-  const dec = rectOf(bars[0].querySelector("i")), oct = rectOf(bars[10].querySelector("i"));
-  const decTop = b3.y + b3.h - 44 - (D.months[0].cash / maxV) * room, octTop = b3.y + b3.h - 44 - (D.months[10].cash / maxV) * room;
-  const x0 = dec.cx, y0 = decTop - 70, x1 = oct.cx - (isV ? 30 : 40), y1 = octTop - 64;
-  const cxp = (x0 + x1) / 2, cyp = (y0 + y1) / 2 - (isV ? 60 : 80);
-  const arc = $("#arc");
-  arc.setAttribute("viewBox", `0 0 ${FW} ${FH}`);
-  const ap = svgEl(arc, "path", { d: `M${x0},${y0} Q${cxp},${cyp} ${x1},${y1}`, class: "ln", stroke: "#1D6A50", "stroke-width": 5, "stroke-dasharray": "2 14" });
-  const alen = ap.getTotalLength();
-  const mask = svgEl(arc, "path", { d: `M${x0},${y0} Q${cxp},${cyp} ${x1},${y1}`, class: "ln", stroke: "#000", "stroke-width": 9 });
-  mask.remove();
-  // рисуем пунктир: открываем его клипом-кругом по ходу дуги через dashoffset второго слоя
-  gsap.set(ap, { opacity: 0 });
-  tl.set(ap, { opacity: 1 }, 50.75);
-  const ao = { p: 0 };
-  const setA = () => ap.setAttribute("stroke-dasharray", `${(alen * ao.p).toFixed(1)} ${alen}`);
-  const setDots = () => { if (ao.p >= 1) ap.setAttribute("stroke-dasharray", "2 14"); };
-  tl.fromTo(ao, { p: 0 }, { p: 1, duration: 0.6, ease: "power2.inOut", onUpdate: () => { setA(); setDots(); }, immediateRender: false }, 50.75);
-  const ax = (x0 + 2 * cxp + x1) / 4, ay = (y0 + 2 * cyp + y1) / 4;
-  const chip = $("#arcChip");
-  const cw = rectOf(chip);
-  gsap.set(chip, { x: ax - cw.w / 2, y: ay - cw.h - 12 });
-  tl.fromTo(chip, { opacity: 0, scale: 0.8 }, { opacity: 1, scale: 1, duration: 0.45, ease: "back.out(2)", immediateRender: false }, 51.05);
-  tl.to(["#yearHead", "#bars3d", "#arc", "#arcChip"], { opacity: 0, duration: 0.25 }, 52.6);
-
   // --- такт 24: авансы и долги (без счёта: долг не «растёт» на глазах) ---
-  const off = isV ? { y: 50 } : { x: 70 };
-  tl.fromTo("#hAdv", { opacity: 0, ...(isV ? { y: -50 } : { x: 70 }) }, { opacity: 1, x: 0, y: 0, duration: 0.55, ease: "expo.out", immediateRender: false }, 52.85);
-  tl.fromTo("#hDebt", { opacity: 0, ...(isV ? off : { x: -70 }) }, { opacity: 1, x: 0, y: 0, duration: 0.55, ease: "expo.out", immediateRender: false }, 52.92);
-  $$("#split .hl").forEach((h, i) => rise(tl, h, 53.2 + i * 0.06, { y: 10, dur: 0.4 }));
-  tl.to("#split", { opacity: 0, duration: 0.2 }, 55.05);
+  const off = isV ? { y: 45.2 } : { x: 70 };
+  tl.fromTo("#hAdv", { opacity: 0, ...(isV ? { y: -45.2 } : { x: 70 }) }, { opacity: 1, x: 0, y: 0, duration: 0.55, ease: "expo.out", immediateRender: false }, 48.05);
+  tl.fromTo("#hDebt", { opacity: 0, ...(isV ? off : { x: -70 }) }, { opacity: 1, x: 0, y: 0, duration: 0.55, ease: "expo.out", immediateRender: false }, 48.12);
+  $$("#split .hl").forEach((h, i) => rise(tl, h, 48.4 + i * 0.06, { y: 10, dur: 0.4 }));
+  tl.to("#split", { opacity: 0, duration: 0.2 }, 50.25);
 }

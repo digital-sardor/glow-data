@@ -5,8 +5,8 @@ function actNight(tl) {
   odoBuild(clock, "22:40");
   // «22:40» стоит с первого кадра (это обложка в ленте), двоеточие мигает, камера медленно наезжает
   const colon = clock.querySelector(".colon");
-  [0.6].forEach((t) => tl.set(colon, { opacity: 0.15 }, t).set(colon, { opacity: 1 }, t + 0.3));
-  tl.fromTo(clock, { scale: 0.97 }, { scale: 1.03, duration: 1.05, ease: "power1.inOut", immediateRender: false }, 0);
+  [0.3].forEach((t) => tl.set(colon, { opacity: 0.15 }, t).set(colon, { opacity: 1 }, t + 0.3));
+  tl.fromTo(clock, { scale: 0.98 }, { scale: 1.02, duration: 0.55, ease: "power1.inOut", immediateRender: false }, 0);
 
   // часы уезжают в угол и остаются свидетелем
   const cr = rectOf(clock.querySelector(".col").parentElement);
@@ -14,7 +14,7 @@ function actNight(tl) {
   const s = (isV ? 64 : 54) / (isV ? 290 : 500);
   const tx = isV ? 60 + (inner.w * s) / 2 : 96 + (inner.w * s) / 2, ty = isV ? 190 : 80;
   const cy = cr.y + cr.h / 2;
-  tl.to(clock, { x: tx - FW / 2, y: ty - cy, scale: s, duration: 0.7, ease: "power3.inOut" }, 1.05);
+  tl.to(clock, { x: tx - FW / 2, y: ty - cy, scale: s, duration: 0.65, ease: "power3.inOut" }, 0.55);
   odoSwap(tl, clock, "22:46", 3.3, 0.5);
   tl.to(clock, { color: "#6B7080", duration: 0.25 }, 4.8);
   odoSwap(tl, clock, "22:52", 5.4, 0.5);
@@ -30,11 +30,11 @@ function actNight(tl) {
     const k = 900 / Math.hypot(dx, dy || 1);
     gsap.set(o, { rotation: rot[o.id] || 0 });
     tl.fromTo(o, { x: dx * k, y: dy * k, rotation: (rot[o.id] || 0) * 3, opacity: 1 },
-      { x: 0, y: 0, rotation: rot[o.id] || 0, duration: 0.8, ease: "back.out(1.25)", immediateRender: false }, 1.15 + i * 0.06);
+      { x: 0, y: 0, rotation: rot[o.id] || 0, duration: 0.8, ease: "back.out(1.25)", immediateRender: false }, 0.6 + i * 0.06);
     gsap.set(o, { opacity: 0 });
-    tl.set(o, { opacity: 1 }, 1.15 + i * 0.06);
+    tl.set(o, { opacity: 1 }, 0.6 + i * 0.06);
   });
-  tl.to("#pile", { y: -26, scale: 1.03, duration: 3.65, ease: "none" }, 1.15);
+  tl.to("#pile", { y: -26, scale: 1.03, duration: 4.2, ease: "none" }, 0.6);
 
   // --- такт 3: щелчок — темнота, ночная галерея ---
   tl.to("#night", { opacity: 1, duration: 0.18, ease: "power1.in" }, 4.8);

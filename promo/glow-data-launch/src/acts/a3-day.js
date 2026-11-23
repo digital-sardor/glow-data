@@ -81,6 +81,7 @@ function actDay(tl) {
   tl.to(btn, { scale: 0.965, backgroundColor: "#1B3886", duration: 0.08 }, 24.58);
   tl.to(btn, { opacity: 0, scale: 1.03, duration: 0.22, ease: "power2.in" }, 24.72);
   tl.to(finger, { opacity: 0, duration: 0.2 }, 24.75);
+  finger.style.visibility = "hidden"; // кольцо касания закрывало текст кнопки: нажатие видно по самой кнопке
   gsap.set(done, { opacity: 0 });
   tl.set(done, { opacity: 1 }, 24.78);
   tl.fromTo(".done-ic", { scale: 0 }, { scale: 1, duration: 0.5, ease: "back.out(1.8)", immediateRender: false }, 24.78);
@@ -117,7 +118,7 @@ function actDay(tl) {
   $$(".ba .tag").forEach((tg, i) => rise(tl, tg, 29.3 + i * 0.1, { y: -10 }));
   const focus = isV ? "50% 44%" : "50% 44%";
   tl.fromTo(["#zA", "#zB"], { scale: 1 }, { scale: 1.35, transformOrigin: focus, duration: 0.9, ease: "power2.inOut", immediateRender: false }, 31.2);
-  tl.to(ba, { opacity: 0, scale: 0.97, duration: 0.18 }, 33.42);
+  tl.to(ba, { clipPath: "inset(0% 0% 100% 0% round 34px)", duration: 0.3, ease: "power2.in" }, 33.3);
 
   // --- такты 15–16: «Кому написать» ---
   rise(tl, "#remind", 33.6, { y: 40, dur: 0.5, ease: "power3.out" });
