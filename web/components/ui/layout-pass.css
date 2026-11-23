@@ -533,3 +533,11 @@ html .cl-lane-head small { -webkit-line-clamp: unset; line-clamp: none; display:
 @container page (min-width: 1100px) {
   html .app-main > * { --t-sm: 0.875rem; --t-xs: 0.8125rem; }
 }
+/* Заявка YA (страж настроек): ссылка «к содержимому» — цель 44 px; длинное имя в кнопке профиля боковой панели
+   не режется многоточием, а переносится (правило книги «имена переносятся»). */
+html .skip-link { display: inline-flex; align-items: center; min-height: var(--h-touch); }
+html .profile-trigger-text b { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.25; }
+/* Страж G: подписи завершённой записи на ноутбуке не гасятся прозрачностью (в тёмной теме было 3,89 : 1) —
+   «тише» передаёт сам тон --ink-3, он и так не ниже 4,5. Стрелки недели и поле дня — просвет 8 px. */
+html .appt[data-state="done"] .appt-who small, html .appt[data-state="done"] .appt-money { opacity: 1; }
+html .week-nav { gap: 8px; }

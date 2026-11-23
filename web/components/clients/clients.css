@@ -271,8 +271,8 @@
 .cl-peek-title h2 { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1.2; text-wrap: balance; }
 .cl-peek-title p { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; }
 .cl-peek-close { margin: -6px -6px 0 0; }
-.cl-peek-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.cl-contact { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.cl-peek-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cl-contact { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .cl-contact .btn { padding: 0 8px; }
 .cl-contact .btn[data-preferred] { border-color: var(--accent-soft-2); color: var(--accent-ink); }
 .cl-pref { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: none; }
@@ -571,7 +571,7 @@
 }
 .cl-collapse > summary::-webkit-details-marker { display: none; }
 .cl-collapse > summary h2 { flex: none; }
-.cl-collapse-note { flex: 1 1 auto; min-width: 0; font-size: var(--t-sm); color: var(--ink-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-collapse-note { flex: 1 1 auto; min-width: 0; font-size: var(--t-sm); color: var(--ink-3); text-wrap: pretty; }
 .cl-collapse > summary > svg { width: 18px; height: 18px; flex: none; color: var(--ink-3); transition: transform var(--d-fast) var(--e-out); }
 .cl-collapse[open] > summary > svg { transform: rotate(180deg); }
 .cl-collapse[open] > summary .cl-collapse-note { display: none; }
@@ -618,3 +618,37 @@
   .cl-overview .cl-recent .cl-tl-item { padding-bottom: 0; }
   .cl-overview .cl-recent .cl-tl-item::before { display: none; }
 }
+/* Телефон: «Обзор» короче (замечание оркестратора, ~3 300 px). Фото последнего приёма уже показаны выше в «До и после»,
+   в «Последних приёмах» их не повторяем — они есть во вкладках «История» и «Фото». */
+@container page (max-width: 699px) {
+  .cl-overview:has(.cl-ba) .cl-recent .cl-tl-body .photos { display: none; }
+}
+
+/* Страж вёрстки K (ночь 23→24.11): цели нажатия и просветы в «Клиентах», «Препаратах» и карточке клиента.
+   Касание — от 44 px, мышь — от 32 px; между соседними кнопками — от 8 px. */
+.cl-segments { gap: 8px; }
+.cl-tools { gap: 8px; }
+.cl-root .cl-view { min-height: 32px; }
+@media (pointer: coarse) {
+  .cl-root .cl-view, .cl-view, .cl-seg button { min-height: 44px; }
+  .cl-tools .btn { min-width: 44px; min-height: 44px; }
+  .cl-link, .cl-foot-hint .cl-link { display: inline-flex; align-items: center; min-height: 44px; }
+  .cl-card-meta a.cl-tag { height: 44px; }
+  .cl-card-meta a.cl-tag::before { inset: 12px 0; }
+  .client-money .term-word, .cl-checkline { min-height: 44px; }
+}
+@media (hover: hover) and (pointer: fine) {
+  .cl-link { display: inline-flex; align-items: center; min-height: 32px; }
+  .cl-seg button { min-height: 32px; }
+  .client-money .term-word { min-height: 32px; }
+  .cl-checkline { min-height: 32px; display: flex; align-items: center; gap: 10px; }
+}
+/* Метка-ссылка в шапке карточки: видимая плашка остаётся 20 px, нажимается полоса 32 px (мышь) или 44 px (касание). */
+.cl-card-meta { gap: 8px; }
+.cl-card-meta a.cl-tag { position: relative; isolation: isolate; height: 32px; background: none; }
+.cl-card-meta a.cl-tag::before { content: ""; position: absolute; inset: 6px 0; z-index: -1; border-radius: var(--r-xs); background: var(--surface-2); }
+@media (hover: hover) and (pointer: fine) { .cl-card-meta a.cl-tag:hover { background: none; } .cl-card-meta a.cl-tag:hover::before { background: var(--accent-soft); } }
+.client-money .term-word { display: inline-flex; align-items: center; }
+.cl-note-actions { gap: 8px; }
+.cl-profile .cl-contact { margin-bottom: 8px; }
+@media (pointer: coarse) { .cl-card-meta a.cl-tag { height: 44px; } .cl-card-meta a.cl-tag::before { inset: 12px 0; } }
