@@ -117,7 +117,8 @@ function QuickForm({ save, clients, services, day: initialDay, time: initialTime
     {past && <p className="field-hint field-warn" role="status"><Icon name="info" />Это прошлая дата — {longDay(day)}. Запись встанет в прошлое; проверьте год.</p>}
     {clash.length > 0 && <p className="field-hint field-warn" role="status"><Icon name="clock" />
       В это время уже {clash.length === 1 ? "записан клиент" : `записано ${clash.length}`}: {clash.map(item => `${item.name} ${item.time}–${clock(minutesOf(item.time) + (item.minutes || 60))}`).join(", ")}. Записать можно и так.</p>}
-    <Input label="Услуга" name="service" list="services" maxLength={160} autoComplete="off" />
+    <Input label="Услуга" name="service" list="services" maxLength={160} autoComplete="off"
+      placeholder={services.length ? `Например, ${services[0].toLowerCase()}` : "Например, консультация"} />
     <datalist id="services">{services.map(name => <option key={name} value={name} />)}</datalist>
   </MutationForm>;
 }

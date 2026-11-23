@@ -162,9 +162,12 @@ export function PhotoViewer({ photos, start, back }: { photos: ViewerPhoto[]; st
       {index > 0 && <button type="button" className="pv-nav pv-prev" onClick={() => go(-1)} aria-label="Предыдущее фото"><Icon name="chevron-left" /></button>}
       {index < photos.length - 1 && <button type="button" className="pv-nav pv-next" onClick={() => go(1)} aria-label="Следующее фото"><Icon name="chevron-right" /></button>}
     </div>
-    <p className="pv-hint">{zoomed
+    <p className="pv-hint pv-touch">{zoomed
       ? <><span>Двигайте снимок пальцем</span><span>Двойное касание — весь снимок</span></>
       : <><span>Щипок или двойное касание — увеличить</span><span>Смахните вниз — закрыть</span></>}</p>
+    <p className="pv-hint pv-mouse">{zoomed
+      ? <><span>Тяните снимок мышью · двойной щелчок или «0» — весь снимок</span></>
+      : <><span>Колесо или двойной щелчок — увеличить · ← → — листать · Esc — закрыть</span></>}</p>
   </div>;
 }
 

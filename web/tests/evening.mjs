@@ -109,6 +109,11 @@ try {
   assert.equal(query("set role glow_app; select count(*) from glow.cabinet_prefs;"), "0", "без кабинета настройки не видны");
   assert.throws(() => asCabinet(cabB, `insert into glow.cabinet_prefs (cabinet_id, key, value) values ('${cab}', 'steps-hidden', '0');`),
     "нельзя записать настройку в чужой кабинет");
+  // Запись настройки из браузера: чужой сайт и запрос без входа отклоняются.
+  const post = headers => fetch(new URL("/api/prefs", base), { method: "POST", headers: { "content-type": "application/json", ...headers },
+    body: JSON.stringify({ key: "steps-hidden", value: "0" }) }).then(r => r.status);
+  assert.equal(await post({ origin: "https://evil.example" }), 403, "чужой сайт не пишет настройки");
+  assert.equal(await post({ origin: base.origin, host: base.host }), 400, "без входа настройка не пишется");
 
   // 8. Просмотр фото — на демо-кабинете, только смотрим: листание стрелками, подпись, Esc закрывает.
   const demoEmail = process.env.DEMO_CABINET_EMAIL, demoPassword = process.env.DEMO_CABINET_PASSWORD;

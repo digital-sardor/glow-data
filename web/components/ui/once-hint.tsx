@@ -2,7 +2,7 @@
 
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { Icon } from ".";
-import { savePref } from "../../app/cabinet/prefs-actions";
+import { rememberPref } from "../../lib/remember-pref";
 import { hintKey } from "../../lib/prefs";
 
 /* Показанные подсказки хранятся в кабинете (D-043), а не в браузере: показанная на телефоне не вернётся на ноутбуке.
@@ -23,7 +23,7 @@ export function OnceHint({ id, children }: { id: string; children: React.ReactNo
     if (!seen || seen.has(id) || marked.current) return;
     marked.current = true;
     seen.add(id);
-    void savePref(hintKey(id), "1");
+    rememberPref(hintKey(id), "1");
   }, [seen, id]);
   if (!show) return null;
   return <p className="once-hint" role="note">

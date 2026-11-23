@@ -55,5 +55,6 @@
   display: grid; gap: 2px; font-size: 12px; font-weight: 600; color: #A9A8A3; opacity: var(--pv-fade, 1);
 }
 .pv:focus { outline: none; }
-@media (hover: hover) and (pointer: fine) { .pv-hint span + span { display: none; } }
+.pv-mouse { display: none; }
+@media (hover: hover) and (pointer: fine) { .pv-touch { display: none; } .pv-mouse { display: grid; } }
 @media (prefers-reduced-motion: reduce) { .pv, .pv-slide, .pv-slide img { animation: none; transition: none; } }

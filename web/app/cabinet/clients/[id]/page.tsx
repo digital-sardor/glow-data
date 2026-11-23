@@ -278,6 +278,8 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
 
           {/* «О клиенте» на телефоне свёрнуто: первые экраны «Обзора» отвечают «кто это и что важно сейчас».
               На ноутбуке раскрыто всегда (::details-content), заголовок-переключатель не виден. */}
+          {/* Телефон: «О клиенте» свёрнуто, а связь нужна сразу — ссылки над ним; на ноутбуке они внутри раскрытого блока. */}
+          {c.phone && <div className="cl-contact-out"><ContactLinks phone={c.phone} channel={c.channel} /></div>}
           <details className="card client-summary cl-profile cl-collapse" id="profile" open={!c.phone || undefined}>
             <summary aria-labelledby="profile-title"><h2 id="profile-title"><Icon name="clients" />О клиенте</h2>
               <span className="cl-collapse-note">{[c.birthday && "день рождения", c.source && "источник", c.services.length && "услуги"].filter(Boolean).join(", ") || "телефон и источник"}</span>

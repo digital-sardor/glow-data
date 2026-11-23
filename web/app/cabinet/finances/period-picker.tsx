@@ -1,6 +1,6 @@
 "use client";
 
-import { savePref } from "../prefs-actions";
+import { rememberPref } from "../../../lib/remember-pref";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
@@ -276,6 +276,6 @@ export function ClientFilter({ state, clients, client }: { state: PeriodState; c
 
 /** Последний выбор периода — в кабинете (D-043): сервер откроет его на любом устройстве без мигания. Клиент не запоминается. */
 export function RememberPeriod({ prefKey, saved, query }: { prefKey: string; saved: string | null; query: string }) {
-  useEffect(() => { if (query !== saved) void savePref(prefKey, query); }, [prefKey, saved, query]);
+  useEffect(() => { if (query !== saved) rememberPref(prefKey, query); }, [prefKey, saved, query]);
   return null;
 }

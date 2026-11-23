@@ -261,6 +261,9 @@ html .period-client-filter .select-native { min-height: 44px; }
   html .period-trigger-text b, html .period-trigger-text small { white-space: nowrap; }
   html .period-trigger-text small { font-size: var(--t-sm); }
   html .period-trigger-text small::before { content: "· "; }
+  /* Кнопка периода не сжимается до наложения стрелки на даты (768: «1–23 ноя» под шевроном) — уступает подпись сравнения. */
+  html .period-trigger-row, html .period-trigger-text { flex: none; }
+  html .period-caption { min-width: 0; flex: 1 1 120px; }
 }
 /* Телефон: группа периода во всю ширину, под ней клиент, подпись сравнения — последней строкой. */
 @container page (max-width: 699px) {
@@ -437,3 +440,9 @@ html .row-menu[open] > summary { display: flex; justify-content: flex-start; gap
 html .row-menu[open] > summary > svg:first-child { display: none; }
 html .row-menu[open] > summary .chev { display: block; width: 14px; height: 14px; margin-left: auto; transform: rotate(180deg); }
 html .row-menu-body { padding: 0 12px 12px; }
+
+/* P3 (критик-дизайнер): между закреплённой кнопкой и нижней панелью оставалась щель 8 px, сквозь неё просвечивал
+   список («Камила Абдуллаева · Написать…»). Фон кнопки дотягиваем до панели. */
+@media (max-width: 999px) {
+  html .dock:not(.dock-task)::after { content: ""; position: absolute; inset: 100% 0 auto; height: 16px; background: var(--bg); pointer-events: none; }
+}

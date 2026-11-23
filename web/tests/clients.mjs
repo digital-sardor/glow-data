@@ -179,8 +179,8 @@ try {
   assert.equal(query(`select array_to_string(tags, '|') || ';' || birthday || ';' || contact_channel from glow.clients where id = '${clientA}';`),
     "VIP|Утро без игл;1990-12-01;whatsapp", "метки, день рождения и способ связи сохранены (запятая внутри метки убрана)");
   await page.locator(".cl-card-meta").getByText("VIP", { exact: true }).waitFor();
-  await page.getByRole("link", { name: "WhatsApp" }).first().waitFor();
-  assert.equal(await page.getByRole("link", { name: "WhatsApp" }).first().getAttribute("href"), "https://wa.me/998905557701");
+  await page.getByRole("link", { name: "WhatsApp" }).locator("visible=true").first().waitFor();
+  assert.equal(await page.getByRole("link", { name: "WhatsApp" }).locator("visible=true").first().getAttribute("href"), "https://wa.me/998905557701");
 
   // Заметка с закреплением.
   await page.getByLabel("Текст заметки").fill("Вымышленная заметка: любит вечернее время");

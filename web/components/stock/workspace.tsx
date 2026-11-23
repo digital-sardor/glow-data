@@ -13,6 +13,17 @@ import { dateShort, dateText } from "../../lib/dates";
 import type { StockBatch, StockMove, StockOverview, StockProduct } from "../../lib/stock";
 import { fullNumber } from "../../lib/money-format";
 
+/* Единица после числа — в нужном падеже («3 флакона», «7 ампул»). Незнакомая единица (мл, ед.) — как записана. */
+const unitForms: Record<string, [string, string, string]> = {
+  "флакон": ["флакон", "флакона", "флаконов"], "ампула": ["ампула", "ампулы", "ампул"], "шприц": ["шприц", "шприца", "шприцев"],
+  "упаковка": ["упаковка", "упаковки", "упаковок"], "баночка": ["баночка", "баночки", "баночек"], "туба": ["туба", "тубы", "туб"],
+  "штука": ["штука", "штуки", "штук"], "картридж": ["картридж", "картриджа", "картриджей"], "саше": ["саше", "саше", "саше"],
+};
+const unitOf = (count: number, unit: string) => {
+  const forms = unitForms[unit.trim().toLowerCase()];
+  return forms && Number.isInteger(count) ? plural(count, ...forms) : unit;
+};
+
 /* «Препараты» как в CRM (D-038): сводка, сегменты со счётчиками, поиск, четыре вида и быстрый просмотр препарата
    с прослеживаемостью серии (кому введена партия). Только чтение и навигация: приход — формой справа,
    отмена движения — обратной записью; движения склада не правятся и не удаляются (правило 4). */
@@ -51,8 +62,8 @@ const plural = (n: number, one: string, few: string, many: string) => {
   return a > 10 && a < 20 ? many : d === 1 ? one : d >= 2 && d <= 4 ? few : many;
 };
 const daysText = (n: number) => `${n} ${plural(n, "день", "дня", "дней")}`;
-const batchesText = (n: number) => `${n} ${plural(n, "партия", "партии", "партий")}`;
-const productsText = (n: number) => `${n} ${plural(n, "препарат", "препарата", "препаратов")}`;
+const batchesText = (n: number) => `${n}\u00a0${plural(n, "партия", "партии", "партий")}`;
+const productsText = (n: number) => `${n}\u00a0${plural(n, "препарат", "препарата", "препаратов")}`;
 const visitsText = (n: number) => `${n} ${plural(n, "приём", "приёма", "приёмов")}`;
 const sum = (value: number) => `${fullNumber(value)} сум`; // минус — «−» (было «-70 000 сум» в движениях)
 const series = (value: string) => value.replace(/-/g, "‑");
@@ -301,14 +312,14 @@ function ProductCards({ products, today, open, onOpen }: { products: ProductView
             <span className="st-card-sub"><Tag tone={st.tone}>{st.label}</Tag><small>{p.live.length ? `${batchesText(p.live.length)} в наличии` : "все партии израсходованы"}{p.batches.length > p.live.length && p.live.length ? ` · ещё ${p.batches.length - p.live.length} израсходовано` : ""}</small></span></span>
         </span>
         <span className="st-card-nums">
-          <span><b className="num">{p.quantity}</b> <small>{p.unit}</small></span>
+          <span><b className="num">{p.quantity}</b> <small>{unitOf(p.quantity, p.unit)}</small></span>
           <span className="st-card-value num">{p.value ? sum(p.value) : "—"}</span>
         </span>
         <span className="st-card-facts">
           <span>{p.daysLeft !== null ? <>Хватит примерно на <b>{daysText(p.daysLeft)}</b></> : p.quantity > 0 ? (p.used90 > 0 ? "На сколько хватит — пока мало данных" : "За 90 дней не расходовался") : p.lastUsed ? `Последний расход ${dateText(p.lastUsed)}` : "Не расходовался"}</span>
           {p.nearest && <span>Ближайший срок <b className={until(today, p.nearest) < 0 ? "st-bad" : until(today, p.nearest) <= SOON_DAYS ? "st-warn" : undefined}>{dateText(p.nearest.expiry)}</b></span>}
         </span>
-        <span className="st-spark-cap">Расход за 12 месяцев: {p.monthly.reduce((a, m) => a + m.qty, 0)} · {p.unit}</span>
+        <span className="st-spark-cap">Расход за 12 месяцев: {(total => `${total} ${unitOf(total, p.unit)}`)(p.monthly.reduce((a, m) => a + m.qty, 0))}</span>
         <span className="st-spark" aria-label={`Расход по месяцам: ${p.monthly.map(m => m.qty).join(", ")}`}>
           {p.monthly.map(m => <i key={m.month} style={{ height: `${Math.max(m.qty ? 12 : 4, (m.qty / max) * 100)}%` }} data-zero={m.qty ? undefined : ""} />)}
         </span>
@@ -440,9 +451,9 @@ function ProductPeek({ p, today, onClose, bare }: { p: ProductView; today: strin
       <a className="btn btn-sm btn-primary" href={`/cabinet/stock?receive=${encodeURIComponent(p.name)}#receive`}><Icon name="plus" />Приход этого препарата</a>
     </div>
     <dl className="cl-facts">
-      <div><dt>В наличии</dt><dd>{p.quantity} · {p.unit}</dd></div>
+      <div><dt>В наличии</dt><dd>{p.quantity} {unitOf(p.quantity, p.unit)}</dd></div>
       <div><dt>Стоимость остатка</dt><dd>{p.value ? sum(p.value) : "—"}</dd></div>
-      <div><dt>Расход за 30 дней</dt><dd>{p.used30 ? `${p.used30} · ${p.unit}` : "—"}</dd></div>
+      <div><dt>Расход за 30 дней</dt><dd>{p.used30 ? `${p.used30} ${unitOf(p.used30, p.unit)}` : "—"}</dd></div>
       <div><dt>Хватит примерно</dt><dd>{p.daysLeft !== null ? `на ${daysText(p.daysLeft)}` : "—"}</dd></div>
     </dl>
 
@@ -478,7 +489,7 @@ function ProductPeek({ p, today, onClose, bare }: { p: ProductView; today: strin
             <ul>{b.trace.map(t => <li key={t.visitId}>
               <span className="nowrap">{dateShort(t.day)}</span>
               <Link href={`/cabinet/clients/${t.clientId}`}>{t.client}</Link>
-              <b className="num">{t.qty} · {p.unit}</b>
+              <b className="num">{t.qty} {unitOf(t.qty, p.unit)}</b>
             </li>)}</ul>
           </details> : <p className="small muted">Ещё никому не вводилась.</p>}
         </li>;

@@ -405,7 +405,7 @@
 .cl-seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); }
 @media (pointer: coarse) { .cl-seg button { min-height: 40px; } }
 .cl-ba-stage {
-  --pos: 50%; position: relative; aspect-ratio: 4 / 5; max-height: 560px; width: 100%; overflow: hidden;
+  --pos: 50%; position: relative; aspect-ratio: 4 / 5; width: min(100%, 448px); margin-inline: auto; overflow: hidden;
   border-radius: var(--r-lg); background: var(--surface-2); touch-action: pan-y; user-select: none;
 }
 .cl-ba-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
@@ -547,6 +547,8 @@
 @container page (min-width: 1100px) {
   .cl-root { grid-template-columns: minmax(200px, 248px) minmax(0, 1fr) auto auto; column-gap: 10px; }
   .cl-root > * { grid-column: 1 / -1; }
+  /* «Препараты»: подсказка поиска длиннее — «Препарат, серия или клиент» целиком. */
+  .cl-root:has(.st-toolbar) { grid-template-columns: minmax(290px, 320px) minmax(0, 1fr) auto auto; }
   .cl-root > .cl-toolbar { display: contents; }
   .cl-root .cl-search { grid-column: 1; grid-row: 2; align-self: center; }
   .cl-root > .cl-segments { grid-column: 2; grid-row: 2; align-self: center; flex-wrap: nowrap; overflow-x: auto; margin: 0; padding: 0 2px; }
@@ -580,4 +582,11 @@
     .cl-collapse > summary { pointer-events: none; cursor: default; }
     .cl-collapse > summary > svg, .cl-collapse > summary .cl-collapse-note { display: none; }
   }
+}
+
+/* Связь с клиентом на телефоне — над свёрнутым «О клиенте» (P3); на ноутбуке — внутри блока. */
+.cl-contact-out { display: none; }
+@container page (max-width: 699px) {
+  .cl-contact-out { display: block; }
+  .cl-profile .cl-contact { display: none; }
 }
