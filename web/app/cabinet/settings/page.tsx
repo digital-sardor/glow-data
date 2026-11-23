@@ -24,7 +24,7 @@ export default async function SettingsPage() {
       {group.slot !== "settingsServices" && <h2>{group.label}</h2>}
       <FeatureSlot name={group.slot} context={{}} />
       {group.slot === "settingsServices" && share &&
-        <ActionLink href="/cabinet/growth/price">Скачать прайс</ActionLink>}
+        <ActionLink href="/cabinet/growth/price" variant="quiet" size="sm">Скачать прайс</ActionLink>}
     </section>)}
     <Section id="version" title="Версия кабинета" description="Во время тестирования версию можно менять в любой момент.">
       <TierSwitch tier={tier} />

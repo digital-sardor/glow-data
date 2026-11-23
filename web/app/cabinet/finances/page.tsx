@@ -360,7 +360,7 @@ async function FinanceBody({ page, state, cmp, client, blank, today }: { page: n
               <tfoot><tr><td colSpan={2}>Сумма этих {operations.length} {operations.length === 1 ? "операции" : "операций"}<small className="tfoot-note"> · итог периода — «Касса» выше</small></td>
                 <td className="r"><b>{money(operations.reduce((all, item) => all + (item.kind === "refund" ? -BigInt(item.amount) : BigInt(item.amount)), BigInt(0)))}</b></td></tr></tfoot>
             </table>
-          </div> : <div style={{ padding: "0 18px 18px" }}><Empty icon="table" title="Платежей за период нет." /></div>}
+          </div> : <div style={{ padding: "0 18px 18px" }}><Empty icon="table" title={page ? "На этой странице платежей нет." : "Платежей за период нет."} /></div>}
           {(page > 0 || more) && <nav className="links-row" aria-label="Страницы операций">
             {page > 0 && <ActionLink size="sm" href={operationsHref(0)}>Последние 6</ActionLink>}
             {page > 1 && <ActionLink size="sm" href={operationsHref(page - 1)}>Назад</ActionLink>}

@@ -1,3 +1,4 @@
+import styles from "./list.module.css";
 import { can } from "../../../../lib/features";
 import { FeatureSlot } from "../../../../features/tier/outlet";
 import { Reveal } from "../../../../components/ui/reveal";
@@ -34,7 +35,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
     <Reveal />
     <PageHeader title="Клиенты" subtitle={subtitle}
       actions={<>{data.archive && <ActionLink href="/cabinet/growth/archive" size="sm" variant="quiet">Архив</ActionLink>}
-        <ActionLink href="#new-client" variant="primary" size="sm" icon="plus">Новый клиент</ActionLink><ProfileButton place="head" /></>} />
+        <ActionLink href="#new-client" className={styles.create} variant="primary" size="sm" icon="plus" aria-label="Новый клиент" title="Новый клиент"><span>Новый клиент</span></ActionLink><ProfileButton place="head" /></>} />
     <FeatureSlot name="clients" context={{ date: data.clock.day }} />
     <ClientsWorkspace clients={data.clients} pulse={data.pulse} today={data.clock.day} tags={data.tags} initial={initial} />
     {/* «Новый клиент» — по кнопке в шапке, листом (на ноутбуке — окном), а не формой внизу страницы. */}

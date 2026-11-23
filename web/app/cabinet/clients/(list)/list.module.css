@@ -1,0 +1,9 @@
+@media (max-width: 699px) {
+  .create:global(.btn) {
+    inline-size: var(--h-touch);
+    min-inline-size: var(--h-touch);
+    block-size: var(--h-touch);
+    padding-inline: 0;
+  }
+  .create > span { display: none; }
+}

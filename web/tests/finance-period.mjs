@@ -96,7 +96,13 @@ try {
   await page.getByRole("button", { name: /Изменить период/ }).click();
   await sheet.getByRole("button", { name: "Свои даты" }).click();
   await sheet.getByRole("button", { name: "Месяц вперёд" }).click();
-  assert.equal(await sheet.locator('[data-day="2026-11-24"]').isDisabled(), true, "будущие дни не нажимаются");
+  const tomorrow = query("select (glow.business_date() + 1)::text");
+  const futureDay = sheet.locator(`[data-day="${tomorrow}"]`);
+  if (await futureDay.count()) assert.equal(await futureDay.isDisabled(), true, "завтрашний день не нажимается");
+  else {
+    // В последний день месяца завтрашняя дата в следующей сетке; переход к будущему месяцу закрыт.
+    assert.equal(await sheet.getByRole("button", { name: "Месяц вперёд" }).isDisabled(), true);
+  }
   await sheet.locator('[data-day="2026-11-05"]').click();
   await sheet.locator('[data-day="2026-11-11"]').click();
   await sheet.getByRole("radio", { name: "Свой отрезок" }).click();

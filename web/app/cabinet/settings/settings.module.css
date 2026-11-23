@@ -1,6 +1,7 @@
 .links { display: flex; overflow-x: auto; min-width: 0; max-width: 100%; gap: var(--s-2); }
 .links a { flex: none; white-space: nowrap; min-height: var(--h-touch); }
 .group { display: grid; gap: var(--s-3); min-width: 0; scroll-margin-block-start: var(--s-4); }
+.group > a { justify-self: start; }
 .group > h2 { margin: 0; font-size: var(--t-h2); }
 
 @media (min-width: 700px) {

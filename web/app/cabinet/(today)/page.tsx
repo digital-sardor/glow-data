@@ -225,7 +225,6 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         {!isToday && <Link className="link-quiet" href="/cabinet">К сегодняшнему дню</Link>}
       </div></>}
     </PageHeader>
-    {await can("growthShare") && <ActionLink href="/cabinet/growth/windows" variant="quiet" size="sm">Картинка свободных окон</ActionLink>}
     <FeatureSlot name="today" context={{ date: day, view }} />
 
     {showSteps && <FirstStepsCard steps={data.steps} appointmentHref={data.openAppointment} />}
@@ -265,6 +264,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       </div>
     </div>}
     <FeatureSlot name="todayEnd" context={{ date: day }} />
+    {await can("growthShare") && <ActionLink href="/cabinet/growth/windows" variant="quiet" size="sm">Картинка свободных окон</ActionLink>}
     <QuickAppointment key={`${day}-${bookingTime}-${bookingMinutes ?? ""}-${preset ?? ""}`} suggestedMinutes={bookingMinutes} save={quickAppointment} clients={[...data.clients]} services={[...data.services]} rules={data.rules}
       day={day} time={bookingTime} client={data.clients.some(item => item.id === preset) ? preset : undefined}
       stamp={`${day}:${data.appointments.length}`} busy={[...data.busy]} today={clock.day} />
