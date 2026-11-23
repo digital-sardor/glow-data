@@ -470,3 +470,11 @@ html :has(> .entry > .row-menu) > .entry:not(:has(> .row-menu)) { padding-right:
   html .entry:has(> .row-menu) { grid-template-columns: minmax(0, 1fr) 32px; }
   html :has(> .entry > .row-menu) > .entry:not(:has(> .row-menu)) { padding-right: 38px; }
 }
+/* Кнопки-формы в ряду («Отменить запись» / «Клиент не пришёл», «Вернуть запись» / «К расписанию»): не наезжают
+   друг на друга и не выходят за карточку; узко — по одной в строке (критик-косметолог, круг 2). */
+html .links-row:has(> form) { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 180px), 1fr)); gap: 8px; }
+html .links-row > form { min-width: 0; }
+html .links-row > form .form-actions, html .links-row > form .btn { width: 100%; }
+html .links-row:has(> form) > .btn { justify-content: center; min-height: 44px; }
+/* Подписи легенды кольца: длинное слово — с дефисом по слогам, а не «Биоревитализаци / я» (общий anywhere из base.css). */
+html .share-list li span:nth-child(2) { overflow-wrap: break-word; hyphens: auto; }

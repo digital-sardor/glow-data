@@ -39,7 +39,12 @@ export function inText(days: number) {
   return `через ${daysText(days)}`;
 }
 
-export const phoneDigits = (phone: string) => phone.replace(/\D/g, "");
+/** Цифры номера для ссылок «Позвонить», Telegram, WhatsApp. Узбекский номер без кода страны (9 цифр: «90 123 45 67»)
+    получает 998 — иначе ссылка звонит в другую страну (критик-косметолог, круг 2). */
+export const phoneDigits = (phone: string) => {
+  const digits = phone.replace(/\D/g, "");
+  return digits.length === 9 && !phone.trim().startsWith("+") ? `998${digits}` : digits;
+};
 export const telHref = (phone: string) => `tel:+${phoneDigits(phone)}`;
 export const telegramHref = (phone: string) => `https://t.me/+${phoneDigits(phone)}`;
 export const whatsappHref = (phone: string) => `https://wa.me/${phoneDigits(phone)}`;
@@ -48,5 +53,6 @@ export const whatsappHref = (phone: string) => `https://wa.me/${phoneDigits(phon
 export function rhythmText(interval: number | null, daysSince: number | null) {
   if (daysSince === null) return "Визитов ещё не было";
   const since = `последний визит ${agoText(daysSince)}`;
-  return interval ? `Обычно раз в ${daysText(interval)} · ${since}` : `Один визит · ${since}`;
+  // Ритм — когда визиты были в разные дни; иначе только давность (два визита в один день — не «один визит»).
+  return interval ? `Обычно раз в ${daysText(interval)} · ${since}` : since.charAt(0).toUpperCase() + since.slice(1);
 }

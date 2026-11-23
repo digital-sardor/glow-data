@@ -12,6 +12,8 @@ function message(field: Field) {
     if (input?.type === "date") return "Укажите дату.";
     if (input?.type === "time") return "Укажите время.";
     if (input?.type === "file") return "Выберите файл.";
+    // Галочка-подтверждение («Да, приём был сегодня», «Да, вернуть больше аванса»): её смысл — в title или в подписи.
+    if (input?.type === "checkbox") return input.title || `Отметьте «${input.closest("label")?.textContent?.trim() ?? "подтверждение"}», чтобы продолжить.`;
     return "Заполните это поле.";
   }
   if (v.badInput) return input?.type === "date" ? "Введите дату полностью." : input?.type === "time" ? "Введите время полностью." : "Введите число.";
