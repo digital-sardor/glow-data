@@ -391,8 +391,8 @@ async function uiChecks(user, fixture) {
 
     await page.goto(`/cabinet/appointments/${fixture.appointment}`);
     await page.getByText(/10:00–10:45/).waitFor();
-    await page.getByRole("button", { name: "Отметить «Подтвердила»" }).click();
-    await page.getByRole("button", { name: "Снять подтверждение" }).waitFor();
+    await page.getByRole("button", { name: "Подтвердить" }).click();
+    await page.getByRole("button", { name: "Снять отметку" }).waitFor();
     await page.getByText("Перенести запись", { exact: true }).click();
     await page.getByLabel("Новое время").fill("13:30");
     await page.getByRole("button", { name: "Перенести", exact: true }).click();
@@ -400,7 +400,7 @@ async function uiChecks(user, fixture) {
     const moved = page.locator(`a[href="/cabinet/appointments/${fixture.appointment}"]`).filter({ hasText: "13:30" });
     await moved.first().click();
     await page.getByText(/13:30–14:15/).waitFor();
-    await page.getByRole("button", { name: "Отметить «Подтвердила»" }).waitFor();
+    await page.getByRole("button", { name: "Подтвердить" }).waitFor();
 
     await page.goto(`/cabinet?day=${fixture.wed}#quick-appointment`);
     const booking = page.getByRole("dialog", { name: "Записать клиента" });
@@ -460,6 +460,8 @@ async function uiChecks(user, fixture) {
               if (features.capacity.ready || process.env.N2_SCHEDULE_UI === "1") {
                 await screen.getByRole("heading", { name: heading }).first().waitFor();
               }
+            } else if (name === "appointment") {
+              await screen.getByRole("group", { name: "Подтверждение записи" }).waitFor();
             } else {
               await screen.getByRole("heading", { name: heading }).first().waitFor();
             }

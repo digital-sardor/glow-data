@@ -8,7 +8,7 @@ import { getAppointmentPreset } from "../../../../features/services/presets";
 import { FeatureSlot } from "../../../../features/tier/outlet";
 import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
-import { ActionLink, Banner, Disclosure, Empty, Icon, PageHeader, Section, Tag } from "../../../../components/ui";
+import { ActionLink, Banner, Disclosure, Icon, PageHeader, Section, Tag } from "../../../../components/ui";
 import { MutationForm } from "../../../../components/ui/mutation-form";
 import { clientBalance } from "../../../../lib/balances";
 import { visitHistory } from "../../../../lib/history";
@@ -18,7 +18,7 @@ import { reschedule, setAppointmentStatus } from "../../actions";
 import { closeVisit } from "../../visit-actions";
 import { VisitDetails } from "../../visit-details";
 import { ClearCloseDraft, FinishForm, type BatchChoice } from "../finish-form";
-import { PhotoCapture } from "../photo-capture";
+import { PhotoOptions } from "../photo-options";
 
 const ZERO = BigInt(0);
 
@@ -67,14 +67,19 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
   const { appointment, last, current, balance } = data;
   const slotContext = { date: appointment.day, appointmentId: id, clientId: appointment.client_id,
     visitId: appointment.visit, status: appointment.status };
+  const advancedCamera = await can("coursePhotos");
+  const photoTools = advancedCamera ? <FeatureSlot name={current ? "appointment" : "appointmentFields"} where={key => key === "coursePhotos"} context={slotContext} /> : undefined;
+  const previous = last && <Section className="prev-visit" title="Прошлый визит" icon="clock">
+    <VisitDetails visit={last} back={`/cabinet/appointments/${id}`} />
+  </Section>;
   const clientPath = `/cabinet/clients/${appointment.client_id}`;
   const advance = BigInt(balance.advance), debt = BigInt(balance.debt);
   return <div className="page">
     <PageHeader title={appointment.client} back={`/cabinet?day=${appointment.day}`} backLabel="К расписанию"
       subtitle={<>{dateText(appointment.day)} · {appointment.time}{appointment.minutes && `–${endTime(appointment.time, appointment.minutes)} · ${appointment.minutes} мин`}{appointment.confirmed && !current && " · подтвердила"}{appointment.service && ` · ${appointment.service}`}{appointment.step && ` · шаг ${appointment.step} плана`}</>}
-      actions={<ActionLink href={clientPath} size="sm" variant="quiet" icon="clients" className="act-compact" aria-label="Карточка клиента">
-        <span className="act-label">Карточка клиента</span></ActionLink>} />
-    <FeatureSlot name="appointment" context={slotContext} />
+      actions={<><FeatureSlot name="appointment" where={key => key === "schedule"} context={slotContext} /><ActionLink href={clientPath} size="sm" variant="quiet" icon="clients" className="act-compact" aria-label="Карточка клиента">
+        <span className="act-label">Карточка клиента</span></ActionLink></>} />
+    <FeatureSlot name="appointment" where={key => key !== "schedule" && key !== "coursePhotos"} context={slotContext} />
     {appointment.contraindications && !await can("healthForm") && <Banner tone="warn" icon="shield"><strong>Противопоказания.</strong> {appointment.contraindications}</Banner>}
     {current ? <div className="cols cols-flow">
       <div className="col">
@@ -82,13 +87,12 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
         <Section className="order-top" title="Приём завершён" icon="success">
           <div className="receipt-hero">
             <span className="ok" aria-hidden="true"><Icon name="check" /></span>
-            <p className="t-date">Приём закрыт, всё записано</p>
-          </div>
-          <VisitDetails visit={current} />
           <p className="receipt-paid" data-testid="received-now">
             {data.paid?.amount ? <>Получено сейчас <b>{money(data.paid.amount)}</b>{data.paid.method && data.paid.method !== "unspecified" && ` · ${paymentMethods[data.paid.method].toLowerCase()}`}</>
               : "На приёме оплата не принималась"}
           </p>
+          </div>
+          <VisitDetails visit={current} />
           {/* Сколько ушло из аванса (находка T3-08): аванс до приёма = нынешний баланс − оплата + стоимость. */}
           {(() => {
             const charge = current.services.filter(line => !line.reversed).reduce((all, line) => all + BigInt(line.amount), ZERO);
@@ -107,18 +111,15 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
           <div className="links-row">
             <ActionLink href={`${clientPath}#finances`} size="sm" variant="quiet" icon="finance">Деньги клиента</ActionLink>
             <ActionLink href={`${clientPath}#plans`} size="sm" variant="quiet" icon="plan">План клиента</ActionLink>
-            <ActionLink href="/cabinet" size="sm" variant="primary" icon="today">На «Сегодня»</ActionLink>
+            <ActionLink href={`/cabinet?day=${appointment.day}`} size="sm" variant="secondary" icon="today">К расписанию</ActionLink>
           </div>
         </Section>
         <Disclosure summary="Добавить фото после приёма" icon="camera">
-          <PhotoCapture appointmentId={id} initial="after" initialPhotos={[]} />
+          <PhotoOptions advanced={photoTools} appointmentId={id} initial="after" initialPhotos={[]} />
         </Disclosure>
       </div>
       <div className="col col-sticky">
-        <Section className="prev-visit" title="Прошлый визит" icon="clock">
-    {last ? <VisitDetails visit={last} back={`/cabinet/appointments/${id}`} /> :
-      <Empty icon="sparkle" title="Прошлых визитов пока нет.">Это первый визит: фото «до» станет точкой отсчёта.</Empty>}
-  </Section>
+        {previous}
         {appointment.notes && <Section title="Заметки о клиенте" icon="edit"><p className="small">{appointment.notes}</p></Section>}
       </div>
     </div> : appointment.status !== "booked" ? <Section title={appointment.status === "cancelled" ? "Запись отменена" : "Клиент не пришёл"} icon="clock">
@@ -129,15 +130,12 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
       </div>
     </Section> : <>
       {/* Открытый приём: форма на всю ширину; на ноутбуке итог с кнопкой — карточкой справа, под ним прошлый визит. */}
-      <FinishForm initialPreset={data.preset} fields={<FeatureSlot name="appointmentFields" context={slotContext} />} appointmentId={id} requestKey={randomUUID()} save={closeVisit.bind(null, id)}
+      <FinishForm initialPreset={data.preset} photoTools={photoTools} fields={<FeatureSlot name="appointmentFields" where={key => key !== "coursePhotos"} context={slotContext} />} appointmentId={id} requestKey={randomUUID()} save={closeVisit.bind(null, id)}
         service={appointment.service ?? ""} price={appointment.price ?? ""} batches={[...data.batches]}
         photos={[...data.photos]} advance={money(balance.advance)} advanceValue={balance.advance} back={`/cabinet?day=${appointment.day}`}
         early={appointment.day > appointment.today ? dateText(appointment.day) : undefined}
         aside={<>
-          <Section className="prev-visit" title="Прошлый визит" icon="clock">
-    {last ? <VisitDetails visit={last} back={`/cabinet/appointments/${id}`} /> :
-      <Empty icon="sparkle" title="Прошлых визитов пока нет.">Это первый визит: фото «до» станет точкой отсчёта.</Empty>}
-  </Section>
+          {previous}
           {appointment.notes && <Section title="Заметки о клиенте" icon="edit"><p className="small">{appointment.notes}</p></Section>}
         </>} />
       <Disclosure summary="Перенести запись" icon="clock">
@@ -147,7 +145,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
         </MutationForm>
       </Disclosure>
       {/* Отменить или отметить неявку (находки T1 № 8, T3-02): запись остаётся в истории со статусом. */}
-      <Disclosure summary="Отменить запись" icon="close">
+      <Disclosure summary="Отменить запись" icon="close" quiet>
         <p className="small muted">Запись уйдёт из расписания дня, но останется в истории клиента. Вернуть можно в любой момент.</p>
         <div className="links-row">
           <MutationForm save={setAppointmentStatus.bind(null, id, "cancelled")} submit="Отменить запись" icon="close" done="Запись отменена"><></></MutationForm>

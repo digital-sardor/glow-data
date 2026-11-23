@@ -1,4 +1,5 @@
 "use client";
+import { useAdvancedUpload } from "../../app/cabinet/appointments/photo-options";
 import { useEffect, useRef, useState } from "react";
 import { PhotoTile } from "../../components/ui/photo-tile";
 import { Button, Field, Input, Notice, Row, Select, Stack, Tag } from "../../components/ui";
@@ -21,6 +22,7 @@ export function CameraEditor({
   current: Photo[];
   previous: { id: string; angle: string }[];
 }) {
+  const reportUpload = useAdvancedUpload();
   const editor = useVisitEditor();
   const required = services.find((s) => s.name === (editor?.service ?? service).trim())?.angles ?? [];
   const [added, setAdded] = useState<Photo[]>([]);
@@ -103,7 +105,7 @@ export function CameraEditor({
     if (sending.current) return;
     sending.current = true;
     draft.current = d;
-    setBusy(true);
+    setBusy(true); reportUpload(true);
     setError("");
     setMessage("");
     try {
@@ -142,7 +144,7 @@ export function CameraEditor({
             : "Не удалось сохранить фото.",
       );
     } finally {
-      setBusy(false);
+      setBusy(false); reportUpload(false);
       sending.current = false;
     }
   }

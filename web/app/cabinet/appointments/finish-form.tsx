@@ -6,7 +6,7 @@ import { MutationForm } from "../../../components/ui/mutation-form";
 import type { FormState } from "../../../lib/practice";
 import type { Photo } from "../../../lib/photo-metadata";
 import { PaymentMethod } from "../payment-fields";
-import { PhotoCapture } from "./photo-capture";
+import { PhotoOptions } from "./photo-options";
 import { Term } from "../../../components/ui/term";
 import { OnceHint } from "../../../components/ui/once-hint";
 import { FractionalUse } from "../../../features/stock2/fractional-use";
@@ -39,13 +39,14 @@ export function ClearCloseDraft({ appointmentId }: { appointmentId: string }) {
   return null;
 }
 
-export function FinishForm({ save, appointmentId, requestKey, service, price, batches, photos, advance, advanceValue, aside, fields, initialPreset, back, early }: {
+export function FinishForm({ save, appointmentId, requestKey, service, price, batches, photos, advance, advanceValue, aside, fields, photoTools, initialPreset, back, early }: {
   save: (state: FormState, data: FormData) => Promise<FormState>;
   appointmentId: string; requestKey: string; service: string; price: string; batches: BatchChoice[];
   photos: Photo[]; advance: string; advanceValue: string;
   /** Справа на ноутбуке под итогом (прошлый визит, заметки); на телефоне — после формы. */
   aside?: React.ReactNode;
   fields?: React.ReactNode;
+  photoTools?: React.ReactNode;
   initialPreset?: VisitPreset | null;
   back: string;
   /** Запись ещё не наступила — день записи словами («27 ноября»): закрыть можно только с подтверждением (T3-03). */
@@ -134,6 +135,7 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
   const chosen = batches.find(item => item.id === batch);
   const left = chosen ? Math.max(0, Math.floor(Number(chosen.quantity))) : 0;
   const entered = Number(quantity.replace(",", "."));
+  const hasPayment = amounts.received.trim() !== "";
   const used = Number.isFinite(entered) && entered > 0 ? (fractional ? entered : Math.floor(entered)) : 0;
   const cost = Math.round(Number(chosen?.cost ?? 0) * used);
   const discountWrong = number(amounts.discount) > number(amounts.price);
@@ -147,8 +149,8 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
         back={{ href: back, label: "Назад к расписанию" }}
         before={<div className="close-total" aria-live="polite">
           <div className="close-total-main">
-            <span>{rest > 0 ? "Останется долг" : rest < 0 ? "Переплата уйдёт в аванс" : "Останется аванса"}</span>
-            <b className={rest > 0 ? "is-debt" : "is-advance"}>
+            <span>{rest > 0 ? (hasPayment ? "Останется долг" : "К оплате") : rest < 0 ? "Переплата уйдёт в аванс" : "Останется аванса"}</span>
+            <b className={rest > 0 ? (hasPayment ? "is-debt" : undefined) : "is-advance"}>
               {rest === 0 ? sum(Math.max(available - fromAdvance, 0)) : sum(Math.abs(rest))}
             </b>
           </div>
@@ -204,7 +206,7 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
         {/* Фото — сразу под «Что сделали» (находка U № 4): «до» снимают в начале приёма. После «до» полоса сама переходит на «после». */}
         <section className="form-group" aria-label="Фото текущего приёма">
           <h3>Фото</h3>
-          <PhotoCapture appointmentId={appointmentId} initialPhotos={photos} onBusy={setUploading} compact />
+          <PhotoOptions advanced={photoTools} appointmentId={appointmentId} initialPhotos={photos} onBusy={setUploading} compact />
         </section>
 
         <div className="form-group">

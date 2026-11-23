@@ -33,7 +33,7 @@ export async function CameraPanel({ appointmentId, status }: { appointmentId: st
   });
   if (!data) return null;
   return (
-    <MedicalDisclosure id="medical-camera" summary="Съёмка по ракурсам" icon="camera">
+    <MedicalDisclosure open id="medical-camera" summary="Съёмка по ракурсам" icon="camera">
       <CameraEditor appointmentId={appointmentId} {...data} />
     </MedicalDisclosure>
   );

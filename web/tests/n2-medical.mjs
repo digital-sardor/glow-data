@@ -11,6 +11,11 @@ import { withTestCabinet } from "./helpers/n2-cabinet.mjs";
 const preview = process.env.TEST_MEDICAL_PREVIEW === "1";
 const shots = process.env.TEST_SCREENSHOT_DIR;
 async function panel(page, id) {
+  if (id === "medical-camera") {
+    const after = page.getByText("Добавить фото после приёма", { exact: true });
+    if (await after.isVisible() && !await page.getByRole("button", { name: "По ракурсам", exact: true }).isVisible()) await after.click();
+    await page.getByRole("button", { name: "По ракурсам", exact: true }).click();
+  }
   const box = page.locator("#" + id);
   if (new URL(page.url()).hash === "#" + id) {
     await page.locator("#" + id + "[open]").waitFor();
