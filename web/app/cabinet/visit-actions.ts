@@ -1,5 +1,7 @@
 "use server";
 
+import { saveServiceVisit } from "../../features/services/visit-write";
+
 import {
   dayField, field, formId, InputError, mutate, paymentMethod, serviceByName, whole, type FormState,
 } from "../../lib/practice";
@@ -43,6 +45,7 @@ export async function closeVisit(id: string, _: FormState, data: FormData) {
       select * from glow.close_appointment(${id}, ${key}, ${visitDay}::date, ${service}, ${price}, ${discount},
         ${batch}, ${quantity}, ${received}, ${method}, ${advance}, ${notes})`;
     if (result.created) {
+      await saveServiceVisit(sql, result.visit_id, data);
       await sql`update glow.photos set visit_id = ${result.visit_id} where appointment_id = ${id} and uploaded_at is not null`;
       if (upcoming) {
         await agreeNextStep(sql, appointment.client_id, id, service, upcoming.from, upcoming.to, price - discount);

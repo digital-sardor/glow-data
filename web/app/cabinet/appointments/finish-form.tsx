@@ -9,6 +9,7 @@ import { PaymentMethod } from "../payment-fields";
 import { PhotoCapture } from "./photo-capture";
 import { Term } from "../../../components/ui/term";
 import { OnceHint } from "../../../components/ui/once-hint";
+import { VisitEditorContext, type VisitPreset } from "../../../features/services/visit-context";
 import { fullNumber } from "../../../lib/money-format";
 
 export type BatchChoice = { id: string; name: string; series: string; quantity: string; unit: string; cost: string };
@@ -35,13 +36,14 @@ export function ClearCloseDraft({ appointmentId }: { appointmentId: string }) {
   return null;
 }
 
-export function FinishForm({ save, appointmentId, requestKey, service, price, batches, photos, advance, advanceValue, aside, fields, back, early }: {
+export function FinishForm({ save, appointmentId, requestKey, service, price, batches, photos, advance, advanceValue, aside, fields, initialPreset, back, early }: {
   save: (state: FormState, data: FormData) => Promise<FormState>;
   appointmentId: string; requestKey: string; service: string; price: string; batches: BatchChoice[];
   photos: Photo[]; advance: string; advanceValue: string;
   /** Справа на ноутбуке под итогом (прошлый визит, заметки); на телефоне — после формы. */
   aside?: React.ReactNode;
   fields?: React.ReactNode;
+  initialPreset?: VisitPreset | null;
   back: string;
   /** Запись ещё не наступила — день записи словами («27 ноября»): закрыть можно только с подтверждением (T3-03). */
   early?: string;
@@ -49,14 +51,18 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
   const [earlyOk, setEarlyOk] = useState(false);
   const [overOk, setOverOk] = useState(false);
   const [uploading, setUploading] = useState(false);
-  const [serviceName, setServiceName] = useState(service);
+  const initialService = initialPreset?.service ?? service;
+  const initialPrice = initialPreset?.price ?? price;
+  const initialBatch = initialPreset?.batch ?? "";
+  const initialQuantity = initialPreset?.quantity ?? "1";
+  const [serviceName, setServiceName] = useState(initialService);
   // Раскрыто сразу, только если цену или услугу надо ввести; дальше открытием управляет пользователь.
-  const [editOpen] = useState(() => !number(price) || !service);
-  const [batch, setBatch] = useState("");
-  const [quantity, setQuantity] = useState("1");
+  const [editOpen] = useState(() => !number(initialPrice) || !initialService);
+  const [batch, setBatch] = useState(initialBatch);
+  const [quantity, setQuantity] = useState(initialQuantity);
   const [nextWindow, setNextWindow] = useState("");
   const [useAdvance, setUseAdvance] = useState(false);
-  const [amounts, setAmounts] = useState({ price, discount: "", received: "" });
+  const [amounts, setAmounts] = useState({ price: initialPrice, discount: "", received: "" });
   const [agreement, setAgreement] = useState("");
   const [notes, setNotes] = useState("");
   const [range, setRange] = useState({ from: "", to: "" });
@@ -72,7 +78,7 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
         const d = JSON.parse(raw) as CloseDraft;
         setServiceName(d.serviceName); setAmounts(d.amounts); setQuantity(d.quantity); setNextWindow(d.nextWindow);
         setUseAdvance(d.useAdvance); setAgreement(d.agreement); setNotes(d.notes); setRange({ from: d.from, to: d.to }); setFreeOk(d.freeOk);
-        if (batches.some(item => item.id === d.batch)) setBatch(d.batch);
+        setBatch(batches.some(item => item.id === d.batch) ? d.batch : "");
         setRestored(true);
       }
     } catch { /* повреждённый черновик — начинаем с чистой формы */ }
@@ -83,20 +89,34 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
   useEffect(() => {
     if (!loaded.current) return;
     const d: CloseDraft = { serviceName, amounts, batch, quantity, nextWindow, useAdvance, agreement, notes, from: range.from, to: range.to, freeOk };
-    const touched = serviceName !== service || amounts.price !== price || amounts.discount || amounts.received || batch || nextWindow
+    const touched = serviceName !== initialService || amounts.price !== initialPrice || amounts.discount || amounts.received
+      || batch !== initialBatch || quantity !== initialQuantity || nextWindow
       || useAdvance || agreement || notes || range.from || range.to;
     try {
       if (touched) localStorage.setItem(draftKey(appointmentId), JSON.stringify(d));
       else localStorage.removeItem(draftKey(appointmentId));
     } catch { /* закрытый режим */ }
-  }, [appointmentId, serviceName, amounts, batch, quantity, nextWindow, useAdvance, agreement, notes, range, freeOk, service, price]);
+  }, [appointmentId, serviceName, amounts, batch, quantity, nextWindow, useAdvance, agreement, notes, range, freeOk, initialService, initialPrice, initialBatch, initialQuantity]);
   function resetDraft() {
     try { localStorage.removeItem(draftKey(appointmentId)); } catch { /* закрытый режим */ }
     loaded.current = false;
-    setServiceName(service); setAmounts({ price, discount: "", received: "" }); setBatch(""); setQuantity("1"); setNextWindow("");
+    setServiceName(initialService); setAmounts({ price: initialPrice, discount: "", received: "" });
+    setBatch(initialBatch); setQuantity(initialQuantity); setNextWindow("");
     setUseAdvance(false); setAgreement(""); setNotes(""); setRange({ from: "", to: "" }); setFreeOk(false); setRestored(false);
     window.setTimeout(() => { loaded.current = true; }, 0);
   }
+  function applyPreset(preset: VisitPreset) {
+    if (preset.service !== undefined) setServiceName(preset.service);
+    const price = preset.price;
+    if (price !== undefined) setAmounts(current => ({ ...current, price }));
+    if (preset.batch !== undefined) setBatch(preset.batch);
+    if (preset.quantity !== undefined) setQuantity(preset.quantity);
+    if (preset.range) {
+      setNextWindow("custom");
+      setRange(preset.range);
+    }
+  }
+
   const available = number(advanceValue);
   const due = Math.max(0, number(amounts.price) - number(amounts.discount));
   const received = number(amounts.received);
@@ -137,7 +157,9 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
           </dl>
           {uploading && <p className="note">Фото ещё загружается — кнопка станет доступна после загрузки.</p>}
         </div>}>
-        {fields}
+        <VisitEditorContext.Provider value={{ service: serviceName, discount: amounts.discount, batch, quantity, apply: applyPreset }}>
+          {fields}
+        </VisitEditorContext.Provider>
         <input type="hidden" name="key" value={requestKey} />
         {restored && <p className="draft-note" role="status"><Icon name="refresh" />Вернули несохранённые данные этого приёма.
           <button type="button" className="link-btn" onClick={resetDraft}>Начать заново</button></p>}

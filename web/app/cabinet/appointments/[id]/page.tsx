@@ -1,3 +1,4 @@
+import { getAppointmentPreset } from "../../../../features/services/presets";
 import { FeatureSlot } from "../../../../features/tier/outlet";
 import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
@@ -49,7 +50,8 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
       select sum(p.amount_sum)::text as amount, min(p.method::text) as method from glow.payments p
       where p.visit_id = ${current.id} and p.kind = 'receipt' and p.reversal_of is null
         and not exists (select from glow.payments r where r.reversal_of = p.id)` : [];
-    return { appointment, last, current, photos, balance, batches, agreement, paid };
+    const preset = !current && appointment.status === "booked" ? await getAppointmentPreset(sql, id) : undefined;
+    return { appointment, last, current, photos, balance, batches, agreement, paid, preset };
   });
   const { appointment, last, current, balance } = data;
   const slotContext = { date: appointment.day, appointmentId: id, clientId: appointment.client_id,
@@ -116,7 +118,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
       </div>
     </Section> : <>
       {/* Открытый приём: форма на всю ширину; на ноутбуке итог с кнопкой — карточкой справа, под ним прошлый визит. */}
-      <FinishForm fields={<FeatureSlot name="appointmentFields" context={slotContext} />} appointmentId={id} requestKey={randomUUID()} save={closeVisit.bind(null, id)}
+      <FinishForm initialPreset={data.preset} fields={<FeatureSlot name="appointmentFields" context={slotContext} />} appointmentId={id} requestKey={randomUUID()} save={closeVisit.bind(null, id)}
         service={appointment.service ?? ""} price={appointment.price ?? ""} batches={[...data.batches]}
         photos={[...data.photos]} advance={money(balance.advance)} advanceValue={balance.advance} back={`/cabinet?day=${appointment.day}`}
         early={appointment.day > appointment.today ? dateText(appointment.day) : undefined}
