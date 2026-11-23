@@ -5,11 +5,13 @@ const form = (name, path, button) => ({
   prepare: button && (page => page.locator(button).filter({ visible: true }).first().click()),
 });
 
-export function workingScreens(ids, tier) {
+const financePath = ids => "/cabinet/finances?p=custom&from=" + ids.to.slice(0, 7) + "-01&to=" + ids.to;
+
+export function workingScreens(ids, tier, enabled) {
   const pro = tier === "pro";
   const client = "/cabinet/clients/" + ids.client;
   const catalog = "/cabinet/settings/services";
-  const finance = "/cabinet/finances?p=custom&from=" + ids.to.slice(0, 7) + "-01&to=" + ids.to;
+  const finance = financePath(ids);
   const analytics = "/cabinet/analytics?p=custom&from=" + ids.from + "&to=" + ids.to;
   const today = "/cabinet?day=" + ids.day;
   const view = (name, path, id) => ({ name: name + "-" + id, path: path + "?view=" + id, selector: '.cl-main[data-view="' + id + '"]' });
@@ -29,7 +31,8 @@ export function workingScreens(ids, tier) {
     { name: "login", path: "/login", selector: "form input[type=password]" },
     { name: "register", path: "/register", selector: "form input[type=password]" },
     { name: "welcome", path: "/welcome", selector: "#owner_name", expand: true },
-    { name: "settings", path: "/cabinet/settings", selector: '[data-tier="' + tier + '"][aria-checked="true"]', expand: true },
+    { name: "settings", path: "/cabinet/settings", selector: "main h1", expand: true },
+    { name: "settings-version", path: "/cabinet/settings#version", selector: '[data-tier="' + tier + '"][aria-checked="true"]' },
     { name: "today", path: today, selector: "#agreements", expand: true },
     { name: "week", path: today + "&view=week", selector: ".wk" },
     { name: "month", path: today + "&view=month", selector: ".ml" },
@@ -64,7 +67,32 @@ export function workingScreens(ids, tier) {
     { name: "passport", path: catalog + "?service=" + ids.service, selector: ".service-editor", expand: true },
     { name: "retention", path: "/cabinet/retention", selector: pro ? '[aria-label="Причина"]' : ".pro-lock", expand: true },
     ...(pro ? [form("retention-message", "/cabinet/retention", 'button[aria-label^="Написать:"]')] : []),
-  ];
+  ].filter(screen => {
+    if (["week", "month"].includes(screen.name)) return enabled.schedule;
+    if (["services", "new-service", "passport"].includes(screen.name)) return enabled.services;
+    if (screen.name.startsWith("retention")) return enabled.retention;
+    return true;
+  });
+}
+
+// В текущем кабинете K/F могут выключить функцию. Сначала сверяем её вход с прямым
+// адресом из Pro. На отдельной копии с кандидатами все три входа обязательны.
+export async function publishedModules(page, ids) {
+  await page.goto("/cabinet?day=" + ids.day);
+  await page.locator("#agreements").waitFor();
+  const schedule = await page.locator(".schedule-views").count() > 0;
+  const retention = await page.locator('a[href="/cabinet/retention"]').count() > 0;
+  await page.goto("/cabinet/settings#version");
+  await page.locator('[data-tier="pro"][aria-checked="true"]').waitFor();
+  const services = await page.locator('a[href="/cabinet/settings/services"]').count() > 0;
+  for (const [path, advertised] of [["/cabinet/settings/services", services], ["/cabinet/retention", retention]]) {
+    const reply = await page.request.get(path, { maxRedirects: 0 });
+    if (reply.status() !== (advertised ? 200 : 404)) throw new Error("Вход в разделе и прямой адрес расходятся: " + path);
+  }
+  if (process.env.N2_LAYOUT_CANDIDATES === "1" && !(schedule && retention && services)) {
+    throw new Error("На копии с кандидатами отсутствует вход в расписание, услуги или возврат");
+  }
+  return { schedule, retention, services };
 }
 
 // Третья волна появляется под флажками. Берём только входы, доступные данной версии.
@@ -83,6 +111,11 @@ export async function additionalScreens(page, ids) {
   };
   const growth = "/cabinet/growth";
   const settingsLinks = await links("/cabinet/settings", 'a[href^="/cabinet/growth"]');
+  const groups = await page.locator('nav[aria-label="Группы настроек"] a[href^="#"]').evaluateAll(items =>
+    items.map(link => link.hash.slice(1)));
+  for (const id of groups.filter(id => id !== "version")) {
+    routes.set(id, { name: id, path: "/cabinet/settings#" + id, selector: "#panel-" + id + ":not([hidden])", expand: true });
+  }
   const today = "/cabinet?day=" + ids.day;
   await links(today, 'a[href^="/cabinet/growth"]');
   if (await page.locator('[href="#day-notifications"]').count()) {
@@ -120,6 +153,15 @@ export async function additionalScreens(page, ids) {
         prepare: page => page.getByRole("button", { name: "Завершить показ", exact: true }).click(),
       });
     }
+  }
+  const finance = financePath(ids);
+  await links(finance, 'a[href^="/cabinet/finances"]');
+  await page.locator("#operations").waitFor({ state: "attached" });
+  const tabs = await page.locator('main [role="tab"][aria-controls]').evaluateAll(items =>
+    items.map(el => ({ id: el.id.replace(/^tab-/, ""), panel: el.getAttribute("aria-controls") })));
+  for (const tab of tabs) {
+    const name = "finance-tab-" + tab.id;
+    routes.set(name, { name, path: finance + "#" + tab.id, selector: "#" + tab.panel + ":not([hidden])", expand: true });
   }
   return [...routes.values()];
 }

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { authenticate, base, browserForTest, query } from "./local.mjs";
 import { withTestCabinet } from "./helpers/n2-cabinet.mjs";
-import { additionalScreens, workingScreens } from "./helpers/n2-layout-screens.mjs";
+import { additionalScreens, publishedModules, workingScreens } from "./helpers/n2-layout-screens.mjs";
 import { withLayoutCabinet } from "./helpers/n2-layout-fixture.mjs";
 
 const web = fileURLToPath(new URL("../", import.meta.url));
@@ -83,6 +83,8 @@ export async function checkWorkingLayout(audit) {
       await authenticate(await login.newPage(), user, false);
       const cookies = await login.cookies();
       const discovery = await login.newPage();
+      const enabled = await publishedModules(discovery, ids);
+      console.log("Входы модулей в Pro:", enabled);
       for (const tier of tiers) {
         query(`insert into glow.cabinet_prefs (cabinet_id,key,value) values ('${id}','cabinet-tier','${tier}')
           on conflict(cabinet_id,key) do update set value=excluded.value`);
@@ -94,7 +96,7 @@ export async function checkWorkingLayout(audit) {
           if (tier === "pro") expected.push("growth-windows", "growth-price", "medical-show", "medical-show-exit", "medical-passport", "notifications");
           for (const name of expected) assert.ok(extra.some(s => s.name === name), "Нет входа в " + name + " для " + tier);
         }
-        const screens = [...workingScreens(ids, tier), ...extra].filter(screen => !names || names.includes(screen.name));
+        const screens = [...workingScreens(ids, tier, enabled), ...extra].filter(screen => !names || names.includes(screen.name));
         for (const touch of [true, false]) {
           const deviceWidths = widths.filter(width => (width < 1024) === touch);
           if (deviceWidths.length === 0) continue;
