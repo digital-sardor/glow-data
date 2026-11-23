@@ -65,10 +65,10 @@ export function ProcedureTimer({ steps }: { steps: TimerStep[] }) {
     <p className="timer-note" aria-live="polite">{finished ? `${step.label} — время вышло` : running ? `${step.label} · идёт` : step.label}</p>
     <div className="timer-do">
       {finished
-        ? index < steps.length - 1 ? <button type="button" className="btn btn-primary btn-lg" onClick={() => go(index + 1)}><Icon name="arrow-right" />{steps[index + 1].label}</button>
+        ? index < steps.length - 1 ? <button type="button" className="btn btn-lg" onClick={() => go(index + 1)}><Icon name="arrow-right" />{steps[index + 1].label}</button>
           : <button type="button" className="btn btn-lg" onClick={() => go(0)}><Icon name="refresh" />Сначала</button>
         : running ? <button type="button" className="btn btn-lg" onClick={pause}>Пауза</button>
-          : <button type="button" className="btn btn-primary btn-lg" onClick={start}><Icon name="clock" />{pausedLeft !== null ? "Продолжить" : "Запустить"}</button>}
+          : <button type="button" className="btn btn-lg" onClick={start}><Icon name="clock" />{pausedLeft !== null ? "Продолжить" : "Запустить"}</button>}
     </div>
   </div>;
 }

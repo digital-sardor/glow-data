@@ -11,3 +11,8 @@
   [id^="stock2-"] .stock2-list a { display: inline-flex; align-items: center; }
 }
 [id^="stock2-"] .date-btn { min-width: var(--h-touch); }
+/* K: подряд идущие разделы склада — одним сгруппированным списком с тонкими разделителями, без пяти отдельных плашек с зазором 20px. */
+.page > details[id^="stock2-"]:has(+ details[id^="stock2-"]) { border-bottom-width: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.page > details[id^="stock2-"] + details[id^="stock2-"] { margin-top: -20px; border-top-color: var(--line-soft); border-top-left-radius: 0; border-top-right-radius: 0; }
+.page > details[id^="stock2-"] + details[id^="stock2-"] > summary { border-top-left-radius: 0; border-top-right-radius: 0; }
+.page > details[id^="stock2-"]:has(+ details[id^="stock2-"]) > summary { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }

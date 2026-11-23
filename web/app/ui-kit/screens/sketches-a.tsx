@@ -29,9 +29,9 @@ export function ServicesSketch() {
       <div className="price-list" style={{ padding: "0 18px 6px" }}>
         {list.map(item => <a key={item.id} href="#" className="price-row">
           <span className="price-name"><b>{item.name}</b><small>{item.minutes} мин{item.prepName ? ` · ${item.prepName}` : " · без препарата"}</small></span>
-          <span className="price-extra">{item.repeat ? <>Повтор через {item.repeat.from}–{item.repeat.to} дн.<small>по {item.repeat.n} повторам</small></> : <>Повтор не задан<small>мало повторов в истории</small></>}</span>
-          <span className="price-extra">{money(item.perHour)} сум в час<small>после препарата, {item.count} {plural(item.count, "визит", "визита", "визитов")} за год</small></span>
-          <span className="price-cost"><span className="money">{money(item.price)}<span className="unit"> сум</span></span>{item.coursePrice ? <small>в курсе {money(item.coursePrice)}</small> : <small>разово</small>}</span>
+          <span className="price-extra">{item.repeat ? <>Повтор через {item.repeat.from}–{item.repeat.to} дн.<small>по {item.repeat.n} {plural(item.repeat.n, "повтору", "повторам", "повторам")} в истории</small></> : <>Повтор не задан<small>мало повторов в истории</small></>}</span>
+          <span className="price-extra">{money(item.perHour)}&nbsp;сум в час<small>после препарата, {item.count} {plural(item.count, "визит", "визита", "визитов")} за год</small></span>
+          <span className="price-cost"><span className="money">{money(item.price)}<span className="unit">&nbsp;сум</span></span>{item.coursePrice ? <small>курс · {money(item.coursePrice)}&nbsp;сум</small> : null}</span>
         </a>)}
       </div>
     </Section>
@@ -63,12 +63,12 @@ export function PassportSketch() {
         </Section>
         <Section title="Повтор и курс" icon="course">
           <div className="row">
-            <Input label="Повтор через, от дней" inputMode="numeric" defaultValue={repeat ? String(repeat.from) : ""} />
-            <Input label="до дней" inputMode="numeric" defaultValue={repeat ? String(repeat.to) : ""} />
+            <Input label="Повтор через, от дней" inputMode="numeric" placeholder="Например, 20" defaultValue={repeat ? String(repeat.from) : ""} />
+            <Input label="до дней" inputMode="numeric" placeholder="Например, 60" defaultValue={repeat ? String(repeat.to) : ""} />
           </div>
           <p className="field-hint">{repeat
             ? <>По вашей истории клиентки возвращаются через {repeat.from}–{repeat.to} дней ({repeat.n} {plural(repeat.n, "повтор", "повтора", "повторов")}).</>
-            : <>В истории пока мало повторов этой услуги — задайте срок сами, по нему появятся напоминания в «Вернуть».</>}</p>
+            : <>Мало повторов в истории — задайте срок сами.</>}</p>
           <div className="row">
             <Input label="Процедур в курсе" inputMode="numeric" defaultValue="4" />
             <Input label="Интервал в курсе, дней" inputMode="numeric" defaultValue="28" />
@@ -77,13 +77,13 @@ export function PassportSketch() {
             <span className="switch-text"><b>Контрольный визит</b><small>Напомнить через 14 дней после процедуры</small></span><span className="switch"><i /></span>
           </button>
         </Section>
+        <div className="form-actions"><Button variant="primary" size="lg" icon="check" block>Сохранить паспорт</Button></div>
+      </div>
+      <div className="col">
         <Section title="Памятки клиентке" icon="agreement" description="Текст уходит в сообщение «до» и «после» — отправляете вы.">
           <Field label="Перед процедурой"><textarea placeholder="Например: за день без алкоголя, не загорать неделю" /></Field>
           <Field label="После процедуры"><textarea defaultValue="Без солнца 3 дня. Не трогать места уколов, не ходить в сауну 2 недели." /></Field>
         </Section>
-        <div className="form-actions"><Button variant="primary" size="lg" icon="check" block>Сохранить паспорт</Button></div>
-      </div>
-      <div className="col col-sticky">
         <Section title="Как идёт услуга" icon="bars" description="За 12 месяцев, из закрытых визитов.">
           <dl className="kpis kpis-2">
             <KpiTile label="Визитов" value={String(item.count)} note={`${item.clients} ${plural(item.clients, "клиентка", "клиентки", "клиенток")}`} />
@@ -141,13 +141,18 @@ export function ScheduleSketch() {
           <div className="form-actions"><Button variant="primary" icon="check">Сохранить график</Button></div>
         </Section>
         <Section title="Исключения" icon="window" description="Отпуск, выходной среди недели, другие часы в один день.">
-          <Empty art="calendar" title="Исключений нет" action={<Button size="sm" icon="plus">Добавить исключение</Button>}>
+          <Empty icon="today" title="Исключений нет" action={<Button size="sm" icon="plus">Добавить исключение</Button>}>
             Запись на нерабочий день пройдёт, но с предупреждением.
           </Empty>
         </Section>
+        <Section title="Выручка по дням недели" icon="bars" description={`Выручка за один рабочий день, 12 месяцев. Лучший — ${WD_LONG[best.weekday]}.`}>
+          <ValueBars caption="Выручка за рабочий день по дням недели" rows={byDay.map(day => ({
+            label: day.label, value: day.perDay, text: `${money(day.perDay)} сум`, note: `${day.days} ${plural(day.days, "день", "дня", "дней")}`,
+          }))} />
+        </Section>
       </div>
       <div className="col">
-        <Section title={`Ёмкость: ${nov.label.toLowerCase()}`} icon="clock" description={`${nov.workDays} ${plural(nov.workDays, "рабочий день", "рабочих дня", "рабочих дней")} · ${nov.capHours} ч по графику`}>
+        <Section title={`Загрузка: ${nov.label.toLowerCase()}`} icon="clock" description={`${nov.workDays} ${plural(nov.workDays, "рабочий день", "рабочих дня", "рабочих дней")} · ${nov.capHours} ч по графику`}>
           <Meter label="Загрузка месяца" total={nov.capHours} size="lg"
             head={<><b>{Math.round(nov.load * 100)} %</b><span>загрузка за 1–{Number(TODAY().slice(8))} ноября</span></>}
             parts={[
@@ -158,19 +163,14 @@ export function ScheduleSketch() {
         </Section>
         <Section title="Потолок графика" icon="line" description="Сколько даст месяц, если занять все рабочие часы — при вашей выручке за час приёма.">
           <Meter label="Выручка к потолку" total={nov.ceiling}
-            head={<><b>до {money(Math.round(nov.ceiling / 1e5) / 10)} млн</b><span>при полной загрузке</span></>}
+            head={<><b>до {String(Math.round(nov.ceiling / 1e5) / 10).replace(".", ",")}&nbsp;млн&nbsp;сум</b><span>при полной загрузке</span></>}
             parts={[{ value: nov.revenue, label: `Выручка 1–${Number(TODAY().slice(8))} ноября · ${money(nov.revenue)} сум`, tone: "accent" }]}
-            foot={<>Час приёма приносит в среднем <b>{money(nov.perBookedHour)} сум</b>.</>} />
+            foot={<>Час приёма приносит в среднем <b>{money(nov.perBookedHour)}&nbsp;сум</b>.</>} />
         </Section>
         <Section title="Цена рабочего дня" icon="cash">
-          <Empty art="money" title="Нужна аренда" action={<ActionLink href="#" size="sm" icon="plus">Добавить расход</ActionLink>}>
+          <Empty icon="finance" title="Нужна аренда" action={<ActionLink href="#" size="sm" icon="plus">Добавить расход</ActionLink>}>
             Добавьте аренду и постоянные расходы — покажем, сколько стоит рабочий день до первой клиентки и после какого приёма он окупается.
           </Empty>
-        </Section>
-        <Section title="Какой день кормит" icon="bars" description={`Выручка за один рабочий день, 12 месяцев. Лучший — ${WD_LONG[best.weekday]}.`}>
-          <ValueBars caption="Выручка за рабочий день по дням недели" rows={byDay.map(day => ({
-            label: day.label, value: day.perDay, text: `${money(day.perDay)} сум`, note: `${day.days} ${plural(day.days, "день", "дня", "дней")}`,
-          }))} />
         </Section>
       </div>
     </div>
@@ -188,10 +188,10 @@ export function WeekSketch() {
   const total = days.reduce((all, day) => all + day.items.length, 0);
   return <div className="page">
     <PageHeader title="Сегодня" subtitle={`${dayText(today)}, понедельник · на неделе ${total} ${plural(total, "запись", "записи", "записей")}`}
-      actions={<Button variant="primary" icon="plus">Записать клиента</Button>} />
+      actions={<Button icon="plus">Записать клиента</Button>} />
     <div className="spread" style={{ flexWrap: "wrap" }}>
       <div className="seg" role="group" aria-label="Вид"><button aria-pressed="false">День</button><button aria-pressed="true">Неделя</button><button aria-pressed="false">Месяц</button></div>
-      <div className="row row-center" style={{ gap: 6 }}>
+      <div className="row row-center" style={{ gap: 8 }}>
         <button className="icon-btn" aria-label="Прошлая неделя"><Icon name="chevron-left" /></button>
         <span className="small" style={{ fontWeight: 700 }}>{dayText(monday).split(" ")[0]}–{dayText(addDays(monday, 6))}</span>
         <button className="icon-btn" aria-label="Следующая неделя"><Icon name="chevron-right" /></button>

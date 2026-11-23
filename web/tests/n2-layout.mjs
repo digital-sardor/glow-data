@@ -11,6 +11,7 @@
 // Сознательное исключение в разметке: data-layout-ok на элементе (например, бегущая строка), с причиной рядом в коде.
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { authenticate, base, browserForTest } from "./local.mjs";
@@ -20,7 +21,8 @@ const WIDTHS = list(process.env.N2_LAYOUT_WIDTHS, ["375", "440", "768", "1440"])
 const THEMES = list(process.env.N2_LAYOUT_THEMES, ["light", "dark"]);
 const HEIGHT = { 375: 812, 440: 956, 768: 1024, 1440: 900 };
 const CABINET_ROUTES = ["/cabinet", "/cabinet/clients", "/cabinet/stock", "/cabinet/finances", "/cabinet/analytics",
-  "/cabinet/settings", "/cabinet/services", "/cabinet/retention", "/cabinet/profit", "/cabinet/advisor"];
+  "/cabinet/settings", "/cabinet/settings/services",
+  "/cabinet/retention"];
 
 async function sketchPaths() {
   const response = await fetch(new URL("/ui-kit/screens", base));
@@ -30,7 +32,7 @@ async function sketchPaths() {
 }
 
 /** Проверка внутри страницы. Возвращает список нарушений. */
-function audit({ touch, scope }) {
+export function audit({ touch, scope }) {
   const out = [];
   const vw = innerWidth;
   const minTarget = touch ? 44 : 32;
@@ -171,6 +173,8 @@ function audit({ touch, scope }) {
       const gap = dy < 0 ? dx : dx < 0 ? dy : Infinity;
       if (gap >= 7.5 || gap === Infinity) continue;
       if (dx < 0 && c.matches(LIST) && [...c.children].findIndex(k => k.contains(a.el)) !== [...c.children].findIndex(k => k.contains(b.el))) continue; // строки списка через линию
+      const da = a.el.closest("details.disclosure"), db = b.el.closest("details.disclosure");
+      if (dx < 0 && da && db && da !== db && da.parentElement === db.parentElement && (da.nextElementSibling === db || db.nextElementSibling === da)) continue; // раскрывающиеся разделы одной группой через линию
       out.push({ kind: "Тесно", text: `«${say(a.el)}» и «${say(b.el)}»: зазор ${Math.max(0, Math.round(gap))}px, нужно от 8`, where: where(c) });
     }
   }
@@ -222,12 +226,12 @@ function audit({ touch, scope }) {
   return [...unique.values()];
 }
 
-async function run() {
+async function run({ includeCabinet = true } = {}) {
   const browser = await browserForTest();
   const all = [];
   const paths = list(process.env.N2_LAYOUT_PATHS, null);
   const sketches = paths ? paths.filter(path => !path.startsWith("/cabinet")) : process.env.N2_LAYOUT_SKETCHES === "0" ? [] : await sketchPaths();
-  const wantCabinet = process.env.N2_LAYOUT_CABINET !== "0" && (!paths || paths.some(path => path.startsWith("/cabinet")));
+  const wantCabinet = includeCabinet && process.env.N2_LAYOUT_CABINET !== "0" && (!paths || paths.some(path => path.startsWith("/cabinet")));
   const demo = { email: process.env.DEMO_CABINET_EMAIL, password: process.env.DEMO_CABINET_PASSWORD };
   const hasDemo = Boolean(demo.email && demo.password);
   if (wantCabinet && !hasDemo) console.log("Кабинет пропущен: в .env.local нет DEMO_CABINET_EMAIL / DEMO_CABINET_PASSWORD.");
@@ -256,8 +260,8 @@ async function run() {
               return size === width ? await page.evaluate(audit, { touch, scope: process.env.N2_LAYOUT_SCOPE || null })
                 : [{ kind: "Прокрутка вбок", text: `окно растянулось до ${size}px — страница шире экрана`, where: "—" }];
             } catch (error) {
-              if (attempt >= 3 || !/context was destroyed|navigat|Target closed/i.test(String(error))) throw error;
-              await page.waitForTimeout(1500);
+              if (attempt >= 4 || !/context was destroyed|navigat|Target closed|ERR_CONNECTION|ERR_EMPTY_RESPONSE|Timeout/i.test(String(error))) throw error;
+              await page.waitForTimeout(attempt * 4000);
             }
           }
         };
@@ -283,13 +287,18 @@ async function run() {
           if (!cabinetPaths) {
             cabinetPaths = [];
             for (const path of CABINET_ROUTES) {
-              const response = await page.goto(path);
+              const response = await page.goto(path).catch(() => null);
               if (response && response.status() < 400 && new URL(page.url()).pathname === path) cabinetPaths.push(path);
             }
-            await page.goto("/cabinet/clients");
+            if (cabinetPaths.includes("/cabinet/settings/services")) {
+              await page.goto("/cabinet/settings/services").catch(() => null);
+              const editor = await page.locator('a[href*="?service="]').first().getAttribute("href").catch(() => null);
+              if (editor) cabinetPaths.push(editor);
+            }
+            await page.goto("/cabinet/clients").catch(() => null);
             const card = await page.locator('a[href^="/cabinet/clients/"]').first().getAttribute("href").catch(() => null);
             if (card) cabinetPaths.push(card);
-            await page.goto("/cabinet");
+            await page.goto("/cabinet").catch(() => null);
             const visit = await page.locator('a[href^="/cabinet/appointments/"]').first().getAttribute("href").catch(() => null);
             if (visit) cabinetPaths.push(visit);
           }
@@ -322,4 +331,13 @@ async function run() {
   console.log("n2-layout: всё чисто");
 }
 
-await run();
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
+  // Точечные вызовы модулей сохраняют свои пути, учётные данные и область.
+  if (process.env.N2_LAYOUT_PATHS || process.env.N2_LAYOUT_CABINET === "0" || process.env.N2_LAYOUT_SCOPE) {
+    await run();
+  } else {
+    if (process.env.N2_LAYOUT_SKETCHES !== "0") await run({ includeCabinet: false });
+    const { checkWorkingLayout } = await import("./n2-layout-working.mjs");
+    await checkWorkingLayout(audit);
+  }
+}

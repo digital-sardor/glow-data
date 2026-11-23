@@ -40,7 +40,7 @@ export function MessageComposer({ to, phone, channel, templates, defaultKey, onO
         <span className="visually-hidden">Текст сообщения</span>
         <textarea value={text} rows={Math.max(3, Math.ceil(text.length / 38))} onChange={event => setTexts(all => ({ ...all, [key]: event.target.value }))} />
       </label>
-      <p className="msg-meta">{hint ?? "Текст можно поправить. Отправляете вы — в мессенджере."}</p>
+      <p className="msg-meta">{hint ?? `Текст можно изменить здесь или в ${channelName[channel]} перед отправкой.`}</p>
     </div>
     {href && <a className="btn btn-primary btn-lg btn-block msg-open" href={href} target="_blank" rel="noreferrer"
       onClick={() => onOpen?.(key, text)}>

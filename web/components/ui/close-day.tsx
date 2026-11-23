@@ -42,5 +42,6 @@ export function CloseDayList({ items, summary, onToggle }: { items: CloseDayItem
         </li>;
       })}
     </ol>}
+    {!all && <p className="cday-left">Осталось {total - count} — отметьте, и день закроется сам.</p>}
   </div>;
 }

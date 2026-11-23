@@ -61,17 +61,18 @@ export function NowCard({ when, status, name, service, facts, action, aside }: {
 }
 
 /** Плитка показателя (тот же .kpi, что в «Финансах»): подпись, значение, сравнение словами. */
-export function KpiTile({ label, money, value, unit, delta, good, note, dot }: {
+export function KpiTile({ label, money, value, unit, delta, good, note, noteTone, dot, lead }: {
   label: string; money?: number; value?: string; unit?: string;
-  /** «+4 п. к октябрю» */ delta?: string; good?: boolean; note?: ReactNode; dot?: string;
+  /** «+4 п. к октябрю» */ delta?: string; good?: boolean; note?: ReactNode; noteTone?: "warn"; dot?: string;
+  /** Главная плитка ряда (одна на ряд): число крупнее, мягкая заливка. */ lead?: boolean;
 }) {
-  return <div className="kpi">
+  return <div className="kpi" data-lead={lead ? "" : undefined}>
     <dt>{dot && <span className="kpi-dot" style={{ background: dot }} />}{label}</dt>
     <dd>
       <p className="kpi-value">{money !== undefined ? <FitMoney value={money} rounded /> : <>{value}{unit && <span className="unit"> {unit}</span>}</>}</p>
       {delta && <p className="kpi-delta" data-good={good === undefined ? undefined : String(good)}>
         {good !== undefined && <Icon name={good ? "arrow-up-right" : "arrow-down-right"} />}{delta}</p>}
-      {note && <p className="kpi-note">{note}</p>}
+      {note && <p className="kpi-note" data-tone={noteTone}>{note}</p>}
     </dd>
   </div>;
 }

@@ -360,9 +360,8 @@ export function ValueBars({ rows, caption }: { rows: { label: string; value: num
   const max = Math.max(1, ...rows.map(row => row.value));
   return <figure className="hbars hbars-plain" aria-label={caption}>
     <ul>{rows.map((row, index) => <li key={row.label} style={{ animationDelay: `${index * 40}ms` }} data-tone={row.tone}>
-      <div className="hbars-head"><span>{row.label}</span><b className="num">{row.text}</b></div>
+      <div className="hbars-head"><span>{row.label}{row.note && <small className="hbars-note"> · {row.note}</small>}</span><b className="num">{row.text}</b></div>
       <div className="hbars-track"><i className="hbars-now" style={{ width: `${Math.max((row.value / max) * 100, row.value > 0 ? 2 : 0)}%` }} /></div>
-      {row.note && <small className="hbars-note">{row.note}</small>}
     </li>)}</ul>
   </figure>;
 }

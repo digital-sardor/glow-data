@@ -39,7 +39,7 @@ export const dayDiff = (a: string, b: string) => Math.round((Date.parse(b + "T12
 export const dayText = (date: string) => `${Number(date.slice(8, 10))} ${MONTHS_GEN[Number(date.slice(5, 7)) - 1]}`;
 /** «24–29 ноября», «28 ноября – 3 декабря». */
 export const rangeText = (from: string, to: string) => from.slice(0, 7) === to.slice(0, 7)
-  ? `${Number(from.slice(8, 10))}–${dayText(to)}` : `${dayText(from)} – ${dayText(to)}`;
+  ? `${Number(from.slice(8, 10))}\u2060–\u2060${dayText(to).replace(" ", "\u00a0")}` : `${dayText(from).replace(" ", "\u00a0")} – ${dayText(to).replace(" ", "\u00a0")}`;
 export const min = (time: string) => { const [h, m] = time.split(":").map(Number); return h * 60 + m; };
 export const hhmm = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 export const sum = (values: number[]) => values.reduce((all, value) => all + value, 0);
@@ -238,7 +238,7 @@ export function returnList(asOf: string) {
     const next = plan.steps.find(s => s.status !== "сделано");
     if (!next || future(plan.clientId) || next.from > addDays(asOf, 21)) continue;
     const c = client(plan.clientId);
-    out.push({ ...base(c), kind: "course", title: c.name, reason: `${plan.name}: сделано ${done} из ${plan.steps.length}, следующая — ${rangeText(next.from, next.to)}`, amount: next.price, amountLabel: "процедура курса", due: next.from });
+    out.push({ ...base(c), kind: "course", title: c.name, reason: `${plan.name}: ${done} из ${plan.steps.length} · следующая ${rangeText(next.from, next.to)}`, amount: next.price, amountLabel: "процедура курса", due: next.from });
   }
   for (const ag of cab.agreements.filter(a => (a.result === "ждёт" || a.result === "просрочено") && a.from <= addDays(asOf, 7) && a.created <= asOf)) {
     if (out.some(item => item.clientId === ag.clientId) || future(ag.clientId)) continue;
@@ -246,8 +246,8 @@ export function returnList(asOf: string) {
     const last = cab.visits.filter(v => v.clientId === c.id && v.date <= asOf).at(-1);
     const svc = last ? service(visitService(last)) : null;
     const kind = /контрол/i.test(ag.text) ? "control" as const : "repeat" as const;
-    out.push({ ...base(c), kind, title: c.name, reason: `${ag.text} · ${ag.to < asOf ? "срок прошёл " + dayText(ag.to) : "окно " + rangeText(ag.from, ag.to)}`,
-      amount: svc?.price, amountLabel: svc ? svc.name.toLowerCase() : undefined, due: ag.from });
+    out.push({ ...base(c), kind, title: c.name, reason: `${kind === "control" ? "Контрольный визит" : svc ? "Пора на повтор: " + svc.name.toLowerCase() : "Пора на повтор"} · ${ag.to < asOf ? "срок прошёл " + dayText(ag.to) : rangeText(ag.from, ag.to)}`,
+      amount: svc?.price, amountLabel: "по прайсу", due: ag.from });
   }
   for (const c of cab.clients) {
     if (out.some(item => item.clientId === c.id)) continue;
@@ -266,7 +266,8 @@ export function returnList(asOf: string) {
   }
   for (const c of cab.clients) {
     const b = balance(c.id, asOf, true);
-    if (b < 0) out.push({ ...base(c), kind: "debt", title: c.name, reason: "Долг за прошлый визит", amount: -b, amountLabel: "долг", due: asOf });
+    const lastPaid = cab.visits.filter(v => v.clientId === c.id && v.date <= asOf).at(-1);
+    if (b < 0) out.push({ ...base(c), kind: "debt", title: c.name, reason: lastPaid ? `Не оплачено после визита ${dayText(lastPaid.date)}` : "Не оплачено", amount: -b, due: asOf });
   }
   const order = { course: 0, repeat: 1, control: 2, long: 3, birthday: 4, debt: 5 };
   return out.sort((a, b) => order[a.kind] - order[b.kind] || (a.due ?? "").localeCompare(b.due ?? ""));

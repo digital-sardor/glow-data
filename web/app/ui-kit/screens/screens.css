@@ -28,3 +28,5 @@
   .sheet-demo { width: min(100%, 480px); margin: 8px auto 0; padding: 20px; border-radius: var(--r-xl); }
   .sheet-demo-grip { display: none; }
 }
+/* Тёмный эскиз: фон документа под страницей тоже тёмный (иначе внизу длинной страницы видна светлая полоса). */
+html:has(.sketch-app[data-theme="dark"]) { background: #0F0F10; color-scheme: dark; }
