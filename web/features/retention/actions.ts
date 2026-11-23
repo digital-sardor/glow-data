@@ -8,17 +8,18 @@ import { isTemplateKey, messageHref, templateTokens } from "./messages";
 import { field, refresh, unavailable, uuid } from "./form";
 
 export async function saveTemplate(_: FormState, data: FormData): Promise<FormState> {
-  const key = field(data, "key"), body = field(data, "body");
+  const key = field(data, "key"), body = field(data, "body"), language = field(data, "language") || "ru";
   const knownTokens = new Set<string>(templateTokens);
-  if (!isTemplateKey(key) || !body || [...body].length > 1000) return { error: "Введите текст до 1000 знаков." };
+  if (!isTemplateKey(key) || !["ru", "uz"].includes(language) || !body || [...body].length > 1000) return { error: "Введите текст до 1000 знаков." };
   if ([...body.matchAll(/\{[^{}]*\}/gu)].some(match => !knownTokens.has(match[0]))) {
     return { error: "Проверьте слова для подстановки в фигурных скобках." };
   }
+  const storageKey = language === "uz" ? key + "_uz" : key;
   const saved = await inCabinet(async sql => {
     if (!await can("templates", sql)) return false;
     if (key === "campaign" && !await can("campaigns", sql)) return false;
     if (key.startsWith("care_") && !await can("followup", sql)) return false;
-    await sql`insert into glow.retention_templates (key, body) values (${key}, ${body})
+    await sql`insert into glow.retention_templates (key, body) values (${storageKey}, ${body})
       on conflict (cabinet_id, key) do update set body = excluded.body`;
     return true;
   });

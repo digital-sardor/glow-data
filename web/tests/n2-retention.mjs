@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash, randomBytes } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -142,6 +143,10 @@ async function checkBrowser(user, id) {
     }
     await page.getByRole("button", { name: "Написать: Гулнора Сейчас" }).click();
     const sheet = page.getByRole("dialog", { name: "Написать: Гулнора Сейчас" });
+    await sheet.getByRole("button", { name: "O‘zbekcha", exact: true }).click();
+    await sheet.getByText("Нужна вычитка носителем", { exact: true }).waitFor();
+    assert.match(await sheet.getByRole("textbox", { name: "Текст сообщения" }).inputValue(), /^Гулнора, assalomu alaykum!/);
+    await sheet.getByRole("button", { name: "Русский", exact: true }).click();
     await sheet.getByRole("button", { name: "WhatsApp", exact: true }).click();
     await sheet.getByRole("textbox", { name: "Текст сообщения" }).fill("Тестовое & сообщение");
     const link = sheet.getByRole("link", { name: "Открыть WhatsApp" });
@@ -165,13 +170,25 @@ async function checkBrowser(user, id) {
     await page.getByRole("button", { name: "Возобновить напоминания" }).click();
     await page.getByRole("button", { name: "Не беспокоить" }).waitFor();
     await page.goto("/cabinet/settings#templates");
-    await page.locator("#templates").getByText("Пора на повтор", { exact: true }).click();
+    await page.locator("#templates").getByText("Пора на повтор", { exact: true }).filter({ visible: true }).click();
     const editor = page.locator("#templates form").filter({ visible: true }).first();
     await editor.getByRole("textbox", { name: "Текст шаблона" }).fill("{имя}, тест настройки");
     await editor.getByRole("button", { name: "Сохранить шаблон" }).click();
     await editor.getByRole("button", { name: "Сохранить шаблон" }).waitFor();
     const [saved] = await user.inCabinet(sql => sql`select body from glow.retention_templates where key = 'repeat'`);
     assert.equal(saved.body, "{имя}, тест настройки");
+    await page.locator("#templates").getByText("Шаблоны на узбекском", { exact: true }).click();
+    const uzSettings = page.locator("#templates summary").filter({ hasText: /^Шаблоны на узбекском$/ }).locator("..");
+    await uzSettings.getByText("Нужна вычитка носителем", { exact: true }).waitFor();
+    await uzSettings.getByText("Пора на повтор", { exact: true }).click();
+    const uzEditor = uzSettings.locator("form").filter({ visible: true }).first();
+    await uzEditor.getByRole("textbox", { name: "Текст шаблона" }).fill("{имя}, salom!");
+    await Promise.all([
+      page.waitForResponse(response => response.request().method() === "POST" && new URL(response.url()).pathname === "/cabinet/settings"),
+      uzEditor.getByRole("button", { name: "Сохранить шаблон" }).click(),
+    ]);
+    const [savedUz] = await user.inCabinet(sql => sql`select body from glow.retention_templates where key = 'repeat_uz'`);
+    assert.equal(savedUz.body, "{имя}, salom!");
     assert.deepEqual(failures, []);
     console.log("Браузер: список, черновик, явная отметка касания, «Не беспокоить», журнал, правка шаблона.");
   } finally {
@@ -328,3 +345,159 @@ await withTestCabinet("retention-growth", async user => {
   await checkGrowthBrowser(user, data);
 });
 console.log("Возврат Б: цепочки, кампании, связи с визитом и выручкой, рекомендации и золотые клиентки.");
+
+const token = () => randomBytes(32).toString("hex");
+const digest = value => createHash("sha256").update(value).digest("hex");
+
+async function seedPublic(sql) {
+  await sql`update glow.profiles set owner_name = 'Ойдин'`;
+  const [client] = await sql`insert into glow.clients (name, phone, notes, contraindications)
+    values ('Закрытое Тестовое Имя', ${phone}, 'Закрытая тестовая заметка', 'Закрытое противопоказание') returning id`;
+  const appointments = await sql`insert into glow.appointments (client_id, scheduled_on, scheduled_at)
+    values (${client.id}, glow.business_date() + 1, '11:00'), (${client.id}, glow.business_date() - 1, '09:00'),
+      (${client.id}, glow.business_date() + 2, '11:00')
+    returning id, scheduled_on::text, scheduled_at::text`;
+  const [future, past, expired] = appointments;
+  const [visit] = await sql`insert into glow.visits (client_id, appointment_id, visited_on)
+    values (${client.id}, ${past.id}, glow.business_date() - 1) returning id`;
+  return { clientId: client.id, future, past, expired, visitId: visit.id };
+}
+
+async function makePublicCase(user, data) {
+  const bookingToken = token(), reviewToken = token(), expiredToken = token();
+  await user.inCabinet(async sql => {
+    await sql`insert into glow.retention_public_links
+      (client_id, appointment_id, kind, token_hash, expires_at, scheduled_on, scheduled_at)
+      values (${data.clientId}, ${data.future.id}, 'booking', ${digest(bookingToken)}, now() + interval '1 hour',
+        ${data.future.scheduled_on}, ${data.future.scheduled_at})`;
+    await sql`insert into glow.retention_public_links (client_id, appointment_id, visit_id, kind, token_hash, expires_at)
+      values (${data.clientId}, ${data.past.id}, ${data.visitId}, 'review', ${digest(reviewToken)}, now() + interval '1 hour')`;
+    await sql`insert into glow.retention_public_links
+      (client_id, appointment_id, kind, token_hash, issued_at, expires_at, scheduled_on, scheduled_at)
+      values (${data.clientId}, ${data.expired.id}, 'booking', ${digest(expiredToken)}, now() - interval '2 hours',
+        now() - interval '1 hour', ${data.expired.scheduled_on}, ${data.expired.scheduled_at})`;
+  });
+  return { bookingToken, reviewToken, expiredToken };
+}
+
+async function checkPublic(user, data, links) {
+  const browser = await browserForTest();
+  try {
+    const anonContext = await browser.newContext({ baseURL: base.href, viewport: { width: 375, height: 812 }, hasTouch: true });
+    let anon = await anonContext.newPage();
+    const enabled = process.env.RETENTION_PUBLIC_ENABLED === "1";
+    for (const [path, expectStatus] of [
+      [`/booking/${links.bookingToken}`, enabled ? 200 : 404],
+      [`/review/${links.reviewToken}`, enabled ? 200 : 404],
+      [`/booking/${links.expiredToken}`, 404],
+      [`/review/${links.bookingToken}`, 404],
+    ]) {
+      const response = await anon.goto(path);
+      assert.equal(response.status(), expectStatus);
+    }
+    if (!enabled) return;
+
+    const context = await browser.newContext({ baseURL: base.href });
+    const page = await context.newPage();
+    await authenticate(page, user, false);
+    await page.goto(`/cabinet/appointments/${data.future.id}`);
+    const bookingTools = page.getByRole("region", { name: "Карточка записи по ссылке" });
+    await bookingTools.getByRole("textbox", { name: "Адрес кабинета" }).fill("Учебный адрес, Ташкент");
+    await bookingTools.getByRole("textbox", { name: "Памятка для клиентки" }).fill("Приходите за пять минут.");
+    await bookingTools.getByRole("button", { name: "Создать ссылку" }).click();
+    const bookingLink = bookingTools.getByRole("link", { name: "Открыть ссылку" });
+    await bookingLink.waitFor();
+    const bookingPath = await bookingLink.getAttribute("href");
+    assert.match(bookingPath, /^\/booking\/[0-9a-f]{64}$/);
+    assert.equal((await anon.goto(`/booking/${links.bookingToken}`)).status(), 404);
+    assert.equal((await anon.goto(bookingPath)).status(), 200);
+    assert.equal(await anon.locator('meta[name="referrer"]').getAttribute("content"), "no-referrer");
+    assert.match(await anon.locator('meta[name="robots"]').getAttribute("content"), /noindex/);
+    await anon.getByText("Учебный адрес, Ташкент", { exact: true }).waitFor();
+    await anon.getByText("Приходите за пять минут.", { exact: true }).waitFor();
+    assert.equal(await anon.getByText(/Закрытое|Закрытая|998/).count(), 0);
+    const calendar = await anon.getByRole("link", { name: "Добавить в календарь" }).getAttribute("href");
+    assert.match(decodeURIComponent(calendar), /DTSTART:\d{8}T060000Z/);
+    assert.doesNotMatch(decodeURIComponent(calendar), /Учебный адрес|Телефон|Закрытое/);
+    assert.match(await anon.getByRole("link", { name: "Открыть в 2GIS" }).getAttribute("href"), /^https:\/\/2gis\.uz\//);
+
+    await page.goto(`/cabinet/appointments/${data.past.id}`);
+    const reviewTools = page.getByRole("region", { name: "Отзыв по ссылке" });
+    await reviewTools.getByRole("button", { name: "Создать ссылку" }).click();
+    const reviewLink = reviewTools.getByRole("link", { name: "Открыть ссылку" });
+    await reviewLink.waitFor();
+    const reviewPath = await reviewLink.getAttribute("href");
+    if (process.env.RETENTION_LAYOUT === "1") {
+      const result = execFileSync(process.execPath, ["tests/n2-layout.mjs"], {
+        cwd: new URL("..", import.meta.url), encoding: "utf8",
+        env: { ...process.env, N2_LAYOUT_CABINET: "0", N2_LAYOUT_PATHS: bookingPath + "," + reviewPath },
+      });
+      console.log(result.trim());
+    }
+    for (const width of [375, 440, 768, 1440]) {
+      if (width === 1440) {
+        const desktop = await browser.newContext({ baseURL: base.href, viewport: { width, height: 900 } });
+        anon = await desktop.newPage();
+        await anon.goto(bookingPath);
+      } else {
+        await anon.setViewportSize({ width, height: 812 });
+      }
+      for (const theme of ["light", "dark"]) {
+        await anon.evaluate(value => localStorage.setItem("glow-theme", value), theme);
+        for (const [part, href] of [["public-booking", bookingPath], ["public-review", reviewPath]]) {
+          assert.equal((await anon.goto(href)).status(), 200);
+          await anon.locator(`html[data-theme="${theme}"]`).waitFor();
+          assert.ok(await anon.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${part} ${width} ${theme}`);
+          await screenshot(anon, part, width, theme);
+        }
+      }
+    }
+    await anon.getByLabel("Оценка", { exact: true }).selectOption("5");
+    await anon.getByLabel("Комментарий", { exact: true }).fill("Тестовый отзыв.");
+    await anon.getByRole("button", { name: "Оставить отзыв" }).click();
+    await anon.getByText("Спасибо за отзыв", { exact: true }).waitFor();
+    await anon.reload();
+    assert.equal(await anon.getByRole("button", { name: "Оставить отзыв" }).count(), 0);
+    assert.equal(await anon.getByText("Тестовый отзыв.", { exact: true }).count(), 0);
+    const [review] = await user.inCabinet(sql => sql`select rating, body from glow.retention_reviews where visit_id = ${data.visitId}`);
+    assert.deepEqual(review, { rating: 5, body: "Тестовый отзыв." });
+    await page.reload();
+    await reviewTools.getByText("Оценка 5 из 5", { exact: true }).waitFor();
+
+    await anon.goto(bookingPath);
+    await anon.getByRole("button", { name: "Подтверждаю" }).click();
+    await anon.getByText("Запись подтверждена", { exact: true }).first().waitFor();
+    await anon.reload();
+    assert.equal(await anon.getByRole("button", { name: "Подтверждаю" }).count(), 0);
+    const [booking] = await user.inCabinet(sql => sql`select confirmed_at from glow.appointments where id = ${data.future.id}`);
+    assert.ok(booking.confirmed_at);
+    await page.goto(`/cabinet/appointments/${data.future.id}`);
+    await bookingTools.getByRole("button", { name: "Отозвать ссылку" }).click();
+    await page.getByText("Ссылка отозвана", { exact: true }).waitFor();
+    const [revoked] = await user.inCabinet(sql => sql`select revoked_at from glow.retention_public_links
+      where token_hash = ${digest(bookingPath.split("/").at(-1))}`);
+    assert.ok(revoked.revoked_at);
+    assert.equal((await anon.goto(bookingPath)).status(), 404);
+    await bookingTools.getByRole("button", { name: "Создать ссылку" }).click();
+    await bookingLink.waitFor();
+    const newPath = await bookingLink.getAttribute("href");
+    assert.notEqual(newPath, bookingPath);
+    assert.equal((await anon.goto(newPath)).status(), 200);
+    await user.inCabinet(async sql => {
+      await sql`update glow.appointments set scheduled_at = '12:00' where id = ${data.future.id}`;
+      await sql`update glow.appointments set scheduled_at = '11:00' where id = ${data.future.id}`;
+    });
+    assert.equal((await anon.goto(newPath)).status(), 404);
+  } finally { await browser.close(); }
+}
+
+await withTestCabinet("retention-public", async user => {
+  const data = await user.inCabinet(seedPublic);
+  const links = await makePublicCase(user, data);
+  await withTestCabinet("retention-public-other", other => other.inCabinet(async sql => {
+    assert.deepEqual([...(await sql`select id from glow.retention_public_links`)], []);
+    assert.deepEqual([...(await sql`select body from glow.retention_reviews`)], []);
+  }));
+  await checkPublic(user, data, links);
+});
+console.log("Возврат В: узбекские шаблоны и изоляция ссылок. Публичные HTTP-сценарии проверены по установленным флажкам.");

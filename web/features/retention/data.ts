@@ -1,6 +1,7 @@
 import type { TransactionSql } from "postgres";
 import { inCabinet } from "../../lib/session";
-import { defaultTemplates, messageLink, templateKeys, type MessageClient, type MessageKey, type Reason } from "./messages";
+import { defaultTemplates, messageLink, templateKeys, type MessageClient, type MessageKey, type Reason, type Templates } from "./messages";
+import { uzbekTemplates } from "./uzbek";
 import { summarizeQueue } from "./queue";
 
 export type ContactItem = MessageClient & {
@@ -39,13 +40,16 @@ export async function retentionPreview({ date }: { date?: string } = {}) {
 export async function readTemplates(sql: TransactionSql) {
   const saved = await sql<{ key: string; body: string }[]>`select key, body from glow.retention_templates`;
   const byKey = new Map(saved.map(row => [row.key, row.body]));
-  return Object.fromEntries(templateKeys.map(key => [key, byKey.get(key) ?? defaultTemplates[key]])) as Record<MessageKey, string>;
+  return Object.fromEntries(templateKeys.map(key => [key, {
+    ru: byKey.get(key) ?? defaultTemplates[key], uz: byKey.get(key + "_uz") ?? uzbekTemplates[key],
+  }])) as Templates;
 }
 
 export async function readContact(sql: TransactionSql, clientId: string) {
   const [client] = await sql<(MessageClient & { muted: boolean; snoozedUntil: string | null })[]>`
     select c.name, c.phone, c.contact_channel as channel,
-      coalesce(p.do_not_contact, false) as muted, p.snoozed_until::text as "snoozedUntil"
+      coalesce(p.do_not_contact, false) as muted,
+      case when p.snoozed_until > glow.business_date() then p.snoozed_until::text end as "snoozedUntil"
     from glow.clients c left join glow.retention_preferences p on p.client_id = c.id where c.id = ${clientId}`;
   if (!client) return null;
   const log = await sql<{ id: string; key: MessageKey; channel: string; date: string; time: string }[]>`

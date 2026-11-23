@@ -1,0 +1,7 @@
+.retention-public-page {
+  container: page / inline-size;
+  max-inline-size: 66ch;
+  margin-inline: auto;
+  padding: calc(var(--gap-section) + env(safe-area-inset-top)) var(--pad-screen)
+    calc(var(--gap-section) + env(safe-area-inset-bottom));
+}

@@ -36,13 +36,17 @@ export const defaultTemplates: Record<MessageKey, string> = {
   campaign: "{имя}, здравствуйте! Если вы давно хотели записаться, давайте подберём удобное время. {окна}",
 };
 
-export type TemplateContext = { name: string; amount?: number | null; windows?: string };
+export type Language = "ru" | "uz";
+export type Localization = Record<Language, string>;
+export type Templates = Record<MessageKey, Localization>;
+export type TemplateContext = { name: string; amount?: number | null; windows?: string; language?: Language };
 export const templateTokens = ["{имя}", "{сумма}", "{окна}"] as const;
 
 export function renderTemplate(body: string, context: TemplateContext) {
+  const uz = context.language === "uz";
   const values = {
     имя: context.name.trim().split(/\s+/)[0] ?? "",
-    сумма: context.amount == null ? "" : context.amount.toLocaleString("ru-RU") + " сум",
+    сумма: context.amount == null ? "" : context.amount.toLocaleString(uz ? "uz-Latn-UZ" : "ru-RU") + (uz ? " so‘m" : " сум"),
     окна: context.windows ?? "",
   };
   return body.replace(/\{(имя|сумма|окна)\}/gu, (_, token: keyof typeof values) => values[token]).trim();

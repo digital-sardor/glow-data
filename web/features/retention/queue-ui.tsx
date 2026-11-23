@@ -8,7 +8,9 @@ import { MutationForm } from "../../components/ui/mutation-form";
 import { dateText } from "../../lib/dates";
 import { changeContact, recordTouch } from "./actions";
 import type { ContactItem, DueItem } from "./data";
-import { channelNames, labels, messageHref, phoneDigits, reasons, renderTemplate, type Channel, type MessageKey, type Reason } from "./messages";
+import { channelNames, labels, messageHref, phoneDigits, reasons, renderTemplate, type Channel, type Language, type Localization, type MessageKey, type Reason, type Templates } from "./messages";
+
+import { uzbekReview } from "./uzbek";
 
 const icons: Record<Reason, IconName> = {
   course: "course", repeat: "clock", control: "check", cancelled: "close", long: "clock", birthday: "sparkle", debt: "debt",
@@ -37,22 +39,28 @@ export function ContactPreference({ clientId, choice }: { clientId: string; choi
 export function ContactComposer({ row, alternatives = [], templates, windows, campaignId, children }: {
   row: ContactItem;
   alternatives?: ContactItem[];
-  templates: Record<MessageKey, string>;
-  windows?: string;
+  templates: Templates;
+  windows?: Localization;
   campaignId?: string;
   children?: React.ReactNode;
 }) {
   const [channel, setChannel] = useState<Channel>(row.channel === "whatsapp" ? "whatsapp" : "telegram");
+  const [language, setLanguage] = useState<Language>("ru");
   const [opened, setOpened] = useState<{ id: string; key: MessageKey; channel: Channel } | null>(null);
   const drafts = [row, ...alternatives].map(({ kind, amount }) => ({
-    key: kind, label: labels[kind], text: renderTemplate(templates[kind], { name: row.name, amount, windows }),
+    key: kind, label: labels[kind], text: renderTemplate(templates[kind][language], { name: row.name, amount, windows: windows?.[language], language }),
   }));
   return <Stack>
     <div className="chips chips-row" role="group" aria-label="Мессенджер">
       {(["telegram", "whatsapp"] as const).map(item => <button key={item} type="button" className="chip"
         aria-pressed={channel === item} onClick={() => setChannel(item)}>{channelNames[item]}</button>)}
     </div>
-    <MessageComposer
+    <div className="chips chips-row" role="group" aria-label="Язык сообщения">
+      <button type="button" className="chip" aria-pressed={language === "ru"} onClick={() => setLanguage("ru")}>Русский</button>
+      <button type="button" className="chip" aria-pressed={language === "uz"} onClick={() => setLanguage("uz")}>O‘zbekcha</button>
+    </div>
+    {language === "uz" && <p role="status">{uzbekReview}</p>}
+    <MessageComposer key={language}
       to={row.name} phone={row.phone} channel={channel} templates={drafts} defaultKey={row.kind}
       hint={phoneDigits(row.phone) ? "Сообщение останется черновиком. Отправьте его в мессенджере." : "Укажите корректный номер в карточке клиента."}
       hrefFor={text => messageHref({ ...row, channel }, text)}
@@ -74,7 +82,7 @@ export function ContactComposer({ row, alternatives = [], templates, windows, ca
   </Stack>;
 }
 
-export function Queue({ rows, templates, windows }: { rows: DueItem[]; templates: Record<MessageKey, string>; windows: Record<string, string> }) {
+export function Queue({ rows, templates, windows }: { rows: DueItem[]; templates: Templates; windows: Record<string, Localization> }) {
   const [filter, setFilter] = useState<Reason | "all">("all");
   const [selected, setSelected] = useState<{ id: string; kind: Reason } | null>(null);
   const items = reasons.map(kind => ({ kind, rows: rows.filter(row => row.kind === kind) })).filter(group => group.rows.length);

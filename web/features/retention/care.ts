@@ -5,7 +5,8 @@ import { dateText } from "../../lib/dates";
 import { freeSlots } from "../schedule";
 import { addDays } from "../schedule/time";
 import type { ContactItem } from "./data";
-import type { CareKey } from "./messages";
+import { uzbekWindow } from "./uzbek";
+import type { CareKey, Localization } from "./messages";
 
 export async function readCare(sql: TransactionSql, date?: string): Promise<(ContactItem & { kind: CareKey; visitId: string })[]> {
   const rows = await sql<{ clientId: string; name: string; phone: string; channel: string; serviceName: string;
@@ -19,14 +20,14 @@ export async function careList(date?: string) {
   return await inCabinet(async sql => await can("followup", sql) ? readCare(sql, date) : []) ?? [];
 }
 
-export async function messageWindows(sql: TransactionSql, names: (string | null)[]) {
+export async function messageWindows(sql: TransactionSql, names: (string | null)[]): Promise<Record<string, Localization>> {
   if (!names.some(Boolean) || !await can("followup", sql) || !await can("schedule", sql)) return {};
   const [clock] = await sql<{ today: string }[]>`select glow.business_date()::text as today`;
   const services = await sql<{ name: string; minutes: number }[]>`
     select s.name, least(1440, s.minutes + coalesce(p.buffer_minutes, 0)) as minutes from glow.services s
     left join glow.service_passports p on p.service_id = s.id
     where s.name = any(${[...new Set(names.filter((name): name is string => !!name))]}::text[]) and s.minutes is not null`;
-  const durations = new Map<number, Promise<string>>();
+  const durations = new Map<number, Promise<Localization>>();
   const end = addDays(clock.today, 7);
   return Object.fromEntries(await Promise.all(services.map(async ({ name, minutes }) => {
     let text = durations.get(minutes);
@@ -37,8 +38,10 @@ export async function messageWindows(sql: TransactionSql, names: (string | null)
           if (!firstPerDay.has(slot.date)) firstPerDay.set(slot.date, slot.time);
           if (firstPerDay.size === 2) break;
         }
-        const lines = [...firstPerDay].map(([date, time]) => `${dateText(date)} в ${time}`);
-        return lines.length ? `Есть время ${lines.join(" или ")}.` : "";
+        const days = [...firstPerDay];
+        const ru = days.map(([date, time]) => `${dateText(date)} в ${time}`).join(" или ");
+        const uz = days.map(([date, time]) => uzbekWindow(date, time)).join(" yoki ");
+        return { ru: ru ? `Есть время ${ru}.` : "", uz: uz ? `Bo‘sh vaqt: ${uz}.` : "" };
       });
       durations.set(minutes, text);
     }

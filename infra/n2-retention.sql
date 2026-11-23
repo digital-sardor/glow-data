@@ -383,3 +383,96 @@ grant execute on function glow.retention_touch_results(date), glow.retention_car
   glow.retention_campaign_candidates(uuid, int, date), glow.retention_referred(uuid), glow.retention_gold(date) to glow_app;
 
 commit;
+
+begin;
+
+create table if not exists glow.retention_public_links (
+  id uuid primary key default gen_random_uuid(),
+  cabinet_id uuid not null default glow.current_cabinet() references glow.cabinets,
+  client_id uuid not null,
+  appointment_id uuid not null,
+  visit_id uuid,
+  kind text not null check (kind in ('booking', 'review')),
+  token_hash text not null unique check (token_hash ~ '^[0-9a-f]{64}$'),
+  issued_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  revoked_at timestamptz,
+  scheduled_on date,
+  scheduled_at time(0),
+  service_id uuid,
+  public_address text not null default '' check (length(public_address) <= 240),
+  public_note text not null default '' check (length(public_note) <= 500),
+  check (expires_at > issued_at and expires_at <= issued_at + interval '14 days'),
+  check (
+    (kind = 'booking' and visit_id is null and scheduled_on is not null and scheduled_at is not null)
+    or (kind = 'review' and visit_id is not null and scheduled_on is null and scheduled_at is null
+      and service_id is null and public_address = '' and public_note = '')
+  ),
+  foreign key (cabinet_id, client_id, appointment_id) references glow.appointments (cabinet_id, client_id, id),
+  foreign key (cabinet_id, client_id, visit_id) references glow.visits (cabinet_id, client_id, id),
+  foreign key (cabinet_id, service_id) references glow.services (cabinet_id, id)
+);
+
+create unique index if not exists retention_link_slot
+  on glow.retention_public_links (cabinet_id, appointment_id, kind) where revoked_at is null;
+
+create table if not exists glow.retention_reviews (
+  cabinet_id uuid not null default glow.current_cabinet() references glow.cabinets,
+  client_id uuid not null,
+  visit_id uuid not null,
+  rating smallint not null check (rating between 1 and 5),
+  body text not null default '' check (length(body) <= 1000),
+  submitted_at timestamptz not null default now(),
+  primary key (cabinet_id, visit_id),
+  foreign key (cabinet_id, client_id, visit_id) references glow.visits (cabinet_id, client_id, id)
+);
+
+do $$
+declare relation text;
+begin
+  foreach relation in array array['retention_public_links', 'retention_reviews'] loop
+    execute format('alter table glow.%I enable row level security', relation);
+    if not exists (select from pg_policies where schemaname = 'glow' and tablename = relation and policyname = 'cabinet_access') then
+      execute format('create policy cabinet_access on glow.%I to glow_app using (cabinet_id = glow.current_cabinet())', relation);
+    end if;
+    execute format('grant select, insert on glow.%I to glow_app', relation);
+  end loop;
+end $$;
+grant update (revoked_at) on glow.retention_public_links to glow_app;
+
+-- Без входа разрешается только определить кабинет по действующему секрету. Последующее чтение
+-- и запись выполняются под обычной ролью и кабинетом, как на других экранах.
+create or replace function glow.retention_public_resolve(p_hash text, p_kind text)
+returns uuid
+language sql stable security definer set search_path = pg_catalog, glow as $$
+  select l.cabinet_id from glow.retention_public_links l
+  where l.token_hash = p_hash and l.kind = p_kind and l.revoked_at is null and l.expires_at > now()
+$$;
+revoke all on function glow.retention_public_resolve(text, text) from public;
+grant execute on function glow.retention_public_resolve(text, text) to glow_app;
+
+create or replace function glow.retention_revoke_changed_booking()
+returns trigger
+language plpgsql set search_path = pg_catalog, glow as $$
+begin
+  update glow.retention_public_links set revoked_at = now()
+  where cabinet_id = new.cabinet_id and appointment_id = new.id and kind = 'booking' and revoked_at is null;
+  return new;
+end
+$$;
+revoke all on function glow.retention_revoke_changed_booking() from public;
+
+do $$
+begin
+  if not exists (select from pg_trigger where tgrelid = 'glow.appointments'::regclass and tgname = 'retention_revoke_changed_booking') then
+    create trigger retention_revoke_changed_booking
+    after update of status, scheduled_on, scheduled_at, service_id on glow.appointments
+    for each row
+    when ((old.status, old.scheduled_on, old.scheduled_at, old.service_id)
+      is distinct from (new.status, new.scheduled_on, new.scheduled_at, new.service_id))
+    execute function glow.retention_revoke_changed_booking();
+  end if;
+end
+$$;
+
+commit;

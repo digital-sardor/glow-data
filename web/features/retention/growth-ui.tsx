@@ -5,13 +5,13 @@ import { ActionLink, Button, Sheet } from "../../components/ui";
 import { ActionItem, ActionList } from "../../components/ui/cards";
 import { dateText } from "../../lib/dates";
 import type { ContactItem } from "./data";
-import { labels, type MessageKey } from "./messages";
+import { labels, type Localization, type Templates } from "./messages";
 import { ContactComposer } from "./queue-ui";
 
 export function BatchContacts({ rows, templates, windows, label, campaignId }: {
   rows: ContactItem[];
-  templates: Record<MessageKey, string>;
-  windows: Record<string, string>;
+  templates: Templates;
+  windows: Record<string, Localization>;
   label: string;
   campaignId?: string;
 }) {

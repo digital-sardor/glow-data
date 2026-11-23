@@ -6,10 +6,11 @@ import { FeatureGate } from "../tier/gate";
 import { inCabinet } from "../../lib/session";
 import { saveTemplate } from "./actions";
 import { dueList, readContact, readDue, readTemplates, retentionPreview } from "./data";
-import { careKeys, channelNames, labels, reasons, type MessageKey } from "./messages";
+import { careKeys, channelNames, labels, reasons, type Language, type MessageKey, type Templates } from "./messages";
 import { ContactPreference, Queue } from "./queue-ui";
 import { summarizeQueue } from "./queue";
 import { messageWindows, touchJournal } from "./care";
+import { uzbekReview } from "./uzbek";
 import { Campaigns, RetentionCare, RetentionResults, RetentionSources, OutcomeForm } from "./growth";
 
 export { retentionPreview };
@@ -72,6 +73,18 @@ export async function RetentionClient({ clientId }: { clientId: string }) {
   </Section>;
 }
 
+function TemplateEditors({ keys, templates, language }: { keys: MessageKey[]; templates: Templates; language: Language }) {
+  return <Stack>{keys.map(key => <Disclosure key={key} summary={labels[key]} quiet>
+    <MutationForm save={saveTemplate} submit="Сохранить шаблон" done="Шаблон сохранён">
+      <input type="hidden" name="key" value={key} />
+      <input type="hidden" name="language" value={language} />
+      <Field label="Текст шаблона">
+        <textarea name="body" defaultValue={templates[key][language]} rows={3} required maxLength={1000} lang={language} />
+      </Field>
+    </MutationForm>
+  </Disclosure>)}</Stack>;
+}
+
 export async function RetentionTemplates() {
   const data = await inCabinet(async sql => {
     const keys: MessageKey[] = [...reasons];
@@ -82,13 +95,14 @@ export async function RetentionTemplates() {
   if (!data) return null;
   return <Section title="Шаблоны сообщений" id="templates" icon="send"
     description="В черновик можно подставить {имя}, {сумма} и {окна}.">
-    <Stack>{data.keys.map(key => <Disclosure key={key} summary={labels[key]} quiet>
-      <MutationForm save={saveTemplate} submit="Сохранить шаблон" done="Шаблон сохранён">
-        <input type="hidden" name="key" value={key} />
-        <Field label="Текст шаблона">
-          <textarea name="body" defaultValue={data.templates[key]} rows={3} required maxLength={1000} />
-        </Field>
-      </MutationForm>
-    </Disclosure>)}</Stack>
+    <Stack>
+      <TemplateEditors {...data} language="ru" />
+      <Disclosure summary="Шаблоны на узбекском" quiet>
+        <Stack>
+          <p>{uzbekReview}</p>
+          <TemplateEditors {...data} language="uz" />
+        </Stack>
+      </Disclosure>
+    </Stack>
   </Section>;
 }
