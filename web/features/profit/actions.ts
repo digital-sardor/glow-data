@@ -75,7 +75,7 @@ export async function saveGoal(_: FormState, data: FormData) {
     if (month !== bounds(month.slice(0, 7)).first) throw new InputError("Проверьте месяц цели.");
     await sql`insert into glow.profit_goals(month,target_sum) values(${month},${whole(data, "amount", { min: 1 })})
       on conflict(cabinet_id,month) do update set target_sum=excluded.target_sum`;
-    return "/cabinet/finances?p=custom&from=" + month + "&to=" + bounds(month).last + "&planning=1#income-goal";
+    return "/cabinet/finances?p=custom&from=" + month + "&to=" + bounds(month).last + "#income-goal";
   });
 }
 

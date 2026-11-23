@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { authenticate, base, browserForTest, checkMobile, cleanCabinet, credentials, mobileContext, query } from "./local.mjs";
+import { openTestPage, authenticate, base, browserForTest, checkMobile, cleanCabinet, credentials, mobileContext, query } from "./local.mjs";
 
 /* Находки тестировщиков T1–T3, исправленные в чате G (G2):
    отмена записи и «не пришла», дата визита задним числом, закрытие будущей записи с подтверждением,
@@ -10,7 +10,7 @@ const today = query("select glow.business_date();");
 const shift = days => query(`select glow.business_date() + ${days};`);
 
 async function book(page, name, day, time) {
-  await page.goto(`/cabinet?day=${day}`);
+  await openTestPage(page, `/cabinet?day=${day}`);
   await page.getByRole("link", { name: "Записать клиента" }).first().click();
   await page.getByLabel("Клиент", { exact: true }).fill(name);
   await page.getByLabel("Услуга", { exact: true }).fill("Проверочная процедура");
@@ -45,7 +45,7 @@ try {
   await page.getByText("Отменить запись", { exact: true }).first().click();
   await page.getByRole("button", { name: "Отменить запись" }).click();
   await page.getByRole("heading", { name: "Запись отменена" }).waitFor();
-  await page.goto("/cabinet");
+  await openTestPage(page, "/cabinet");
   await page.locator(".appts-dropped").getByText("Отменена").waitFor();
   assert.equal(await page.locator(".appts .appt").count(), 0, "отменённая не стоит в расписании");
   await checkMobile(page, "g2-cancelled-440");
@@ -90,17 +90,17 @@ try {
   assert.equal(query(`select receipts || '|' || refunds || '|' || cash from glow.finance_totals('${past}', glow.business_date(), '${client}');`), "0|0|0");
 
   // 5. Будущее закрыто и адресом (T1 № 2): «по» обрезается до сегодня, «с» в будущем — понятная ошибка.
-  await page.goto(`/cabinet/finances?p=custom&from=${today.slice(0, 8)}01&to=${shift(40)}`);
+  await openTestPage(page, `/cabinet/finances?p=custom&from=${today.slice(0, 8)}01&to=${shift(40)}`);
   await page.getByTestId("compare-line").waitFor();
   assert.ok(!(await page.getByTestId("compare-line").textContent()).includes("разной длины"), "период обрезан по сегодня");
-  await page.goto(`/cabinet/finances?p=custom&from=${shift(10)}&to=${shift(20)}`);
+  await openTestPage(page, `/cabinet/finances?p=custom&from=${shift(10)}&to=${shift(20)}`);
   await page.getByText("Период ещё не наступил").waitFor();
   // Подпись сравнения целого месяца — датами, а не «Сравнение с Октябрь» (T1 № 9).
-  await page.goto("/cabinet/finances?p=last-month");
+  await openTestPage(page, "/cabinet/finances?p=last-month");
   assert.match(await page.getByTestId("compare-line").textContent(), /^Сравнение с 1–\d+ [а-я]+/);
 
   // 6. Круг G4. «Всё время» — без сравнения (T1-20).
-  await page.goto("/cabinet/finances?p=all");
+  await openTestPage(page, "/cabinet/finances?p=all");
   assert.equal(await page.getByTestId("compare-line").textContent(), "Сравнение выключено");
   // Потерянная сессия — понятная строка на «Входе» (Т3-17); выход кнопкой её не показывает.
   const lost = await browser.newContext({ baseURL: base.href });

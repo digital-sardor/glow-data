@@ -24,7 +24,7 @@ export async function reconcileCash(_: FormState, data: FormData) {
     await sql`insert into glow.cash_checks(request_key,checked_on,opening_sum,expected_sum,counted_sum)
       values(${formId(data, "key")},${day},${open},${open + cash.movement},${counted})
       on conflict(cabinet_id,request_key) do nothing`;
-    return "/cabinet/finances?p=custom&from=" + day + "&to=" + day + "&planning=1#cash-check";
+    return "/cabinet/finances?p=custom&from=" + day + "&to=" + day + "#cash-check";
   });
 }
 
