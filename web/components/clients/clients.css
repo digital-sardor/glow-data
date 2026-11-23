@@ -557,6 +557,11 @@
   .cl-root .cl-view span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .cl-root .cl-tools { grid-column: 4; grid-row: 2; align-self: center; }
   .cl-root .cl-tools .btn:not(:first-child) .cl-tool-label { display: none; }
+  /* В списке клиентов сегментам отведена своя строка, все фильтры читаются целиком. */
+  .cl-root:not(.st-root) { grid-template-columns: minmax(200px, 1fr) auto auto; }
+  .cl-root:not(.st-root) > .cl-segments { grid-column: 1 / -1; grid-row: 3; flex-wrap: wrap; overflow: visible; padding: 0; }
+  .cl-root:not(.st-root) .cl-views { grid-column: 2; }
+  .cl-root:not(.st-root) .cl-tools { grid-column: 3; }
 }
 
 /* ---------- «Обзор» карточки на телефоне короче (замечание оркестратора, P2) ---------- */
@@ -585,11 +590,8 @@
 }
 
 /* Связь с клиентом на телефоне — над свёрнутым «О клиенте» (P3); на ноутбуке — внутри блока. */
-.cl-contact-out { display: none; }
-@container page (max-width: 699px) {
-  .cl-contact-out { display: block; }
-  .cl-profile .cl-contact { display: none; }
-}
+
+
 
 /* Поток E, ноутбук (ночь 23→24.11): фото клиента в колонки, а не по одному визиту на строку во всю ширину. */
 @container page (min-width: 700px) {
@@ -669,4 +671,20 @@
 @container page (min-width: 1000px) {
   .cl-overview .cl-ba:has(.cl-ba-stage) { grid-template-columns: minmax(0, 440px) 136px; justify-content: start; }
   .cl-status, .cl-tag, .cl-ba-label, .cl-ba-thumb, .cl-gimg em { font-size: 0.75rem; }
+}
+
+@container page (max-width: 699px) {
+  .cl-root:not(.st-root) .cl-pulse { grid-auto-columns: calc((100% - var(--s-2)) / 2); margin-inline: 0; padding-inline: 0; }
+  html body .cl-rows .cl-row .lrow-sub {
+    display: block;
+    white-space: normal;
+    overflow: visible;
+    overflow-wrap: anywhere;
+    -webkit-line-clamp: unset;
+    line-clamp: unset;
+  }
+}
+
+@container page (min-width: 1100px) {
+  .cl-root:not(.st-root) .cl-tools .btn:not(:first-child) .cl-tool-label { display: inline; }
 }

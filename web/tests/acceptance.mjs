@@ -73,8 +73,12 @@ try {
   await checkAmounts(page, { cash: 4000000, revenue: 3000000, costs: 1300000, "after-costs": 1700000, "client-advance": 1000000 });
   await checkMobile(page, "05-client-plan-440");
   await page.getByRole("link", { name: "Сегодня", exact: true }).tap();
-  await page.getByRole("region", { name: "Кому написать" })
-    .getByText(/Написать о следующей процедуре через 3–4 недели/).waitFor();
+  const followup = page.getByRole("region", { name: "Кому написать" }).locator("li.agree")
+    .filter({ hasText: "Дилноза" }).filter({ hasText: "Процедура курса" });
+  await followup.waitFor();
+  assert.match(await followup.locator(".agree-window").innerText(), /\d+\D*–\D*\d+/);
+  assert.equal(query(`select count(*) from glow.agreements a join glow.visits v on v.id = a.visit_id
+    where v.appointment_id = '${ids.appointment}' and a.window_from = a.created_on + 21 and a.window_to = a.created_on + 28`), "1");
   const seconds = (performance.now() - started) / 1000;
   assert.ok(seconds < 120, `Шаги 1–5 за ${seconds.toFixed(2)} с`);
   await checkMobile(page, "06-follow-up-440");

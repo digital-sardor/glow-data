@@ -1,4 +1,5 @@
-import { Section, Stack } from "../../components/ui";
+import { can } from "../../lib/features";
+import { ActionLink, Section, Stack } from "../../components/ui";
 import { MutationForm } from "../../components/ui/mutation-form";
 import { WorkdayPicker } from "../../components/ui/schedule-pick";
 import { businessClock, cabinet, windowText } from "../../lib/practice";
@@ -17,6 +18,7 @@ export async function ScheduleSettings() {
       <MutationForm save={saveWorkweek} submit="Сохранить график" variant="primary" done="График сохранён">
         <WorkdayPicker key={JSON.stringify(weekly)} name="workdays" defaultValue={weekly} />
       </MutationForm>
+      {await can("growthShare") && <ActionLink href="/cabinet/growth/windows" size="sm" variant="quiet">Картинка свободных окон</ActionLink>}
     </Section>
     <Section id="schedule-work-exceptions" className="schedule-settings" title="Исключения из графика" description="Укажите одну дату или диапазон, когда меняются обычные часы.">
       <Stack>

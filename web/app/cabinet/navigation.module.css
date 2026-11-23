@@ -16,3 +16,5 @@ a > .sidebarCount:global(.count) { display: none; }
   .bookingWord { display: none; }
   .weekNav.alternateDate { display: none; }
 }
+
+.dayAmounts dd :global(.unit) { white-space: normal; }

@@ -175,7 +175,6 @@ export async function ReferralClient({ clientId }: { clientId: string }) {
   if (!data) return null;
   return <Section title="Источник и рекомендации" icon="clients">
     <Stack>
-      <p>Источник: {data.client.source || "не указан"}</p>
       <MutationForm save={saveReferral} submit="Сохранить рекомендацию" done="Рекомендация сохранена">
         <input type="hidden" name="clientId" value={clientId} />
         <Field label="Кто порекомендовал"><select name="referrerId" defaultValue={data.client.referrerId ?? ""}>

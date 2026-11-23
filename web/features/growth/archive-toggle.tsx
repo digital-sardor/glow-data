@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useTransition } from "react";
-import { Button, Notice } from "../../components/ui";
+import { Icon, Button, Notice } from "../../components/ui";
 import { cancelArchive, saveArchive } from "./tools-actions";
 
 export function ArchiveToggle({ clientId, archived }: { clientId: string; archived: boolean }) {
@@ -9,6 +9,8 @@ export function ArchiveToggle({ clientId, archived }: { clientId: string; archiv
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, run] = useTransition();
+  const [interactive, setInteractive] = useState(false);
+  useEffect(() => { setInteractive(true); }, []);
 
   useEffect(() => {
     if (!change) return;
@@ -50,11 +52,15 @@ export function ArchiveToggle({ clientId, archived }: { clientId: string; archiv
     });
   }
 
+  const action = <Button type="button" onClick={toggle} disabled={!interactive || busy || Boolean(change)} variant="quiet">
+        {archived ? "Вернуть из архива" : "В архив"}
+      </Button>;
   return <div className="stack growth-archive-control">
     <div className="growth-actions">
-      <Button type="button" onClick={toggle} disabled={busy || Boolean(change)} variant="quiet">
-        {archived ? "Вернуть из архива" : "В архив"}
-      </Button>
+      {archived ? action : <details className="growth-archive-menu">
+        <summary className="icon-btn" aria-label="Действия с клиентом" title="Действия с клиентом"><Icon name="more" /></summary>
+        {action}
+      </details>}
       {change && <Button type="button" onClick={undo} disabled={busy}
         aria-label={change.archived ? "Отменить архивирование" : "Отменить восстановление"}>Отменить</Button>}
     </div>

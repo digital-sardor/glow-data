@@ -102,6 +102,7 @@ try {
     const search = page.getByLabel("Поиск клиента");
     await search.fill("Dilnoza");
     await region.getByRole("link", { name: "Дилноза Юсупова", exact: true }).waitFor();
+    await region.getByRole("listitem").nth(1).waitFor({ state: "detached" });
     assert.equal(await region.getByRole("listitem").count(), 1, "латиницей находится одна Дилноза");
     await search.fill("555-01-01");
     await region.getByRole("link", { name: "Дилноза Юсупова", exact: true }).waitFor();
@@ -179,8 +180,12 @@ try {
   assert.equal(query(`select array_to_string(tags, '|') || ';' || birthday || ';' || contact_channel from glow.clients where id = '${clientA}';`),
     "VIP|Утро без игл;1990-12-01;whatsapp", "метки, день рождения и способ связи сохранены (запятая внутри метки убрана)");
   await page.locator(".cl-card-meta").getByText("VIP", { exact: true }).waitFor();
-  await page.getByRole("link", { name: "WhatsApp" }).locator("visible=true").first().waitFor();
-  assert.equal(await page.getByRole("link", { name: "WhatsApp" }).locator("visible=true").first().getAttribute("href"), "https://wa.me/998905557701");
+  const contacts = page.locator("#profile");
+  if (!await contacts.getByRole("link", { name: "WhatsApp" }).isVisible()) {
+    await contacts.locator(":scope > summary").click();
+  }
+  await contacts.getByRole("link", { name: "WhatsApp" }).waitFor();
+  assert.equal(await contacts.getByRole("link", { name: "WhatsApp" }).getAttribute("href"), "https://wa.me/998905557701");
 
   // Заметка с закреплением.
   if (!await page.getByLabel("Текст заметки").isVisible()) {

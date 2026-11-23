@@ -109,7 +109,12 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         left join glow.services s on s.id = a.service_id left join glow.visits v on v.appointment_id = a.id
         where a.scheduled_on = ${day} order by a.scheduled_at, a.created_at`,
       agreements: await sql<Agreement[]>`
-        select a.id, a.client_id, c.name, a.note, a.window_from::text as "from", a.window_to::text as "to"
+        select a.id, a.client_id, c.name, case when a.note in ('Написать о следующей процедуре', 'Написать о следующей процедуре через 2 недели',
+            'Написать о следующей процедуре через 3–4 недели') then coalesce(
+          (select serv.name from glow.charges ch join glow.services serv on serv.id = ch.service_id
+           where ch.visit_id = a.visit_id and ch.reversal_of is null
+             and not exists(select from glow.charges rev where rev.reversal_of = ch.id)
+           order by ch.id limit 1), 'Следующая процедура') else a.note end as note, a.window_from::text as "from", a.window_to::text as "to"
         from glow.agreements a join glow.clients c on c.id = a.client_id
         where a.resolved_on is null ${archive ? sql`and c.archived_at is null` : sql``} order by a.window_from nulls last, a.created_on, a.id`,
     };
@@ -127,6 +132,9 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const isToday = day === clock.day;
   const counts = new Map(data.week.map(item => [item.day, item.count]));
   const done = data.appointments.filter(item => item.visit_id).length;
+  const balances = new Map(data.appointments.map(item => [item.client_id, BigInt(item.balance)]));
+  const dayDebt = [...balances.values()].reduce((sum, balance) => balance < ZERO ? sum - balance : sum, ZERO);
+  const compactDay = data.appointments.length === 1 && dayDebt === ZERO;
   const now = minutesOf(clock.time);
   const dueAgreements = data.agreements.filter(item => !item.from || item.from <= clock.day);
   const lateAgreements = dueAgreements.filter(item => item.to !== null && item.to < clock.day);
@@ -134,8 +142,8 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const upcoming = data.agreements.filter(item => item.from && item.from > clock.day);
   // Просроченные всегда идут первыми, полное количество видно в заголовке.
   const orderedAgreements = [...lateAgreements, ...nowAgreements, ...upcoming];
-  const shown = new Set(orderedAgreements.slice(0, 5).map(item => item.id));
-  const rest = orderedAgreements.slice(5);
+  const shown = new Set(orderedAgreements.slice(0, 3).map(item => item.id));
+  const rest = orderedAgreements.slice(3);
   // Текущая запись и следующая за ней выделяются; завершённые — тише.
   const states = data.appointments.map(item => {
     const start = minutesOf(item.time);
@@ -154,7 +162,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const at = (minutes: number) => `${((minutes - scaleFrom) / (scaleTo - scaleFrom)) * 100}%`;
 
   const appointments = data.appointments.length ? <>
-    <div className="day-scale" aria-hidden="true">
+    {spans.length > 1 && <div className="day-scale" aria-hidden="true">
       <div className="day-scale-track" style={laneCount > 1 ? { height: 14 + laneCount * 12 } : undefined}>
         {Array.from({ length: (scaleTo - scaleFrom) / 60 + 1 }, (_, index) => scaleFrom + index * 60).map(minutes =>
           <span key={minutes} className="day-tick" style={{ left: at(minutes) }}>{(minutes - scaleFrom) % 120 === 0 ? hourLabel(minutes) : ""}</span>)}
@@ -164,7 +172,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           title={overlapping[index] ? `${span.name} — пересекается с другой записью` : span.name} />)}
         {isToday && now >= scaleFrom && now <= scaleTo && <b className="day-now" style={{ left: at(now) }} />}
       </div>
-    </div>
+    </div>}
     <ul className="appts enter-list">{data.appointments.map((appointment, index) => {
       const state = index === nextIndex ? "next" : states[index];
       const balance = BigInt(appointment.balance);
@@ -232,7 +240,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     {view === "day" && <div className="cols cols-flow">
       <div className="col">
         <Section title={`Записи · ${dateText(day)}`} count={data.appointments.length}
-          description={data.appointments.length ? `Завершено ${done} из ${data.appointments.length}` : undefined}>
+          description={data.appointments.length ? `Завершено ${done} из ${data.appointments.length}${compactDay ? " · долгов нет" : ""}` : undefined}>
           {appointments}
           {dropped.length > 0 && <ul className="list appts-dropped" aria-label="Отменённые записи">{dropped.map(item => <li key={item.id}>
             <Link className="lrow" href={`/cabinet/appointments/${item.id}`}>
@@ -243,28 +251,28 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       </div>
       <div className="col col-sticky">
         <Section className="order-2" title="Кому написать" id="agreements" icon="agreement" count={dueAgreements.length || undefined}
-          description={data.agreements.length ? `${dueAgreements.length ? `Пора: ${dueAgreements.length}${lateAgreements.length ? `, из них просрочено ${lateAgreements.length}` : ""}` : "Сейчас писать некому"}${upcoming.length ? ` · позже ещё ${upcoming.length}` : ""}` : undefined}>
+          description={data.agreements.length ? (dueAgreements.length
+            ? `${dueAgreements.length} ${dueAgreements.length % 10 === 1 && dueAgreements.length % 100 !== 11 ? "ждёт" : "ждут"} сообщения${lateAgreements.length ? ` · срок прошёл у ${lateAgreements.length}` : ""}`
+            : "Сейчас писать некому") : undefined}>
           {data.agreements.length ? <>
             <AgreementGroup title="Срок прошёл" items={lateAgreements.filter(item => shown.has(item.id))} day={day} today={clock.day} tone="warn" />
             <AgreementGroup title="Пора написать" items={nowAgreements.filter(item => shown.has(item.id))} day={day} today={clock.day} />
             <AgreementGroup title="Скоро" items={upcoming.filter(item => shown.has(item.id))} day={day} today={clock.day} tone="quiet" />
-            {rest.length > 0 && <Disclosure summary={`Показать ещё ${rest.length}`} icon="window" quiet>
+            {rest.length > 0 && <Disclosure summary={`Ещё договорённости · ${rest.length}`} icon="window" quiet>
               <ul>{rest.map(agreement => <AgreementRow key={agreement.id} agreement={agreement} day={day} today={clock.day} />)}</ul>
             </Disclosure>}
           </> : <Empty icon="agreement" title="Открытых договорённостей пока нет.">Сюда попадают клиенты, которым пора напомнить о процедуре. Договорённость создаётся при закрытии приёма.</Empty>}
         </Section>
-        {data.appointments.length > 0 && <Section className="order-4" title="День в цифрах" icon="bars">
-          <dl className="kpi-row">
+        {data.appointments.length > 0 && !compactDay && <Section className="order-4" title="День в цифрах" icon="bars">
+          <dl className={`kpi-row ${navStyles.dayAmounts}`}>
             <div><dt>Записей</dt><dd>{data.appointments.length}</dd></div>
             <div><dt>Завершено</dt><dd>{done}</dd></div>
-            <div><dt>Долги клиентов дня</dt><dd><Money value={data.appointments
-              .reduce((sum, item) => sum + (BigInt(item.balance) < ZERO ? -BigInt(item.balance) : ZERO), ZERO)} /></dd></div>
+            <div><dt>Долги клиентов дня</dt><dd><Money value={dayDebt} /></dd></div>
           </dl>
         </Section>}
       </div>
     </div>}
     <FeatureSlot name="todayEnd" context={{ date: day }} />
-    {await can("growthShare") && <ActionLink href="/cabinet/growth/windows" variant="quiet" size="sm">Картинка свободных окон</ActionLink>}
     <QuickAppointment key={`${day}-${bookingTime}-${bookingMinutes ?? ""}-${preset ?? ""}`} suggestedMinutes={bookingMinutes} save={quickAppointment} clients={[...data.clients]} services={[...data.services]} rules={data.rules}
       day={day} time={bookingTime} client={data.clients.some(item => item.id === preset) ? preset : undefined}
       stamp={`${day}:${data.appointments.length}`} busy={[...data.busy]} today={clock.day} />

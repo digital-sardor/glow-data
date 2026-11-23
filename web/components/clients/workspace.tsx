@@ -260,10 +260,10 @@ function secondLine(c: ClientSummary, seg: Segment) {
   if (seg === "birthday" && c.birthdayIn !== null && c.birthday) return `День рождения ${dateText("2000" + c.birthday.slice(4)).replace(/ 2000$/, "")} · ${inText(c.birthdayIn)}`;
   // Коротко, чтобы причина помещалась на телефоне: «Без визита 27 дней · обычно 19 дн.».
   if ((seg === "due" || seg === "lost") && c.daysSince !== null)
-    return `Без визита ${daysText(c.daysSince)}${c.interval ? ` · обычно ${c.interval} дн.` : ""}`;
+    return `${daysText(c.daysSince)} без визита`;
   if (c.nextDay) return `Запись ${dateText(c.nextDay)} · ${visitsText(c.visits)}`;
   if (!c.last) return "Новый клиент · визитов ещё не было";
-  return `${dateText(c.last)} · ${visitsText(c.visits)}${c.lastService ? ` · ${c.lastService}` : ""}`;
+  return `${dateText(c.last)} · ${visitsText(c.visits)}`;
 }
 
 /* ---------- компонент ---------- */
@@ -620,7 +620,7 @@ function ClientCards({ groups, seg, open, selecting, picked, onRow, pageSize }: 
         </span>
         <span className="lrow-end">
           <span className="cl-row-end">
-            <StatusPill status={c.status} />
+            {c.status !== "regular" && <StatusPill status={c.status} />}
             <BalanceTag value={c.balance} />
           </span>
           <Icon name="chevron-right" className="lrow-chev" />

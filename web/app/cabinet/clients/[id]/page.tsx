@@ -1,3 +1,4 @@
+import styles from "./client-tools.module.css";
 import { ClientArchive } from "../../../../features/growth/archive-control";
 import { currentTier } from "../../../../features/tier/data";
 import { can } from "../../../../lib/features";
@@ -168,16 +169,14 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
     { label: "Визитов", value: c.visits || "—", note: data.appointments.length > c.visits ? `записей всего ${data.appointments.length}` : undefined },
     { label: "Следующий визит", value: next ? dateText(next.day) : expected ? `≈ ${dateText(expected)}` : "—", note: next ? `запись, ${next.time}` : expected ? "по ритму, записи нет" : undefined },
     { label: "Средний чек", value: c.avgCheck ? fullSum(c.avgCheck) : "—" },
-    { label: "Первый визит", value: c.first ? dateText(c.first) : "—" },
     { label: "Последний визит", value: c.last ? dateText(c.last) : "—", note: c.last ? agoText(c.daysSince) : undefined },
-    { label: "Обычный интервал", value: c.interval ? daysText(c.interval) : "—", note: c.interval ? "между визитами" : "нужно два визита" },
   ];
 
   const archive = await can("growthTools");
-  const tools = (archive || hasVisibleSlot("client", await currentTier())) ? <>
+  const tools = (archive || hasVisibleSlot("client", await currentTier())) ? <div className={styles.tools}>
     {archive && <ClientArchive clientId={id} />}
-    <FeatureSlot name="client" context={{ date: data.clock.day, clientId: id }} />
-  </> : undefined;
+    <FeatureSlot name="client" where={key => key !== "referrals"} context={{ date: data.clock.day, clientId: id }} />
+  </div> : undefined;
   return <div className="page cl-card">
     <PageHeader title={c.name} back="/cabinet/clients" backLabel="К списку клиентов"
       subtitle={[c.phone, c.source].filter(Boolean).join(" · ") || undefined}
@@ -188,6 +187,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
       <div className="cl-card-meta">
         <span className="cl-avatar"><Avatar name={c.name} /><i className="cl-dot" data-status={c.status} /></span>
         <StatusPill status={c.status} />
+        {advance === ZERO && debt === ZERO && <span className="cl-muted">Аванса и долга нет</span>}
         <span className="cl-muted cl-card-rhythm" title={statusHints[c.status]}>{rhythmText(c.interval, c.daysSince)}</span>
         {c.tags.map(tag => <Link key={tag} className="cl-tag" href={`/cabinet/clients?tag=${encodeURIComponent(tag)}`}><Icon name="tag" />{tag}</Link>)}
       </div>
@@ -216,8 +216,8 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
             </li>)}</ul>
           </section>
 
-          <section className="card client-summary" aria-label="Аванс и долг">
-            {advance === ZERO && debt === ZERO ? <p className="small muted">Аванса и долга нет</p> : <div className="client-money">
+          {(advance > ZERO || debt > ZERO) && <section className="card client-summary" aria-label="Аванс и долг">
+            <div className="client-money">
               <div className={advance > ZERO ? "is-advance" : "is-zero"}>
                 <span><Term name="advance">Аванс</Term></span><b data-testid="card-advance">{money(data.balance.advance)}</b>
                 {advance > ZERO ? <AdvanceBar cash={data.balance.cash} revenue={data.balance.revenue} advance={data.balance.advance} />
@@ -228,8 +228,8 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
                 {/* Кнопка «Принять оплату» — одна, в «Сейчас важно» (находки T1 № 16, T3-12). */}
                 <small className="client-money-note">{debt > ZERO ? "За оказанные услуги" : "Клиент ничего не должен"}</small>
               </div>
-            </div>}
-          </section>
+            </div>
+          </section>}
 
           {pairs.length > 0 && <Section title="До и после" icon="compare" description="Последний визит с парой фото. Тяните шторку или выберите другой визит.">
             <BeforeAfter pairs={pairs.slice(0, 8)} />
@@ -287,8 +287,6 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
 
           {/* «О клиенте» на телефоне свёрнуто: первые экраны «Обзора» отвечают «кто это и что важно сейчас».
               На ноутбуке раскрыто всегда (::details-content), заголовок-переключатель не виден. */}
-          {/* Телефон: «О клиенте» свёрнуто, а связь нужна сразу — ссылки над ним; на ноутбуке они внутри раскрытого блока. */}
-          {c.phone && <div className="cl-contact-out"><ContactLinks phone={c.phone} channel={c.channel} /></div>}
           <details className="card client-summary cl-profile cl-collapse" id="profile" open={!c.phone || undefined}>
             <summary aria-labelledby="profile-title"><h2 id="profile-title"><Icon name="clients" />О клиенте</h2>
               <span className="cl-collapse-note">{[c.birthday && "день рождения", c.source && "источник", c.services.length && "услуги"].filter(Boolean).join(", ") || "телефон и источник"}</span>
@@ -302,6 +300,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
               <div><dt>Услуги</dt><dd>{c.services.length ? c.services.join(", ") : <span className="cl-muted">пока нет</span>}</dd></div>
             </dl>
             {c.phone && <ContactLinks phone={c.phone} channel={c.channel} />}
+            <FeatureSlot name="client" where={key => key === "referrals"} context={{ date: data.clock.day, clientId: id }} />
             {c.notes && <p className="client-notes"><Icon name="edit" />{c.notes}</p>}
             <Disclosure summary="Редактировать карточку" icon="edit" quiet>
               <MutationForm save={saveClientProfile.bind(null, id)} submit="Сохранить карточку" variant="primary">
@@ -358,7 +357,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
               <PhotoLinks photos={visit.photos} back={`${back}#photos`} />
             </div>)}
             {data.unlinkedPhotos.length > 0 && <div className="cl-photo-day"><h3>Без визита</h3><PhotoLinks photos={data.unlinkedPhotos} back={`${back}#photos`} /></div>}
-          </div> : <Empty icon="camera" title="Фото пока нет.">Фото снимают на экране приёма — «до» в начале, «после» в конце.</Empty>}
+          </div> : <Empty icon="camera" title="Фото не добавлено">Фото снимают на экране приёма — «до» в начале, «после» в конце.</Empty>}
         </Section>
       </div>
 
