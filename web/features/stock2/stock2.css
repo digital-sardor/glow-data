@@ -1,0 +1,2 @@
+.stock2-qty .qty-chips { gap: var(--s-2); }
+.stock2-qty .qty-value input { min-height: var(--touch, 44px); }
