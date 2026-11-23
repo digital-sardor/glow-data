@@ -204,11 +204,11 @@ async function FinanceBody({ state, cmp, client, blank, today }: { state: Period
   const empty = [totals.receipts, totals.refunds, totals.revenue, totals.costs].every(value => value === "0");
   const noCompare = previous !== null && (["receipts", "refunds", "revenue", "costs", "advance", "debt"] as const).every(key => previous[key] === "0");
   const kpis: { label: string; id: string; key: keyof Totals; series: number[]; good: "up" | "down" | null; color: string; note: string; flow: boolean }[] = [
-    { label: "Касса", id: "cash", key: "cash", series: months.map(item => Number(item.totals.cash)), good: "up", color: "var(--s1)", note: "Получено деньгами: поступления минус возвраты", flow: true },
-    { label: "Выручка", id: "revenue", key: "revenue", series: months.map(item => Number(item.totals.revenue)), good: "up", color: "var(--s1)", note: "Оказано услуг на эту сумму, оплачены они или нет", flow: true },
-    { label: "Остаток после затрат", id: "after-costs", key: "after_costs", series: months.map(item => Number(item.totals.after_costs)), good: "up", color: "var(--s6)", note: "Выручка минус препараты — заработано чистыми", flow: true },
-    { label: "Авансы на конец периода", id: "period-advance", key: "advance", series: months.map(item => Number(item.totals.advance)), good: null, color: "var(--accent)", note: "Деньги клиентов за услуги, которых ещё не было", flow: false },
-    { label: "Долги на конец периода", id: "period-debt", key: "debt", series: months.map(item => Number(item.totals.debt)), good: "down", color: "var(--bad)", note: "Клиенты должны кабинету за оказанные услуги", flow: false },
+    { label: "Касса", id: "cash", key: "cash", series: months.map(item => Number(item.totals.cash)), good: "up", color: "var(--s1)", note: "Пришло деньгами минус возвраты", flow: true },
+    { label: "Выручка", id: "revenue", key: "revenue", series: months.map(item => Number(item.totals.revenue)), good: "up", color: "var(--s1)", note: "Услуги оказаны, оплачены или нет", flow: true },
+    { label: "Остаток после затрат", id: "after-costs", key: "after_costs", series: months.map(item => Number(item.totals.after_costs)), good: "up", color: "var(--s6)", note: "Выручка минус препараты", flow: true },
+    { label: "Авансы на конец периода", id: "period-advance", key: "advance", series: months.map(item => Number(item.totals.advance)), good: null, color: "var(--accent)", note: "Оплачено вперёд за будущие услуги", flow: false },
+    { label: "Долги на конец периода", id: "period-debt", key: "debt", series: months.map(item => Number(item.totals.debt)), good: "down", color: "var(--bad)", note: "Клиенты должны за оказанные услуги", flow: false },
   ];
   const tileUnit = commonUnit(kpis.map(kpi => Number(totals[kpi.key])));
   const rowUnit = commonUnit([totals.receipts, totals.refunds, totals.costs].map(Number));

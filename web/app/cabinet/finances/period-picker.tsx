@@ -159,7 +159,11 @@ export function PeriodPicker({ today, first, state, compare, client, prev, next,
       <button type="button" className="period-trigger" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}
         aria-label={`Период: ${label}. ${sub}. Изменить период и сравнение`}>
         <Icon name="today" />
-        <span className="period-trigger-text"><b>{label}</b><small>{sub}</small></span>
+        {/* Период и сравнение — разными строками: на телефоне одна строка обрезалась многоточием (D-036). */}
+        <span className="period-trigger-text"><b>{label}</b>
+          {state && state.preset !== "custom" && <small>{rangeText(state, today, true)}</small>}
+          <small className={compare ? "period-trigger-cmp" : undefined}>{!state ? "Выберите даты" : compare ? `к ${rangeText(compare, today, true)}` : "без сравнения"}</small>
+        </span>
         <Icon name="chevron-down" className="period-trigger-chev" />
       </button>
       {next ? <Link className="icon-btn period-step" href={next} aria-label="Следующий период" scroll={false}><Icon name="chevron-right" /></Link>

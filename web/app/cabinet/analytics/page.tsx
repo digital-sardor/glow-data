@@ -102,7 +102,8 @@ async function AnalyticsBody({ range, cmp, today }: { range: Range; cmp: Range |
 type Totals = Awaited<ReturnType<typeof periodTotals>>;
 function DeltaLine({ now, before, cmpText, empty }: { now: number | null; before: number | null; cmpText: string | null; empty?: boolean }) {
   if (!cmpText) return null;
-  if (empty) return <span className="an-delta">сравнить не с чем</span>;
+  // Прошлый период пуст: служебная строка «сравнить не с чем» в каждой плитке была шумом (D-036) — молчим.
+  if (empty) return null;
   const value = delta(now, before);
   return <span className="an-delta" data-good={value === null || value === 0 ? undefined : String(value > 0)}>
     {value === null ? `нет данных ${cmpText}` : `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value)} % ${cmpText}`}
@@ -122,13 +123,13 @@ function Answers({ data, now, before, cmpText }: { data: Analytics; now: Totals;
     </dd></div>
     <div className="an-answer"><dt>Принесли</dt><dd>
       <span className="an-big num">{(now.revenue / 1_000_000).toLocaleString("ru-RU", { maximumFractionDigits: 1 })}<small>млн сум</small></span>
-      <p>Средний чек {now.check !== null ? sum(now.check) : "—"}</p><DeltaLine now={now.revenue} before={before?.revenue ?? null} cmpText={cmpText} empty={before?.visits === 0} />
+      <p>Средний чек <span className="nowrap">{now.check !== null ? sum(now.check) : "—"}</span></p><DeltaLine now={now.revenue} before={before?.revenue ?? null} cmpText={cmpText} empty={before?.visits === 0} />
     </dd></div>
-    <div className="an-answer"><dt>В первой половине месяца чаще?</dt><dd>
+    <div className="an-answer" data-text=""><dt>В первой половине месяца чаще?</dt><dd>
       <span className="an-big">{verdict}</span>
       <p>{h.verdict === "few" ? `${visitsText(h.visits)}, нужно ${MIN_HYPOTHESIS}` : `${pct(h.firstVisits, h.visits)} % визитов при ${pct(h.firstDays, h.days)} % дней`}</p>
     </dd></div>
-    <div className="an-answer"><dt>Лучший месяц</dt><dd>
+    <div className="an-answer" data-text=""><dt>Лучший месяц</dt><dd>
       <span className="an-big">{best ? best.full.replace(/^./, c => c.toUpperCase()) : "—"}</span>
       <p>{best ? `${mln(best.revenue)} · ${clientsText(best.clients)}` : "Нужно хотя бы 3 полных месяца"}</p>
     </dd></div>
@@ -207,7 +208,7 @@ function MonthPartBlock({ data }: { data: Analytics }) {
             <b>{pct(part, whole)} %</b></div>)}
       </div>
       <p>{verdict.text}</p>
-      <p><small>В первой половине — {pct(h.firstVisits, h.visits)} % визитов ({h.firstVisits} из {h.visits}) и {pct(h.firstRevenue, h.revenue)} % выручки при {pct(h.firstDays, h.days)} % дней периода. Проверка: доля визитов против доли дней, уверенность 95 %.</small></p>
+      <p><small>В первой половине — {pct(h.firstVisits, h.visits)} % визитов ({h.firstVisits} из {h.visits}) и {pct(h.firstRevenue, h.revenue)} % выручки при {pct(h.firstDays, h.days)} % дней периода. Случайные колебания учтены.</small></p>
     </div>
     <div className="an-sub">
       <h3>По числам месяца</h3>
@@ -265,11 +266,11 @@ function ClientsBlock({ data, today }: { data: Analytics; today: string }) {
       </table>} />
     <dl className="an-stats">
       <div><dt>Вернулись за {RETURN_DAYS} дней</dt><dd>{data.returns.base >= MIN_VISITS ? `${pct(data.returns.returned, data.returns.base)} %` : "мало данных"}
-        <small>{data.returns.returned} из {visitsText(data.returns.base)} старше {RETURN_DAYS} дней</small></dd></div>
+        <small>после {data.returns.returned} из {visitsText(data.returns.base)} клиент пришёл снова</small></dd></div>
       <div><dt>Обычный перерыв между визитами</dt><dd>{data.interval !== null && data.gaps >= 10 ? plural(data.interval, "день", "дня", "дней") : "мало данных"}
-        <small>середина ряда из {plural(data.gaps, "перерыва", "перерывов", "перерывов")}</small></dd></div>
-      <div><dt>Первые 20 % клиентов</dt><dd>{top.clients >= 10 ? `${pct(top.topRevenue, top.revenue)} % выручки` : "мало данных"}
-        <small>{clientsText(top.top)} из {top.clients} по сумме визитов</small></dd></div>
+        <small>посчитано по {plural(data.gaps, "перерыву", "перерывам", "перерывам")}</small></dd></div>
+      <div><dt>20 % самых щедрых клиентов</dt><dd>{top.clients >= 10 ? `${pct(top.topRevenue, top.revenue)} % выручки` : "мало данных"}
+        <small>{clientsText(top.top)} из {top.clients} приносят эту долю</small></dd></div>
     </dl>
     <div className="an-pair">
       <div className="an-sub">

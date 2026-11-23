@@ -1,0 +1,148 @@
+/* Проход дизайнера по всей платформе (D-036, чат D, 23.11.2026).
+   Общие правила вёрстки, которые раньше чинились на каждом экране по-своему. Подключается последним
+   (app/layout.tsx), поэтому перекрывает base.css без !important. Правила — в DESIGN.md, «Реализация в коде». */
+
+.nowrap { white-space: nowrap; }
+
+/* 1. Нижняя панель телефона: плотная, содержимое под ней не читается. Тень отделяет её от карточек. */
+@media (max-width: 999px) {
+  .nav {
+    background: color-mix(in srgb, var(--surface) 97%, transparent);
+    -webkit-backdrop-filter: saturate(1.4) blur(24px);
+    backdrop-filter: saturate(1.4) blur(24px);
+    box-shadow: 0 -10px 24px -18px rgba(18, 24, 38, 0.28);
+  }
+  [data-theme="dark"] .nav { box-shadow: 0 -10px 24px -16px rgba(0, 0, 0, 0.7); }
+  /* последний блок страницы не прячется под панелью */
+  .app-main { padding-bottom: 40px; }
+}
+
+/* 2. Ряды с прокруткой вбок: затухание по тому краю, за которым есть ещё содержимое.
+   Без скрипта — анимация по прокрутке самого ряда; ряд, который весь помещается, не затухает. */
+@property --fade-s { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --fade-e { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --edge-s { syntax: "<number>"; inherits: false; initial-value: 1; }
+@property --edge-e { syntax: "<number>"; inherits: false; initial-value: 1; }
+@keyframes fade-x {
+  0% { --fade-s: 0px; --edge-s: 1; --fade-e: 36px; --edge-e: 0; }
+  12% { --fade-s: 36px; --edge-s: 0; }
+  88% { --fade-e: 36px; --edge-e: 0; }
+  100% { --fade-s: 36px; --edge-s: 0; --fade-e: 0px; --edge-e: 1; }
+}
+@supports (animation-timeline: scroll(x self)) {
+  :is(.tabs, .chips-row, .cl-segments, .cl-pulse, .cl-numbers, .cl-ba-pick, .photo-strip, .prev-visit .photos,
+      .pp-presets, .period-seg, .an-table-wrap, .heat-scroll, .tbl-wrap, .cl-board) {
+    -webkit-mask-image: linear-gradient(90deg, rgb(0 0 0 / var(--edge-s)), #000 var(--fade-s), #000 calc(100% - var(--fade-e)), rgb(0 0 0 / var(--edge-e)));
+            mask-image: linear-gradient(90deg, rgb(0 0 0 / var(--edge-s)), #000 var(--fade-s), #000 calc(100% - var(--fade-e)), rgb(0 0 0 / var(--edge-e)));
+    animation: fade-x linear both; animation-timeline: scroll(x self);
+  }
+}
+/* Вкладки на телефоне идут от края до края экрана: так видно, что ряд продолжается. */
+@container page (max-width: 699px) {
+  .tabs { margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; gap: 20px; }
+  .card .tabs { margin-inline: 0; padding-inline: 3px; }
+}
+
+/* 3. Заголовок блока: заголовок занимает остаток, счётчик и ссылка справа не ломаются по буквам. */
+.card-head > div:first-child { flex: 1 1 auto; min-width: 0; }
+.card-head > :not(:first-child) { flex: none; white-space: nowrap; }
+.card-head h2 { text-wrap: balance; }
+.card-head h2 .count, .count { flex: none; white-space: nowrap; }
+.card-head h2 > svg { flex: none; }
+
+/* 4. Плитка показателя — одна иерархия везде: подпись (12/650), значение (не переносится), пояснение (до двух строк).
+   Касается «Финансов» (.kpi), «Аналитики» (.an-answer, .an-stats), «Клиентов» (.cl-pulse-tile, .cl-numbers). */
+html .kpi, html .an-answer, html .an-stats > div, html .cl-pulse-tile, html .cl-numbers > div { min-width: 0; }
+html .kpi .kpi-value, html .an-answer .an-big, html .an-stats dd, html .cl-pulse-value, html .cl-numbers dd { white-space: nowrap; }
+html .kpi dt, html .an-answer dt, html .an-stats dt { line-height: 1.3; text-wrap: balance; }
+html .kpi .kpi-note, html .an-answer p, html .an-stats dd small, html .cl-pulse-note {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  line-height: 1.4; text-wrap: pretty;
+}
+html .cl-pulse-note { display: -webkit-box; white-space: normal; }
+/* число и его единица — одно целое */
+html .an-big, html .kpi-value, html .an-stats dd { font-variant-numeric: tabular-nums; }
+html .an-answer .an-big small { white-space: nowrap; }
+
+/* «Аналитика»: ответы-слова («Разницы нет», «Октябрь 2026») на телефоне занимают всю ширину — не рвутся на две строки. */
+html .an-answers { gap: 10px; }
+html .an-answer { padding: 16px; gap: 6px; }
+html .an-answer .an-big { font-size: 24px; letter-spacing: -0.025em; }
+html .an-answer dd { display: grid; gap: 4px; }
+html .an-answer p { font-size: var(--t-xs); color: var(--ink-2); }
+@container page (max-width: 699px) {
+  html .an-answer { padding: 14px; }
+  html .an-answer .an-big { font-size: 22px; }
+  html .an-answer[data-text] { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 12px; }
+  html .an-answer[data-text] dd { display: contents; }
+  html .an-answer[data-text] .an-big { grid-column: 2; grid-row: 1 / span 2; text-align: right; font-size: 20px; }
+  html .an-answer[data-text] dt { grid-column: 1; grid-row: 1; }
+  html .an-answer[data-text] p { grid-column: 1; grid-row: 2; }
+}
+@container page (min-width: 700px) and (max-width: 899px) {
+  html .an-answers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* Три показателя в два столбца: третий не висит один — растягивается на всю ширину. */
+html .an-stats > div { padding: 14px; gap: 4px; align-content: start; }
+html .an-stats dd { font-size: 20px; line-height: 1.2; }
+html .an-stats dd small { margin-top: 4px; white-space: normal; }
+@container page (max-width: 699px) { .an-stats > div:last-child:nth-child(odd) { grid-column: 1 / -1; } }
+
+/* Вывод под графиком: обычный текст, а не сплошной жирный синий; сноска — отдельной тихой строкой. */
+html .an-finding { gap: 10px; padding: 12px 14px; font-size: var(--t-sm); font-weight: 550; line-height: 1.5; color: var(--ink); }
+html .an-finding svg { color: var(--accent-ink); }
+html .an-finding small { margin-top: 6px; font-size: var(--t-xs); font-weight: 500; line-height: 1.45; color: var(--ink-3); }
+html .an-verdict p small { display: block; font-size: var(--t-xs); color: var(--ink-3); line-height: 1.45; }
+html .an-verdict-head b { text-wrap: balance; line-height: 1.35; }
+
+/* «Финансы»: плитки на телефоне — ровные пары, пояснение не длиннее двух строк. */
+@container page (max-width: 899px) {
+  html .kpi { padding: 14px; }
+  html .kpi .kpi-note { margin: 4px 0 2px; }
+}
+
+/* 5. Кнопка периода: период и сравнение — разными строками, без многоточия. */
+.period-trigger { min-height: 52px; height: auto; padding-block: 7px; }
+.period-trigger-text b, .period-trigger-text small { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; }
+.period-trigger-text small { text-wrap: balance; }
+.period-trigger-cmp { color: var(--ink-3); }
+
+/* 6. Строки списков: имя не режется многоточием — при нехватке места переносится на вторую строку. */
+.lrow-title { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.3; }
+
+/* 7. Шапка раздела: заголовок и действия (кнопка, аватар профиля) — одной строкой; подзаголовок — во всю ширину под ними.
+   Раньше на телефоне «Приход» и аватар уезжали под подзаголовок отдельной строкой. Разметка PageHeader та же. */
+.page-head-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; column-gap: 12px; row-gap: 0; align-items: center; }
+.page-head-title, .page-head-title > div { display: contents; }
+.page-head-title .back-link { grid-column: 1; grid-row: 1; }
+.page-head-title h1 { grid-column: 2; grid-row: 1; min-width: 0; }
+.page-head-title .page-sub { grid-column: 2 / -1; grid-row: 2; }
+.page-head-row > .page-actions { grid-column: 3; grid-row: 1; justify-self: end; flex-wrap: nowrap; }
+.page-head-row:not(:has(.back-link)) { column-gap: 0; }
+.page-head-row:not(:has(.back-link)) > .page-actions { margin-left: 12px; }
+/* Карточка клиента на телефоне: имя во всю ширину, «Позвонить» и «Записать» — ровной парой под данными. */
+@container page (max-width: 520px) {
+  html .page-head:has(.cl-card-meta) .page-actions { grid-column: 1 / -1; grid-row: 3; margin-top: 12px; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  html .page-head:has(.cl-card-meta) .page-actions > * { width: 100%; min-height: 44px; justify-content: center; }
+  html .page-head:has(.cl-card-meta) .act-compact { width: 100%; padding: 0 14px; }
+  html .page-head:has(.cl-card-meta) .act-compact .act-label { position: static; width: auto; height: auto; overflow: visible; clip: auto; }
+  html .page-head:has(.cl-card-meta) .page-actions > :only-child { grid-column: 1 / -1; }
+}
+
+/* 8. Кнопки в одном ряду — одной высоты, подпись не переносится. */
+.page-actions { align-items: stretch; }
+.btn { white-space: nowrap; }
+html .cl-board { contain: paint; } /* иначе на телефоне страница растягивалась вбок до 604 px */
+
+/* Партия и срок не обрезаются (правило «перенос вместо обрезки»): подпись полосы переносится, число справа держится. */
+.hbars-head span { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.35; }
+.hbars-head b, .hbars-head small { flex: none; white-space: nowrap; }
+/* Имя в строке записи на «Сегодня» — до двух строк, без многоточия. */
+.appt-who b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.3; }
+
+/* Ряд ссылок после приёма: на телефоне главная кнопка во всю ширину сверху, две тихие — ровной парой под ней. */
+@container page (max-width: 520px) {
+  .links-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .links-row > .btn { justify-content: center; min-height: 44px; }
+  .links-row > .btn-primary { grid-column: 1 / -1; order: -1; }
+}

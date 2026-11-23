@@ -4,6 +4,7 @@ import { ThemeSync } from "../components/ui/shell";
 import type { ReactNode } from "react";
 import "../components/ui/tokens.css";
 import "../components/ui/base.css";
+import "../components/ui/layout-pass.css";
 
 const manrope = localFont({
   src: "./fonts/Manrope-Variable.ttf",
