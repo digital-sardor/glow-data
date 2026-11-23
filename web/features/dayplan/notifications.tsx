@@ -21,7 +21,7 @@ export async function CabinetNotifications() {
         aria-haspopup="dialog"
         aria-label={`Уведомления, новых: ${unread.length}`}
       >
-        Уведомления{unread.length > 0 && <span className="count">{unread.length}</span>}
+        <span className="dayplan-notifications-label">Уведомления</span>{unread.length > 0 && <span className="count">{unread.length}</span>}
       </ActionLink>
       <HashSheet hash="#day-notifications" title="Уведомления">
         <div className="dayplan">

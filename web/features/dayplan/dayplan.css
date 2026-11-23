@@ -21,7 +21,11 @@
 }
 
 /* «Закрыть день» одной кнопкой (K, 24.11). */
-.dayplan-close > summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: var(--h-touch); }
+.dayplan-close > summary { list-style: none; display: flex; align-items: center; gap: 10px; width: 100%; min-height: 50px; padding: 0 16px; cursor: pointer; font-size: var(--t-sm); font-weight: 650; color: var(--ink); }
+.dayplan-close > summary > svg { width: 18px; height: 18px; color: var(--ink-3); flex: none; }
+.dayplan-close > summary .dayplan-close-count { margin-left: auto; }
+html body #day-close:has(.dayplan-close:not([open])) { padding: 0; gap: 0; }
+html body #day-close:has(.dayplan-close:not([open])) > .card-head { display: none; }
 .dayplan-close > summary::-webkit-details-marker { display: none; }
 .dayplan-close-count { color: var(--ink-3); font-weight: 600; font-variant-numeric: tabular-nums; }
 .dayplan-close[open] > summary { display: none; }

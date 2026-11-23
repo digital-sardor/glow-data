@@ -691,3 +691,12 @@ html body .page:has(.pro-page-list) > :is(section, .ui-section) { max-inline-siz
 .health-line a { display: inline-flex; align-items: center; min-block-size: 44px; padding-inline: 4px; margin-block: -12px; font-weight: 600; }
 @media (min-width: 1000px) { .health-line a { min-block-size: 32px; margin-block: -6px; } }
 .close-side:empty { display: none; }
+
+/* «Сегодня» (K, круг 8): «Уведомления» — справа в строке переключателя «День · Неделя · Месяц», а не отдельной строкой. */
+html body .page > .schedule-views:has(+ .dayplan-notifications) { min-block-size: 44px; align-content: center; padding-inline-end: 150px; }
+html body .page > .schedule-views + .dayplan-notifications { margin-block-start: -64px; justify-self: end; align-self: start; display: flex; align-items: center; min-block-size: 44px; }
+@media (max-width: 479px) {
+  html body .page > .schedule-views:has(+ .dayplan-notifications) { padding-inline-end: 72px; }
+  html body .page > .schedule-views + .dayplan-notifications .dayplan-notifications-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  html body .page > .schedule-views + .dayplan-notifications .btn { min-inline-size: 44px; min-block-size: 44px; }
+}

@@ -1,7 +1,7 @@
 import { inCabinet } from "../../lib/session";
 import { DayAnchors, DayLink } from "./jump";
 import { randomUUID } from "node:crypto";
-import { ActionLink, Disclosure, MoneyInput, Section, Stack } from "../../components/ui";
+import { ActionLink, Disclosure, Icon, MoneyInput, Section, Stack } from "../../components/ui";
 import { CloseDayList, type CloseDayItem } from "../../components/ui/close-day";
 import { MutationForm } from "../../components/ui/mutation-form";
 import { businessClock, dateText, money } from "../../lib/practice";
@@ -67,8 +67,10 @@ export async function DayClose({ date }: { date: string }) {
       {/* Одной кнопкой (перестройка 24.11, K): на «Сегодня» — строка с прогрессом, проверки раскрываются по касанию
          или по ссылке из плана и уведомлений (DayAnchors раскрывает и это раскрытие). Всё закрыто — раскрыто с итогом. */}
       <details className="dayplan-close" open={items.every((row) => row.done) || undefined}>
-      <summary className="btn dayplan-close-open">
-        <span>Проверить день</span><span className="dayplan-close-count">{items.filter((row) => row.done).length} из {items.length}</span>
+      {/* Свёрнуто — такая же строка, как «Записи» и «Кому написать» рядом (K, круг 8): без заголовка карточки. */}
+      <summary className="dayplan-close-open">
+        <Icon name="check" /><span>Закрыть день</span><span className="dayplan-close-count">{items.filter((row) => row.done).length} из {items.length}</span>
+        <Icon name="chevron-down" className="chev" />
       </summary>
       <Stack>
         <fieldset className="dayplan-checks" disabled>
