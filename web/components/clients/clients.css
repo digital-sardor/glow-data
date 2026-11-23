@@ -369,7 +369,7 @@
 .cl-numbers dd { margin: 0; font-size: 1.0625rem; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .cl-numbers small { font-size: var(--t-xs); font-weight: 550; color: var(--ink-3); white-space: nowrap; }
 @container page (min-width: 900px) {
-  .cl-numbers { grid-auto-flow: row; grid-template-columns: repeat(7, minmax(0, 1fr)); overflow: visible; }
+  .cl-numbers { grid-auto-flow: row; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow: visible; }
 }
 
 /* обзор: одна колонка на телефоне, две на ноутбуке */
@@ -513,7 +513,7 @@
   .cl-numbers { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; }
 }
 @container page (min-width: 1100px) {
-  .cl-numbers { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .cl-numbers { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 .cl-numbers dd, .cl-numbers dd * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 

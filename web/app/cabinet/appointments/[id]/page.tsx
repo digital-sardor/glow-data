@@ -130,14 +130,16 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
       </div>
     </Section> : <>
       {/* Открытый приём: форма на всю ширину; на ноутбуке итог с кнопкой — карточкой справа, под ним прошлый визит. */}
-      <FinishForm initialPreset={data.preset} photoTools={photoTools} fields={<FeatureSlot name="appointmentFields" where={key => key !== "coursePhotos"} context={slotContext} />} appointmentId={id} requestKey={randomUUID()} save={closeVisit.bind(null, id)}
+      <FinishForm initialPreset={data.preset} photoTools={photoTools}
+        sideTools={<FeatureSlot name="appointmentFields" where={key => key === "repeatVisit" || key === "timers"} context={slotContext} />}
+        fields={<FeatureSlot name="appointmentFields" where={key => !["coursePhotos", "repeatVisit", "timers"].includes(key)} context={slotContext} />} appointmentId={id} requestKey={randomUUID()} save={closeVisit.bind(null, id)}
         service={appointment.service ?? ""} price={appointment.price ?? ""} batches={[...data.batches]}
         photos={[...data.photos]} advance={money(balance.advance)} advanceValue={balance.advance} back={`/cabinet?day=${appointment.day}`}
         early={appointment.day > appointment.today ? dateText(appointment.day) : undefined}
-        aside={<>
+        aside={(previous || appointment.notes) ? <>
           {previous}
           {appointment.notes && <Section title="Заметки о клиенте" icon="edit"><p className="small">{appointment.notes}</p></Section>}
-        </>} />
+        </> : undefined} />
       <Disclosure summary="Перенести запись" icon="clock">
         <MutationForm save={reschedule.bind(null, id)} submit="Перенести">
           <BookingDateFields date={appointment.day} start={appointment.time} rules={data.rules}

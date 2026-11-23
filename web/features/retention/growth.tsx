@@ -173,7 +173,7 @@ export async function ReferralClient({ clientId }: { clientId: string }) {
     return { client, clients, referrals };
   });
   if (!data) return null;
-  return <Section title="Источник и рекомендации" icon="clients">
+  return <Disclosure id="client-referrals" summary="Рекомендации" icon="clients" quiet>
     <Stack>
       <MutationForm save={saveReferral} submit="Сохранить рекомендацию" done="Рекомендация сохранена">
         <input type="hidden" name="clientId" value={clientId} />
@@ -191,7 +191,7 @@ export async function ReferralClient({ clientId }: { clientId: string }) {
         </li>)}</ul>
       </Disclosure>}
     </Stack>
-  </Section>;
+  </Disclosure>;
 }
 
 export async function RetentionSources() {

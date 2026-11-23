@@ -199,7 +199,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
     </dl>
 
     <Tabs label="Разделы карточки клиента" footer={tools} collapseFooterOn="plan" tabs={[
-      { id: "overview", label: "Обзор", anchors: ["notes", "agreements", "profile"] },
+      { id: "overview", label: "Обзор", anchors: ["notes", "agreements", "profile", "client-referrals"] },
       { id: "history", label: "История", count: items.length, anchors: ["appointments"] },
       { id: "plan", label: "План", count: data.plans.length, anchors: ["plans"] },
       { id: "photos", label: "Фото", count: photos.length },

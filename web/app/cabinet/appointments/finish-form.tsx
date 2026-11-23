@@ -6,6 +6,7 @@ import { MutationForm } from "../../../components/ui/mutation-form";
 import type { FormState } from "../../../lib/practice";
 import type { Photo } from "../../../lib/photo-metadata";
 import { PaymentMethod } from "../payment-fields";
+import layout from "./visit-layout.module.css";
 import { PhotoOptions } from "./photo-options";
 import { Term } from "../../../components/ui/term";
 import { OnceHint } from "../../../components/ui/once-hint";
@@ -39,13 +40,14 @@ export function ClearCloseDraft({ appointmentId }: { appointmentId: string }) {
   return null;
 }
 
-export function FinishForm({ save, appointmentId, requestKey, service, price, batches, photos, advance, advanceValue, aside, fields, photoTools, initialPreset, back, early }: {
+export function FinishForm({ save, appointmentId, requestKey, service, price, batches, photos, advance, advanceValue, aside, fields, sideTools, photoTools, initialPreset, back, early }: {
   save: (state: FormState, data: FormData) => Promise<FormState>;
   appointmentId: string; requestKey: string; service: string; price: string; batches: BatchChoice[];
   photos: Photo[]; advance: string; advanceValue: string;
   /** Справа на ноутбуке под итогом (прошлый визит, заметки); на телефоне — после формы. */
   aside?: React.ReactNode;
   fields?: React.ReactNode;
+  sideTools?: React.ReactNode;
   photoTools?: React.ReactNode;
   initialPreset?: VisitPreset | null;
   back: string;
@@ -144,7 +146,8 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
   const priced = number(amounts.price) > 0;
   // Цена 0 — не ошибка, но частая опечатка (находка U № 3): просим подтвердить, что приём бесплатный.
   const free = amounts.price.trim() !== "" && amounts.price.replace(/\s/g, "") !== "" && Number(amounts.price.replace(/\s/g, "")) === 0;
-  return <Section title="Закрытие приёма" id="finish" icon="check" className="close-card">
+  const editor = { service: serviceName, discount: amounts.discount, batch, quantity, apply: applyPreset };
+  return <Section title="Закрытие приёма" id="finish" icon="check" className={`close-card ${layout.editor}`}>
       <MutationForm save={save} submit="Завершить" disabled={uploading} variant="primary" icon="check" dock
         back={{ href: back, label: "Назад к расписанию" }}
         before={<div className="close-total" aria-live="polite">
@@ -161,18 +164,16 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
             <div><dt><Term name="advance">Аванс</Term> до приёма</dt><dd>{sum(available)}</dd></div>
             <div><dt>К оплате за процедуру</dt><dd>{sum(due)}</dd></div>
             <div><dt>Списать из аванса</dt><dd>{fromAdvance ? "−" + sum(fromAdvance) : sum(0)}</dd></div>
-            <div><dt>Получено сегодня</dt><dd>{sum(received)}</dd></div>
           </dl>
           {uploading && <p className="note">Фото ещё загружается — кнопка станет доступна после загрузки.</p>}
         </div>}>
-        <VisitEditorContext.Provider value={{ service: serviceName, discount: amounts.discount, batch, quantity, apply: applyPreset }}>
-          {fields}
-        </VisitEditorContext.Provider>
+        <div className={layout.tools}><VisitEditorContext.Provider value={editor}>{sideTools}</VisitEditorContext.Provider></div>
         <input type="hidden" name="key" value={requestKey} />
         {restored && <p className="draft-note" role="status"><Icon name="refresh" />Вернули несохранённые данные этого приёма.
           <button type="button" className="link-btn" onClick={resetDraft}>Начать заново</button></p>}
 
         <div className="close-main">
+        <VisitEditorContext.Provider value={editor}>{fields}</VisitEditorContext.Provider>
         {early && <div className="refund-warn" role="alert">
           <p><Icon name="info" /><span><b>Запись на {early} ещё не наступила.</b> Если приём был сегодня, отметьте это — визит запишется сегодняшним днём. Иначе перенесите запись.</span></p>
           <label className="check-row"><input type="checkbox" name="confirmEarly" required checked={earlyOk} onChange={event => setEarlyOk(event.target.checked)} />

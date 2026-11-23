@@ -1,3 +1,4 @@
+import { DaySection } from "./day-section";
 import navStyles from "../navigation.module.css";
 import { can, features } from "../../../lib/features";
 import { workHours } from "../../../features/schedule";
@@ -132,6 +133,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const isToday = day === clock.day;
   const counts = new Map(data.week.map(item => [item.day, item.count]));
   const done = data.appointments.filter(item => item.visit_id).length;
+  const hasDayPlan = view === "day" && await can("dayplan");
   const balances = new Map(data.appointments.map(item => [item.client_id, BigInt(item.balance)]));
   const dayDebt = [...balances.values()].reduce((sum, balance) => balance < ZERO ? sum - balance : sum, ZERO);
   const compactDay = data.appointments.length === 1 && dayDebt === ZERO;
@@ -239,7 +241,9 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     {stepsLine && <FirstStepsLine steps={data.steps} />}
     {view === "day" && <div className="cols cols-flow">
       <div className="col">
-        <Section title={`Записи · ${dateText(day)}`} count={data.appointments.length}
+        <DaySection id="day-bookings"
+          collapsedSummary={hasDayPlan && data.appointments.length > 1 ? `Записи · ${data.appointments.length} · завершено ${done}` : undefined}
+          title={`Записи · ${dateText(day)}`} count={data.appointments.length}
           description={data.appointments.length ? `Завершено ${done} из ${data.appointments.length}${compactDay ? " · долгов нет" : ""}` : undefined}>
           {appointments}
           {dropped.length > 0 && <ul className="list appts-dropped" aria-label="Отменённые записи">{dropped.map(item => <li key={item.id}>
@@ -247,10 +251,11 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
               <span className="lrow-main"><span className="lrow-title">{item.time} · {item.name}</span><span className="lrow-sub">{item.service ?? "Услуга не указана"}</span></span>
               <span className="lrow-end"><Tag tone="outline">{item.status === "cancelled" ? "Отменена" : "Не пришла"}</Tag><Icon name="chevron-right" className="lrow-chev" /></span>
             </Link></li>)}</ul>}
-        </Section>
+        </DaySection>
       </div>
       <div className="col col-sticky">
-        <Section className="order-2" title="Кому написать" id="agreements" icon="agreement" count={dueAgreements.length || undefined}
+        <DaySection collapsedSummary={hasDayPlan && dueAgreements.length > 0 ? `Кому написать · ${dueAgreements.length}` : undefined}
+          className="order-2" title="Кому написать" id="agreements" icon="agreement" count={dueAgreements.length || undefined}
           description={data.agreements.length ? (dueAgreements.length
             ? `${dueAgreements.length} ${dueAgreements.length % 10 === 1 && dueAgreements.length % 100 !== 11 ? "ждёт" : "ждут"} сообщения${lateAgreements.length ? ` · срок прошёл у ${lateAgreements.length}` : ""}`
             : "Сейчас писать некому") : undefined}>
@@ -262,8 +267,8 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
               <ul>{rest.map(agreement => <AgreementRow key={agreement.id} agreement={agreement} day={day} today={clock.day} />)}</ul>
             </Disclosure>}
           </> : <Empty icon="agreement" title="Открытых договорённостей пока нет.">Сюда попадают клиенты, которым пора напомнить о процедуре. Договорённость создаётся при закрытии приёма.</Empty>}
-        </Section>
-        {data.appointments.length > 0 && !compactDay && <Section className="order-4" title="День в цифрах" icon="bars">
+        </DaySection>
+        {data.appointments.length > 0 && !compactDay && (done > 0 || dayDebt > ZERO) && <Section className="order-4" title="День в цифрах" icon="bars">
           <dl className={`kpi-row ${navStyles.dayAmounts}`}>
             <div><dt>Записей</dt><dd>{data.appointments.length}</dd></div>
             <div><dt>Завершено</dt><dd>{done}</dd></div>
