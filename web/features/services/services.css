@@ -1,0 +1,3 @@
+.service-catalog .price-list, .service-editor .qty-chips { gap: var(--gap-stack); }
+.service-editor .qty-value input { min-inline-size: 2.75rem; }
+.service-catalog .price-cost, .service-catalog .price-name { overflow-wrap: anywhere; }
