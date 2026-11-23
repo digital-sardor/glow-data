@@ -73,6 +73,7 @@ await withTestCabinet("stock2-browser", async user => {
   const browser = await browserForTest();
   try {
     const page = await browser.newPage({ baseURL: base.href, viewport:{width:375,height:812}, locale:"ru-RU" });
+    page.setDefaultTimeout(30000);
     await authenticate(page,user,false);
     await page.goto("/cabinet/appointments/" + seed.appointment);
     await page.locator('select[name=batch]').selectOption(seed.batch);
@@ -99,12 +100,18 @@ await withTestCabinet("stock2-browser", async user => {
     }
     await doubleSubmit(page,page.getByRole("button",{name:"Завершить",exact:true}));
     await page.getByRole("heading",{name:"Приём завершён"}).waitFor();
+    await page.getByText(/Учебный раствор · Партия B · 0,3\s*мл/).first().waitFor();
     const [used] = await user.inCabinet(sql => sql`select count(*)::int n,sum(quantity_milli)::int milli,
       sum(amount_delta_sum)::int value from glow.stock_movements where batch_id=${seed.batch} and visit_id is not null`);
     assert.deepEqual([used.n,used.milli,used.value],[1,-300,-150000]);
     await page.goto("/cabinet/stock");
+    await page.getByTestId("stock-product").filter({hasText:"Учебный раствор"}).click();
+    const peek = page.getByTestId("stock-peek");
+    await peek.waitFor();
+    assert.match(await peek.innerText(),/Осталось 4,7 из 5[^\n]*списано 0,3(?:[^0-9]|$)/);
+    await page.goto("/cabinet/stock");
     if (process.env.STOCK2_EXPECT_OPEN) assert.equal(await page.locator("#stock2-openVials, #stock2-inventory, #stock2-suppliers, #stock2-batchReactions, #stock2-stockForecast").count(),5);
-    if (await page.locator("#stock2-openVials").count()) {
+    if (await page.locator("#stock2-openVials, #stock2-stockForecast").count()===2) {
       const open = page.locator("#stock2-openVials");
       await open.locator(":scope > summary").click();
       await open.getByText("Отметить вскрытие",{exact:true}).click();
@@ -147,7 +154,7 @@ await withTestCabinet("stock2-browser", async user => {
         }
       }
       const inventory = page.locator("#stock2-inventory");
-      if (await inventory.count()) {
+      if (await page.locator("#stock2-inventory, #stock2-suppliers, #stock2-batchReactions").count()===3) {
         const showBlock = async block => {
           if (!await block.evaluate(e=>e.open)) await block.locator(":scope > summary").click();
         };
@@ -195,11 +202,41 @@ await withTestCabinet("stock2-browser", async user => {
           }
         }
       }
+      if (process.env.STOCK2_EXPECT_OPEN) {
+        await page.goto("/cabinet/stock?view=moves");
+        const moves = page.getByRole("region",{name:"Движения по партиям"});
+        for (const label of ["Инвентаризация","Потери","Обратная запись"]) await moves.getByText(label,{exact:true}).first().waitFor();
+        await page.goto("/cabinet/stock");
+      }
+      await page.getByRole("link",{name:"Приход",exact:true}).click();
+      const sheet = page.getByRole("dialog",{name:"Поступление препарата"});
+      await sheet.waitFor();
+      if (await sheet.locator('input[name=stockKey]').count()) {
+        await sheet.getByLabel("Препарат",{exact:true}).fill("Учебный гель");
+        await sheet.getByLabel("Единица",{exact:true}).fill("мл");
+        await sheet.getByLabel("Серия партии").fill("МЛ");
+        const [clock] = await user.inCabinet(sql=>sql`select (glow.business_date()+60)::text as expiry`);
+        await sheet.getByLabel("Годен до").fill(clock.expiry);
+        await sheet.getByLabel("Количество",{exact:true}).fill("1,5");
+        await sheet.getByLabel("Себестоимость единицы, сум").fill("101");
+        await doubleSubmit(page,sheet.getByRole("button",{name:"Записать приход"}));
+        const [result] = await user.inCabinet(sql=>sql`select quantity_milli,value_sum from glow.stock2_balances where name='Учебный гель'`);
+        assert.deepEqual([Number(result?.quantity_milli),Number(result?.value_sum)],[1500,152]);
+        console.log("Приход через форму: 1,5 мл, 152 сум, двойной POST принят один раз.");
+      } else if (process.env.STOCK2_EXPECT_OPEN) assert.fail("Не подключено поле дробного прихода");
       if (process.env.STOCK2_LAYOUT) {
         execFileSync(process.execPath,["tests/n2-layout.mjs"],{stdio:"inherit",env:{...process.env,
           DEMO_CABINET_EMAIL:user.email,DEMO_CABINET_PASSWORD:user.password,
           N2_LAYOUT_PATHS:process.env.N2_LAYOUT_PATHS || "/cabinet/stock",N2_LAYOUT_CABINET:"1"}});
       }
+    }
+    if (process.env.STOCK2_EXPECT_OPEN) {
+      await user.inCabinet(sql=>sql`insert into glow.cabinet_prefs(key,value) values('cabinet-tier','basic')
+        on conflict(cabinet_id,key) do update set value=excluded.value`);
+      await page.goto("/cabinet/stock");
+      assert.equal(await page.locator("#stock2-openVials, #stock2-inventory, #stock2-suppliers, #stock2-batchReactions, #stock2-stockForecast").count(),0);
+      const lock = page.getByRole("region",{name:"Вскрытые флаконы — в Pro"});
+      assert.equal(await lock.locator(".pro-lock-figure").innerText(),"1");
     }
     console.log("Приём: 0,3 мл, ранняя партия, черновик, двойная отправка, 375/1440, обе темы.");
   } finally { await browser.close(); }
@@ -316,3 +353,63 @@ await withTestCabinet("stock2-valued", async ({inCabinet}) => {
   });
 });
 console.log("Закупка с валютным счётом: 125 005 сум на 3 единицы полностью распределены по целым и дробным списаниям.");
+
+await withTestCabinet("stock2-week",async ({inCabinet}) => {
+  await inCabinet(async sql => {
+    const [p] = await sql`insert into glow.products(name,unit) values('Учебная партия','мл') returning id`;
+    const [batch] = await sql`insert into glow.batches(product_id,series,expires_on,unit_cost_sum) values(${p.id},'А','2026-11-24',400000) returning id`;
+    await sql`select glow.move_stock(${batch.id},'2026-11-23',5)`;
+    const [svc] = await sql`insert into glow.services(name) values('Учебная услуга') returning id`;
+    await sql`insert into glow.service_passports(service_id,product_id,norm_milli) values(${svc.id},${p.id},500)`;
+    const [client] = await sql`insert into glow.clients(name) values('Учебная клиентка') returning id`;
+    await sql`insert into glow.appointments(client_id,service_id,scheduled_on,scheduled_at,status) values
+      (${client.id},${svc.id},'2026-11-24','10:00','booked'),(${client.id},${svc.id},'2026-11-28','10:00','booked'),
+      (${client.id},${svc.id},'2026-11-28','11:00','cancelled'),(${client.id},${svc.id},'2026-11-30','10:00','booked'),
+      (${client.id},null,'2026-11-28','12:00','booked')`;
+    const forecast = await shoppingList(sql,'2026-11-23');
+    assert.equal(forecast.until,'2026-11-29');
+    assert.equal(forecast.unknown,1);
+    assert.deepEqual([forecast.items[0].availableMilli,forecast.items[0].needMilli,forecast.items[0].buyMilli],[5000,1000,500]);
+  });
+});
+console.log("Прогноз: остаток на дату приёма, отмены, граница воскресенья и незаполненные нормы проверены.");
+
+/** Отдельная локальная БД: здесь действительно есть движения до установки новой схемы. */
+if (process.env.STOCK2_MIGRATION_CHECK) {
+  const {readFile} = await import("node:fs/promises");
+  const database = "test_s_stock2_" + randomUUID().replaceAll("-","");
+  const run = (utility,...args) => execFileSync("docker",["compose","--env-file","../infra/.env.local","-f","../infra/compose.yaml",
+    "exec","-T","db",utility,"-U","postgres",...args]);
+  const psql = input => execFileSync("docker",["compose","--env-file","../infra/.env.local","-f","../infra/compose.yaml",
+    "exec","-T","db","psql","-Xq","-v","ON_ERROR_STOP=1","-U","postgres","-d",database],{input,stdio:["pipe","pipe","pipe"]});
+  const legacy = (await Promise.all(["cabinets","practice","ledger","clients"].map(name=>readFile("../infra/"+name+".sql","utf8")))).join("\n");
+  const upgrade = await readFile("../infra/n2-stock2.sql","utf8");
+  run("createdb",database);
+  try {
+    psql(legacy);
+    psql(`begin;
+      insert into glow.cabinets default values returning id as cab \\gset
+      select set_config('glow.cabinet_id', :'cab', true);
+      set local role glow_app;
+      insert into glow.products(name,unit) values('Учебный препарат','шприц') returning id as product \\gset
+      insert into glow.batches(product_id,series,expires_on,unit_cost_sum) values(:'product','B','2027-11-10',500000) returning id as batch \\gset
+      select glow.move_stock(:'batch','2026-11-10',5);
+      insert into glow.clients(name) values('Учебная клиентка') returning id as client \\gset
+      insert into glow.visits(client_id,visited_on) values(:'client','2026-11-19') returning id as visit \\gset
+      select glow.move_stock(:'batch','2026-11-19',-1,:'client',:'visit') as used \\gset
+      select glow.reverse_entry('stock',:'used','2026-11-20');
+      reset role;
+      create table original_movements as select * from glow.stock_movements;
+      commit;`);
+    psql(upgrade);
+    psql(legacy + "\n" + upgrade);
+    psql(`do $$ begin
+      assert (select count(*)=3 from original_movements) and (select count(*)=3 from glow.stock_movements);
+      assert not exists(select from original_movements old left join glow.stock_movements m on m.id=old.id
+        where m.id is null or not (to_jsonb(old) <@ to_jsonb(m)) or m.quantity_milli<>old.quantity_delta::bigint*1000
+        or m.amount_delta_sum<>old.quantity_delta::bigint*old.unit_cost_sum);
+      assert (select (quantity_milli,value_sum)=(5000,2500000) from glow.stock2_balances);
+    end $$;`);
+    console.log("Миграция поверх старой БД и повтор всего обновления: приход, расход, обратная запись и все исходные поля сохранены.");
+  } finally { run("dropdb",database); }
+}
