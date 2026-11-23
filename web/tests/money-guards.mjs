@@ -15,7 +15,7 @@ try {
   await page.goto("/cabinet");
   const steps = page.getByTestId("first-steps");
   await steps.getByText("Начните за 5 шагов").waitFor();
-  assert.match(await steps.locator(".first-steps-count").innerText(), /0\s*\/\s*5/);
+  assert.match(await steps.locator(".first-steps-count").innerText(), /0 из 5/);
   await page.getByRole("link", { name: "Клиенты", exact: true }).click();
   await page.getByLabel("Имя клиента").fill("Вымышленная клиентка возврата");
   await page.getByRole("button", { name: "Добавить клиента" }).click();
@@ -83,7 +83,13 @@ try {
   await page.locator(".toast").getByText("Приём завершён").waitFor();
   assert.equal(await page.evaluate(url => localStorage.getItem("glow-close-draft:" + url.split("/").at(-1)), appointmentUrl), null, "черновик стёрт");
   await page.goto("/cabinet");
-  assert.match(await steps.locator(".first-steps-count").innerText(), /3\s*\/\s*5/, "клиент, приём и договорённость отмечены сами");
+  assert.match(await steps.locator(".first-steps-count").innerText(), /3 из 5/, "клиент, приём и договорённость отмечены сами");
+  // «Скрыть ленту» — вместо блока строка «Первые шаги 3 из 5», по ней лента раскрывается снова.
+  await steps.getByRole("button", { name: /Скрыть ленту/ }).click();
+  await page.getByTestId("first-steps-line").filter({ hasText: "3 из 5" }).waitFor();
+  assert.equal(await steps.count(), 0, "большой блок скрыт");
+  await page.getByTestId("first-steps-line").click();
+  await steps.getByText("Начните за 5 шагов").waitFor();
 
   assert.deepEqual(errors, []);
   console.log("PASS: потолок 1 млрд в поле, возврат больше аванса с подтверждением, подсказка существующего клиента без дубля, лента шагов, черновик и цена 0 при закрытии приёма.");

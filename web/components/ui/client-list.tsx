@@ -12,7 +12,8 @@ const visitsText = (count: number) => `${count} ${count % 10 === 1 && count % 10
 const short = (value: number) => value >= 1_000_000
   ? `${(value / 1_000_000).toLocaleString("ru-RU", { maximumFractionDigits: 1 })} млн`
   : value >= 1_000 ? `${Math.round(value / 1_000).toLocaleString("ru-RU")} тыс` : `${value.toLocaleString("ru-RU")} сум`;
-const date = (value: string) => new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(value + "T00:00:00Z"));
+import { dateText } from "../../lib/dates";
+const date = dateText;
 
 export function ClientList({ clients }: { clients: ClientRow[] }) {
   const [query, setQuery] = useState("");

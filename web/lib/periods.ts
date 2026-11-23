@@ -138,8 +138,9 @@ export function periodHref(state: PeriodState, change: Partial<PeriodState> = {}
   if (!next.cumulative) query.set("cum", "0");
   if (next.metric !== "revenue") query.set("m", next.metric);
   if (next.client) query.set("client", next.client);
-  const text = query.toString();
-  return "/cabinet/finances" + (text ? "?" + text : "");
+  // Пустой адрес оставлен меню: по нему страница открывает последний выбор с устройства (глава «Период и сравнение», «Запоминание»).
+  const text = query.toString() || "p=this-month";
+  return "/cabinet/finances?" + text;
 }
 
 /** Сдвиг периода на его длину (стрелки ‹ ›). Месяц двигается месяцем. Будущее закрыто. */

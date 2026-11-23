@@ -92,14 +92,7 @@ export async function serviceByName(sql: TransactionSql, name: string) {
   return created.id;
 }
 
-export const dateText = (value: string) => new Intl.DateTimeFormat("ru-RU", {
-  dateStyle: "medium", timeZone: "UTC",
-}).format(new Date(value + "T00:00:00Z"));
-
-export function windowText(from: string | null, to: string | null) {
-  if (!from || !to) return "Без срока";
-  return from === to ? dateText(from) : `${dateText(from)} — ${dateText(to)}`;
-}
+export { dateShort, dateText, windowText } from "./dates";
 
 export function whole(data: FormData, key: string, options: { min?: number; max?: number; optional?: boolean; label?: string } = {}) {
   const value = field(data, key, 16, !options.optional);

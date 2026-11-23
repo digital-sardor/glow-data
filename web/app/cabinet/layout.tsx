@@ -8,13 +8,15 @@ import { Toaster } from "../../components/ui/toast";
 import { Suspense } from "react";
 import { FINANCES_SEEN, firstSteps } from "../../lib/first-steps";
 import { inCabinet } from "../../lib/session";
+import { profileOf } from "../../lib/profile";
 import { logout } from "../auth-actions";
 
 export default async function CabinetLayout({ children }: { children: ReactNode }) {
   const seen = (await cookies()).get(FINANCES_SEEN)?.value === "1";
-  const account = await inCabinet(async (sql, current) => ({ ...current, steps: await firstSteps(sql, seen) }));
+  const account = await inCabinet(async (sql, current) => ({ ...current, steps: await firstSteps(sql, seen), profile: await profileOf(sql) }));
   if (!account) redirect("/login");
-  return <ProfileProvider value={{ email: account.email, logout, steps: { done: account.steps.done, total: account.steps.total } }}>
+  return <ProfileProvider value={{ email: account.email, name: account.profile?.name ?? null, title: account.profile?.title ?? null,
+    logout, steps: { done: account.steps.done, total: account.steps.total } }}>
     <div className="app">
       <CabinetNav />
       <main className="app-main">{children}</main>

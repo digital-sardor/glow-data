@@ -212,6 +212,14 @@ create index if not exists photos_by_visit on glow.photos (cabinet_id, client_id
 create index if not exists photos_by_appointment on glow.photos (cabinet_id, client_id, appointment_id);
 create index if not exists agreements_by_client on glow.agreements (cabinet_id, client_id);
 
+-- Профиль кабинета (D-026): имя специалиста и название кабинета. Одна строка на кабинет, та же политика доступа.
+create table if not exists glow.profiles (
+  cabinet_id uuid primary key default glow.current_cabinet() references glow.cabinets,
+  owner_name text not null check (length(btrim(owner_name)) between 1 and 60),
+  cabinet_title text check (cabinet_title is null or length(btrim(cabinet_title)) between 1 and 60),
+  updated_at timestamptz not null default now()
+);
+
 -- All practice tables use the same transaction-local cabinet from the session.
 do $$
 declare
@@ -219,7 +227,7 @@ declare
 begin
   foreach relation in array array[
     'clients', 'services', 'plans', 'plan_steps', 'appointments', 'visits', 'payments',
-    'charges', 'products', 'batches', 'stock_movements', 'agreements', 'photos'
+    'charges', 'products', 'batches', 'stock_movements', 'agreements', 'photos', 'profiles'
   ] loop
     execute format('alter table glow.%I enable row level security', relation);
     execute format('drop policy if exists cabinet_access on glow.%I', relation);
@@ -230,6 +238,7 @@ begin
 end $$;
 
 grant update (phone, name, source, contraindications, notes) on glow.clients to glow_app;
+grant update (owner_name, cabinet_title, updated_at) on glow.profiles to glow_app;
 grant update (scheduled_on, scheduled_at) on glow.appointments to glow_app;
 grant update (status) on glow.plans to glow_app;
 grant update (window_from, window_to, estimate_sum, status) on glow.plan_steps to glow_app;

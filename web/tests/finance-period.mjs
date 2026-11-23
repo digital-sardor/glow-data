@@ -76,7 +76,7 @@ try {
   await checkAmounts(page, { revenue: revenue(a, b), cash: cash(a, b) });
 
   // 4. Окно выбора: готовый период и «Год назад» — выбор пишется в адрес словом.
-  await page.goto("/cabinet/finances");
+  await page.goto("/cabinet/finances?p=this-month");
   await page.getByRole("button", { name: /Изменить период/ }).click();
   const sheet = page.getByRole("dialog", { name: "Период и сравнение" });
   await sheet.getByRole("button", { name: "Прошлый месяц" }).click();
@@ -86,6 +86,9 @@ try {
   const october = summary.months.find(m => m.key === "2026-10");
   await checkAmounts(page, { revenue: october.revenue, cash: october.cash });
   await page.getByTestId("compare-line").filter({ hasText: /Октябрь 2025/ }).waitFor();
+  // Запоминание: голый адрес из меню открывает последний выбор на этом устройстве.
+  await page.goto("/cabinet/finances");
+  await page.waitForURL(url => url.searchParams.get("p") === "last-month" && url.searchParams.get("cmp") === "year");
 
   // 5. Календарь: свои даты кликами и свой отрезок сравнения другой длины; будущее закрыто.
   await page.getByRole("button", { name: /Изменить период/ }).click();

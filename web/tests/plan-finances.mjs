@@ -60,8 +60,9 @@ try {
 
   await page.getByRole("link", { name: "Финансы", exact: true }).click();
   await checkAmounts(page, { receipts: 500000, revenue: 800000, "period-debt": 300000, "after-costs": 800000 });
-  await page.getByRole("button", { name: /Изменить период/ }).click();
   await page.getByLabel("По клиенту").selectOption({ label: "Вымышленная клиентка курса" });
+  await page.waitForURL(url => url.searchParams.has("client"));
+  await page.getByRole("button", { name: /Изменить период/ }).click();
   await page.getByLabel("Период с").fill(today);
   await page.getByLabel("Период по").fill(today);
   await page.getByRole("button", { name: "Применить" }).click();

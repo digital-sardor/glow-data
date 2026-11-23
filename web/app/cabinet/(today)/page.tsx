@@ -7,8 +7,8 @@ import { quickAppointment, resolveAgreement } from "../actions";
 import { QuickAppointment } from "../quick-appointment";
 import { DayJump } from "../day-jump";
 import { cookies } from "next/headers";
-import { FINANCES_SEEN, firstSteps } from "../../../lib/first-steps";
-import { FirstStepsCard } from "../first-steps-card";
+import { FINANCES_SEEN, firstSteps, STEPS_HIDDEN } from "../../../lib/first-steps";
+import { FirstStepsCard, FirstStepsLine } from "../first-steps-card";
 
 type Appointment = {
   id: string; client_id: string; name: string; time: string; service: string | null; minutes: number | null;
@@ -61,7 +61,9 @@ const nextSlot = (time: string) => {
 
 export default async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: string; client?: string; steps?: string }> }) {
   const { day: requested, client: preset, steps: askSteps } = await searchParams;
-  const financesSeen = (await cookies()).get(FINANCES_SEEN)?.value === "1";
+  const jar = await cookies();
+  const financesSeen = jar.get(FINANCES_SEEN)?.value === "1";
+  const stepsHidden = jar.get(STEPS_HIDDEN)?.value === "1";
   const data = await cabinet(async sql => {
     const clock = await businessClock(sql);
     const day = typeof requested === "string" && validDay(requested) ? requested : clock.day;
@@ -166,7 +168,8 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     : <Empty icon="today" title="Тут будет ваш день.">Запишите первого клиента — он появится здесь по времени. Начать можно с кнопки «Записать клиента».</Empty>;
   // Лента видна сама, пока не пройдены шаги по данным; одна только метка «Финансов» (она живёт в браузере) ленту не возвращает.
   const workLeft = !(data.steps.stock && data.steps.client && data.steps.visit && data.steps.agreement);
-  const showSteps = workLeft || askSteps === "1";
+  const showSteps = (workLeft && !stepsHidden) || askSteps === "1";
+  const stepsLine = !showSteps && data.steps.done < data.steps.total;
 
   return <div className="page">
     <Reveal />
@@ -196,6 +199,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     </PageHeader>
 
     {showSteps && <FirstStepsCard steps={data.steps} appointmentHref={data.openAppointment} />}
+    {stepsLine && <FirstStepsLine steps={data.steps} />}
     <div className="cols cols-flow">
       <div className="col">
         <Section title={`Записи · ${dateText(day)}`} count={data.appointments.length}

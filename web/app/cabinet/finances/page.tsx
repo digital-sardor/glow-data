@@ -5,10 +5,14 @@ import type { TransactionSql } from "postgres";
 import { Avatar, Banner, Button, Disclosure, Empty, Field, Icon, Input, Notice, PageHeader, Row, Section, Select, shortMoney, Tag } from "../../../components/ui";
 import { Donut, LineChart, Sparkline, StackedBars } from "../../../components/ui/charts";
 import { totalsFor, type Totals } from "../../../lib/balances";
-import { PeriodPicker } from "./period-picker";
+import { ClientFilter, PeriodPicker, RememberPeriod } from "./period-picker";
+import { cookies } from "next/headers";
+import { Suspense } from "react";
+import { Skeleton } from "../../../components/ui/skeleton";
+import { redirect } from "next/navigation";
 import { SeenFinances } from "./seen";
 import { buckets, bucketLabel, compareRange, daysText, length, periodHref, rangeText, readPeriod, shiftPeriod, stepAllowed, stepList, type PeriodState, type Range } from "../../../lib/periods";
-import { businessClock, cabinet, dateText, identifier, money, paymentMethods } from "../../../lib/practice";
+import { businessClock, cabinet, dateShort, dateText, identifier, money, paymentMethods } from "../../../lib/practice";
 
 const monthNames = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
 const monthShort = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
@@ -30,7 +34,7 @@ const monthStart = (day: string, offset = 0) => {
   return date.toISOString().slice(0, 10);
 };
 const monthEnd = (day: string) => shift(monthStart(day, 1), -1);
-const short = (day: string) => `${Number(day.slice(8))} ${monthShort[Number(day.slice(5, 7)) - 1]}`;
+const short = (day: string) => dateText(day);
 
 async function monthly(sql: TransactionSql, client: string | null, to: string, cut: string) {
   // Последний месяц считаем по концу выбранного периода, чтобы столбик совпадал с «Кассой».
@@ -100,7 +104,15 @@ async function dailyFor(sql: TransactionSql, client: string | null, range: Range
 
 export default async function FinancesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
-  const data = await cabinet(async sql => {
+  // Запоминание: голый адрес из меню открывает последний выбор периода на этом устройстве (без клиента).
+  if (Object.keys(params).length === 0) {
+    const saved = new URLSearchParams((await cookies()).get("glow-period")?.value ?? "");
+    const clean = new URLSearchParams();
+    for (const key of ["p", "from", "to", "cmp", "cfrom", "cto", "step", "cum", "m"]) { const value = saved.get(key); if (value && /^[\w-]{1,12}$/.test(value)) clean.set(key, value); }
+    if (clean.size) redirect("/cabinet/finances?" + clean.toString());
+  }
+  // Сначала короткая проверка (клиент из адреса — свой?), и только потом поток с каркасом: чужой клиент отвечает 404, а не 200.
+  const head = await cabinet(async sql => {
     const { day } = await businessClock(sql);
     const [{ first, blank }] = await sql<{ first: string; blank: boolean }[]>`select coalesce(least(
       (select min(recorded_on) from glow.payments), (select min(recorded_on) from glow.charges)), glow.business_date())::text as first,
@@ -109,9 +121,41 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
     const read = readPeriod(params, day, first);
     const client = read.state?.client ?? (typeof params.client === "string" ? params.client : null) ?? null;
     if (client !== null && (!identifier(client) || !clients.some(item => item.id === client))) notFound();
-    if (!read.state) return { day, first, blank, clients, client, error: read.error, state: null };
-    const state = read.state;
-    const cmp = compareRange(state);
+    return { day, first, blank, clients, client, error: read.state ? null : read.error, state: read.state };
+  });
+
+  const today = head.day;
+  const clientName = head.client ? head.clients.find(item => item.id === head.client)?.name : null;
+  const picker = (state: PeriodState | null, cmp: Range | null) => <div className="period-bar">
+    <PeriodPicker today={today} first={head.first} state={state} compare={cmp} client={head.client}
+      prev={state ? (() => { const s = shiftPeriod(state, -1, today); return s ? periodHref(s) : null; })() : null}
+      next={state ? (() => { const s = shiftPeriod(state, 1, today); return s ? periodHref(s) : null; })() : null} />
+    {state && <ClientFilter state={state} clients={[...head.clients]} client={head.client} />}
+    {state && <RememberPeriod query={periodHref({ ...state, client: null }).split("?")[1] ?? ""} />}
+  </div>;
+
+  if (!head.state) return <div className="page">
+    <SeenFinances />
+    <PageHeader title="Финансы" subtitle="Деньги кабинета за выбранный период" actions={<ProfileButton place="head" />} />
+    {picker(null, null)}
+    <Notice error>{head.error ?? "Проверьте даты периода."}</Notice>
+  </div>;
+
+  const state = head.state;
+  const cmp = compareRange(state);
+  return <div className="page">
+    <SeenFinances />
+    <PageHeader title="Финансы" subtitle={<>{rangeText(state, today)}{clientName && <> · {clientName}</>}</>} actions={<ProfileButton place="head" />} />
+    {picker(state, cmp)}
+    <Suspense key={periodHref(state)} fallback={<Skeleton kind="finances" />}>
+      <FinanceBody state={state} cmp={cmp} client={head.client} blank={head.blank} today={today} />
+    </Suspense>
+  </div>;
+}
+
+/** Тяжёлая часть отчёта: суммы, ряды, списки. Только чтение, кабинет — через общее место. */
+async function FinanceBody({ state, cmp, client, blank, today }: { state: PeriodState; cmp: Range | null; client: string | null; blank: boolean; today: string }) {
+  const data = await cabinet(async sql => {
     const [totals, previous, months, nowDays, cmpDays] = await Promise.all([
       totalsFor(sql, client, state.from, state.to),
       cmp ? totalsFor(sql, client, cmp.from, cmp.to) : null,
@@ -119,8 +163,7 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
       dailyFor(sql, client, state),
       cmp ? dailyFor(sql, client, cmp) : null,
     ]);
-    return { blank,
-      day, first, clients, client, error: null, state, cmp, totals, previous, months, nowDays, cmpDays,
+    return { blank, totals, previous, months, nowDays, cmpDays,
       services: await sql<{ name: string; amount: string }[]>`
         select coalesce(s.name, 'Без услуги') as name, sum(c.amount_sum)::text as amount
         from glow.charges c left join glow.services s on s.id = c.service_id
@@ -142,22 +185,6 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
     };
   });
 
-  const today = data.day;
-  const clientName = data.client ? data.clients.find(item => item.id === data.client)?.name : null;
-  const picker = (state: PeriodState | null, cmp: Range | null) => <PeriodPicker today={today} first={data.first} state={state} compare={cmp}
-    clients={[...data.clients]} client={data.client}
-    prev={state ? (() => { const s = shiftPeriod(state, -1, today); return s ? periodHref(s) : null; })() : null}
-    next={state ? (() => { const s = shiftPeriod(state, 1, today); return s ? periodHref(s) : null; })() : null} />;
-
-  if (!data.state || !("totals" in data)) return <div className="page">
-    <SeenFinances />
-    <PageHeader title="Финансы" subtitle="Деньги кабинета за выбранный период" actions={<ProfileButton place="head" />} />
-    {picker(null, null)}
-    <Notice error>{data.error ?? "Проверьте даты периода."}</Notice>
-  </div>;
-
-  const state = data.state;
-  const cmp = data.cmp ?? null;
   const totals = data.totals as Totals;
   const previous = data.previous as Totals | null;
   const months = data.months!;
@@ -205,10 +232,7 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
     unequal ? `Сравнение с ${cmpText} · отрезки разной длины: ${daysText(nowLength)} и ${daysText(cmpLength)}, главное — в среднем за день` :
     `Сравнение с ${cmpText}`;
 
-  return <div className="page">
-    <SeenFinances />
-    <PageHeader title="Финансы" subtitle={<>{nowText}{clientName && <> · {clientName}</>}</>} actions={<ProfileButton place="head" />} />
-    {picker(state, cmp)}
+  return <>
     {empty && (data.blank ? <Banner tone="accent" icon="info">Цифры появятся после первого завершённого приёма или платежа.</Banner>
       : <Banner tone="accent" icon="info">За этот период движений нет. Выберите другой период или весь кабинет.</Banner>)}
     {/* Плитки стоят прямо на странице, без карточки-обёртки, как в книге (глава screen-finance). */}
@@ -257,7 +281,7 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
     <div className="cols cols-flow">
       <div className="col">
         <Section title={`${metricName}${state.cumulative ? " нарастающим итогом" : ` по ${{ day: "дням", week: "неделям", month: "месяцам" }[state.step]}`}`} icon="line"
-          description={cmp ? `${nowText} · пунктир — ${cmpText}${unequal ? " · выровнено по " + { day: "дню", week: "неделе", month: "месяцу" }[state.step] + " отрезка" : ""} · млн сум` : `${nowText} · млн сум`}>
+          description={cmp && !noCompare ? `${nowText} · пунктир — ${cmpText}${unequal ? " · выровнено по " + { day: "дню", week: "неделе", month: "месяцу" }[state.step] + " отрезка" : ""} · млн сум` : `${nowText} · млн сум`}>
           <div className="chart-controls">
             <nav className="seg" aria-label="Что на графике">
               {(["revenue", "cash"] as const).map(key => <Link key={key} href={chartHref({ metric: key })} aria-current={metric === key ? "true" : undefined} scroll={false}>{key === "cash" ? "Касса" : "Выручка"}</Link>)}
@@ -268,12 +292,12 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
             <Link className={state.cumulative ? "chip is-on" : "chip"} href={chartHref({ cumulative: !state.cumulative })} aria-pressed={state.cumulative} scroll={false}>
               <Icon name={state.cumulative ? "check" : "line"} />Нарастающим итогом</Link>
           </div>
-          {nowSeries.length >= 3 && !empty ? <LineChart caption={`${metricName} за ${nowText}${cmp ? `, пунктир — ${cmpText}` : ""}`}
+          {nowSeries.length >= 3 && !empty ? <LineChart caption={`${metricName} за ${nowText}${cmp && !noCompare ? `, пунктир — ${cmpText}` : ""}`}
             labels={axis}
             series={[
               { label: nowText, color: "var(--s1)", values: Array.from({ length: count }, (_, index) => index < nowValues.length && nowSeries[index].bucket.from <= today ? nowValues[index] : null), area: true,
                 points: nowSeries.map(item => rangeText(item.bucket, today, true)) },
-              ...(cmp && cmpSeries.length ? [{ label: cmpText, color: "var(--ink-3)", values: Array.from({ length: count }, (_, index) => index < cmpValues.length ? cmpValues[index] : null), dashed: true,
+              ...(cmp && cmpSeries.length && !noCompare ? [{ label: cmpText, color: "var(--ink-3)", values: Array.from({ length: count }, (_, index) => index < cmpValues.length ? cmpValues[index] : null), dashed: true,
                 points: cmpSeries.map(item => rangeText(item.bucket, today, true)) }] : []),
             ]} /> : <div className="chart-empty"><Icon name="line" />{empty ? "За период движений нет." : "Для графика нужен период от трёх дней. Цифры за период — в плитках выше."}</div>}
         </Section>
@@ -288,7 +312,7 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
             <table className="tbl tbl-cards">
               <thead><tr><th>Дата</th><th>Клиент</th><th>Операция</th><th className="r">Сумма</th></tr></thead>
               <tbody>{data.operations.map(item => <tr key={item.id}>
-                <td>{short(item.day)}</td>
+                <td className="num">{dateShort(item.day)}</td>
                 <td><Link href={`/cabinet/clients/${item.client_id}#finances`}>{item.name}</Link></td>
                 <td>{item.kind === "refund" ? <Tag tone="bad">Возврат</Tag> : <Tag tone="good">{paymentMethods[item.method]}</Tag>}</td>
                 <td className="r"><b className={item.kind === "refund" ? "money-neg" : undefined}>{money(item.kind === "refund" ? -BigInt(item.amount) : item.amount)}</b></td>
@@ -310,5 +334,5 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
         </Section>
       </div>
     </div>
-  </div>;
+  </>;
 }

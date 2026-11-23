@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { Icon } from ".";
+import { createContext, useActionState, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { saveProfile } from "../../app/cabinet/profile-actions";
+import { Icon, Notice } from ".";
 import { Sheet } from "./pickers";
 
 /* Меню профиля (D-026, глава книги «Профиль и настройки»). «Выйти» больше не стоит в нижней панели:
@@ -10,7 +11,7 @@ import { Sheet } from "./pickers";
    На ноутбуке аватар внизу боковой панели, на телефоне — в шапке разделов. */
 
 export type ThemeChoice = "light" | "dark" | "system";
-type Profile = { email: string; logout: () => Promise<void>; steps: { done: number; total: number } };
+type Profile = { email: string; name: string | null; title: string | null; logout: () => Promise<void>; steps: { done: number; total: number } };
 const ProfileContext = createContext<Profile | null>(null);
 
 export function ProfileProvider({ value, children }: { value: Profile; children: ReactNode }) {
@@ -27,8 +28,9 @@ export function applyTheme(choice: ThemeChoice) {
   document.documentElement.dataset.theme = choice === "system" ? (systemDark() ? "dark" : "light") : choice;
 }
 
-/** Инициалы по почте: «nigora.saidova@…» → «NS», «demo@…» → «DE». */
-function letters(email: string) {
+/** Инициалы: по имени («Нигора Саидова» → «НС»), без имени — по почте («demo@…» → «DE»). */
+function letters(email: string, name: string | null) {
+  if (name) { const words = name.split(/\s+/).filter(Boolean); return ((words[0]?.[0] ?? "") + (words[1]?.[0] ?? "")).toUpperCase() || "·"; }
   const local = email.split("@")[0] ?? "";
   const parts = local.split(/[._+-]+/).filter(Boolean);
   return (parts.length > 1 ? parts[0][0] + parts[1][0] : local.slice(0, 2)).toUpperCase() || "·";
@@ -38,11 +40,11 @@ export function ProfileButton({ place }: { place: "nav" | "head" }) {
   const profile = useContext(ProfileContext);
   const [open, setOpen] = useState(false);
   if (!profile) return null;
-  const mark = <span className="avatar avatar-me" aria-hidden="true">{letters(profile.email)}</span>;
+  const mark = <span className="avatar avatar-me" aria-hidden="true">{letters(profile.email, profile.name)}</span>;
   return <>
     {place === "nav"
       ? <button type="button" className="profile-trigger" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label="Профиль и настройки">
-          {mark}<span className="profile-trigger-text"><b>{profile.email}</b><small>Профиль и настройки</small></span>
+          {mark}<span className="profile-trigger-text"><b>{profile.name ?? profile.email}</b><small>{profile.title ?? "Профиль и настройки"}</small></span>
           <Icon name="chevron-up" className="profile-trigger-chev" />
         </button>
       : <button type="button" className="profile-head only-narrow" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label="Профиль и настройки">{mark}</button>}
@@ -53,9 +55,12 @@ export function ProfileButton({ place }: { place: "nav" | "head" }) {
 function ProfileSheet({ open, onClose, profile, mark }: { open: boolean; onClose: () => void; profile: Profile; mark: ReactNode }) {
   const [theme, setTheme] = useState<ThemeChoice>("light");
   const [confirm, setConfirm] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [saved, formAction, saving] = useActionState(saveProfile, { error: "" });
   const [leaving, setLeaving] = useState(false);
   const stay = useRef<HTMLButtonElement>(null);
-  useEffect(() => { if (open) { setTheme(readTheme()); setConfirm(false); } }, [open]);
+  useEffect(() => { if (open) { setTheme(readTheme()); setConfirm(false); setEditing(false); } }, [open]);
+  useEffect(() => { if (saved.saved) setEditing(false); }, [saved.saved]);
   useEffect(() => { if (confirm) stay.current?.focus(); }, [confirm]);
 
   function choose(next: ThemeChoice) {
@@ -65,8 +70,23 @@ function ProfileSheet({ open, onClose, profile, mark }: { open: boolean; onClose
   }
   const { done, total } = profile.steps;
 
-  return <Sheet open={open} onClose={onClose} title={confirm ? "Выйти из Glow Data?" : "Профиль"}>
-    {confirm ? <div className="profile-confirm">
+  return <Sheet open={open} onClose={onClose} title={confirm ? "Выйти из Glow Data?" : editing ? "Имя и кабинет" : "Профиль"}>
+    {editing ? <form action={formAction} className="profile-edit stack" aria-busy={saving}>
+      <div className="field">
+        <label htmlFor="pm-name">Ваше имя</label>
+        <input id="pm-name" name="owner_name" defaultValue={profile.name ?? ""} maxLength={60} required autoComplete="name" data-autofocus />
+      </div>
+      <div className="field">
+        <label htmlFor="pm-title">Название кабинета</label>
+        <input id="pm-title" name="cabinet_title" defaultValue={profile.title ?? ""} maxLength={60} autoComplete="organization" aria-describedby="pm-title-hint" />
+        <p className="field-hint" id="pm-title-hint">Можно оставить пустым. Почта — {profile.email} — остаётся логином.</p>
+      </div>
+      {saved.error && <Notice error>{saved.error}</Notice>}
+      <div className="profile-confirm-actions">
+        <button type="button" className="btn" onClick={() => setEditing(false)}>Отмена</button>
+        <button type="submit" className="btn btn-primary" disabled={saving} aria-busy={saving || undefined}>{saving ? "Сохраняем…" : "Сохранить"}</button>
+      </div>
+    </form> : confirm ? <div className="profile-confirm">
       <p>На этом устройстве нужно будет снова ввести почту и пароль. Записи и деньги останутся в кабинете.</p>
       <div className="profile-confirm-actions">
         <button ref={stay} type="button" className="btn" onClick={() => setConfirm(false)} data-autofocus>Остаться</button>
@@ -79,7 +99,7 @@ function ProfileSheet({ open, onClose, profile, mark }: { open: boolean; onClose
     </div> : <div className="profile-menu">
       <div className="profile-who">
         {mark}
-        <div><b>{profile.email}</b><small>Ваш кабинет Glow Data</small></div>
+        <div><b>{profile.name ?? profile.email}</b><small>{profile.name ? profile.email : "Ваш кабинет Glow Data"}</small>{profile.title && <em>{profile.title}</em>}</div>
       </div>
       <div className="profile-group" role="radiogroup" aria-label="Тема">
         <span className="profile-label">Тема</span>
@@ -91,6 +111,11 @@ function ProfileSheet({ open, onClose, profile, mark }: { open: boolean; onClose
             </button>)}
         </div>
       </div>
+      <button type="button" className="profile-item" onClick={() => setEditing(true)}>
+        <Icon name="settings" /><span>Имя и кабинет</span>
+        <small>{profile.name ? "Изменить" : "Не указано"}</small>
+        <Icon name="chevron-right" className="profile-item-end" />
+      </button>
       <Link className="profile-item" href="/cabinet?steps=1" onClick={onClose}>
         <Icon name="sparkle" /><span>Первые шаги</span>
         <small className={done >= total ? "is-done" : undefined}>{done >= total ? "Пройдены" : `${done} из ${total}`}</small>

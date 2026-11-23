@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Icon } from "../../components/ui";
 import type { FirstSteps } from "../../lib/first-steps";
+import { HideSteps } from "./first-steps-hide";
 
 /* «Начните за 5 шагов» (D-032): лента над расписанием, пока шаги не пройдены. Шаги отмечаются сами — по данным кабинета.
    Тексты — из отчёта U (раздел 3.2), «клиентка» заменена на «клиент». */
@@ -21,9 +22,12 @@ export function FirstStepsCard({ steps, appointmentHref }: { steps: FirstSteps; 
         <h2 id="first-steps-title">{done ? "Все 5 шагов пройдены" : "Начните за 5 шагов"}</h2>
         <p>{done ? "Кабинет готов к работе. Ленту можно снова открыть из профиля." : "Это займёт около 5 минут. Каждый шаг отмечается сам, когда вы его сделали."}</p>
       </div>
-      <span className="first-steps-count" aria-label={`Пройдено ${steps.done} из ${steps.total}`}><b>{steps.done}</b>/{steps.total}</span>
+      <HideSteps />
     </header>
-    <div className="first-steps-bar" aria-hidden="true"><i style={{ width: `${(steps.done / steps.total) * 100}%` }} /></div>
+    <div className="first-steps-prog">
+      <div className="first-steps-seg" aria-hidden="true">{items.map((item, index) => <i key={item.key} data-on={index < steps.done ? "" : undefined} />)}</div>
+      <span className="first-steps-count">{steps.done} из {steps.total}</span>
+    </div>
     <ol className="first-steps-list">
       {items.map((item, index) => {
         const ok = steps[item.key];
@@ -38,6 +42,12 @@ export function FirstStepsCard({ steps, appointmentHref }: { steps: FirstSteps; 
         </li>;
       })}
     </ol>
-    {done && <Link className="link-quiet" href="/cabinet">Скрыть</Link>}
   </section>;
+}
+
+/** Свёрнутая лента: одна строка «Первые шаги N из 5», нажатие раскрывает ленту (глава книги «Первый запуск»). */
+export function FirstStepsLine({ steps }: { steps: FirstSteps }) {
+  return <Link className="first-steps-line" href="/cabinet?steps=1" data-testid="first-steps-line">
+    <Icon name="sparkle" /><span>Первые шаги</span><b>{steps.done} из {steps.total}</b><Icon name="chevron-right" className="first-steps-line-end" />
+  </Link>;
 }

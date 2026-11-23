@@ -27,7 +27,7 @@ export function visitHistory(sql: TransactionSql, clientId: string, visitId: str
       where m.visit_id = v.id and m.reversal_of is null
     ) m on true
     left join lateral (
-      select jsonb_agg(jsonb_build_object('id', p.id, 'kind', p.kind, 'angle', p.angle) order by p.created_at, p.id) as lines
+      select jsonb_agg(jsonb_build_object('id', p.id, 'kind', p.kind, 'angle', p.angle) order by case p.kind when 'before' then 0 when 'after' then 1 else 2 end, p.created_at, p.id) as lines
       from glow.photos p where p.visit_id = v.id and p.uploaded_at is not null
     ) p on true
     where v.client_id = ${clientId} and (${visitId}::uuid is null or v.id = ${visitId})

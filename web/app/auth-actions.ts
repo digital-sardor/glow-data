@@ -43,7 +43,7 @@ export async function register(_: Result, data: FormData): Promise<Result> {
     throw error;
   }
   await saveCookie(token);
-  redirect("/cabinet");
+  redirect("/welcome");
 }
 
 export async function login(_: Result, data: FormData): Promise<Result> {

@@ -37,6 +37,10 @@ try {
     guests.push(record);
     await page.goto("/register");
     await submit(page, email, password, "Создать кабинет");
+    await page.waitForURL("**/welcome");
+    await page.getByLabel("Ваше имя").fill("Косметолог " + letter.toUpperCase());
+    await page.getByLabel("Название кабинета").fill("Кабинет " + letter.toUpperCase());
+    await page.getByRole("button", { name: "Открыть кабинет" }).click();
     await page.waitForURL("**/cabinet");
     await page.getByRole("link", { name: "Клиенты", exact: true }).click();
     await page.getByText("Пока никого.", { exact: true }).waitFor();
@@ -69,6 +73,13 @@ try {
     const rows = page.getByRole("region", { name: "Все клиенты" }).getByRole("listitem");
     assert.equal(await rows.count(), 1, "В списке клиентов только свой клиент");
     assert.ok((await rows.first().textContent()).includes(owner.name));
+    // Профиль (имя и название кабинета) — только свой: чужое имя нигде на странице не видно.
+    const mine = "Косметолог " + email.slice(5, 6).toUpperCase(), theirs = "Косметолог " + other.email.slice(5, 6).toUpperCase();
+    await page.getByRole("button", { name: "Профиль и настройки" }).filter({ visible: true }).first().click();
+    await page.getByRole("dialog", { name: "Профиль" }).getByText(mine, { exact: true }).waitFor();
+    assert.equal(await page.getByText(theirs).count(), 0, "чужое имя профиля не видно");
+    await page.keyboard.press("Escape");
+    assert.equal(query(`set role glow_app; select count(*) from glow.profiles;`), "0", "без кабинета в сессии профили не видны");
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     for (const kind of ["clients","visits","payments","photos"]) {
       const path = `/api/records/${kind}/${ids[kind]}`;
@@ -97,7 +108,7 @@ try {
     await submit(page, email, password, "Войти");
     await page.waitForURL("**/cabinet");
   }
-  console.log("PASS: registration, login, logout, mobile layout, both cabinet lists, four direct URLs in both directions, private photo bytes and session-bound links.");
+  console.log("PASS: registration, login, logout, mobile layout, both cabinet lists, four direct URLs in both directions, own profile name only, private photo bytes and session-bound links.");
 } finally {
   await browser.close();
   for (const { email, ids } of guests) {
