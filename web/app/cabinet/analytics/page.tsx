@@ -111,8 +111,8 @@ async function AnalyticsBody({ range, cmp, today }: { range: Range; cmp: Range |
   return <>
     <Answers data={data} now={now} before={before} cmpText={cmpText} scale={scale} />
     <Tabs label="Разделы аналитики" tabs={[
-      { id: "months", label: "Месяцы" }, { id: "prices", label: "Цены" }, { id: "month-part", label: "Часть месяца" },
-      { id: "week", label: "Дни и часы" }, { id: "people", label: "Клиенты" }, { id: "services", label: "Услуги" },
+      { id: "months", label: "Месяцы" }, { id: "prices", label: "Цены" }, { id: "month-part", label: "Полмесяца" },
+      { id: "week", label: "Часы" }, { id: "people", label: "Клиенты" }, { id: "services", label: "Услуги" },
     ]}>
       <MonthsBlock data={data} />
       <PricesBlock data={data} />
@@ -151,10 +151,10 @@ function Answers({ data, now, before, cmpText, scale }: { data: Analytics; now: 
       <span className="an-big num"><FitMoney value={now.revenue} /></span>
       <p>Средний чек <span className="nowrap">{now.check !== null ? sum(now.check) : "—"}</span></p><DeltaLine now={now.revenue} before={before?.revenue ?? null} cmpText={cmpText} scale={scale} empty={before?.visits === 0} />
     </dd></div>
-    <div className="an-answer" data-text=""><dt>В первой половине месяца чаще?</dt><dd>
+    {h.verdict !== "no" && <div className="an-answer" data-text=""><dt>В первой половине месяца чаще?</dt><dd>
       <span className="an-big">{verdict}</span>
       <p>{h.verdict === "few" ? `${visitsText(h.visits)}, нужно ${MIN_HYPOTHESIS}` : `${pct(h.firstVisits, h.visits)} % визитов при ${pct(h.firstDays, h.days)} % дней`}</p>
-    </dd></div>
+    </dd></div>}
     <div className="an-answer" data-text=""><dt>Лучший месяц</dt><dd>
       <span className="an-big">{best ? best.full.replace(/^./, c => c.toUpperCase()) : "—"}</span>
       <p>{best ? `${mln(best.revenue)} · ${clientsText(best.clients)}` : "Нужно хотя бы 3 полных месяца"}</p>

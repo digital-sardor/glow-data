@@ -92,7 +92,7 @@ try {
   }
 
   // 3. Часть месяца — декады, половины и карточка гипотезы.
-  await page.getByRole("tab", { name: "Часть месяца" }).click();
+  await page.getByRole("tab", { name: "Полмесяца" }).click();
   const partPanel = page.locator("#panel-month-part");
   await partPanel.getByRole("button", { name: "Таблица" }).click();
   for (const row of decades) {
@@ -104,7 +104,7 @@ try {
   assert.match(verdict, /Подтверждается|Непод­тверждается|Неподтверждается|Наоборот|Данныхмало/);
 
   // Остальные вкладки открываются без ошибок; переключение периода ведёт в «Аналитику», а не в «Финансы».
-  for (const tab of ["Дни и часы", "Клиенты", "Услуги"]) await page.getByRole("tab", { name: tab }).click();
+  for (const tab of ["Часы", "Клиенты", "Услуги"]) await page.getByRole("tab", { name: tab }).click();
   await page.getByRole("link", { name: "Предыдущий период" }).click();
   await page.waitForURL(url => url.pathname === "/cabinet/analytics" && url.searchParams.get("p") === "custom");
   assert.deepEqual(errors, []);

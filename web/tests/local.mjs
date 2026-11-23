@@ -73,6 +73,16 @@ export async function checkMobile(page, name) {
 
 export async function checkAmounts(page, expected) {
   for (const [id, amount] of Object.entries(expected)) {
+    if (id === "receipts" || id === "refunds") {
+      const cash = page.getByTestId("cash");
+      await cash.waitFor();
+      if (await page.locator(".kpi", { has: cash }).getByText("Возвратов не было", { exact: true }).count()) {
+        assert.equal(await page.getByTestId(id).count(), 0, "У кассы без возвратов нет дублирующей строки");
+        if (id === "refunds") assert.equal(Number(amount), 0, "Ожидаемые возвраты должны быть нулевыми");
+        else assert.equal((await cash.innerText()).replace(/\s/g, ""), Number(amount) + "сум", "Касса равна поступлениям");
+        continue;
+      }
+    }
     const localized = Number(amount).toLocaleString("ru-RU").replace(/\s/g, "\\s");
     await page.getByTestId(id).filter({ hasText: new RegExp(`^${localized} сум$`) }).waitFor();
   }

@@ -12,3 +12,24 @@
 @media (pointer: coarse) {
   .screen :global(.heat-grid) { --heat-target: var(--h-touch); }
 }
+
+@container page (min-width: 900px) {
+  .screen :global(.an-answers):has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 439px) {
+  .screen :global(.tabs) { gap: var(--s-3); }
+}
+
+@media (max-width: 699px) {
+  .screen :global(.tabs) {
+    padding-inline: var(--s-3);
+    scroll-padding-inline: var(--s-3);
+    mask-image: linear-gradient(to right, transparent, var(--ink) var(--s-2), var(--ink) calc(100% - var(--s-2)), transparent);
+  }
+}
+.screen :global(.an-stats) dd small {
+  display: block;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  overflow: visible;
+}

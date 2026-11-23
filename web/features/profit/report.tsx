@@ -21,14 +21,15 @@ export async function Profit({ to, clientId }: Period) {
   return (
     <Section title="Чистая прибыль" description={monthName(r.month)} icon="finance" id="profit">
       {/* Расходы с нулём и без плана — блок без данных, не рисуем (перестройка 23.11). */}
-      <dl className={r.expenses || r.plannedExpenses ? "kpis kpis-2" : "kpis kpis-1"}>
+      {r.expenses === 0 && r.losses === 0 && r.plannedExpenses === 0 ?
+        <p className="small">Расходов кабинета за месяц нет. Прибыль равна выручке за вычетом стоимости препаратов.</p> : <dl className={r.expenses || r.plannedExpenses ? "kpis kpis-2" : "kpis kpis-1"}>
         <KpiTile label="Чистая прибыль" money={r.net} note="После препаратов и расходов" />
         {(r.expenses !== 0 || r.plannedExpenses > 0) && <KpiTile
           label="Расходы кабинета"
           money={r.expenses}
           note={r.plannedExpenses > 0 ? `Запланировано ${money(r.plannedExpenses)}` : undefined}
         />}
-      </dl>
+      </dl>}
       {r.losses !== 0 && <p>В прибыли также учтены потери препаратов: {money(r.losses)}.</p>}
       {/* Пустые раскрытия не рисуем: без графика и без выручки «Цена рабочего дня» — одна подсказка (перестройка 23.11). */}
       {(r.dayCost !== null || r.breakEven !== null) && <details className="profit-fold" open={r.dayCost !== null}>

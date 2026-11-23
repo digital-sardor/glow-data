@@ -1,6 +1,7 @@
 import styles from "./settings.module.css";
 import { accessFor } from "../../../lib/features";
 import { FeatureSlot, hasVisibleSlot } from "../../../features/tier/outlet";
+import { Tabs } from "../../../components/ui/tabs";
 import { ActionLink, PageHeader, Section } from "../../../components/ui";
 import { ProfileButton } from "../../../components/ui/profile-menu";
 import { currentTier } from "../../../features/tier/data";
@@ -23,7 +24,14 @@ export default async function SettingsPage() {
   const groups: SettingsGroup[] = GROUPS
     .filter(group => hasVisibleSlot(group.slot, tier) || (group.slot === "settingsServices" && share))
     .map(group => ({ id: group.id, label: group.label, hint: group.hint, icon: group.icon, content: <>
-      <FeatureSlot name={group.slot} context={{}} />
+      {group.slot === "settingsTemplates" && accessFor("templates", tier) === "open" && accessFor("followup", tier) === "open" ?
+        <Tabs label="Настройки сообщений" tabs={[
+          { id: "message-templates", label: "Шаблоны", anchors: ["templates"] },
+          { id: "message-care", label: "Цепочка заботы", anchors: ["care-settings"] },
+        ]}>
+          <div><FeatureSlot name={group.slot} where={key => key === "templates"} context={{}} /></div>
+          <div><FeatureSlot name={group.slot} where={key => key !== "templates"} context={{}} /></div>
+        </Tabs> : <FeatureSlot name={group.slot} context={{}} />}
       {group.slot === "settingsServices" && share &&
         <ActionLink href="/cabinet/growth/price" variant="quiet" size="sm">Скачать прайс</ActionLink>}
     </> }));

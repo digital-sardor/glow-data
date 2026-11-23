@@ -11,10 +11,10 @@ export async function CashCheck({ day }: { day: string }) {
   const c = await cabinet((sql) => cashDay(sql, day));
   return (
     <Section id="cash-check" title="Сверка наличных" description={dateText(day)}>
-      <p>
+      {Boolean(c.incoming || c.outgoing || c.expenses) && <p>
         Поступило {money(c.incoming)}, выдано клиентам {money(c.outgoing)}, оплачено расходов{" "}
         {money(c.expenses)}.
-      </p>
+      </p>}
       {c.last && (
         <p>
           <b>

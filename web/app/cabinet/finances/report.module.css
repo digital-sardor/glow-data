@@ -4,3 +4,22 @@
   .modules { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .modules > :only-child { grid-column: 1 / -1; }
 }
+
+@media (max-width: 699px) {
+  .expenseVerb { display: none; }
+}
+
+.modules .cashParts { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+@media (min-width: 900px) { .modules.dynamics { align-items: stretch; } }
+
+@media (max-width: 699px) {
+  .screen :global(.tabs) {
+    padding-inline: var(--s-3);
+    scroll-padding-inline: var(--s-3);
+    mask-image: linear-gradient(to right, transparent, var(--ink) var(--s-2), var(--ink) calc(100% - var(--s-2)), transparent);
+  }
+}
+
+.screen :global(.kpi) .costNote { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; }
+.cashParts dd :global(.unit) { white-space: normal; }

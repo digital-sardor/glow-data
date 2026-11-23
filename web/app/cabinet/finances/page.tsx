@@ -1,6 +1,6 @@
 import styles from "./report.module.css";
 import { Tabs } from "../../../components/ui/tabs";
-import { accessFor, can } from "../../../lib/features";
+import { can, type FeatureKey } from "../../../lib/features";
 import { currentTier } from "../../../features/tier/data";
 import { FeatureSlot, hasVisibleSlot } from "../../../features/tier/outlet";
 import Link from "next/link";
@@ -136,9 +136,15 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
     {state && <RememberPeriod prefKey={PREF.financesPeriod} saved={head.saved} query={periodHref({ ...state, client: null }).split("?")[1] ?? ""} />}
   </div>;
 
-  if (!head.state) return <div className="page">
+  const actions = <>
+    {!head.client && await can("expenses") && <ActionLink href="/cabinet/settings#add-expense" size="sm" icon="plus" aria-label="Внести расход">
+      <span><span className={styles.expenseVerb}>Внести </span>расход</span>
+    </ActionLink>}
+    <ProfileButton place="head" />
+  </>;
+  if (!head.state) return <div className={`page ${styles.screen}`}>
     <SeenFinances already={head.seen} />
-    <PageHeader title="Финансы" subtitle="Деньги кабинета за выбранный период" actions={<ProfileButton place="head" />} />
+    <PageHeader title="Финансы" subtitle="Деньги кабинета за выбранный период" actions={actions} />
     {picker(null, null)}
     <Notice error>{head.error ?? "Проверьте даты периода."}</Notice>
   </div>;
@@ -146,9 +152,9 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
   const state = head.state;
   const cmp = compareRange(state);
   const page = typeof params.ops === "string" && /^[1-9]\d{0,5}$/.test(params.ops) ? Number(params.ops) : 0;
-  return <div className="page">
+  return <div className={`page ${styles.screen}`}>
     <SeenFinances already={head.seen} />
-    <PageHeader title="Финансы" subtitle={<>{rangeText(state, today)}{clientName && <> · {clientName}</>}</>} actions={<ProfileButton place="head" />} />
+    <PageHeader title="Финансы" subtitle={<>{rangeText(state, today)}{clientName && <> · {clientName}</>}</>} actions={actions} />
     {picker(state, cmp)}
     <Suspense key={periodHref(state)} fallback={<Skeleton kind="finances" />}>
       <FinanceBody page={page} state={state} cmp={cmp} client={head.client} blank={head.blank} today={today} />
@@ -159,7 +165,9 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
 /** Тяжёлая часть отчёта: суммы, ряды, списки. Только чтение, кабинет — через общее место. */
 async function FinanceBody({ page, state, cmp, client, blank, today }: { page: number; state: PeriodState; cmp: Range | null; client: string | null; blank: boolean; today: string }) {
   const tier = await currentTier();
-  const planning = !client && hasVisibleSlot("finances", tier, key => key !== "discounts");
+  const planFeature = (key: FeatureKey) => key !== "discounts";
+  const planning = !client && hasVisibleSlot("finances", tier, planFeature, false);
+  const previewPlanning = !client && !planning && hasVisibleSlot("finances", tier, planFeature);
   const limit = page ? 30 : 6;
   const offset = page ? (page - 1) * limit : 0;
   const operationsHref = (target: number) => {
@@ -220,14 +228,14 @@ async function FinanceBody({ page, state, cmp, client, blank, today }: { page: n
   const empty = [totals.receipts, totals.refunds, totals.revenue, totals.costs].every(value => value === "0");
   const noCompare = previous !== null && (["receipts", "refunds", "revenue", "costs", "advance", "debt"] as const).every(key => previous[key] === "0");
   const kpis: { label: string; id: string; key: keyof Totals; series: number[]; good: "up" | "down" | null; color: string; note: string; flow: boolean }[] = [
-    { label: "Касса", id: "cash", key: "cash", series: months.map(item => Number(item.totals.cash)), good: "up", color: "var(--s1)", note: "Пришло деньгами минус возвраты", flow: true },
+    { label: "Касса", id: "cash", key: "cash", series: months.map(item => Number(item.totals.cash)), good: "up", color: "var(--s1)", note: totals.refunds === "0" ? "Возвратов не было" : "Поступления минус возвраты", flow: true },
     { label: "Выручка", id: "revenue", key: "revenue", series: months.map(item => Number(item.totals.revenue)), good: "up", color: "var(--s1)", note: "Услуги оказаны, оплачены или нет", flow: true },
     { label: "Остаток после затрат", id: "after-costs", key: "after_costs", series: months.map(item => Number(item.totals.after_costs)), good: "up", color: "var(--s6)", note: "Выручка минус препараты", flow: true },
     { label: "Авансы на конец периода", id: "period-advance", key: "advance", series: months.map(item => Number(item.totals.advance)), good: null, color: "var(--accent)", note: "Оплачено вперёд за будущие услуги", flow: false },
     { label: "Долги на конец периода", id: "period-debt", key: "debt", series: months.map(item => Number(item.totals.debt)), good: "down", color: "var(--bad)", note: "Клиенты должны за оказанные услуги", flow: false },
   ];
   const tileUnit = commonUnit(kpis.map(kpi => Number(totals[kpi.key])));
-  const rowUnit = commonUnit([totals.receipts, totals.refunds, totals.costs].map(Number));
+  const rowUnit = commonUnit([totals.receipts, totals.refunds].map(Number));
   const debtors = (data.balances ?? []).filter(item => Number(item.balance) < 0);
   const advances = (data.balances ?? []).filter(item => Number(item.balance) > 0).sort((a, b) => Number(b.balance) - Number(a.balance));
   const services = data.services ?? [];
@@ -269,7 +277,6 @@ async function FinanceBody({ page, state, cmp, client, blank, today }: { page: n
     <section className="kpi-block" aria-labelledby="period-summary">
       <div className="kpi-block-head">
         <h2 id="period-summary" className="visually-hidden">Сводка за период</h2>
-        {!client && accessFor("expenses", tier) === "open" && <ActionLink href="/cabinet/settings#add-expense" size="sm" icon="plus">Внести расход</ActionLink>}
         {compareEmpty && <p className="small muted" data-testid="compare-empty">{compareEmpty}</p>}
       </div>
       <dl className="kpis enter-list">
@@ -286,7 +293,8 @@ async function FinanceBody({ page, state, cmp, client, blank, today }: { page: n
               {/* Целиком, если помещается («33 700 000 сум»); в узкой плитке — коротко, и тогда точная сумма строкой ниже. */}
               <p className="kpi-value"><FitMoney value={value} unit={tileUnit} rounded /></p>
               <p className="kpi-exact" data-testid={kpi.id} data-fit="">{money(totals[kpi.key])}</p>
-              <p className="kpi-note">{kpi.note}</p>
+              <p className={kpi.id === "after-costs" ? `kpi-note ${styles.costNote}` : "kpi-note"}>{kpi.id === "after-costs" ?
+                <>Себестоимость препаратов · <span data-testid="costs">{money(totals.costs)}</span></> : kpi.note}</p>
               {previous && !noCompare && <p className="kpi-delta" data-good={good === undefined ? undefined : String(good)} data-testid={`${kpi.id}-delta`}>
                 {delta === null ? "нет базы" : <><Icon name={delta > 0 ? "arrow-up-right" : delta < 0 ? "arrow-down-right" : "arrow-right"} />
                   {delta > 0 ? "+" : delta < 0 ? "−" : ""}{Math.abs(delta)} %{perDay && <span className="kpi-delta-unit"> в день</span>}
@@ -300,14 +308,7 @@ async function FinanceBody({ page, state, cmp, client, blank, today }: { page: n
         })}
       </dl>
       {/* Итоги строкой в той же единице; точная сумма — для чтения с экрана и на ноутбуке. */}
-      <dl className="kpi-row kpi-row-line">
-        {([["Поступления", "receipts", "receipts"], ["Возвраты", "refunds", "refunds"], ["Себестоимость", "costs", "costs"]] as const).map(([label, id, key]) => {
-          return <div key={id}><dt>{label}{id === "costs" && <span className="kpi-row-wide"> препаратов</span>}</dt><dd>
-            <span className="kpi-row-short" aria-hidden="true"><FitMoney value={Number(totals[key])} unit={rowUnit} /></span>
-            <span className="kpi-row-exact" data-testid={id}>{money(totals[key])}</span>
-          </dd></div>;
-        })}
-      </dl>
+
     </section>
 
     <Tabs label="Разделы финансов" tabs={[
@@ -317,7 +318,7 @@ async function FinanceBody({ page, state, cmp, client, blank, today }: { page: n
       { id: "operations", label: "Операции", anchors: ["operations"] },
       ...(planning ? [{ id: "planning", label: "Планирование", anchors: ["finance-planning", "profit", "income-goal", "profit-forecast", "cash-check"] }] : []),
     ]}>
-      <div className={styles.modules}>
+      <div className={`${styles.modules} ${styles.dynamics}`}>
         <Section title={`${metricName}${state.cumulative ? " нарастающим итогом" : ` по ${{ day: "дням", week: "неделям", month: "месяцам" }[state.step]}`}`} icon="line"
           description={cmp && !noCompare ? `${nowText} · пунктир — ${cmpText}${unequal ? " · выровнено по " + { day: "дню", week: "неделе", month: "месяцу" }[state.step] + " отрезка" : ""} · млн сум` : `${nowText} · млн сум`}>
           <div className="chart-controls">
@@ -345,6 +346,15 @@ async function FinanceBody({ page, state, cmp, client, blank, today }: { page: n
               parts: item.parts, negative: item.refunds, partial: index === months.length - 1 && partialMonth }))} /> :
             <div className="chart-empty"><Icon name="bars" />Поступлений за 12 месяцев нет.</div>}
         </Section>
+      {totals.refunds !== "0" && <dl className={`kpi-row kpi-row-line ${styles.cashParts}`} aria-label="Состав кассы">
+        {([["Поступления", "receipts", "receipts"], ["Возвраты", "refunds", "refunds"]] as const).map(([label, id, key]) => {
+          return <div key={id}><dt>{label}</dt><dd>
+            <span className="kpi-row-short" aria-hidden="true"><FitMoney value={Number(totals[key])} unit={rowUnit} /></span>
+            <span className="kpi-row-exact" data-testid={id}>{money(totals[key])}</span>
+          </dd></div>;
+        })}
+      </dl>}
+      {previewPlanning && <FeatureSlot name="finances" where={planFeature} context={{ date: today, from: state.from, to: state.to, clientId: client }} />}
       </div>
       <div className={styles.modules}>
         <Section title="Должники" icon="debt" count={debtors.length} description={`На ${dateText(state.to)}`} flush>
