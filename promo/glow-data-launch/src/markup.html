@@ -1,0 +1,203 @@
+<!-- Разметка ролика. {{…}} подставляет build.mjs: тексты из src/copy.mjs, числа и списки из src/data.json. -->
+<div id="stage">
+  <div id="bg"><div class="glow g1"></div><div class="glow g2"></div><div class="glow g3"></div></div>
+
+  <!-- ===== Акт I. Ночь 0–9,6 ===== -->
+  <div id="a1" class="clip scene" data-start="0" data-duration="9.64" data-layout-allow-overlap data-layout-allow-overflow data-layout-allow-occlusion>
+    <div id="pile" data-layout-allow-occlusion>
+      <div data-layout-allow-occlusion class="obj note" id="o-note"><div class="note-lines">{{noteLines}}</div></div>
+      <div data-layout-allow-occlusion class="obj gal" id="o-gal">{{galleryThumbs}}</div>
+      <div data-layout-allow-occlusion class="obj voice" id="o-v1"><i class="play"></i><b class="wave">{{wave1}}</b><em>0:47</em></div>
+      <div data-layout-allow-occlusion class="obj voice" id="o-v2"><i class="play"></i><b class="wave">{{wave2}}</b><em>1:12</em></div>
+      <div data-layout-allow-occlusion class="obj voice" id="o-v3"><i class="play"></i><b class="wave">{{wave3}}</b><em>0:23</em></div>
+      <div data-layout-allow-occlusion class="obj stick" id="o-s1">Гулноза<br>950&#8239;000?</div>
+      <div data-layout-allow-occlusion class="obj stick s2" id="o-s2">Феруза —<br>отдала?</div>
+      <div data-layout-allow-occlusion class="obj stick s3" id="o-s3">Камила<br>350&#8239;000</div>
+      <div data-layout-allow-occlusion class="obj calc" id="o-calc"><div class="lcd">0</div><div class="keys">{{calcKeys}}</div></div>
+    </div>
+    <div id="night"></div>
+    <div id="dark">
+      <div id="cone"></div>
+      <div id="nphone" class="phone dark"><div class="screen"><div class="scroll" id="nscroll">{{nightThumbs}}</div></div></div>
+      <div id="dcalc" class="calc"><div class="lcd" id="dlcd"><span id="dlcd-t"></span></div><div class="keys">{{calcKeys}}</div></div>
+      <div class="dstick" id="d-s1">Гулноза<br>950&#8239;000?</div>
+      <div class="dstick" id="d-s2">Феруза —<br>отдала?</div>
+      <div class="dstick" id="d-s3">Камила<br>350&#8239;000</div>
+      <div id="vping"><i class="play"></i><b class="wave">{{wave2}}</b><em>23:04</em></div>
+    </div>
+    <div id="clock" data-layout-allow-occlusion class="clock"></div>
+    <div id="caret"></div>
+    <div id="core"></div>
+  </div>
+  <div id="flash" class="clip" data-start="9.5" data-duration="0.4"></div>
+
+  <!-- ===== Акт II. Имя 9,6–12,4 ===== -->
+  <div id="a2" class="clip scene" data-start="9.6" data-duration="2.85">
+    <div id="logo" class="logo">{{brandLetters}}</div>
+    <div id="ph-p05" class="ph custom tagline">{{p05}}</div>
+  </div>
+
+  <!-- ===== Акт III. День 12,0–38,4 ===== -->
+  <div id="a3a" class="clip scene" data-start="11.55" data-duration="5.1">
+    <div id="clock2" class="clock big"></div>
+    <div id="ph-p06" class="ph custom morning">{{p06}}</div>
+    <div id="dphone-cam">
+      <div id="dphone" class="phone">
+        <div class="screen app">
+          <div class="app-top"><div class="app-h">Сегодня</div><div class="av">ДЮ</div></div>
+          <div class="app-sub">Четверг, 19 ноября</div>
+          <div class="week">{{weekStrip}}</div>
+          <div class="card recs">
+            <div class="recs-h"><b>Записи · 19 ноября</b><span class="cnt">{{dayCount}}</span></div>
+            <div class="recs-s">Завершено 0 из {{dayCount}}</div>
+            {{todayRows}}
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="morph" class="clip" data-start="15.2" data-duration="1.2"><div class="morph-in"></div></div>
+
+  <div id="a3b" class="clip scene" data-start="15.5" data-duration="11.2">
+    <div id="sheet" class="sheet">
+      <div class="sheet-h">
+        <div class="sh-name">{{heroName}}</div>
+        <div class="sh-sub">19 ноября · {{heroTime}} · {{heroService}}</div>
+      </div>
+      <div class="sheet-win"><div id="track">
+        <section class="sec" id="sec-photo">
+          <div class="sec-t">Фото приёма</div>
+          <div class="slots">
+            <div class="slot" id="slot1"><img src="assets/img/{{heroFace}}-before.webp" alt=""><i class="shut"></i><span class="tag">До</span></div>
+            <div class="slot" id="slot2"><img src="assets/img/{{heroFace}}-after.webp" alt=""><i class="shut"></i><span class="tag">После</span></div>
+          </div>
+          <div class="strip" id="strip"><span class="strip-t">В карточке клиентки</span><i id="th1"></i><i id="th2"></i></div>
+        </section>
+        <section class="sec" id="sec-prep">
+          <div class="sec-t">Препарат</div>
+          <div class="prep-name">{{heroPrep}}</div>
+          <div class="prep-b">партия {{heroBatch}} · {{heroSeries}}</div>
+          <div class="prep-row"><div id="prepOdo" class="odo prep-odo"></div><div class="prep-l">осталось<br>в&nbsp;партии</div></div>
+          <div class="prep-w">Списано: 1 шприц</div>
+        </section>
+        <section class="sec" id="sec-pay">
+          <div class="sec-t">Оплата</div>
+          <div class="chip blue">Из аванса</div>
+          <div class="pay-sum"><span>{{heroAmount}}</span><small>сум</small></div>
+          <div class="pay-adv"><div class="pa-l">Аванс клиентки</div><div class="pa-v"><span id="advOdo" class="odo"></span><small>сум</small></div><div class="pa-from" id="paFrom">было {{advBefore}} сум</div></div>
+        </section>
+        <section class="sec" id="sec-done">
+          <div id="btn" class="btn">Завершить приём</div>
+          <div id="done" class="done">
+            <div class="done-ic"><svg viewBox="0 0 48 48"><path id="tickp" d="M12 25 L21 34 L37 15"/></svg></div>
+            <div class="done-t">Приём завершён</div>
+            <div class="done-s">Визит, списание и&nbsp;оплата записаны один раз.</div>
+          </div>
+          <div id="finger" class="finger"></div>
+        </section>
+      </div></div>
+    </div>
+  </div>
+
+  <div id="a3c" class="clip scene" data-start="26.4" data-duration="7.25">
+    <div id="chat" class="sheet chat">
+      <div class="sheet-h chat-h"><div class="av c">ФЮ</div><div><div class="sh-name sm">{{baName}}</div><div class="sh-sub">клиентка</div></div></div>
+      <div class="chat-body">
+        <div id="typing" class="bub in typing"><i></i><i></i><i></i></div>
+        <div id="ph-p11" class="bub in msg ph custom">{{p11}}</div>
+        <div id="bub-photo" class="bub out photo"><img src="assets/img/{{baFace}}-before.webp" alt=""><img src="assets/img/{{baFace}}-after.webp" alt=""></div>
+      </div>
+    </div>
+    <div id="ba" class="ba">
+      <div class="ba-z" id="zA"><img src="assets/img/{{baFace}}-after.webp" alt=""></div>
+      <div class="ba-before" id="baBefore"><div class="ba-z" id="zB"><img src="assets/img/{{baFace}}-before.webp" alt=""></div></div>
+      <div class="ba-handle" id="baHandle"><i></i></div>
+      <span class="tag l">До</span><span class="tag r">После</span>
+    </div>
+  </div>
+
+  <div id="a3d" class="clip scene" data-start="33.55" data-duration="5.3">
+    <div id="remind" class="sheet remind">
+      <div class="rm-h"><b>Кому написать</b><span class="cnt" id="rmCnt"></span></div>
+      <div class="rm-s">Пора: 8, из&nbsp;них просрочено 5</div>
+      <div class="rm-list">{{remindRows}}</div>
+    </div>
+    <div id="rdot" class="rdot"></div>
+  </div>
+
+  <!-- ===== Акт IV. Деньги 38,4–57,6 ===== -->
+  <div id="a4a" class="clip scene" data-start="38.35" data-duration="5.3">
+    <div id="cashHero">
+      <div class="kl"><i class="dot navy"></i>Касса · 1–19 ноября</div>
+      <div class="hero-num"><span id="heroOdo" class="odo"></span><small>сум</small></div>
+      <svg id="heroLine" class="chart"></svg>
+    </div>
+    <div id="wall">{{wallCards}}</div>
+  </div>
+
+  <div id="a4b" class="clip scene" data-start="43.0" data-duration="5.15">
+    <div id="cmp">
+      <svg id="cmpSvg" class="chart"></svg>
+      <div class="cmp-l nov" id="cmpNov"><b>ноябрь</b><span>{{cash}} сум</span></div>
+      <div class="cmp-l oct" id="cmpOct"><b>октябрь</b><span>{{cashPrev}} сум</span></div>
+    </div>
+    <div id="diff" class="diff">
+      <div class="diff-n">+<span id="diffOdo" class="odo"></span><small>сум</small></div>
+      <div class="chip green big">↗ +{{cashPct}}&nbsp;%</div>
+    </div>
+  </div>
+
+  <div id="a4c" class="clip scene" data-start="47.9" data-duration="4.95">
+    <div id="yearHead">
+      <div class="kl"><i class="dot navy"></i>Поступления за 12 месяцев</div>
+      <div class="hero-num y"><span id="yearOdo" class="odo"></span><small>сум</small></div>
+    </div>
+    <div id="bars3d"><div id="bars">{{yearBars}}</div></div>
+    <svg id="arc" class="arc"></svg>
+    <div id="arcChip" class="chip green big">больше чем вдвое</div>
+  </div>
+
+  <div id="a4e" class="clip scene" data-start="52.8" data-duration="2.5">
+    <div id="split">
+      <div class="half adv" id="hAdv">
+        <div class="kl"><i class="dot blue"></i>Авансы у&nbsp;вас</div>
+        <div class="half-n">{{advances}}<small>сум</small></div>
+        <div class="half-list">{{holderRows}}</div>
+      </div>
+      <div class="half debt" id="hDebt">
+        <div class="kl"><i class="dot red"></i>Долги клиентов</div>
+        <div class="half-n">{{debts}}<small>сум</small></div>
+        <div class="half-list">{{debtorRows}}</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== Акт V. Вечер и финал 57,6–67,2 ===== -->
+  <div id="a5a" class="clip scene" data-start="55.2" data-duration="4.95">
+    <div id="clock3" class="clock big eve"></div>
+    <div id="old" class="old"><span>22:40<i id="strike"></i></span></div>
+    <div id="daysum">
+      <div class="ds-n"><span id="ph-p21" class="ph custom">{{daySum}}</span><small>сум</small></div>
+      <div class="ds-l">за&nbsp;день</div>
+      <div id="ph-p22" class="ds-s ph custom">{{p22}}</div>
+      <svg id="dayLine" class="chart"></svg>
+    </div>
+  </div>
+
+  <div id="a5b" class="clip scene" data-start="60.0" data-duration="4.8">
+    <div id="end">
+      <div class="logo sm" id="endLogo">{{brandLetters}}</div>
+      <div id="ph-p23" class="end-q ph custom">{{p23}}</div>
+      <div id="ph-p24" class="btn end-btn ph custom">{{p24}}</div>
+      <div id="endContact" class="end-c">{{contact}}</div>
+      <div id="endPriv" class="end-p"><i class="lock"></i>{{privacy}}</div>
+    </div>
+  </div>
+
+  <!-- фразы, которые ставятся одинаково (см. timing.mjs → phrases, place) -->
+  <div id="phrases">{{sidePhrases}}</div>
+
+  <div id="grain"></div>
+  <div id="vig"></div>
+  <audio id="soundtrack" class="clip" src="assets/audio/soundtrack.wav" data-start="0" data-duration="64.8" data-track-index="9"></audio>
+</div>

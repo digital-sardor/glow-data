@@ -1,0 +1,313 @@
+<!-- Разметка ролика. Общая для обоих форматов; раскладка — в src/film.css (.fmt-h / .fmt-v).
+     Тексты в двойных фигурных скобках подставляются из src/copy.mjs командой node build.mjs. -->
+
+<!-- Фон: бумага с плывущим светом и графит для вечера -->
+<div id="ground" class="layer"></div>
+<div id="ground-dark" class="layer"><div class="grain"></div></div>
+
+<!-- ===================== 1. Крючок и хаос (0–12 с) ===================== -->
+<div id="s-chaos" class="clip scene" data-start="0" data-duration="12.4" data-track-index="1">
+  <div id="chaos-cam" class="cam">
+    <!-- дальний слой: россыпь фото -->
+    <div class="obj far stray" id="st1"><img src="assets/img/g04.jpg" alt=""></div>
+    <div class="obj far stray" id="st2"><img src="assets/img/g11.jpg" alt=""></div>
+    <div class="obj far stray" id="st3"><img src="assets/img/g18.jpg" alt=""></div>
+    <div class="obj far stray" id="st4"><img src="assets/img/g23.jpg" alt=""></div>
+    <div class="obj far stray" id="st5"><img src="assets/img/g07.jpg" alt=""></div>
+    <div class="obj far stray" id="st6"><img src="assets/img/g14.jpg" alt=""></div>
+
+    <!-- блокнот -->
+    <div id="obj-note" class="obj note">
+      <div class="note-head"><span>Чт, 19.11</span></div>
+      <div class="note-line"><span>10:00 Севара — чистка</span></div>
+      <div class="note-line"><span>11:30 Дилноза — био</span></div>
+      <div class="note-line"><span><s>05.11</s> → 19.11 перенос</span></div>
+      <div class="note-line"><span>14:00 Малика — пилинг</span></div>
+      <div class="note-line"><span>Ирода — перезвонить?</span></div>
+      <div class="note-line"><span>18:00 Феруза — мезо</span></div>
+      <div class="note-line"><span>Гулноза 950 — ?</span></div>
+    </div>
+
+    <!-- переписка -->
+    <div id="obj-chat" class="obj chat">
+      <div class="chat-head"><i class="ava sm">ДЮ</i><b>Дилноза</b></div>
+      <div class="bubble in">Можно перенести на&nbsp;четверг?</div>
+      <div class="bubble in voice"><i class="play"></i><span class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><em>0:47</em></div>
+      <div class="bubble in">Скиньте фото «до», пожалуйста</div>
+      <div class="bubble in">А&nbsp;сколько я&nbsp;ещё должна?</div>
+    </div>
+
+    <!-- галерея телефона -->
+    <div id="obj-gallery" class="obj gallery">
+      <div class="gal-head">Недавние</div>
+      <div class="gal-grid">
+        <img src="assets/img/g02.jpg" alt=""><img src="assets/img/g03.jpg" alt=""><img src="assets/img/g05.jpg" alt=""><img src="assets/img/g06.jpg" alt=""><img src="assets/img/g08.jpg" alt=""><img src="assets/img/g09.jpg" alt="">
+        <img src="assets/img/g10.jpg" alt=""><i class="shot-tile"><b></b><b></b><b></b></i><img src="assets/img/g12.jpg" alt=""><img src="assets/img/g13.jpg" alt=""><img src="assets/img/g16.jpg" alt=""><img src="assets/img/g17.jpg" alt="">
+        <img src="assets/img/g19.jpg" alt=""><img src="assets/img/g20.jpg" alt=""><img src="assets/img/g21.jpg" alt=""><i class="shot-tile rc"><b></b><b></b><b></b></i><img src="assets/img/g22.jpg" alt=""><img src="assets/img/g24.jpg" alt="">
+        <img src="assets/img/g25.jpg" alt=""><img src="assets/img/g26.jpg" alt=""><img src="assets/img/g04.jpg" alt=""><img src="assets/img/g11.jpg" alt=""><img src="assets/img/g07.jpg" alt=""><img src="assets/img/g18.jpg" alt="">
+      </div>
+    </div>
+
+    <!-- долги в голове -->
+    <div id="obj-debt1" class="obj sticky"><span>Гулноза — 950&nbsp;000?</span></div>
+    <div id="obj-debt2" class="obj sticky s2"><span>Феруза — 500&nbsp;000?</span></div>
+    <div id="obj-debt3" class="obj sticky s3"><span>Камила — отдала?</span></div>
+    <div id="obj-calc" class="obj calc">
+      <div class="calc-disp"><small>950 000 + 500 000 +</small><b>1 450 000</b></div>
+      <div class="calc-keys"><i></i><i></i><i></i><i class="op"></i><i></i><i></i><i></i><i class="op"></i><i></i><i></i><i></i><i class="op"></i></div>
+    </div>
+  </div>
+  <div id="band" class="band"></div>
+  <!-- строки -->
+  <div id="hook" class="line center-line hook"><span class="row1">{{hookA}}</span><br><span class="row2 accent">{{hookB}}</span></div>
+  <div id="chaos1" class="line center-line">{{chaos1}}</div>
+  <div id="chaos2" class="line center-line">{{chaos2}}</div>
+  <div id="chaos3" class="line center-line">{{chaos3}}</div>
+</div>
+
+<!-- Мягкий свет: знак ролика. Собирает хаос, рождает название, уходит в телефон, светит в финале -->
+<div id="glow-host" class="clip layer" data-start="0" data-duration="72" data-track-index="2">
+  <div id="glow"></div><div id="core"></div><div id="dot"></div><div id="flash"></div>
+</div>
+
+<!-- ===================== 2. Название (12–16.8 с) ===================== -->
+<div id="s-reveal" class="clip scene" data-start="11.8" data-duration="5.6" data-track-index="3">
+  <div id="mark" class="mark">{{brandLetters}}</div>
+  <div id="brand-line" class="sub-line">{{tagline}}</div>
+</div>
+
+<!-- ===================== Телефон: день, «кому написать», вход в финансы ===================== -->
+<div id="phone-host" class="clip layer" data-start="15.8" data-duration="28.8" data-track-index="4">
+  <div id="phone" class="phone">
+    <div class="phone-screen">
+      <div class="screen-in">
+        <div class="status"><b>8:40</b><i class="island"></i><span class="batt"></span></div>
+        <!-- «Сегодня» -->
+        <div id="scr-today" class="screen">
+          <div class="scr-title">Сегодня</div>
+          <div class="scr-sub">Четверг, 19 ноября</div>
+          <div class="week">
+            <div class="day"><b>пн</b><span>16</span></div>
+            <div class="day"><b>вт</b><span>17</span></div>
+            <div class="day"><b>ср</b><span>18</span></div>
+            <div class="day on"><b>чт</b><span>19</span></div>
+            <div class="day"><b>пт</b><span>20</span></div>
+            <div class="day"><b>сб</b><span>21</span></div>
+            <div class="day"><b>вс</b><span>22</span></div>
+          </div>
+          <div class="scr-label">Записи <em>7</em></div>
+          <div class="rows">
+            <div class="row"><time>10:00</time><div><b>Севара Рахимова</b><span>Чистка лица</span></div></div>
+            <div class="row"><time>10:30</time><div><b>Анора Мирзаева</b><span>Пилинг</span></div></div>
+            <div class="row" id="row-dilnoza"><time>11:30</time><div><b>Дилноза Юсупова</b><span>Биоревитализация · 3 из 4</span></div></div>
+            <div class="row"><time>14:00</time><div><b>Малика Исмаилова</b><span>Пилинг</span></div></div>
+            <div class="row"><time>15:00</time><div><b>Васила Алиева</b><span>Чистка лица</span></div></div>
+            <div class="row"><time>16:00</time><div><b>Мадина Абдуллаева</b><span>Ботулинотерапия</span></div></div>
+            <div class="row"><time>18:00</time><div><b>Феруза Юсупова</b><span>Мезотерапия</span></div></div>
+          </div>
+        </div>
+        <!-- «Кому написать» -->
+        <div id="scr-remind" class="screen">
+          <div class="scr-title">Кому написать <em id="rem-count" class="count"><span class="roll-n"><b>6</b><b>5</b></span></em></div>
+          <div class="scr-sub">Пора напомнить о&nbsp;процедуре</div>
+          <div class="rem-list">
+            <div class="rem" id="rem-1"><i class="ava">ДС</i><div><b>Дурдона Саидова</b><span>О следующей процедуре</span><em class="win">до 23 ноября</em></div><u class="tick"></u></div>
+            <div class="rem"><i class="ava">МТ</i><div><b>Мунира Ташпулатова</b><span>О следующей процедуре</span><em class="win late">срок прошёл</em></div><u class="tick"></u></div>
+            <div class="rem"><i class="ava">ЛХ</i><div><b>Лола Хасанова</b><span>О следующей процедуре</span><em class="win late">срок прошёл</em></div><u class="tick"></u></div>
+            <div class="rem"><i class="ava">НК</i><div><b>Нигора Каримова</b><span>О следующей процедуре</span><em class="win late">срок прошёл</em></div><u class="tick"></u></div>
+            <div class="rem"><i class="ava">КА</i><div><b>Камила Абдуллаева</b><span>О коррекции</span><em class="win late">срок прошёл</em></div><u class="tick"></u></div>
+            <div class="rem"><i class="ava">ШТ</i><div><b>Шахноза Турсунова</b><span>О коррекции</span><em class="win">с 8 декабря</em></div><u class="tick"></u></div>
+          </div>
+        </div>
+        <!-- «Финансы»: короткий вход в денежный акт -->
+        <div id="scr-fin" class="screen">
+          <div class="scr-title">Финансы</div>
+          <div class="scr-sub">Ноябрь, 1–19 число</div>
+          <div class="fin-tile"><span><i class="k-dot" style="--c:#2347A8"></i>Выручка</span><b>33,30 <small>млн</small></b><svg class="mini-spark" viewBox="0 0 300 70" preserveAspectRatio="none"><path class="area" fill="#2347A8" fill-opacity=".12"/><path class="ln" stroke="#2347A8"/></svg></div>
+          <div class="fin-tile two"><span><i class="k-dot" style="--c:#438D99"></i>Касса</span><b>30,55 <small>млн</small></b></div>
+          <div class="fin-tile two"><span><i class="k-dot" style="--c:#1D6A50"></i>Остаток</span><b>22,42 <small>млн</small></b></div>
+        </div>
+        <div class="tabbar">
+          <span id="tab-today" class="on"><i></i>Сегодня</span><span><i></i>Клиенты</span><span id="tab-fin"><i></i>Финансы</span><span><i></i>Препараты</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="finger" class="finger"></div>
+</div>
+
+<!-- Строки дня -->
+<div id="t-day" class="clip titles" data-start="16.6" data-duration="5.2" data-track-index="5">
+  <div id="dayA" class="line big-word">{{dayA}}</div>
+  <div id="dayB" class="line side">{{dayB}}</div>
+</div>
+
+<!-- ===================== 5. Закрытие приёма (21.6–31.2 с) ===================== -->
+<div id="s-close" class="clip scene" data-start="21.2" data-duration="10.8" data-track-index="6">
+  <div id="row-ghost"></div>
+  <div id="sheet" class="sheet">
+    <div class="sh-head"><i class="ava big">ДЮ</i><div><b>Дилноза Юсупова</b><span>11:30 · Биоревитализация · 3&nbsp;из&nbsp;4</span></div></div>
+    <div class="sh-sec" id="sec-photo">
+      <div class="sh-label">Фото</div>
+      <div class="shots">
+        <div class="shot" id="shot-before"><div class="cam-ico"><i></i></div><img src="assets/img/dilnoza-before.webp" alt=""><em>До</em><div class="flash"></div></div>
+        <div class="shot" id="shot-after"><div class="cam-ico"><i></i></div><img src="assets/img/dilnoza-after.webp" alt=""><em>После</em><div class="flash"></div></div>
+      </div>
+    </div>
+    <div class="sh-sec sh-row" id="sec-prep">
+      <div><div class="sh-label">Препарат</div><b>Ревиталь HA 2&nbsp;мл · 1&nbsp;шприц</b></div>
+      <div class="right"><span class="meta">в&nbsp;партии осталось</span><b class="big-n"><span class="roll-n"><b>5</b><b>4</b></span></b></div>
+    </div>
+    <div class="sh-sec sh-row" id="sec-pay">
+      <div><div class="sh-label">Оплата</div><b>1&nbsp;000&nbsp;000 сум</b><span id="pay-chip" class="chip">Из&nbsp;аванса</span></div>
+      <div class="right"><span class="meta">осталось на&nbsp;авансе</span><b class="big-n adv"><span id="adv-num">2&nbsp;000&nbsp;000</span> <small>сум</small></b></div>
+    </div>
+    <div class="sh-btn" id="btn-close"><span>Завершить приём</span></div>
+    <div class="sh-done" id="done"><u class="check"></u><span>Приём завершён</span></div>
+  </div>
+  <div id="finger2" class="finger"></div>
+  <div id="closeA" class="line side">{{closeA}}</div>
+  <div id="closeB" class="line side">{{closeB}}</div>
+</div>
+
+<!-- ===================== 6. До и после (31.2–38.4 с) ===================== -->
+<div id="s-slider" class="clip scene" data-start="30.8" data-duration="8.2" data-track-index="7">
+  <div id="ba" class="ba">
+    <div id="ba-zoom" class="ba-zoom">
+      <img class="ba-img" src="assets/img/dilnoza-after.webp" alt="">
+      <div id="ba-before" class="ba-before"><img class="ba-img" src="assets/img/dilnoza-before.webp" alt=""></div>
+    </div>
+    <div class="ba-tag left">До · 10&nbsp;сентября</div>
+    <div class="ba-tag right">После · 19&nbsp;ноября</div>
+    <div id="ba-handle" class="ba-handle"><i></i></div>
+  </div>
+  <div id="sliderA" class="line side">{{sliderA}}</div>
+  <div id="sliderB" class="line side">{{sliderB}}</div>
+</div>
+
+<!-- Строка «кому написать» -->
+<div id="t-remind" class="clip titles" data-start="38.2" data-duration="5.2" data-track-index="8">
+  <div id="remind" class="line side">{{remind}}</div>
+</div>
+
+<!-- ===================== 8. Деньги (43.2–60 с): светлые карточки, как в разделе «Финансы» ===================== -->
+<div id="s-money" class="clip scene" data-start="43.0" data-duration="17.6" data-track-index="9">
+  <div id="money-cam" class="cam">
+    <!-- 8.1 Три главные карточки -->
+    <div id="pg-kpi" class="page">
+      <div id="k-rev" class="kpi hero" style="--c:#2347A8">
+        <div class="k-head"><i class="k-dot"></i><span>Выручка</span><em class="k-up"><svg viewBox="0 0 16 16"><path d="M3 12 L12 3 M6 3 H12 V9"/></svg>+27&nbsp;%</em></div>
+        <div class="k-num"><span class="num" data-to="33.30">0,00</span> <small>млн</small></div>
+        <div class="k-sum"><span class="sum" data-to="33300000">0</span> сум</div>
+        <div class="k-cap">1–19 ноября, к&nbsp;тем же дням октября</div>
+        <svg class="k-spark" data-series="rev"><defs><linearGradient id="gr-rev" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2347A8" stop-opacity=".30"/><stop offset="1" stop-color="#2347A8" stop-opacity="0"/></linearGradient></defs><path class="area" fill="url(#gr-rev)"/><path class="ln" stroke="#2347A8"/><circle class="tip" r="7" fill="#2347A8"/></svg>
+      </div>
+      <div id="k-cash" class="kpi" style="--c:#438D99">
+        <div class="k-head"><i class="k-dot"></i><span>Касса</span><em class="k-up"><svg viewBox="0 0 16 16"><path d="M3 12 L12 3 M6 3 H12 V9"/></svg>+30&nbsp;%</em></div>
+        <div class="k-num"><span class="num" data-to="30.55">0,00</span> <small>млн</small></div>
+        <div class="k-sum"><span class="sum" data-to="30550000">0</span> сум</div>
+        <div class="k-cap">поступило деньгами</div>
+        <svg class="k-spark" data-series="cash"><defs><linearGradient id="gr-cash" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#438D99" stop-opacity=".30"/><stop offset="1" stop-color="#438D99" stop-opacity="0"/></linearGradient></defs><path class="area" fill="url(#gr-cash)"/><path class="ln" stroke="#438D99"/><circle class="tip" r="6" fill="#438D99"/></svg>
+      </div>
+      <div id="k-margin" class="kpi" style="--c:#1D6A50">
+        <div class="k-head"><i class="k-dot"></i><span>Остаток после затрат</span><em class="k-up"><svg viewBox="0 0 16 16"><path d="M3 12 L12 3 M6 3 H12 V9"/></svg>+22&nbsp;%</em></div>
+        <div class="k-num"><span class="num" data-to="22.42">0,00</span> <small>млн</small></div>
+        <div class="k-sum"><span class="sum" data-to="22420000">0</span> сум</div>
+        <div class="k-cap">после препаратов</div>
+        <svg class="k-spark" data-series="margin"><defs><linearGradient id="gr-margin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1D6A50" stop-opacity=".28"/><stop offset="1" stop-color="#1D6A50" stop-opacity="0"/></linearGradient></defs><path class="area" fill="url(#gr-margin)"/><path class="ln" stroke="#1D6A50"/><circle class="tip" r="6" fill="#1D6A50"/></svg>
+      </div>
+    </div>
+    <!-- 8.2 Ноябрь против октября -->
+    <div id="pg-chart" class="page panel">
+      <div class="p-head">
+        <div><div class="p-label"><i class="k-dot" style="--c:#2347A8"></i>Выручка с&nbsp;начала месяца</div><div class="p-big">33&nbsp;300&nbsp;000 <small>сум</small></div></div>
+        <div class="p-delta"><svg viewBox="0 0 16 16"><path d="M3 12 L12 3 M6 3 H12 V9"/></svg><span>+27&nbsp;%</span></div>
+      </div>
+      <div class="legend"><span class="lg-cur"><i></i>Ноябрь, 1–19</span><span class="lg-prev"><i></i>Октябрь, те же дни · 26&nbsp;200&nbsp;000</span></div>
+      <svg id="big-chart" class="big-chart"><defs><linearGradient id="gr-big" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2347A8" stop-opacity=".26"/><stop offset=".7" stop-color="#6F8FE8" stop-opacity=".06"/><stop offset="1" stop-color="#6F8FE8" stop-opacity="0"/></linearGradient></defs>
+        <g class="grid"></g><path id="bc-prev" class="prev"/><path id="bc-area" fill="url(#gr-big)"/><path id="bc-line" class="cur"/><circle id="bc-tip" r="10"/></svg>
+      <div class="x-axis"><span>1 ноя</span><span>10 ноя</span><span>19 ноя</span></div>
+    </div>
+    <!-- 8.3 Год по месяцам -->
+    <div id="pg-year" class="page panel">
+      <div class="p-head">
+        <div><div class="p-label"><i class="k-dot" style="--c:#2347A8"></i>Выручка за&nbsp;год · декабрь 2025 — ноябрь 2026</div><div class="p-big"><span id="year-num">0</span> <small>сум</small></div></div>
+        <div class="p-note">Октябрь — <b>в&nbsp;2,5 раза</b><br>больше декабря</div>
+      </div>
+      <div class="bars" id="bars"></div>
+    </div>
+    <!-- 8.4 Услуги -->
+    <div id="pg-svc" class="page panel">
+      <div class="p-head"><div><div class="p-label">Услуги за&nbsp;год · выручка</div><div class="p-big">363,4 <small>млн сум</small></div></div></div>
+      <div class="svc" id="svc"></div>
+    </div>
+    <!-- 8.5 Долги -->
+    <div id="pg-debt" class="page">
+      <div id="d-hero" class="kpi debt-hero" style="--c:#A23248">
+        <div class="k-head"><i class="k-dot"></i><span>Вам должны</span></div>
+        <div class="k-num"><span id="debt-num">0</span> <small>сум</small></div>
+        <div class="k-cap">5 клиенток · на&nbsp;вечер 19 ноября</div>
+        <div class="debt-bar"><i style="flex:950;background:#A23248"></i><i style="flex:500;background:#BA5167"></i><i style="flex:350;background:#CC7487"></i><i style="flex:350;background:#DC9AA8"></i><i style="flex:200;background:#EAC2CB"></i></div>
+        <div class="debt-legend"><span>Гулноза — 950&nbsp;000</span><span>ещё 4 клиентки</span></div>
+        <div class="adv-mini"><i class="k-dot" style="--c:#2347A8"></i>Авансы у&nbsp;вас <b>2&nbsp;400&nbsp;000 сум</b></div>
+      </div>
+      <div id="d-list" class="kpi debt-list">
+        <div class="dl"><i class="ava">ГК</i><b>Гулноза Каримова</b><span>950&nbsp;000</span><em class="tag-debt">долг</em></div>
+        <div class="dl"><i class="ava">ФЮ</i><b>Феруза Юсупова</b><span>500&nbsp;000</span><em class="tag-debt">долг</em></div>
+        <div class="dl"><i class="ava">КА</i><b>Камила Абдуллаева</b><span>350&nbsp;000</span><em class="tag-debt">долг</em></div>
+        <div class="dl more">и ещё 2 клиентки · 550&nbsp;000</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Строки денежного акта -->
+<div id="t-money" class="clip titles" data-start="43.6" data-duration="16.8" data-track-index="10">
+  <div id="money1" class="line mline">{{money1}}</div>
+  <div id="money2" class="line mline">{{money2}}</div>
+  <div id="money3" class="line mline">{{money3}}</div>
+  <div id="money4" class="line mline">{{money4}}</div>
+  <div id="money5" class="line mline">{{money5}}</div>
+</div>
+
+<!-- ===================== 9. Вечер (60–62.4 с): телефон — единственный свет ===================== -->
+<div id="s-eve" class="clip scene" data-start="59.6" data-duration="5.6" data-track-index="11">
+  <div id="eve-glow"></div>
+  <div id="eve-phone" class="phone">
+    <div class="phone-screen">
+      <div class="screen-in">
+        <div class="status"><b>20:15</b><i class="island"></i><span class="batt"></span></div>
+        <div class="screen show">
+          <div class="scr-title">Сегодня</div>
+          <div class="scr-sub">Четверг, 19 ноября</div>
+          <div class="eve-sum">
+            <u class="check"></u>
+            <b>Все 7 приёмов завершены</b>
+            <span>5&nbsp;100&nbsp;000 сум за&nbsp;день</span>
+          </div>
+          <div class="rows done">
+            <div class="row"><time>10:00</time><div><b>Севара Рахимова</b></div><u class="ok"></u></div>
+            <div class="row"><time>10:30</time><div><b>Анора Мирзаева</b></div><u class="ok"></u></div>
+            <div class="row"><time>11:30</time><div><b>Дилноза Юсупова</b></div><u class="ok"></u></div>
+            <div class="row"><time>14:00</time><div><b>Малика Исмаилова</b></div><u class="ok"></u></div>
+            <div class="row"><time>15:00</time><div><b>Васила Алиева</b></div><u class="ok"></u></div>
+            <div class="row"><time>16:00</time><div><b>Мадина Абдуллаева</b></div><u class="ok"></u></div>
+            <div class="row"><time>18:00</time><div><b>Феруза Юсупова</b></div><u class="ok"></u></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div id="eve" class="line big-word light">{{eve}}</div>
+</div>
+
+<!-- ===================== 10. Зеркало и финал (62.4–72 с) ===================== -->
+<div id="s-end" class="clip scene" data-start="62.2" data-duration="9.8" data-track-index="12">
+  <div id="mirror" class="line center-line hook light"><span class="row1">{{hookA}}</span><br><span class="row2 roll"><span class="r-old">{{hookB}}</span><span class="r-new accent">{{mirrorTail}}</span></span></div>
+  <div id="end-mark" class="mark light">{{brandLetters}}</div>
+  <div id="end-line" class="sub-line light">{{tagline}}</div>
+  <div id="cta" class="cta"><span class="q">{{ctaQuestion}}</span><span class="a">{{ctaAction}}</span><span id="cta-contact" class="c">{{ctaContact}}</span></div>
+</div>
+
+<!-- Звук: музыка и шумы сведены в один файл (audio/make_audio.py) -->
+<audio id="soundtrack" class="clip" src="assets/audio/soundtrack.wav" data-start="0" data-duration="72" data-track-index="13" data-volume="1"></audio>

@@ -31,3 +31,13 @@ tmp/
 
 # Локальные настройки Supabase CLI
 supabase/.temp/
+
+# Промо-ролик: готовые видео и промежуточные файлы (пересобираются, см. promo/glow-data-launch/README.md)
+promo/**/renders/
+promo/**/build/
+promo/**/audio/out/
+promo/**/.hyperframes/
+promo/**/checks/
+promo/**/review/*/sheets/
+promo/**/assets/audio/
+promo/**/audio/sfx/
