@@ -327,7 +327,7 @@ html { scrollbar-color: var(--line-strong) transparent; }
 .disclosure[open] > summary .chev { transform: rotate(180deg); }
 .disclosure[open] > summary { border-bottom: 1px solid var(--line-soft); border-radius: var(--r-md) var(--r-md) 0 0; }
 .disclosure-body { padding: 14px; display: grid; gap: 14px; }
-.disclosure[open] .disclosure-body { animation: rise var(--d-base) var(--e-out) both; }
+.disclosure[open] .disclosure-body { animation: rise var(--d-base) var(--e-out) backwards; }
 .disclosure-quiet { border-style: dashed; background: transparent; }
 @media (hover: hover) and (pointer: fine) { .disclosure > summary:hover { background: var(--wash-hover); } }
 .disclosures { display: grid; gap: 8px; }
@@ -594,7 +594,7 @@ a.lrow:active::after { background: var(--wash-press); }
   display: flex; align-items: flex-start; gap: 10px; padding: 11px 13px;
   border-radius: var(--r-md); border: 1px solid var(--line); background: var(--surface-2);
   font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); line-height: 1.45;
-  animation: rise var(--d-base) var(--e-out) both;
+  animation: rise var(--d-base) var(--e-out) backwards;
 }
 .ui-notice svg, .banner svg { width: 18px; height: 18px; flex: none; margin-top: 1px; }
 .ui-notice[role="alert"], .banner-bad { background: var(--bad-soft); border-color: var(--bad-line); color: var(--bad); }
@@ -705,7 +705,7 @@ a.lrow:active::after { background: var(--wash-press); }
     radial-gradient(80% 50% at 50% -10%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%),
     var(--bg);
 }
-.auth-card { width: 100%; max-width: 400px; display: grid; gap: 20px; padding: 28px 24px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl); box-shadow: var(--shadow-2); animation: rise var(--d-sheet) var(--e-out) both; }
+.auth-card { width: 100%; max-width: 400px; display: grid; gap: 20px; padding: 28px 24px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl); box-shadow: var(--shadow-2); animation: rise var(--d-sheet) var(--e-out) backwards; }
 .auth-brand { display: flex; align-items: center; gap: 10px; font-weight: 750; letter-spacing: -0.03em; }
 .auth-brand .brand-mark { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--accent); color: var(--on-accent); font-size: 0.875rem; font-weight: 800; box-shadow: inset 0 1px 0 rgba(255,255,255,.2), var(--shadow-1); }
 .auth h1 { font-size: 1.625rem; font-weight: 720; letter-spacing: -0.04em; line-height: 1.12; }
@@ -718,8 +718,10 @@ a.lrow:active::after { background: var(--wash-press); }
 .theme-switch .seg svg { width: 16px; height: 16px; }
 
 /* ---------- движение ---------- */
-.enter { animation: rise 360ms var(--e-out) both; }
-.enter-list > * { animation: rise 340ms var(--e-out) both; }
+/* Заполнение backwards, а не both: «застывшая» анимация transform оставляет у блока свой слой,
+   и выпадающие окна внутри него (календарь, меню) уходят под соседние карточки. */
+.enter { animation: rise 360ms var(--e-out) backwards; }
+.enter-list > * { animation: rise 340ms var(--e-out) backwards; }
 .enter-list > :nth-child(2) { animation-delay: 45ms; } .enter-list > :nth-child(3) { animation-delay: 90ms; }
 .enter-list > :nth-child(4) { animation-delay: 135ms; } .enter-list > :nth-child(5) { animation-delay: 180ms; }
 .enter-list > :nth-child(6) { animation-delay: 225ms; } .enter-list > :nth-child(7) { animation-delay: 270ms; }
@@ -1253,9 +1255,9 @@ h1, h2, h3 { text-wrap: balance; }
 
 /* ---------- движение на настоящих экранах ---------- */
 .reveal-wait { opacity: 0; transform: translateY(8px); }
-.reveal-in { animation: rise 340ms var(--e-out) both; }
+.reveal-in { animation: rise 340ms var(--e-out) backwards; }
 /* Строки списков появляются лесенкой (шаг 45 мс, не больше 8 шагов) — и при открытии вкладки. */
-.list > li, .timeline > li, .batches > li, .photos > li { animation: rise 340ms var(--e-out) both; }
+.list > li, .timeline > li, .batches > li, .photos > li { animation: rise 340ms var(--e-out) backwards; }
 .list > li:nth-child(2), .timeline > li:nth-child(2), .batches > li:nth-child(2), .photos > li:nth-child(2) { animation-delay: 45ms; }
 .list > li:nth-child(3), .timeline > li:nth-child(3), .batches > li:nth-child(3), .photos > li:nth-child(3) { animation-delay: 90ms; }
 .list > li:nth-child(4), .timeline > li:nth-child(4), .batches > li:nth-child(4), .photos > li:nth-child(4) { animation-delay: 135ms; }
