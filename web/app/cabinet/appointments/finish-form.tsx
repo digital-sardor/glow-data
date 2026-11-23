@@ -16,6 +16,7 @@ import { fullNumber } from "../../../lib/money-format";
 
 export type BatchChoice = { id: string; name: string; series: string; quantity: string; unit: string; cost: string };
 
+const units = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 3 });
 const number = (value: string) => {
   const parsed = Number(value);
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 0;
@@ -216,9 +217,9 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
               <span className="batch-letter" aria-hidden="true">{chosen ? chosen.series.slice(0, 2) : <Icon name="syringe" />}</span>
               <span className="batch-pick-text" aria-hidden="true">
                 <b>{chosen ? `${chosen.name} · партия ${chosen.series}` : batches.length ? "Без препарата" : "Партий с остатком нет"}</b>
-                <small>{chosen ? `Осталось ${chosen.quantity} (${chosen.unit})` : batches.length ? "Выбрать партию" : "Приход — в разделе «Препараты»"}</small>
+                <small>{chosen ? `Осталось ${units.format(Number(chosen.quantity))} (${chosen.unit})` : batches.length ? "Выбрать партию" : "Приход — в разделе «Препараты»"}</small>
               </span>
-              {chosen && <span className="cells" aria-hidden="true">
+              {chosen && !fractional && <span className="cells" aria-hidden="true">
                 {Array.from({ length: Math.min(left, 10) }, (_, index) => <i key={index} className={index < used ? "used" : undefined} />)}
                 {left > 10 && <span className="more">+{left - 10}</span>}
               </span>}
@@ -226,7 +227,7 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
             </>}>
             <option value="">Без препарата</option>
             {batches.map(item => <option key={item.id} value={item.id}>
-              {item.name} · Партия {item.series} · {item.quantity} ({item.unit})
+              {item.name} · Партия {item.series} · {units.format(Number(item.quantity))} ({item.unit})
             </option>)}
           </Select>
           {!batches.length && <p className="field-hint"><a href="/cabinet/stock">Открыть «Препараты»</a></p>}

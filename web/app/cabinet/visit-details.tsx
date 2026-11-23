@@ -22,7 +22,7 @@ export function VisitDetails({ visit, back, showDate = true }: { visit: Visit; b
       </li>)}
       {visit.stock.map(item => <li key={item.id} className={item.reversed ? "reversed" : undefined}>
         <Icon name="syringe" />
-        <span>{item.name} · <span className="nowrap">Партия {item.series}</span> · {item.quantity} {item.unit}{item.reversed && " · Списание отменено"}</span>
+        <span>{item.name} · <span className="nowrap">Партия {item.series}</span> · {item.quantity.toLocaleString("ru-RU", { maximumFractionDigits: 3 })} {item.unit}{item.reversed && " · Списание отменено"}</span>
       </li>)}
     </ul>}
     {visit.notes && <p className="small muted">{visit.notes}</p>}
