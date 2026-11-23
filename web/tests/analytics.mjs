@@ -3,10 +3,12 @@
 // и получает пустую карточку. Отчёт только читает — записи не создаются (кроме тестового кабинета, он удаляется).
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { authenticate, browserForTest, checkMobile, cleanCabinet, credentials, mobileContext } from "./local.mjs";
+import { authenticate, browserForTest, checkMobile, cleanCabinet, credentials, mobileContext, query } from "./local.mjs";
 
 const cab = JSON.parse(await readFile(new URL("../../docs/demo-data/demo-cabinet.json", import.meta.url), "utf8"));
 const email = process.env.DEMO_CABINET_EMAIL, password = process.env.DEMO_CABINET_PASSWORD;
+// Период запоминается в кабинете (D-043): кто-то мог открыть демо с другим периодом — для проверки «по умолчанию» сбрасываем.
+if (email) query(`delete from glow.cabinet_prefs where key like 'period:%' and cabinet_id = (select cabinet_id from glow.accounts where email = '${email.replace(/'/g, "")}');`);
 assert.ok(email && password, "Нужен загруженный демо-кабинет: npm run demo:cabinet");
 
 // Пересчёт по выгрузке генератора. Период по умолчанию — 12 месяцев: с 1-го числа 11 месяцев назад по «сегодня».

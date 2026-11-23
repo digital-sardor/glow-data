@@ -3,11 +3,13 @@
 // ошибки ввода, закрытое будущее, адрес страницы. Отчёт только читает — денежные записи не создаются.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
-import { authenticate, browserForTest, checkAmounts, checkMobile } from "./local.mjs";
+import { authenticate, browserForTest, checkAmounts, checkMobile, query } from "./local.mjs";
 
 const cab = JSON.parse(await readFile(new URL("../../docs/demo-data/demo-cabinet.json", import.meta.url), "utf8"));
 const summary = JSON.parse(await readFile(new URL("../../docs/demo-data/demo-summary.json", import.meta.url), "utf8"));
 const email = process.env.DEMO_CABINET_EMAIL, password = process.env.DEMO_CABINET_PASSWORD;
+// Период запоминается в кабинете (D-043): кто-то мог открыть демо с другим периодом — для проверки «по умолчанию» сбрасываем.
+if (email) query(`delete from glow.cabinet_prefs where key like 'period:%' and cabinet_id = (select cabinet_id from glow.accounts where email = '${email.replace(/'/g, "")}');`);
 assert.ok(email && password, "Нужен загруженный демо-кабинет: npm run demo:cabinet");
 
 const sum = (list, f) => list.reduce((n, x) => n + f(x), 0);
