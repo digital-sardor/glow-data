@@ -10,3 +10,15 @@
 .profit-fold > p {
   margin-block: var(--s-2);
 }
+
+/* Пояснение к прогнозу включает условие расчёта. На узком экране показываем его целиком. */
+#profit-forecast .kpi-note {
+  display: block;
+  -webkit-line-clamp: unset;
+  line-clamp: unset;
+  overflow: visible;
+}
+
+.profit-fold[open] > summary {
+  margin-block-end: var(--s-2);
+}

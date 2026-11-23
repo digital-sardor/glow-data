@@ -74,10 +74,10 @@ export function ContactComposer({ row, alternatives = [], templates, windows, ca
       {opened.key.startsWith("care_") && row.visitId && <input type="hidden" name="visitId" value={row.visitId} />}
       {campaignId && <input type="hidden" name="campaignId" value={campaignId} />}
     </MutationForm>}
-    <div className="links-row">
+    <Stack>
       <ContactPreference clientId={row.clientId} choice="snooze" />
       <ContactPreference clientId={row.clientId} choice="mute" />
-    </div>
+    </Stack>
     {children}
   </Stack>;
 }

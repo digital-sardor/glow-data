@@ -33,33 +33,26 @@ export async function cashPreview({ to, clientId }: SlotProps["finances"]) {
   });
 }
 export async function debtPreview({ clientId }: { clientId: string }) {
-  return cabinet(async (sql) => {
-    const debt = Number((await clientBalance(sql, clientId)).debt);
-    return debt ? { value: debt, unit: "сум", label: "Долг клиентки, для которого можно задать срок" } : null;
-  });
+  const balance = await cabinet((sql) => clientBalance(sql, clientId));
+  const debt = Number(balance.debt);
+  return debt ? { value: debt, unit: "сум", label: "Долг клиентки, для которого можно задать срок" } : null;
 }
 export async function installmentPreview({ clientId }: SlotProps["client"]) {
-  return cabinet(async (sql) => {
-    const [r] =
-      await sql`select sum(coalesce((select sum(remaining) from glow.profit_open_dues d where d.plan_id=p.id),glow.course_to_finance(p.id))) as amount from glow.plans p where client_id=${clientId} and status='active'`;
-    return Number(r.amount) > 0
-      ? {
-          value: Number(r.amount),
-          unit: "сум",
-          label: "Стоимость активных курсов после привязанных к ним оплат",
-        }
-      : null;
-  });
+  const [row] = await cabinet(sql =>
+    sql`select sum(coalesce((select sum(remaining) from glow.profit_open_dues d where d.plan_id=p.id),glow.course_to_finance(p.id))) as amount from glow.plans p where client_id=${clientId} and status='active'`);
+  const amount = Number(row.amount);
+  return amount > 0
+    ? { value: amount, unit: "сум", label: "Стоимость активных курсов после привязанных к ним оплат" }
+    : null;
 }
 export async function depositPreview({ appointmentId, visitId, status }: SlotProps["appointment"]) {
   if (visitId || status !== "booked") return null;
-  return cabinet(async (sql) => {
-    const [r] = await sql`select coalesce(st.estimate_sum,s.price_sum) as amount from glow.appointments a
-      left join glow.plan_steps st on st.id=a.plan_step_id left join glow.services s on s.id=a.service_id where a.id=${appointmentId}`;
-    return r?.amount != null
-      ? { value: Number(r.amount), unit: "сум", label: "Цена процедуры в этой записи" }
-      : null;
-  });
+  const [row] = await cabinet(sql =>
+    sql`select coalesce(st.estimate_sum,s.price_sum) as amount from glow.appointments a
+      left join glow.plan_steps st on st.id=a.plan_step_id left join glow.services s on s.id=a.service_id where a.id=${appointmentId}`);
+  return row?.amount != null
+    ? { value: Number(row.amount), unit: "сум", label: "Цена процедуры в этой записи" }
+    : null;
 }
 export async function purchasesPreview() {
   return cabinet(async (sql) => {
@@ -68,8 +61,7 @@ export async function purchasesPreview() {
   });
 }
 export async function marginsPreview() {
-  return cabinet(async (sql) => {
-    const [r] = await sql`select count(*)::int as n from glow.service_passports where norm_milli>0`;
-    return r.n ? { value: r.n, label: "Услуг с нормой расхода препарата" } : null;
-  });
+  const [row] = await cabinet(sql =>
+    sql`select count(*)::int as n from glow.service_passports where norm_milli>0`);
+  return row.n ? { value: row.n, label: "Услуг с нормой расхода препарата" } : null;
 }
