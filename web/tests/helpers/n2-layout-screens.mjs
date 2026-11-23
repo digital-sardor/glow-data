@@ -14,6 +14,17 @@ export function workingScreens(ids, tier) {
   const today = "/cabinet?day=" + ids.day;
   const view = (name, path, id) => ({ name: name + "-" + id, path: path + "?view=" + id, selector: '.cl-main[data-view="' + id + '"]' });
   const tab = (name, path, id) => ({ name: name + "-" + id, path: path + "#" + id, selector: "#panel-" + id + ":not([hidden])", expand: true });
+  const analyticsTabs = ["months", "prices", "month-part", "week", "people", "services"].flatMap(id => {
+    const chart = tab("analytics", analytics, id);
+    const selector = "#panel-" + id + " .an-table-wrap:not([hidden])";
+    return [chart, {
+      name: chart.name + "-table", path: chart.path, selector,
+      async prepare(page) {
+        const panel = page.locator(chart.selector);
+        await panel.getByRole("button", { name: "Таблица", exact: true }).click();
+      },
+    }];
+  });
   return [
     { name: "login", path: "/login", selector: "form input[type=password]" },
     { name: "register", path: "/register", selector: "form input[type=password]" },
@@ -24,6 +35,15 @@ export function workingScreens(ids, tier) {
     { name: "month", path: today + "&view=month", selector: ".ml" },
     form("quick-appointment", today + "#quick-appointment"),
     form("profile", today, '[aria-label="Профиль и настройки"]'),
+    ...[["profile-edit", /Имя и кабинет/, "Имя и кабинет"], ["profile-exit", /^Выйти$/, "Выйти из Glow Data?"]].map(
+      ([name, action, heading]) => ({
+        ...form(name, today),
+        selector: modal + ':has(h2:text-is("' + heading + '"))',
+        async prepare(page) {
+          await page.locator('[aria-label="Профиль и настройки"]').filter({ visible: true }).first().click();
+          await page.getByRole("dialog", { name: "Профиль", exact: true }).getByRole("button", { name: action }).click();
+        },
+      })),
     ...["list", "gallery", ...(pro ? ["table", "board"] : [])].map(id => view("clients", "/cabinet/clients", id)),
     form("new-client", "/cabinet/clients#new-client"),
     form("client-filters", "/cabinet/clients", 'button[aria-label="Фильтры"]'),
@@ -35,8 +55,9 @@ export function workingScreens(ids, tier) {
     ...["products", "batches", "expiry", ...(pro ? ["moves"] : [])].map(id => ({ ...view("stock", "/cabinet/stock", id), expand: id === "products" })),
     form("stock-receive", "/cabinet/stock#receive"),
     { name: "finances", path: finance, selector: '[data-testid="compare-line"]', expand: true },
+    { name: "finance-operations", path: finance + "&ops=1#operations", selector: '#operations h2:text-is("Все операции")' },
     form("finance-period", finance, "button.period-trigger"),
-    ...(pro ? ["months", "prices", "month-part", "week", "people", "services"].map(id => tab("analytics", analytics, id))
+    ...(pro ? analyticsTabs
       : [{ name: "analytics-locked", path: analytics, selector: ".pro-lock" }]),
     { name: "services", path: catalog, selector: ".price-row", expand: true },
     { name: "new-service", path: catalog + "?service=new", selector: ".service-editor", expand: true },
@@ -55,7 +76,10 @@ export async function additionalScreens(page, ids) {
     if (response?.status() !== 200 || new URL(page.url()).pathname !== path.split("?")[0]) {
       throw new Error("Не открылся источник списка экранов: " + path);
     }
-    return page.locator(selector).evaluateAll(items => items.map(a => new URL(a.href).pathname));
+    return page.locator(selector).evaluateAll(items => items.map(a => {
+      const url = new URL(a.href);
+      return url.pathname + url.search;
+    }));
   };
   const growth = "/cabinet/growth";
   const settingsLinks = await links("/cabinet/settings", 'a[href^="/cabinet/growth"]');
@@ -75,14 +99,26 @@ export async function additionalScreens(page, ids) {
     const pages = new Set([growth, ...settingsLinks, ...await links(growth, 'a[href^="/cabinet/growth/"]')]);
     for (const path of pages) {
       const name = path.replace("/cabinet/", "").split("/").join("-");
-      routes.set(name, { name, path, selector: "main h1", expand: true });
+      const poster = /\/(windows|price)$/.test(path);
+      routes.set(name, { name, path, selector: poster ? ".growth-poster img" : "main h1", expand: true });
+      if (path === growth + "/import") routes.set("growth-import-preview", {
+        name: "growth-import-preview", path, selector: '[aria-label="Предпросмотр списка"]',
+        async prepare(page) {
+          await page.locator('textarea[name="contacts"]').fill(ids.sampleContacts);
+          await page.getByRole("button", { name: "Предпросмотр", exact: true }).click();
+        },
+      });
     }
   }
   for (const path of ["/cabinet/clients/" + ids.client, "/cabinet/appointments/" + ids.closed]) {
     const medical = await links(path, 'a[href^="/medical/"]');
     for (const path of medical) {
-      const name = path.replace(/\/[0-9a-f-]{36}/g, "").slice(1).replaceAll("/", "-");
-      routes.set(name, { name, path, selector: "h1, main, [role=dialog]" });
+      const name = path.split("?")[0].replace(/\/[0-9a-f-]{36}/g, "").slice(1).replaceAll("/", "-");
+      routes.set(name, { name, path, selector: "h1" });
+      if (name === "medical-show") routes.set("medical-show-exit", {
+        ...form("medical-show-exit", path),
+        prepare: page => page.getByRole("button", { name: "Завершить показ", exact: true }).click(),
+      });
     }
   }
   return [...routes.values()];
