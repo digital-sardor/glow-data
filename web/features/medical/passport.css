@@ -1,0 +1,69 @@
+.medical-passport {
+  max-width: calc(var(--s-24) * 9);
+  margin: auto;
+  padding: var(--pad-screen);
+  display: grid;
+  gap: var(--gap-section);
+}
+.medical-passport h3 {
+  margin: 0;
+  font-size: var(--t-h3);
+}
+.medical-passport p {
+  margin: var(--s-2) 0;
+  white-space: pre-line;
+}
+.medical-passport ul {
+  padding-inline-start: var(--s-5);
+}
+.medical-print-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-3);
+  justify-content: space-between;
+}
+@media print {
+  @page {
+    size: auto;
+    margin: 16mm;
+  }
+  html:has(.medical-passport),
+  body:has(.medical-passport),
+  .medical-passport .card {
+    background: Canvas !important;
+    color: CanvasText !important;
+  }
+  .medical-passport {
+    max-width: none;
+    padding: 0;
+    display: block;
+    color: CanvasText;
+  }
+  .medical-passport * {
+    color: CanvasText !important;
+    text-shadow: none;
+    box-shadow: none !important;
+  }
+  .medical-passport .medical-print-tools {
+    display: none;
+  }
+  .medical-passport .card {
+    break-inside: avoid;
+    border: 0;
+    border-top: 1pt solid CanvasText;
+    border-radius: 0;
+    margin-block: 1em;
+    padding-inline: 0;
+  }
+  .medical-passport h1,
+  .medical-passport h2,
+  .medical-passport h3 {
+    break-after: avoid;
+  }
+}
+
+@media screen {
+  .medical-passport,
+  .medical-passport :is(h1, h2, h3, strong, li),
+  .medical-procedure p { color: var(--ink); }
+}

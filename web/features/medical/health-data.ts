@@ -1,8 +1,12 @@
 import type { TransactionSql } from "postgres";
 
 export type Health = {
-  contraindications: string; allergies: string | null; medications: string | null;
-  conditions: string | null; reviewed: string | null; revision: string | null;
+  contraindications: string;
+  allergies: string | null;
+  medications: string | null;
+  conditions: string | null;
+  reviewed: string | null;
+  revision: string | null;
 };
 
 export async function readHealth(sql: TransactionSql, clientId: string) {

@@ -1,7 +1,7 @@
 import type { TransactionSql } from "postgres";
 import type { MapProduct } from "./face-zones";
 
-export function mapProducts(sql: TransactionSql, appointmentId:string) {
+export function mapProducts(sql: TransactionSql, appointmentId: string) {
   return sql<MapProduct[]>`select p.id,p.name,p.unit,m.amounts as current,m.revision,
     last.amounts as previous,last.day as "previousDay",case when v.id is not null then coalesce(used.qty,0)::text end as used
     from glow.appointments a cross join glow.products p

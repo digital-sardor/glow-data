@@ -1,9 +1,22 @@
 import type { TransactionSql } from "postgres";
 import type { PhotoKind } from "../../lib/photo-metadata";
 
-export type ProgressPhoto={id:string;day:string;angle:string;kind:PhotoKind;groupId:string|null;step:number|null};
-export type ProgressStep={groupId:string;title:string;step:number;day:string|null;done:boolean};
-export function progressPhotos(sql:TransactionSql,clientId:string) {
+export type ProgressPhoto = {
+  id: string;
+  day: string;
+  angle: string;
+  kind: PhotoKind;
+  groupId: string | null;
+  step: number | null;
+};
+export type ProgressStep = {
+  groupId: string;
+  title: string;
+  step: number;
+  day: string | null;
+  done: boolean;
+};
+export function progressPhotos(sql: TransactionSql, clientId: string) {
   return sql<ProgressPhoto[]>`select p.id,p.angle,p.kind,
     coalesce(v.visited_on,a.scheduled_on,(p.created_at at time zone 'Asia/Tashkent')::date)::text as day,
     ps.plan_id as "groupId",ps.position as step from glow.photos p
@@ -14,7 +27,7 @@ export function progressPhotos(sql:TransactionSql,clientId:string) {
     order by day,coalesce(a.scheduled_at,'00:00'),case p.kind when 'before' then 0 when 'after' then 1 else 2 end,p.created_at,p.id`;
 }
 
-export function progressSteps(sql:TransactionSql,clientId:string) {
+export function progressSteps(sql: TransactionSql, clientId: string) {
   return sql<ProgressStep[]>`select ps.plan_id as "groupId",pl.name as title,ps.position as step,
     coalesce(v.visited_on,a.scheduled_on,ps.window_from)::text as day, (v.id is not null or ps.status='done') as done
     from glow.plans pl join glow.plan_steps ps on ps.plan_id=pl.id

@@ -56,3 +56,21 @@ do $$ begin
 end $$;
 grant select,insert,update on glow.medical_service_angles to glow_app;
 commit;
+
+begin;
+create table if not exists glow.medical_passport_entries (
+  cabinet_id uuid not null default glow.current_cabinet(), client_id uuid not null, visit_id uuid not null, service_id uuid not null,
+  service_name text not null, aftercare text not null, repeat_from date, repeat_to date, agreed boolean not null,
+  primary key (cabinet_id,visit_id,service_id),
+  foreign key (cabinet_id,client_id,visit_id) references glow.visits(cabinet_id,client_id,id),
+  foreign key (cabinet_id,service_id) references glow.services(cabinet_id,id),
+  check ((repeat_from is null)=(repeat_to is null) and repeat_from<=repeat_to)
+);
+alter table glow.medical_passport_entries enable row level security;
+do $$ begin
+  if not exists (select from pg_policies where schemaname='glow' and tablename='medical_passport_entries' and policyname='cabinet_access') then
+    create policy cabinet_access on glow.medical_passport_entries to glow_app using (cabinet_id=glow.current_cabinet());
+  end if;
+end $$;
+grant select,insert on glow.medical_passport_entries to glow_app;
+commit;

@@ -16,5 +16,9 @@ export function MedicalDisclosure(props: ComponentProps<typeof Disclosure>) {
     window.addEventListener("hashchange", reveal);
     return () => window.removeEventListener("hashchange", reveal);
   }, [props.id]);
-  return <div ref={ref} data-medical={props.id}><Disclosure {...props} /></div>;
+  return (
+    <div ref={ref} data-medical={props.id}>
+      <Disclosure {...props} />
+    </div>
+  );
 }
