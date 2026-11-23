@@ -1,0 +1,101 @@
+import type { ReactNode } from "react";
+import { FitMoney, Icon, type IconName } from ".";
+import "./v9.css";
+
+/* UI kit v9 · карточки, которые просят действия: действие с суммой, подсказка Советника, «Сейчас», плитка показателя,
+   закрытая карточка Pro. Один вариант каждой сущности — новые экраны собираются только из них. */
+
+export type ActionTone = "accent" | "good" | "warn" | "bad" | "neutral";
+
+/** Список действий с суммой («План дня», «Вернуть»). Строки внутри одной карточки, без вложенных карточек. */
+export function ActionList({ children, label }: { children: ReactNode; label: string }) {
+  return <ul className="action-list" aria-label={label}>{children}</ul>;
+}
+
+/** Строка действия: знак, что сделать, почему, сумма справа и кнопка. Сумма — ожидаемая, подпись говорит какая. */
+export function ActionItem({ icon, tone = "accent", title, reason, amount, amountLabel, action, secondary, done, meta }: {
+  icon: IconName; tone?: ActionTone; title: ReactNode; reason: ReactNode;
+  amount?: number; amountLabel?: string;
+  /** Главная кнопка строки: «Написать», «Записать». */ action?: ReactNode;
+  /** Тихие действия: «Через неделю», «Не беспокоить». */ secondary?: ReactNode;
+  done?: ReactNode; meta?: ReactNode;
+}) {
+  return <li className="action-item" data-tone={tone} data-done={done ? "" : undefined}>
+    <span className="action-mark" aria-hidden="true"><Icon name={done ? "check" : icon} /></span>
+    <div className="action-body">
+      <p className="action-title">{title}</p>
+      <p className="action-reason">{reason}</p>
+      {meta && <div className="action-meta">{meta}</div>}
+    </div>
+    {amount !== undefined && <p className="action-sum"><span className="money">{amount.toLocaleString("ru-RU")}<span className="unit"> сум</span></span>{amountLabel && <small>{amountLabel}</small>}</p>}
+    {(action || secondary || done) && <div className="action-do">{done ? <span className="action-done">{done}</span> : <>{action}{secondary}</>}</div>}
+  </li>;
+}
+
+/** Подсказка Советника: одно наблюдение с числом и одно действие. Тон — смысл, а не украшение. */
+export function AdviceCard({ icon = "sparkle", tone = "accent", title, children, action, source }: {
+  icon?: IconName; tone?: ActionTone; title: string; children: ReactNode; action?: ReactNode;
+  /** Откуда цифра: «по 412 визитам за год». */ source?: string;
+}) {
+  return <article className="advice" data-tone={tone}>
+    <header className="advice-head"><span className="advice-mark" aria-hidden="true"><Icon name={icon} /></span><h3>{title}</h3></header>
+    <p className="advice-text">{children}</p>
+    {(action || source) && <footer className="advice-foot">{source && <small>{source}</small>}{action}</footer>}
+  </article>;
+}
+
+/** «Сейчас»: текущая или следующая клиентка крупно, главное о ней и одна кнопка. */
+export function NowCard({ when, status, name, service, facts, action, aside }: {
+  /** «11:30–12:30» */ when: string;
+  /** «Через 5 минут», «Идёт · 20 из 60 мин» */ status: string;
+  name: string; service: ReactNode;
+  facts: { icon: IconName; text: ReactNode; tone?: "warn" | "accent" | "good" | "bad" }[];
+  action: ReactNode; aside?: ReactNode;
+}) {
+  return <section className="now-card" aria-label={`Сейчас: ${name}`}>
+    <div className="now-top"><span className="now-when"><Icon name="clock" />{when}</span><span className="now-status">{status}</span></div>
+    <div className="now-who"><h2>{name}</h2><p>{service}</p></div>
+    <ul className="now-facts">{facts.map((fact, index) => <li key={index} data-tone={fact.tone}><Icon name={fact.icon} /><span>{fact.text}</span></li>)}</ul>
+    <div className="now-do">{action}{aside}</div>
+  </section>;
+}
+
+/** Плитка показателя (тот же .kpi, что в «Финансах»): подпись, значение, сравнение словами. */
+export function KpiTile({ label, money, value, unit, delta, good, note, dot }: {
+  label: string; money?: number; value?: string; unit?: string;
+  /** «+4 п. к октябрю» */ delta?: string; good?: boolean; note?: ReactNode; dot?: string;
+}) {
+  return <div className="kpi">
+    <dt>{dot && <span className="kpi-dot" style={{ background: dot }} />}{label}</dt>
+    <dd>
+      <p className="kpi-value">{money !== undefined ? <FitMoney value={money} rounded /> : <>{value}{unit && <span className="unit"> {unit}</span>}</>}</p>
+      {delta && <p className="kpi-delta" data-good={good === undefined ? undefined : String(good)}>
+        {good !== undefined && <Icon name={good ? "arrow-up-right" : "arrow-down-right"} />}{delta}</p>}
+      {note && <p className="kpi-note">{note}</p>}
+    </dd>
+  </div>;
+}
+
+/** Закрытая карточка Pro: настоящая цифра кабинета, что за ней стоит и как открыть. Не прячет данные — объясняет пользу. */
+export function ProLock({ title, figure, unit, text, action, hint }: {
+  title: string;
+  /** Настоящая цифра: «14», «18 450 000». */ figure: string; unit?: string;
+  text: ReactNode; action: ReactNode; hint?: ReactNode;
+}) {
+  return <section className="pro-lock" aria-label={`${title} — в Pro`}>
+    <header className="pro-lock-head"><h3>{title}</h3><span className="pro-badge"><Icon name="lock" />Pro</span></header>
+    <p className="pro-lock-figure"><b>{figure}</b>{unit && <span> {unit}</span>}</p>
+    <p className="pro-lock-text">{text}</p>
+    <div className="pro-lock-do">{action}{hint && <small>{hint}</small>}</div>
+  </section>;
+}
+
+/** Момент успеха: знак рисуется линией, заголовок и итог. Для «Приём завершён» и «День закрыт». */
+export function SuccessMark({ title, children, action }: { title: string; children?: ReactNode; action?: ReactNode }) {
+  return <div className="success" role="status">
+    <svg className="success-mark" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24" /><path d="M15.5 26.5 22.5 33.5 37 19" /></svg>
+    <p className="success-title">{title}</p>
+    {children && <div className="success-body">{children}</div>}
+    {action}
+  </div>;
+}

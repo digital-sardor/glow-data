@@ -4,6 +4,7 @@ import {
   type ReactElement, type ReactNode,
 } from "react";
 import { icons, type IconName } from "./icons";
+import { EmptyArt, type EmptyArtName } from "./empty-art";
 import { DateInput } from "./pickers";
 import { fullNumber, roundedMoney, shortMoney as shortMoneyText } from "../../lib/money-format";
 
@@ -120,9 +121,10 @@ export function Tag({ children, tone = "neutral", icon, now }: { children: React
   </span>;
 }
 
-export function Empty({ icon = "empty", title, children, action }: { icon?: IconName; title: string; children?: ReactNode; action?: ReactNode }) {
-  return <div className="empty">
-    <span className="empty-icon"><Icon name={icon} /></span>
+/** `art` — линейный рисунок v9 вместо значка (для больших пустых состояний: первый вход, пустой раздел). */
+export function Empty({ icon = "empty", art, title, children, action }: { icon?: IconName; art?: EmptyArtName; title: string; children?: ReactNode; action?: ReactNode }) {
+  return <div className="empty" data-art={art ? "" : undefined}>
+    {art ? <EmptyArt name={art} /> : <span className="empty-icon"><Icon name={icon} /></span>}
     <p>{title}</p>
     {children && <p>{children}</p>}
     {action}

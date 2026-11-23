@@ -10,6 +10,7 @@ import { CompareBars, Donut, LineChart, Sparkline, StackedBars, ValueBars } from
 import { Skeleton } from "../../components/ui/skeleton";
 import { FirstStepsLine } from "../cabinet/first-steps-card";
 import { icons } from "../../components/ui/icons";
+import { V9Kit } from "./v9-section";
 
 export const metadata: Metadata = { title: "UI kit" };
 export const dynamic = "force-dynamic";
@@ -176,6 +177,8 @@ function Kit({ summary }: { summary: Summary }) {
       <div className="row" style={{ gap: 8, flexWrap: "wrap" }}><Button variant="primary" disabled>Применить</Button><Tag>Нейтральная · контур</Tag><span className="count">12</span></div>
     </Section>
 
+    <V9Kit />
+
     <Section title="План, партия, деньги клиента" icon="plan">
       <div className="plan-rail" aria-hidden="true"><i data-status="done" /><i data-status="done" /><i data-status="agreed" /><i data-status="proposed" /></div>
       <ol className="steps">
@@ -213,7 +216,7 @@ export default async function UiKitPage() {
   return <main className="kit">
     <header className="kit-head">
       <div className="auth-brand"><span className="brand-mark" aria-hidden="true">GD</span>Glow Data · UI kit</div>
-      <p className="small muted">Только локально. Источник: DESIGN.md, docs/brand/ui-kit-spec.md, токены издания 07. Числа — из docs/demo-data.</p>
+      <p className="small muted">Только локально. Источник: DESIGN.md, docs/brand/ui-kit-spec.md, токены издания 07, изменения v9 — docs/brand/v9-changes.md. Числа — из docs/demo-data. <a href="/ui-kit/screens">Эскизы новых экранов</a></p>
     </header>
     <div className="kit-grid">
       <section data-theme="light" className="kit-theme" aria-label="Светлая тема"><h2 className="kit-theme-title"><Icon name="sun" />Светлая</h2><Kit summary={summary} /></section>
