@@ -18,3 +18,25 @@ do $$ begin
 end $$;
 grant select, insert, update on glow.medical_health to glow_app;
 commit;
+
+-- Порядок зон массива фиксирован в face-zones.ts. Эти записи не двигают склад.
+begin;
+create table if not exists glow.medical_face_maps (
+  cabinet_id uuid not null default glow.current_cabinet(), client_id uuid not null,
+  appointment_id uuid not null, product_id uuid not null,
+  amounts integer[] not null check (array_ndims(amounts)=1 and array_lower(amounts,1)=1
+    and cardinality(amounts)=6 and array_position(amounts,null) is null and 0<=all(amounts)),
+  revision uuid not null default gen_random_uuid(),
+  primary key (cabinet_id,appointment_id,product_id),
+  foreign key (cabinet_id,client_id,appointment_id) references glow.appointments(cabinet_id,client_id,id),
+  foreign key (cabinet_id,product_id) references glow.products(cabinet_id,id)
+);
+create index if not exists medical_face_history on glow.medical_face_maps(cabinet_id,client_id,product_id);
+alter table glow.medical_face_maps enable row level security;
+do $$ begin
+  if not exists (select from pg_policies where schemaname='glow' and tablename='medical_face_maps' and policyname='cabinet_access') then
+    create policy cabinet_access on glow.medical_face_maps to glow_app using (cabinet_id=glow.current_cabinet());
+  end if;
+end $$;
+grant select, insert, update, delete on glow.medical_face_maps to glow_app;
+commit;
