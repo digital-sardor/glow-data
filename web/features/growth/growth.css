@@ -1,0 +1,9 @@
+.growth-search-trigger { flex: none; }
+.growth-search .lrow { min-block-size: var(--s-12); }
+.growth-result-group { display: grid; gap: var(--gap-stack); }
+.growth-result-group h3 { margin: 0; font-size: var(--t-sm); }
+.growth-import-rows { max-block-size: calc(var(--s-24) * 4); overflow-y: auto; }
+.growth-import-row, .growth-import-row .lrow-main { min-inline-size: 0; overflow-wrap: anywhere; }
+.growth-import-row .lrow-sub, .growth-search .lrow-sub { white-space: normal; overflow-wrap: anywhere; }
+.growth-page .btn, .growth-page .back-link { min-block-size: var(--h-touch); }
+.growth-page .back-link, .growth-search-trigger { min-inline-size: var(--h-touch); }
