@@ -41,6 +41,8 @@ export async function BasicAnalytics() {
         {best && <div><dt>Лучший месяц</dt><dd className={styles.text}>{best}<small><Money value={s.best_sum ?? 0} /></small></dd></div>}
       </dl>
     </Section>
-    <ProMore items={[{ feature: "analytics", metric: { label: "Приёмов в кабинете — по ним Pro строит графики по месяцам, ценам, дням и часам", value: s.visits } }]} />
+    <ProMore items={[{ feature: "analytics", metric: s.visits > 0
+      ? { label: "Приёмов в кабинете хватит, чтобы Pro показал графики по месяцам, ценам, дням и часам", value: s.visits, unit: "за всё время" }
+      : { label: "Приёмов в кабинете пока нет — графики по месяцам, ценам, дням и часам появятся после первых", value: s.visits } }]} />
   </div>;
 }

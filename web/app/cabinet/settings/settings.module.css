@@ -24,12 +24,15 @@
 .back svg { width: 16px; height: 16px; }
 @media (pointer: fine) { .back { min-height: 32px; } }
 
-/* Ноутбук: на главной список групп и «Версия кабинета» рядом (без пустой правой трети);
-   подстраница группы не шире 860 px — короткие формы не растягиваются на весь экран. */
+/* Ноутбук (круг 3 критиков: «правый блок версии выше списка, низ пустой»): одна колонка. Группы — две колонки строк,
+   под ними «Версия кабинета» с вариантами в ряд — по весу ниже групп. Подстраница — во всю ширину страницы. */
 @container page (min-width: 1000px) {
-  .settings:has(nav[aria-label="Группы настроек"]) { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); align-items: start; }
-  .settings:has(nav[aria-label="Группы настроек"]) > :first-child { grid-column: 1 / -1; }
-  .settings:not(:has(nav[aria-label="Группы настроек"])) { max-width: 860px; }
+  .menu ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .menu li + li { border-top: 0; }
+  .menu li:nth-child(n + 3) { border-top: 1px solid var(--line); }
+  .menu li:nth-child(even) { border-left: 1px solid var(--line); }
+  .menu li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .settings :global(.tier-options) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 }
 
 @media (min-width: 700px) {

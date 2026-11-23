@@ -577,3 +577,10 @@ html .page > .pro-lock + .pro-lock .pro-lock-do small { display: none; }
   html .kpis:has(> .kpi-key) { grid-template-columns: 2fr repeat(4, minmax(0, 1fr)); }
   html .kpis > .kpi-key .kpi-value { font-size: 2rem; }
 }
+
+/* Круг 3 (E, после переноса Ядром «Поступлений» и себестоимости): на телефоне узкая клетка строки итогов
+   переносит сумму под подпись, а подпись плитки KPI может занять три строки — сумма в ней не срезается. */
+@container page (max-width: 620px) {
+  html .kpi-row-line > div { flex-wrap: wrap; row-gap: 2px; }
+  html .kpi .kpi-note { -webkit-line-clamp: 3; line-clamp: 3; }
+}

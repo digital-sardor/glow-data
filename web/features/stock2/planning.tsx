@@ -22,7 +22,7 @@ export async function OpenVials() {
     return { day,vials,batches,losses };
   });
   const vialName = (v: typeof vials[number]) => `${v.name} · ${v.series} · № ${v.id.slice(0,4).toUpperCase()}`;
-  return <Disclosure id="stock2-openVials" summary={`Вскрытые флаконы · ${vials.length}`} icon="stock">
+  return <Disclosure id="stock2-openVials" summary={vials.length ? `Вскрытые флаконы · ${vials.length}` : "Вскрытые флаконы"} icon="stock">
     <Stack>
       {!vials.length && <p className="small muted">Вскрытых флаконов с остатком пока нет.</p>}
       {!!vials.length && <ul className="stock2-list">{vials.map(v => <li key={v.id}><strong>{vialName(v)}</strong>

@@ -75,7 +75,7 @@ export async function Reactions() {
       join glow.stock2_balances b on b.id=r.batch_id join glow.clients c on c.id=m.client_id
       order by b.name,b.series,r.observed_on desc,r.id`,
   }));
-  return <Disclosure id="stock2-batchReactions" summary={`Журнал реакций по партиям · ${notes.length}`} icon="stock"><Stack>
+  return <Disclosure id="stock2-batchReactions" summary={notes.length ? `Журнал реакций по партиям · ${notes.length}` : "Журнал реакций по партиям"} icon="stock"><Stack>
     {uses.length ? <Disclosure summary="Добавить наблюдение" quiet><MutationForm save={recordReaction} submit="Записать наблюдение" done="Наблюдение записано">
       <RequestKey /><VisitPicker batches={uses} />
       <Input label="Когда заметили" type="date" name="day" max={day} defaultValue={day} required />

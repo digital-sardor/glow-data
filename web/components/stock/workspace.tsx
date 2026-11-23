@@ -225,7 +225,7 @@ export function StockWorkspace({ data, initial, form }: { data: StockOverview; i
     { id: "low", label: "Заканчивается", value: String(low), note: low ? "хватит меньше чем на 30 дней" : "запаса хватает", seg: "low", tone: low ? "warn" : undefined },
     { id: "soon", label: "Срок скоро", value: String(soon.length), note: expired.length ? `и ${expired.length} просрочено` : soon.length ? `на ${sum(soon.reduce((a, b) => a + b.value, 0))}` : "до 90 дней — нет",
       seg: expired.length && !soon.length ? "expired" : "soon", tone: expired.length ? "bad" : soon.length ? "warn" : undefined },
-    { id: "spent", label: "Израсходовано за 30 дней", value: "", money: data.spent30, note: data.spentBefore30 ? `до этого ${sum(data.spentBefore30)}` : "по себестоимости" },
+    { id: "spent", label: "Расход за 30 дней", value: "", money: data.spent30, note: data.spentBefore30 ? `до этого ${sum(data.spentBefore30)}` : "по себестоимости" },
   ];
 
   const openProduct = open ? productOf.get(open) ?? null : null;
@@ -319,15 +319,15 @@ function ProductCards({ products, today, open, onOpen }: { products: ProductView
         <span className="st-card-head">
           <span className="st-ico" data-status={p.status} aria-hidden="true"><Icon name="syringe" /></span>
           <span className="st-card-title"><b>{keepUnit(p.name)}</b>
-            <span className="st-card-sub"><Tag tone={st.tone}>{st.label}</Tag><small>{p.live.length ? `${batchesText(p.live.length)} в наличии` : "все партии израсходованы"}{p.batches.length > p.live.length && p.live.length ? ` · ещё ${p.batches.length - p.live.length} израсходовано` : ""}</small></span></span>
+            <span className="st-card-sub"><Tag tone={st.tone}>{st.label}</Tag><small>{!p.live.length ? "все партии израсходованы" : p.batches.length > p.live.length ? `в наличии ${p.live.length} из ${p.batches.length} ${plural(p.batches.length, "партии", "партий", "партий")}` : `${batchesText(p.live.length)} в наличии`}</small></span></span>
         </span>
         <span className="st-card-nums">
           <span><b className="num">{qty(p.quantity)}</b> <small>{unitOf(p.quantity, p.unit)}</small></span>
           <span className="st-card-value num">{p.value ? sum(p.value) : "—"}</span>
         </span>
         <span className="st-card-facts">
-          <span>{p.daysLeft !== null ? <>Хватит примерно на <b>{daysText(p.daysLeft)}</b></> : p.quantity > 0 ? (p.used90 > 0 ? "На сколько хватит — пока мало данных" : "За 90 дней не расходовался") : p.lastUsed ? `Последний расход ${dateText(p.lastUsed)}` : "Не расходовался"}</span>
-          {p.nearest && <span>Ближайший срок <b className={until(today, p.nearest) < 0 ? "st-bad" : until(today, p.nearest) <= SOON_DAYS ? "st-warn" : undefined}>{dateText(p.nearest.expiry)}</b></span>}
+          <span>{p.daysLeft !== null ? <>Хватит на <b>{daysText(p.daysLeft)}</b></> : p.quantity > 0 ? (p.used90 > 0 ? "На сколько хватит — пока мало данных" : "За 90 дней не расходовался") : p.lastUsed ? `Последний расход ${dateText(p.lastUsed)}` : "Не расходовался"}</span>
+          {p.nearest && <span>Срок до <b className={until(today, p.nearest) < 0 ? "st-bad" : until(today, p.nearest) <= SOON_DAYS ? "st-warn" : undefined}>{dateText(p.nearest.expiry)}</b></span>}
         </span>
         <span className="st-spark-cap">Расход за 12 месяцев: {(total => `${total} ${unitOf(total, p.unit)}`)(p.monthly.reduce((a, m) => a + m.qty, 0))}</span>
         <span className="st-spark" aria-label={`Расход по месяцам: ${p.monthly.map(m => m.qty).join(", ")}`}>
