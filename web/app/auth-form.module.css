@@ -1,0 +1,15 @@
+.passwordField {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--h-touch);
+  align-items: stretch;
+  gap: var(--s-2);
+}
+.passwordField :global(.password-eye) {
+  position: static;
+  width: var(--h-touch);
+  height: auto;
+  min-height: var(--h-touch);
+  border: 1px solid var(--field-line);
+  background: var(--surface);
+  color: var(--ink-2);
+}

@@ -1,3 +1,4 @@
+import navStyles from "../navigation.module.css";
 import { can, features } from "../../../lib/features";
 import { workHours } from "../../../features/schedule";
 import { endTime } from "../../../features/schedule/time";
@@ -69,6 +70,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     const prefs = await readPrefs(sql);
     const financesSeen = prefs.get(PREF.financesSeen) === "1";
     const stepsHidden = prefs.get(PREF.stepsHidden) === "1";
+    const archive = await can("growthTools", sql);
     const scheduleOn = await can("schedule", sql);
     const rules = scheduleOn ? await workHours(undefined, undefined, sql) : null;
     const duration = scheduleOn ? sql`coalesce(a.duration_minutes, s.minutes, 60)` : sql`s.minutes`;
@@ -81,7 +83,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       order by abs(a.scheduled_on - ${clock.day}::date), a.scheduled_at limit 1`;
     return {
       clock, day, monday, steps, stepsHidden, rules, openAppointment: open ? `/cabinet/appointments/${open.id}` : null,
-      clients: await sql<{ id: string; name: string }[]>`select id, name from glow.clients order by name, id`,
+      clients: await sql<{ id: string; name: string }[]>`select id, name from glow.clients ${archive ? sql`where archived_at is null` : sql``} order by name, id`,
       services: await sql<{ name: string; minutes: number | null }[]>`select name, minutes from glow.services order by name`,
       busy: await sql<{ day: string; time: string; minutes: number; name: string }[]>`
         select a.scheduled_on::text as day, to_char(a.scheduled_at, 'HH24:MI') as time, coalesce(${duration}, 60)::int as minutes, c.name
@@ -109,7 +111,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       agreements: await sql<Agreement[]>`
         select a.id, a.client_id, c.name, a.note, a.window_from::text as "from", a.window_to::text as "to"
         from glow.agreements a join glow.clients c on c.id = a.client_id
-        where a.resolved_on is null order by a.window_from nulls last, a.created_on, a.id`,
+        where a.resolved_on is null ${archive ? sql`and c.archived_at is null` : sql``} order by a.window_from nulls last, a.created_on, a.id`,
     };
   });
   const { clock, day } = data;
@@ -215,13 +217,14 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           </Link>;
         })}
       </nav>
-      <div className="week-nav">
+      <div className={`week-nav ${navStyles.weekNav}`}>
         <Link className="icon-btn" href={`/cabinet?day=${addDays(data.monday, -7)}`} aria-label="Прошлая неделя"><Icon name="chevron-left" /></Link>
         <Link className="icon-btn" href={`/cabinet?day=${addDays(data.monday, 7)}`} aria-label="Следующая неделя"><Icon name="chevron-right" /></Link>
         <DayJump day={day} />
         {!isToday && <Link className="link-quiet" href="/cabinet">К сегодняшнему дню</Link>}
       </div></>}
     </PageHeader>
+    {await can("growthShare") && <ActionLink href="/cabinet/growth/windows" variant="quiet" size="sm">Картинка свободных окон</ActionLink>}
     <FeatureSlot name="today" context={{ date: day, view }} />
 
     {showSteps && <FirstStepsCard steps={data.steps} appointmentHref={data.openAppointment} />}

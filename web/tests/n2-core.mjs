@@ -66,13 +66,19 @@ await withTestCabinet("core", async user => {
       const [pref] = await sql`select value from glow.cabinet_prefs where key = 'cabinet-tier'`;
       assert.equal(pref.value, "pro");
       const [client] = await sql`insert into glow.clients (name) values ('Тестовая клиентка') returning id`;
-      await sql`insert into glow.visits (client_id, visited_on) values (${client.id}, glow.business_date())`;
+      await sql`insert into glow.visits (client_id, visited_on) values
+        (${client.id}, glow.business_date()), (${client.id}, glow.business_date() - 7), (${client.id}, glow.business_date() - 400)`;
+      await sql`insert into glow.charges (client_id, amount_sum, recorded_on) values
+        (${client.id}, 1000000, glow.business_date()), (${client.id}, 500000, glow.business_date() - 400)`;
     });
     await page.goto("/cabinet/settings");
     await page.getByRole("radio", { name: /^Базовая/ }).click();
     await page.locator('form[aria-busy="false"] button[value="basic"][aria-checked="true"]').waitFor();
     await page.goto("/cabinet/analytics");
-    assert.equal(await lock.locator(".pro-lock-figure").innerText(), "1");
+    assert.equal(await lock.locator(".pro-lock-figure").innerText(), "3");
+    const year = page.getByRole("region", { name: "За последние 12 месяцев" });
+    assert.match(await year.locator("dd").first().innerText(), /1\s000\s000\sсум/);
+    assert.equal(await year.locator("dd").nth(1).innerText(), "1");
     assert.equal(await page.locator(".nav-list").getByRole("link", { name: "Клиенты", exact: true }).locator(".count").textContent(), "1");
     assert.deepEqual(failures, []);
     console.log("Ядро: версия сохраняется, профиль и настройки согласованы, данные Pro закрываются; 375 и 1440, обе темы.");

@@ -1,3 +1,4 @@
+import { medicalFeatures } from "../features/medical/flags";
 import type { TransactionSql } from "postgres";
 import { currentTier, readTier, type Tier } from "../features/tier/data";
 
@@ -11,6 +12,8 @@ const checked = (feature: Feature): Feature => ({ ...feature, ready: true });
 // Только проверенные до этой ночи функции начинают с ready: true.
 // Новые открывают K/F по одной после теста и проверки экрана.
 export const features = {
+  ...medicalFeatures,
+  growthStart: basic("Быстрый старт"), growthShare: pro("Картинки для публикаций"), growthTools: basic("Архив и обратная связь"),
   analytics: existing("Аналитика"),
   clientViews: existing("Таблица и доска клиентов"),
   flexibleComparison: existing("Сравнение периодов"),

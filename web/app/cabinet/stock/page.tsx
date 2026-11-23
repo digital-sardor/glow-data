@@ -39,7 +39,7 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
   return <div className="page">
     <PageHeader title="Препараты" subtitle={data.batches.length ? "Партии, сроки годности и кому введена каждая серия" : "Партии препаратов и их движение"}
       actions={<><ActionLink href="#receive" variant="primary" size="sm" icon="plus">Приход</ActionLink><ProfileButton place="head" /></>} />
-    <FeatureSlot name="stock" context={{}} />
     <StockWorkspace data={data} initial={initial} form={form} />
+    <FeatureSlot name="stock" context={{}} />
   </div>;
 }

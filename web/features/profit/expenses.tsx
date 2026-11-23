@@ -29,7 +29,7 @@ export async function Expenses() {
         <summary>Добавить расход</summary>
         <MutationForm submit="Сохранить расход" save={saveExpense} done="Расход сохранён">
           <input type="hidden" name="key" value={randomUUID()} />
-          <Input label="Категория" name="category" list="expense-categories" maxLength={80} required />
+          <Input id="add-expense" label="Категория" name="category" list="expense-categories" maxLength={80} required />
           <datalist id="expense-categories">
             {Array.from(
               new Set(["Аренда", "Реклама", "Расходники", "Связь", ...entries.map((x) => x.category)])

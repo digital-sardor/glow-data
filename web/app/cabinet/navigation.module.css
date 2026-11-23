@@ -7,3 +7,7 @@ a > .sidebarCount:global(.count) { display: none; }
     font-variant-numeric: tabular-nums;
   }
 }
+:global(html[data-theme="dark"]) .nav :global(.nav-link) { color: var(--ink-2); }
+:global(html[data-theme="dark"]) .nav :global(.nav-link[aria-current="page"]) { color: var(--accent-ink); }
+
+.weekNav > :global(.link-quiet) { display: inline-flex; align-items: center; min-height: var(--h-touch); }

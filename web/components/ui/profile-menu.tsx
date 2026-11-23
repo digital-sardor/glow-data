@@ -4,6 +4,7 @@ import Link from "next/link";
 import { createContext, useActionState, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { saveProfile } from "../../app/cabinet/profile-actions";
 import { Icon, Notice } from ".";
+import { GrowthSearchButton } from "../../features/growth/launcher";
 import { useCan } from "../../features/tier/client";
 import { TierSwitch } from "../../features/tier/switch";
 import type { Tier } from "../../features/tier/data";
@@ -41,10 +42,12 @@ function letters(email: string, name: string | null) {
 
 export function ProfileButton({ place }: { place: "nav" | "head" }) {
   const profile = useContext(ProfileContext);
+  const showSearch = useCan("growthStart");
   const [open, setOpen] = useState(false);
   if (!profile) return null;
   const mark = <span className="avatar avatar-me" aria-hidden="true">{letters(profile.email, profile.name)}</span>;
   return <>
+    {place === "head" && showSearch && <span className="only-narrow"><GrowthSearchButton /></span>}
     {place === "nav"
       ? <button type="button" className="profile-trigger" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label="Профиль и настройки">
           {mark}<span className="profile-trigger-text"><b>{profile.name ?? profile.email}</b><small>{profile.title ?? "Профиль и настройки"}</small></span>
@@ -71,6 +74,7 @@ function ProfileSheet({ open, onClose, profile, mark }: { open: boolean; onClose
     try { localStorage.setItem(STORE, next); } catch { /* закрытый режим */ }
     applyTheme(next);
   }
+  const growthStart = useCan("growthStart"), growthShare = useCan("growthShare"), growthTools = useCan("growthTools");
   const showNotifications = useCan("notifications");
   const { done, total } = profile.steps;
 
@@ -127,6 +131,9 @@ function ProfileSheet({ open, onClose, profile, mark }: { open: boolean; onClose
         <small>{profile.name ? "Изменить" : "Не указано"}</small>
         <Icon name="chevron-right" className="profile-item-end" />
       </button>
+      {(growthStart || growthShare || growthTools) && <Link className="profile-item" href="/cabinet/growth" onClick={onClose}>
+        <Icon name="settings" /><span>Инструменты кабинета</span><Icon name="chevron-right" className="profile-item-end" />
+      </Link>}
       {showNotifications && <Link className="profile-item" href="/cabinet#day-notifications" onClick={onClose}>
         <Icon name="bell" /><span>Уведомления</span><Icon name="chevron-right" className="profile-item-end" />
       </Link>}

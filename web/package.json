@@ -38,7 +38,10 @@
     "test:n2:demo": "node --env-file=.env.local tests/n2-demo.mjs",
     "test:n2:existing": "node --env-file=.env.local tests/n2-existing.mjs",
     "test:n2:layout": "node --env-file=.env.local tests/n2-layout.mjs",
-    "test:night2": "npm run test:n2:core && npm run test:n2:services && npm run test:n2:stock2 && npm run test:n2:schedule && npm run test:n2:retention && npm run test:n2:profit && npm run test:n2:dayplan && npm run test:n2:demo && npm run test:n2:existing && npm run test:n2:layout"
+    "test:night2": "npm run test:n2:core && npm run test:n2:services && npm run test:n2:stock2 && npm run test:n2:schedule && npm run test:n2:retention && npm run test:n2:profit && npm run test:n2:dayplan && npm run test:n2:demo && npm run test:n2:existing && npm run test:n2:medical && npm run test:n2:growth && npm run test:n2:break && npm run test:n2:layout",
+    "test:n2:growth": "node --env-file=.env.local tests/n2-growth.mjs",
+    "test:n2:medical": "node --env-file=.env.local tests/n2-medical.mjs",
+    "test:n2:break": "node --env-file=.env.local --test tests/n2-break-*.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1175.0",

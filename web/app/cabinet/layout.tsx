@@ -1,3 +1,4 @@
+import { GrowthTools } from "../../features/growth/launcher";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 import { CabinetNav } from "../../components/ui/shell";
@@ -10,7 +11,7 @@ import { PREF, readPrefs } from "../../lib/prefs";
 import { HintsProvider } from "../../components/ui/once-hint";
 import { hadSession, inCabinet } from "../../lib/session";
 import { profileOf } from "../../lib/profile";
-import { openFeatures } from "../../lib/features";
+import { accessFor, openFeatures } from "../../lib/features";
 import { FeatureProvider } from "../../features/tier/client";
 import { tierFrom, tierKey } from "../../features/tier/data";
 import { logout } from "../auth-actions";
@@ -18,10 +19,12 @@ import { logout } from "../auth-actions";
 export default async function CabinetLayout({ children }: { children: ReactNode }) {
   const account = await inCabinet(async (sql, current) => {
     const prefs = await readPrefs(sql);
+    const tier = tierFrom(prefs.get(tierKey));
+    const activeClients = accessFor("growthTools", tier) === "open";
     const [counts] = await sql<{ today: number; clients: number }[]>`select
       (select count(*) from glow.appointments where status = 'booked' and scheduled_on = glow.business_date())::int as today,
-      (select count(*) from glow.clients)::int as clients`;
-    return { ...current, counts, tier: tierFrom(prefs.get(tierKey)), hints: prefs.hints, steps: await firstSteps(sql, prefs.get(PREF.financesSeen) === "1"), profile: await profileOf(sql) };
+      (select count(*) from glow.clients ${activeClients ? sql`where archived_at is null` : sql``})::int as clients`;
+    return { ...current, counts, tier, hints: prefs.hints, steps: await firstSteps(sql, prefs.get(PREF.financesSeen) === "1"), profile: await profileOf(sql) };
   });
   if (!account) redirect(await hadSession() ? "/login?expired=1" : "/login");
   return <ProfileProvider value={{ tier: account.tier, email: account.email, name: account.profile?.name ?? null, title: account.profile?.title ?? null,
@@ -31,6 +34,7 @@ export default async function CabinetLayout({ children }: { children: ReactNode 
       {/* Панель разделов стоит фиксированно, поэтому в разметке она после содержимого (находка T2-22):
           клавиша Tab идёт шапка → содержимое → разделы, а не через пять ссылок панели. */}
       <main className="app-main" id="content" tabIndex={-1}>{children}</main>
+      <GrowthTools />
       <CabinetNav counts={account.counts} />
       <Reveal skip={STREAMED} />
       <Suspense fallback={null}><Toaster /></Suspense>

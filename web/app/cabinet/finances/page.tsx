@@ -1,3 +1,4 @@
+import styles from "./report.module.css";
 import { can } from "../../../lib/features";
 import { FeatureSlot } from "../../../features/tier/outlet";
 import Link from "next/link";
@@ -146,7 +147,6 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
     <SeenFinances already={head.seen} />
     <PageHeader title="Финансы" subtitle={<>{rangeText(state, today)}{clientName && <> · {clientName}</>}</>} actions={<ProfileButton place="head" />} />
     {picker(state, cmp)}
-    <FeatureSlot name="finances" where={key => key !== "discounts"} context={{ date: today, from: state.from, to: state.to, clientId: head.client }} />
     <Suspense key={periodHref(state)} fallback={<Skeleton kind="finances" />}>
       <FinanceBody state={state} cmp={cmp} client={head.client} blank={head.blank} today={today} />
     </Suspense>
@@ -294,6 +294,9 @@ async function FinanceBody({ state, cmp, client, blank, today }: { state: Period
       </dl>
     </section>
 
+    <div className={styles.modules}>
+      <FeatureSlot name="finances" where={key => key !== "discounts"} context={{ date: today, from: state.from, to: state.to, clientId: client }} />
+    </div>
     <div className="cols cols-flow">
       <div className="col">
         <Section title={`${metricName}${state.cumulative ? " нарастающим итогом" : ` по ${{ day: "дням", week: "неделям", month: "месяцам" }[state.step]}`}`} icon="line"

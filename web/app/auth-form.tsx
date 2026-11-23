@@ -1,5 +1,7 @@
 "use client";
 
+import styles from "./auth-form.module.css";
+
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { Icon, Notice } from "../components/ui";
@@ -26,7 +28,7 @@ export function AuthForm({ creating = false, expired = false }: { creating?: boo
         </div>
         <div className="field">
           <label htmlFor="password">Пароль</label>
-          <div className="password">
+          <div className={styles.passwordField}>
             <input id="password" type={visible ? "text" : "password"} name="password"
               autoComplete={creating ? "new-password" : "current-password"} minLength={12} maxLength={128}
               aria-describedby={creating ? "password-hint" : undefined} required />

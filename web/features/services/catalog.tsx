@@ -1,3 +1,4 @@
+import { ServiceAngleSettings } from "../medical/service-angles";
 import { FeatureGate } from "../tier/gate";
 import { ExtraSettings } from "./templates";
 import { notFound } from "next/navigation";
@@ -225,6 +226,7 @@ export async function ServicesPage({ searchParams }: { searchParams: Promise<{ s
           )}
         </div>
       </MutationForm>
+      {item && <ServiceAngleSettings serviceId={item.id} />}
       {item && !passport && (
         <FeatureGate
           feature="servicePassport"

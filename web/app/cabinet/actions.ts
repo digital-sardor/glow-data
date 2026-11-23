@@ -1,9 +1,10 @@
 "use server";
 
 import { readBookingDetails } from "../../features/schedule/booking";
-import { insertAppointment } from "../../lib/book-appointment";
+import { can } from "../../lib/features";
+import { bookingTimes, insertAppointment } from "../../lib/book-appointment";
 
-import { dateWindow, dayField, field, formId, InputError, mutate, serviceByName, timeField, type FormState } from "../../lib/practice";
+import { cabinet, validDay, dateWindow, dayField, field, formId, InputError, mutate, serviceByName, timeField, type FormState } from "../../lib/practice";
 
 export async function quickAppointment(_: FormState, data: FormData) {
   return mutate(async sql => {
@@ -19,7 +20,9 @@ export async function quickAppointment(_: FormState, data: FormData) {
     let clientId = existingId;
     // Тот же человек дважды — частая ошибка (находка T3-09): новый клиент с таким же именем — только с подтверждением.
     if (!clientId && data.get("confirmNew") !== "on") {
-      const [same] = await sql`select 1 from glow.clients where lower(btrim(name)) = lower(btrim(${name})) limit 1`;
+      const archive = await can("growthTools", sql);
+      const [same] = await sql`select 1 from glow.clients where lower(btrim(name)) = lower(btrim(${name}))
+        ${archive ? sql`and archived_at is null` : sql``} limit 1`;
       if (same) throw new InputError("Клиент с таким именем уже есть. Выберите его из списка или отметьте, что это другой человек.");
     }
     if (!clientId) {
@@ -115,4 +118,9 @@ export async function resolveAgreement(id: string, day: string) {
     if (!updated) return `/cabinet?day=${day}`;
     return `/cabinet?day=${day}#agreements`;
   });
+}
+
+export async function moveTimes(day: string) {
+  if (!validDay(day)) return [];
+  return cabinet(async sql => await can("schedule", sql) ? bookingTimes(sql, day) : []);
 }

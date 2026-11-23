@@ -51,7 +51,7 @@ export type ClientSummary = ClientRecord & {
   avgCheck: number | null;
 };
 
-export function clientRecords(sql: TransactionSql, clientId: string | null = null) {
+export function clientRecords(sql: TransactionSql, clientId: string | null = null, activeOnly = false) {
   return sql<ClientRecord[]>`
     select c.id, c.name, c.phone, c.source, c.contraindications, c.notes, c.birthday::text as birthday, c.tags,
       c.contact_channel as channel, c.created_on::text as created,
@@ -99,6 +99,7 @@ export function clientRecords(sql: TransactionSql, clientId: string | null = nul
     left join lateral (select body from glow.client_notes where client_id = c.id and pinned
       order by created_at desc, id limit 1) pn on true
     where (${clientId}::uuid is null or c.id = ${clientId})
+      and (not ${activeOnly}::boolean or to_jsonb(c)->>'archived_at' is null)
     order by c.name, c.id`;
 }
 
@@ -141,8 +142,8 @@ export function summarize(record: ClientRecord, today: string): ClientSummary {
   };
 }
 
-export async function clientSummaries(sql: TransactionSql, today: string, clientId: string | null = null) {
-  return (await clientRecords(sql, clientId)).map(record => summarize(record, today));
+export async function clientSummaries(sql: TransactionSql, today: string, clientId: string | null = null, activeOnly = false) {
+  return (await clientRecords(sql, clientId, activeOnly)).map(record => summarize(record, today));
 }
 
 export type ClientPulse = {
@@ -153,11 +154,12 @@ export type ClientPulse = {
 };
 
 /** Сводка над списком: последние 30 дней против 30 дней до них. */
-export async function clientPulse(sql: TransactionSql, today: string) {
+export async function clientPulse(sql: TransactionSql, today: string, activeOnly = false) {
   const [pulse] = await sql<ClientPulse[]>`
     with days as (select ${today}::date as today),
     firsts as (select c.id, c.created_on, min(v.visited_on) as first
-      from glow.clients c left join glow.visits v on v.client_id = c.id group by c.id, c.created_on),
+      from glow.clients c left join glow.visits v on v.client_id = c.id
+      where not ${activeOnly}::boolean or to_jsonb(c)->>'archived_at' is null group by c.id, c.created_on),
     win as (select n, (select today from days) - 29 - 30 * n as start, (select today from days) - 30 * n as finish
       from (values (0), (1)) as t(n))
     select
@@ -186,9 +188,10 @@ export function clientNotes(sql: TransactionSql, clientId: string) {
 }
 
 /** Метки, которые уже есть в кабинете, — для подсказки при вводе. */
-export async function cabinetTags(sql: TransactionSql) {
+export async function cabinetTags(sql: TransactionSql, activeOnly = false) {
   const rows = await sql<{ tag: string; count: number }[]>`
-    select tag, count(*)::int as count from glow.clients, unnest(tags) as tag group by tag order by count desc, tag`;
+    select tag, count(*)::int as count from glow.clients c, unnest(tags) as tag
+    where not ${activeOnly}::boolean or to_jsonb(c)->>'archived_at' is null group by tag order by count desc, tag`;
   return rows.map(row => row.tag);
 }
 

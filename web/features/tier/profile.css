@@ -3,3 +3,6 @@
 .profile-group .tier-option { padding: var(--s-2) var(--s-3); min-height: var(--h-touch); }
 .profile-group .tier-option-head b { font-size: var(--t-sm); }
 .profile-group .tier-line { display: none; }
+.sheet .profile-menu { row-gap: var(--s-2); }
+.profile-who > div > small { white-space: normal; overflow-wrap: anywhere; }
+.seg.profile-theme > button { min-height: var(--h-touch); }

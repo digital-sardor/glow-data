@@ -4,6 +4,7 @@ import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from ".";
 import styles from "../../app/cabinet/navigation.module.css";
+import { GrowthSearchButton } from "../../features/growth/launcher";
 import { ProfileButton } from "./profile-menu";
 
 const sections: { href: string; label: string; icon: IconName; count?: "today" | "clients"; prefetch?: false }[] = [
@@ -30,7 +31,7 @@ export function CabinetNav({ counts }: { counts: { today: number; clients: numbe
   const pathname = usePathname();
   // Экраны-задачи на телефоне идут без нижней панели: промах мимо главной кнопки не уводит с экрана.
   const task = pathname.startsWith("/cabinet/appointments/");
-  return <nav className={task ? "nav nav-task" : "nav"} aria-label="Кабинет">
+  return <nav className={`nav ${styles.nav}${task ? " nav-task" : ""}`} aria-label="Кабинет">
     <Link href="/cabinet" className="nav-brand" aria-label="Glow Data, на «Сегодня»" tabIndex={-1}>
       <span className="brand-mark" aria-hidden="true">GD</span><span className="brand-text">Glow Data</span>
     </Link>
@@ -45,7 +46,7 @@ export function CabinetNav({ counts }: { counts: { today: number; clients: numbe
       </li>)}
     </ul>
     {/* «Выйти» и тема — в меню профиля (D-026): на ноутбуке аватар внизу панели, на телефоне — в шапке раздела. */}
-    <div className="nav-foot"><ProfileButton place="nav" /></div>
+    <div className="nav-foot"><GrowthSearchButton /><ProfileButton place="nav" /></div>
   </nav>;
 }
 

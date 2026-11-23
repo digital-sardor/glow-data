@@ -1,3 +1,4 @@
+import { can } from "../../lib/features";
 import type { TransactionSql } from "postgres";
 import { inCabinet } from "../../lib/session";
 import { defaultTemplates, messageLink, templateKeys, type MessageClient, type MessageKey, type Reason, type Templates } from "./messages";
@@ -19,11 +20,13 @@ export type ContactItem = MessageClient & {
 export type DueItem = ContactItem & { kind: Reason };
 
 export async function readDue(sql: TransactionSql, date?: string, clientId?: string) {
+  const activeOnly = !clientId && await can("growthTools", sql);
   const rows = await sql<(Omit<DueItem, "amount"> & { amount: string | null })[]>`
     select client_id as "clientId", name, phone, channel, kind, due::text, service_name as "serviceName",
       visit_id as "visitId", amount::text, amount_label as "amountLabel", detail,
       (last_sent at time zone 'Asia/Tashkent')::date::text as "lastSent"
-    from glow.retention_due(coalesce(${date ?? null}::date, glow.business_date()), ${clientId ?? null}::uuid)`;
+    from glow.retention_due(coalesce(${date ?? null}::date, glow.business_date()), ${clientId ?? null}::uuid) candidate
+    ${activeOnly ? sql`where exists (select from glow.clients c where c.id = candidate.client_id and c.archived_at is null)` : sql``}`;
   return rows.map(row => ({ ...row, amount: row.amount == null ? null : Number(row.amount) }));
 }
 

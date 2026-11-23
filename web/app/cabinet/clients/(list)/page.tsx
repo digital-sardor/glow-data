@@ -1,3 +1,4 @@
+import { can } from "../../../../lib/features";
 import { FeatureSlot } from "../../../../features/tier/outlet";
 import { Reveal } from "../../../../components/ui/reveal";
 import { ActionLink, PageHeader } from "../../../../components/ui";
@@ -16,11 +17,12 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   const initial = Object.fromEntries(Object.entries(raw).map(([key, value]) => [key, Array.isArray(value) ? value[0] : value]));
   const data = await cabinet(async sql => {
     const clock = await businessClock(sql);
+    const archive = await can("growthTools", sql);
     return {
-      clock,
-      clients: await clientSummaries(sql, clock.day),
-      pulse: await clientPulse(sql, clock.day),
-      tags: await cabinetTags(sql),
+      clock, archive,
+      clients: await clientSummaries(sql, clock.day, null, archive),
+      pulse: await clientPulse(sql, clock.day, archive),
+      tags: await cabinetTags(sql, archive),
     };
   });
   const due = data.clients.filter(client => client.status === "due").length;
@@ -31,7 +33,8 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
   return <div className="page">
     <Reveal />
     <PageHeader title="Клиенты" subtitle={subtitle}
-      actions={<><ActionLink href="#new-client" variant="primary" size="sm" icon="plus">Новый клиент</ActionLink><ProfileButton place="head" /></>} />
+      actions={<>{data.archive && <ActionLink href="/cabinet/growth/archive" size="sm" variant="quiet">Архив</ActionLink>}
+        <ActionLink href="#new-client" variant="primary" size="sm" icon="plus">Новый клиент</ActionLink><ProfileButton place="head" /></>} />
     <FeatureSlot name="clients" context={{ date: data.clock.day }} />
     <ClientsWorkspace clients={data.clients} pulse={data.pulse} today={data.clock.day} tags={data.tags} initial={initial} />
     {/* «Новый клиент» — по кнопке в шапке, листом (на ноутбуке — окном), а не формой внизу страницы. */}

@@ -185,7 +185,6 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
         {c.tags.map(tag => <Link key={tag} className="cl-tag" href={`/cabinet/clients?tag=${encodeURIComponent(tag)}`}><Icon name="tag" />{tag}</Link>)}
       </div>
     </PageHeader>
-    <FeatureSlot name="client" context={{ date: data.clock.day, clientId: id }} />
     {c.contraindications && <Banner tone="warn" icon="shield"><strong>Противопоказания.</strong> {c.contraindications}</Banner>}
 
     <dl className="cl-numbers" aria-label="Главные числа клиента">
@@ -362,5 +361,6 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
         <ClientBalance clientId={id} totals={data.balance} entries={[...data.entries]} pay={pay} />
       </div>
     </Tabs>
+    <FeatureSlot name="client" context={{ date: data.clock.day, clientId: id }} />
   </div>;
 }

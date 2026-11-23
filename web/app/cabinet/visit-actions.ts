@@ -1,5 +1,6 @@
 "use server";
 
+import { assertRequiredAngles } from "../../features/medical/angle-data";
 import { can } from "../../lib/features";
 import { consume, readUseMilli } from "../../features/stock2";
 import { saveServiceVisit } from "../../features/services/visit-write";
@@ -44,6 +45,7 @@ export async function closeVisit(id: string, _: FormState, data: FormData) {
     const notes = field(data, "notes");
     const upcoming = await nextWindow(sql, data);
     const agreement = field(data, "agreement") || upcoming?.agreement;
+    await assertRequiredAngles(sql, id, service);
     const [result] = await sql<{ visit_id: string; created: boolean }[]>`
       select * from glow.close_appointment(${id}, ${key}, ${visitDay}::date, ${service}, ${price}, ${discount},
         ${milli === null ? batch : null}, ${quantity}, ${received}, ${method}, ${advance}, ${notes})`;

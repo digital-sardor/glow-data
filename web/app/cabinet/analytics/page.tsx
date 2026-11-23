@@ -1,7 +1,7 @@
 import { FeatureSlot } from "../../../features/tier/outlet";
 import Link from "next/link";
-import { FeatureGate, type ProMetric } from "../../../features/tier/gate";
-import { can } from "../../../lib/features";
+import { BasicAnalytics } from "../../../features/tier/basic-analytics";
+import { can, features } from "../../../lib/features";
 import { Suspense } from "react";
 
 import { ProfileButton } from "../../../components/ui/profile-menu";
@@ -11,7 +11,7 @@ import { Skeleton } from "../../../components/ui/skeleton";
 import { Tabs } from "../../../components/ui/tabs";
 import { ChartSwitch, Columns, Heat } from "../../../components/analytics/charts";
 import { PeriodPicker, RememberPeriod } from "../finances/period-picker";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { cleanPeriodQuery, PREF, readPrefs } from "../../../lib/prefs";
 import { analyticsFor, LAPSED_DAYS, MIN_HYPOTHESIS, MIN_MONTH_VISITS, MIN_VISITS, periodTotals, RETURN_DAYS, type Analytics } from "../../../lib/analytics";
 import { compareCaption, compareRange, length, periodHref, rangeText, readPeriod, shiftPeriod, type PeriodState, type Range } from "../../../lib/periods";
@@ -43,13 +43,10 @@ const Few = ({ have, need, what = "визитов" }: { have: number; need: numb
 
 export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   if (!await can("analytics")) {
-    const preview = () => cabinet(async sql => {
-      const [row] = await sql<{ count: number }[]>`select count(*)::int as count from glow.visits`;
-      return { label: "Приёмов в кабинете", value: row.count } satisfies ProMetric;
-    });
+    if (!features.analytics.ready) notFound();
     return <div className="page">
       <PageHeader title="Аналитика" actions={<ProfileButton place="head" />} />
-      <FeatureGate feature="analytics" preview={preview}>{null}</FeatureGate>
+      <BasicAnalytics />
     </div>;
   }
   const params = await searchParams;

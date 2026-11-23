@@ -1,3 +1,4 @@
+import { bookingTimes } from "../../../../lib/book-appointment";
 import { listUsableBatches } from "../../../../features/stock2";
 import { can, features } from "../../../../lib/features";
 import { BookingDateFields } from "../../booking-date-fields";
@@ -60,7 +61,8 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
         and not exists (select from glow.payments r where r.reversal_of = p.id)` : [];
     const preset = !current && appointment.status === "booked" ? await getAppointmentPreset(sql, id) : undefined;
     const rules = !current && scheduleOn ? await workHours(undefined, undefined, sql) : null;
-    return { appointment, last, current, photos, balance, batches, agreement, paid, preset, rules };
+    const busy = !current && scheduleOn && appointment.status === "booked" ? await bookingTimes(sql, appointment.day) : [];
+    return { appointment, last, current, photos, balance, batches, agreement, paid, preset, rules, busy };
   });
   const { appointment, last, current, balance } = data;
   const slotContext = { date: appointment.day, appointmentId: id, clientId: appointment.client_id,
@@ -73,7 +75,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
       actions={<ActionLink href={clientPath} size="sm" variant="quiet" icon="clients" className="act-compact" aria-label="Карточка клиента">
         <span className="act-label">Карточка клиента</span></ActionLink>} />
     <FeatureSlot name="appointment" context={slotContext} />
-    {appointment.contraindications && <Banner tone="warn" icon="shield"><strong>Противопоказания.</strong> {appointment.contraindications}</Banner>}
+    {appointment.contraindications && !await can("healthForm") && <Banner tone="warn" icon="shield"><strong>Противопоказания.</strong> {appointment.contraindications}</Banner>}
     {current ? <div className="cols cols-flow">
       <div className="col">
         <ClearCloseDraft appointmentId={id} />
@@ -141,7 +143,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
       <Disclosure summary="Перенести запись" icon="clock">
         <MutationForm save={reschedule.bind(null, id)} submit="Перенести">
           <BookingDateFields date={appointment.day} start={appointment.time} rules={data.rules}
-            minutes={appointment.minutes ?? undefined} moving />
+            minutes={appointment.minutes ?? undefined} move={{ id, busy: data.busy }} />
         </MutationForm>
       </Disclosure>
       {/* Отменить или отметить неявку (находки T1 № 8, T3-02): запись остаётся в истории со статусом. */}
