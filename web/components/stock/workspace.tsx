@@ -1,0 +1,454 @@
+"use client";
+
+import "../clients/clients.css";
+import "./stock.css";
+import Link from "next/link";
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Empty, FitMoney, Icon, Tag, type IconName } from "../ui";
+import { Sheet } from "../ui/pickers";
+import { DayGroups, operationsText } from "../ui/day-groups";
+import { ReverseEntry } from "../../app/cabinet/ledger-controls";
+import { nameMatches } from "../../lib/translit";
+import { dateShort, dateText } from "../../lib/dates";
+import type { StockBatch, StockMove, StockOverview, StockProduct } from "../../lib/stock";
+
+/* «Препараты» как в CRM (D-038): сводка, сегменты со счётчиками, поиск, четыре вида и быстрый просмотр препарата
+   с прослеживаемостью серии (кому введена партия). Только чтение и навигация: приход — формой справа,
+   отмена движения — обратной записью; движения склада не правятся и не удаляются (правило 4). */
+
+const views = [
+  { id: "products", label: "Препараты", icon: "vial" },
+  { id: "batches", label: "Партии", icon: "table" },
+  { id: "expiry", label: "Сроки", icon: "clock" },
+  { id: "moves", label: "Движения", icon: "reverse" },
+] as const satisfies readonly { id: string; label: string; icon: IconName }[];
+type View = (typeof views)[number]["id"];
+
+const segments = [
+  { id: "all", label: "Все" },
+  { id: "stock", label: "В наличии" },
+  { id: "low", label: "Заканчивается" },
+  { id: "soon", label: "Срок скоро" },
+  { id: "expired", label: "Просрочено" },
+  { id: "used", label: "Израсходованные" },
+] as const;
+type Segment = (typeof segments)[number]["id"];
+
+const segmentHints: Partial<Record<Segment, string>> = {
+  low: "Хватит меньше чем на 30 дней — по расходу за последние 90 дней.",
+  soon: "Срок годности партии — через 90 дней или раньше. Используйте эти партии первыми.",
+  expired: "Срок годности прошёл, а остаток есть. Такие партии не используются при закрытии приёма.",
+  used: "Партии, от которых ничего не осталось. История и кому введено — сохраняются.",
+};
+
+const PREFS = "glow-stock-view";
+const SOON_DAYS = 90, LOW_DAYS = 30;
+const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+const plural = (n: number, one: string, few: string, many: string) => {
+  const a = Math.abs(n) % 100, d = a % 10;
+  return a > 10 && a < 20 ? many : d === 1 ? one : d >= 2 && d <= 4 ? few : many;
+};
+const daysText = (n: number) => `${n} ${plural(n, "день", "дня", "дней")}`;
+const batchesText = (n: number) => `${n} ${plural(n, "партия", "партии", "партий")}`;
+const productsText = (n: number) => `${n} ${plural(n, "препарат", "препарата", "препаратов")}`;
+const visitsText = (n: number) => `${n} ${plural(n, "приём", "приёма", "приёмов")}`;
+const sum = (value: number) => `${Math.round(value).toLocaleString("ru-RU")} сум`;
+const series = (value: string) => value.replace(/-/g, "‑");
+const months = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+
+type ProductView = StockProduct & {
+  batches: StockBatch[]; live: StockBatch[]; daysLeft: number | null;
+  nearest: StockBatch | null; expiredLive: number; soonLive: number;
+  status: "ok" | "low" | "soon" | "expired" | "out";
+};
+
+const statusText: Record<ProductView["status"], { label: string; tone: "good" | "warn" | "bad" | "outline" | "accent" }> = {
+  ok: { label: "В наличии", tone: "good" },
+  low: { label: "Заканчивается", tone: "warn" },
+  soon: { label: "Срок скоро", tone: "warn" },
+  expired: { label: "Есть просрочка", tone: "bad" },
+  out: { label: "Нет в наличии", tone: "outline" },
+};
+
+function until(today: string, batch: StockBatch) { return daysBetween(today, batch.expiry); }
+
+function batchSegment(today: string, product: ProductView | undefined, b: StockBatch, seg: Segment) {
+  const left = until(today, b);
+  switch (seg) {
+    case "all": return true;
+    case "stock": return b.quantity > 0;
+    case "low": return b.quantity > 0 && product?.status === "low";
+    case "soon": return b.quantity > 0 && left >= 0 && left <= SOON_DAYS;
+    case "expired": return b.quantity > 0 && left < 0;
+    case "used": return b.quantity <= 0;
+  }
+}
+function productSegment(p: ProductView, seg: Segment) {
+  switch (seg) {
+    case "all": return true;
+    case "stock": return p.quantity > 0;
+    case "low": return p.status === "low";
+    case "soon": return p.soonLive > 0;
+    case "expired": return p.expiredLive > 0;
+    case "used": return p.quantity <= 0;
+  }
+}
+
+export function StockWorkspace({ data, initial, aside }: { data: StockOverview; initial: Record<string, string | undefined>; aside: ReactNode }) {
+  const { today } = data;
+  const [view, setView] = useState<View>(() => views.find(v => v.id === initial.view)?.id ?? "products");
+  const [seg, setSeg] = useState<Segment>(() => segments.find(s => s.id === initial.seg)?.id ?? "all");
+  const [q, setQ] = useState(initial.q ?? "");
+  const [open, setOpen] = useState<string | null>(initial.open ?? null);
+  const [wide, setWide] = useState(false);
+  const query = useDeferredValue(q.trim());
+  const search = useRef<HTMLInputElement>(null);
+
+  // Вид помнится на устройстве; адрес страницы хранит вид, сегмент, поиск и открытый препарат.
+  const restored = useRef(false);
+  useEffect(() => {
+    if (restored.current) return;
+    restored.current = true;
+    if (initial.view) return;
+    try { const saved = localStorage.getItem(PREFS); const found = views.find(v => v.id === saved); if (found) setView(found.id); } catch { /* закрытый режим */ }
+  }, [initial.view]);
+  const firstWrite = useRef(true);
+  useEffect(() => {
+    if (firstWrite.current) { firstWrite.current = false; return; }
+    try { localStorage.setItem(PREFS, view); } catch { /* закрытый режим */ }
+    const params = new URLSearchParams();
+    if (view !== "products") params.set("view", view);
+    if (seg !== "all") params.set("seg", seg);
+    if (q) params.set("q", q);
+    if (open) params.set("open", open);
+    const next = params.toString();
+    if (next !== window.location.search.slice(1)) window.history.replaceState(window.history.state, "", (next ? `?${next}` : window.location.pathname) + window.location.hash);
+  }, [view, seg, q, open]);
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 1100px)");
+    const sync = () => setWide(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    // «Приход» в шапке ведёт к форме: открытый просмотр уступает ей место.
+    const hash = () => { if (window.location.hash === "#receive") setOpen(null); };
+    window.addEventListener("hashchange", hash);
+    function keys(event: KeyboardEvent) {
+      const typing = (event.target as HTMLElement).closest("input, textarea, select, [contenteditable]");
+      if (event.key === "/" && !typing) { event.preventDefault(); search.current?.focus(); }
+      if (event.key === "Escape" && !typing && !document.querySelector(".sheet-layer")) setOpen(null);
+    }
+    window.addEventListener("keydown", keys);
+    return () => { media.removeEventListener("change", sync); window.removeEventListener("hashchange", hash); window.removeEventListener("keydown", keys); };
+  }, []);
+
+  const products = useMemo<ProductView[]>(() => data.products.map(p => {
+    const batches = data.batches.filter(b => b.productId === p.id);
+    const live = batches.filter(b => b.quantity > 0).sort((a, b) => a.expiry.localeCompare(b.expiry));
+    const daysLeft = p.used90 > 0 && p.quantity > 0 ? Math.floor(p.quantity / (p.used90 / 90)) : null;
+    const expiredLive = live.filter(b => until(today, b) < 0).length;
+    const soonLive = live.filter(b => { const left = until(today, b); return left >= 0 && left <= SOON_DAYS; }).length;
+    const status: ProductView["status"] = p.quantity <= 0 ? "out" : expiredLive ? "expired" : daysLeft !== null && daysLeft < LOW_DAYS ? "low" : soonLive ? "soon" : "ok";
+    return { ...p, batches, live, daysLeft, nearest: live[0] ?? null, expiredLive, soonLive, status };
+  }).sort((a, b) => (a.quantity <= 0 ? 1 : 0) - (b.quantity <= 0 ? 1 : 0) || a.name.localeCompare(b.name, "ru")), [data, today]);
+  const productOf = useMemo(() => new Map(products.map(p => [p.id, p])), [products]);
+
+  const matches = (text: string) => !query || nameMatches(text, query) || text.toLowerCase().includes(query.toLowerCase());
+  const batchMatches = (b: StockBatch) => matches(b.name) || matches(b.series) || b.trace.some(t => matches(t.client));
+  const foundProducts = products.filter(p => matches(p.name) || p.batches.some(batchMatches));
+  const foundBatches = data.batches.filter(batchMatches);
+  const counts = Object.fromEntries(segments.map(s => [s.id, view === "products"
+    ? foundProducts.filter(p => productSegment(p, s.id)).length
+    : foundBatches.filter(b => batchSegment(today, productOf.get(b.productId), b, s.id)).length])) as Record<Segment, number>;
+  const shownProducts = foundProducts.filter(p => productSegment(p, seg));
+  const shownBatches = foundBatches.filter(b => batchSegment(today, productOf.get(b.productId), b, seg));
+  const shownIds = new Set(shownBatches.map(b => b.id));
+  const shownMoves = data.moves.filter(m => (matches(m.name) || matches(m.series) || (m.client && matches(m.client)))
+    && (seg === "all" || data.batches.some(b => shownIds.has(b.id) && b.productId === m.productId && b.series === m.series)));
+
+  const total = products.reduce((all, p) => all + p.value, 0);
+  const liveBatches = data.batches.filter(b => b.quantity > 0);
+  const low = products.filter(p => p.status === "low").length;
+  const soon = liveBatches.filter(b => { const left = until(today, b); return left >= 0 && left <= SOON_DAYS; });
+  const expired = liveBatches.filter(b => until(today, b) < 0);
+  const tiles: { id: string; label: string; value: string; money?: number; note: string; seg?: Segment; tone?: "warn" | "bad" }[] = [
+    { id: "value", label: "Остаток на складе", value: "", money: total, note: `${productsText(products.filter(p => p.quantity > 0).length)} · ${batchesText(liveBatches.length)}` },
+    { id: "low", label: "Заканчивается", value: String(low), note: low ? "хватит меньше чем на 30 дней" : "запаса хватает", seg: "low", tone: low ? "warn" : undefined },
+    { id: "soon", label: "Срок скоро", value: String(soon.length), note: expired.length ? `и ${expired.length} просрочено` : soon.length ? `на ${sum(soon.reduce((a, b) => a + b.value, 0))}` : "до 90 дней — нет",
+      seg: expired.length && !soon.length ? "expired" : "soon", tone: expired.length ? "bad" : soon.length ? "warn" : undefined },
+    { id: "spent", label: "Израсходовано за 30 дней", value: "", money: data.spent30, note: data.spentBefore30 ? `до этого ${sum(data.spentBefore30)}` : "по себестоимости" },
+  ];
+
+  const openProduct = open ? productOf.get(open) ?? null : null;
+  const side = wide && view !== "moves";
+  const reset = () => { setQ(""); setSeg("all"); };
+  const peek = openProduct && <ProductPeek p={openProduct} today={today} onClose={() => setOpen(null)} bare={!wide} />;
+
+  if (!data.batches.length) return <div className="cl-root st-root">
+    <section className="card"><Empty icon="vial" title="Партий пока нет.">
+      Здесь будут препараты по партиям: сколько осталось, на сколько хватит, когда срок годности и кому введена каждая серия. Начните с прихода: что купили, сколько, по какой цене.
+    </Empty></section>
+    {aside}
+  </div>;
+
+  return <div className="cl-root st-root">
+    <div className="cl-pulse st-pulse" role="list" aria-label="Сводка по складу">
+      {tiles.map(tile => {
+        const body = <>
+          <span className="cl-pulse-label">{tile.label}</span>
+          <b className="cl-pulse-value" data-tone={tile.tone}>{tile.money !== undefined ? <FitMoney value={tile.money} /> : tile.value}</b>
+          <span className="cl-pulse-note">{tile.note}</span>
+        </>;
+        return <div role="listitem" key={tile.id} className="cl-pulse-cell" data-testid={`stock-tile-${tile.id}`}>
+          {tile.seg ? <button type="button" className="cl-pulse-tile is-action" aria-pressed={seg === tile.seg}
+            onClick={() => setSeg(seg === tile.seg ? "all" : tile.seg!)}>{body}</button>
+            : <div className="cl-pulse-tile">{body}</div>}
+        </div>;
+      })}
+    </div>
+
+    <div className="cl-toolbar st-toolbar">
+      <div className="search cl-search">
+        <Icon name="search" />
+        <input ref={search} type="search" value={q} onChange={event => setQ(event.target.value)}
+          placeholder="Препарат, серия или клиент" aria-label="Поиск по препаратам" autoComplete="off" enterKeyHint="search" />
+        <kbd className="cl-kbd" aria-hidden="true">/</kbd>
+      </div>
+      <div className="cl-views" role="group" aria-label="Вид склада">
+        {views.map(item => <button key={item.id} type="button" className="cl-view" aria-pressed={view === item.id}
+          onClick={() => setView(item.id)} title={item.label}><Icon name={item.icon} /><span>{item.label}</span></button>)}
+      </div>
+    </div>
+
+    <div className="cl-segments" role="group" aria-label="Сегменты склада">
+      {segments.map(s => (s.id === "all" || counts[s.id] > 0 || seg === s.id) && <button key={s.id} type="button" className="chip"
+        aria-pressed={seg === s.id} data-seg={s.id} onClick={() => setSeg(s.id)}>
+        {s.label} <span className="count">{counts[s.id]}</span>
+      </button>)}
+    </div>
+
+    {(segmentHints[seg] || query) && <div className="cl-context">
+      {segmentHints[seg] && <p className="cl-hint"><Icon name="info" />{segmentHints[seg]}</p>}
+      {query && <div className="cl-active">
+        <span>{view === "products" ? productsText(shownProducts.length) : view === "moves" ? operationsText(shownMoves.length) : batchesText(shownBatches.length)}</span>
+        <button type="button" className="cl-pill" onClick={() => setQ("")}>«{query}»<Icon name="close" /></button>
+        <button type="button" className="cl-reset" onClick={reset}>Сбросить всё</button>
+      </div>}
+    </div>}
+
+    <div className="cl-body" data-peek={side || undefined}>
+      <section className="cl-main" aria-label="Склад" data-view={view}>
+        {(view === "products" ? shownProducts.length : view === "moves" ? shownMoves.length : shownBatches.length) === 0
+          ? <Empty icon="search" title="Ничего не нашли." action={<button type="button" className="btn btn-sm" onClick={reset}>Сбросить отбор</button>}>
+              Проверьте написание или выберите другой сегмент.</Empty>
+          : view === "products" ? <ProductCards products={shownProducts} today={today} open={open} onOpen={setOpen} />
+          : view === "batches" ? <BatchTable batches={shownBatches} today={today} open={open} onOpen={setOpen} />
+          : view === "expiry" ? <ExpiryView batches={shownBatches} today={today} onOpen={setOpen} />
+          : <MovesView moves={shownMoves} />}
+      </section>
+      {side && <aside className="cl-aside" aria-label={openProduct ? `Препарат: ${openProduct.name}` : "Поступление препарата"}>
+        {peek ?? aside}
+      </aside>}
+    </div>
+    {!side && <div className="cl-aside-flow">{aside}</div>}
+    {!wide && <Sheet open={Boolean(openProduct)} onClose={() => setOpen(null)} title={openProduct?.name ?? "Препарат"}>{peek}</Sheet>}
+  </div>;
+}
+
+/* ---------- вид «Препараты»: карточка на препарат ---------- */
+function ProductCards({ products, today, open, onOpen }: { products: ProductView[]; today: string; open: string | null; onOpen: (id: string) => void }) {
+  return <ul className="st-cards">{products.map(p => {
+    const st = statusText[p.status];
+    const max = Math.max(1, ...p.monthly.map(m => m.qty));
+    return <li key={p.id}>
+      <button type="button" className="st-card" aria-current={open === p.id ? "true" : undefined} onClick={() => onOpen(p.id)} data-testid="stock-product">
+        <span className="st-card-head">
+          <span className="st-ico" data-status={p.status} aria-hidden="true"><Icon name="syringe" /></span>
+          <span className="st-card-title"><b>{p.name}</b><small>{p.live.length ? `${batchesText(p.live.length)} в наличии` : "все партии израсходованы"}{p.batches.length > p.live.length && p.live.length ? ` · ещё ${p.batches.length - p.live.length} израсходовано` : ""}</small></span>
+          <Tag tone={st.tone}>{st.label}</Tag>
+        </span>
+        <span className="st-card-nums">
+          <span><b className="num">{p.quantity}</b> <small>{p.unit}</small></span>
+          <span className="st-card-value num">{p.value ? sum(p.value) : "—"}</span>
+        </span>
+        <span className="st-card-facts">
+          <span>{p.daysLeft !== null ? <>Хватит примерно на <b>{daysText(p.daysLeft)}</b></> : p.quantity > 0 ? "За 90 дней не расходовался" : p.lastUsed ? `Последний расход ${dateText(p.lastUsed)}` : "Не расходовался"}</span>
+          {p.nearest && <span>Ближайший срок <b className={until(today, p.nearest) < 0 ? "st-bad" : until(today, p.nearest) <= SOON_DAYS ? "st-warn" : undefined}>{dateText(p.nearest.expiry)}</b></span>}
+        </span>
+        <span className="st-spark-cap">Расход за 12 месяцев: {p.monthly.reduce((a, m) => a + m.qty, 0)} · {p.unit}</span>
+        <span className="st-spark" aria-label={`Расход по месяцам: ${p.monthly.map(m => m.qty).join(", ")}`}>
+          {p.monthly.map(m => <i key={m.month} style={{ height: `${Math.max(m.qty ? 12 : 4, (m.qty / max) * 100)}%` }} data-zero={m.qty ? undefined : ""} />)}
+        </span>
+      </button>
+    </li>;
+  })}</ul>;
+}
+
+/* ---------- вид «Партии»: таблица ---------- */
+type SortKey = "expiry" | "name" | "quantity" | "value";
+function BatchTable({ batches, today, open, onOpen }: { batches: StockBatch[]; today: string; open: string | null; onOpen: (id: string) => void }) {
+  const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: "expiry", desc: false });
+  const rows = [...batches].sort((a, b) => {
+    const empty = (a.quantity <= 0 ? 1 : 0) - (b.quantity <= 0 ? 1 : 0);
+    if (empty) return empty;
+    const by = sort.key === "name" ? a.name.localeCompare(b.name, "ru") || a.series.localeCompare(b.series)
+      : sort.key === "expiry" ? a.expiry.localeCompare(b.expiry) : sort.key === "quantity" ? a.quantity - b.quantity : a.value - b.value;
+    return sort.desc ? -by : by;
+  });
+  const head = (key: SortKey, label: string, num?: boolean) => <th data-num={num || undefined} aria-sort={sort.key === key ? (sort.desc ? "descending" : "ascending") : undefined}>
+    <button type="button" onClick={() => setSort(s => ({ key, desc: s.key === key ? !s.desc : false }))}>{label}{sort.key === key && <Icon name={sort.desc ? "sort-up" : "sort-down"} />}</button>
+  </th>;
+  return <>
+    <div className="cl-table-wrap st-table-wrap">
+      <table className="cl-table st-table">
+        <thead><tr>{head("name", "Препарат и партия")}{head("expiry", "Годен до")}{head("quantity", "Остаток", true)}{head("value", "Стоимость", true)}<th data-num="">Введено</th></tr></thead>
+        <tbody>{rows.map(b => {
+          const left = until(today, b);
+          return <tr key={b.id} aria-selected={open === b.productId || undefined} data-empty={b.quantity <= 0 || undefined}>
+            <th scope="row" className="cl-td-name"><button type="button" className="st-row-link" onClick={() => onOpen(b.productId)}>
+              <span className="cl-name">{b.name}</span><small>Партия {series(b.series)}</small></button></th>
+            <td><span className={left < 0 && b.quantity > 0 ? "st-bad" : left <= SOON_DAYS && b.quantity > 0 ? "st-warn" : undefined}>{dateShort(b.expiry)}</span>
+              {b.quantity > 0 && <small>{left < 0 ? "срок истёк" : `через ${daysText(left)}`}</small>}</td>
+            <td data-num=""><b>{b.quantity}</b> <span className="cl-muted">из {b.received}</span><Meter value={b.quantity} max={b.received} /></td>
+            <td data-num="">{b.value ? sum(b.value) : <span className="cl-muted">—</span>}<small>по {sum(b.cost)}</small></td>
+            <td data-num="">{b.trace.length ? visitsText(b.trace.length) : <span className="cl-muted">—</span>}</td>
+          </tr>;
+        })}</tbody>
+      </table>
+    </div>
+    {/* Уже 620 px таблица становится строками. */}
+    <ul className="list st-table-fallback">{rows.map(b => <li key={b.id}><BatchRow b={b} today={today} onOpen={onOpen} /></li>)}</ul>
+  </>;
+}
+
+function Meter({ value, max }: { value: number; max: number }) {
+  return <span className="st-meter" aria-hidden="true"><i style={{ width: `${max ? Math.max(0, Math.min(100, (value / max) * 100)) : 0}%` }} /></span>;
+}
+
+function BatchRow({ b, today, onOpen }: { b: StockBatch; today: string; onOpen: (id: string) => void }) {
+  const left = until(today, b);
+  return <button type="button" className="lrow st-batch-row" onClick={() => onOpen(b.productId)} data-empty={b.quantity <= 0 || undefined}>
+    <span className="lrow-main">
+      <span className="lrow-title">{b.name}</span>
+      <span className="lrow-sub">Партия {series(b.series)} · до <span className="nowrap">{dateText(b.expiry)}</span></span>
+      <Meter value={b.quantity} max={b.received} />
+    </span>
+    <span className="lrow-end st-batch-end">
+      <b className="num">{b.quantity} <small>из {b.received}</small></b>
+      {b.quantity > 0 && (left < 0 ? <Tag tone="bad">Срок истёк</Tag> : left <= SOON_DAYS ? <Tag tone="warn">{daysText(left)}</Tag> : <small className="cl-muted">{b.value ? sum(b.value) : ""}</small>)}
+    </span>
+  </button>;
+}
+
+/* ---------- вид «Сроки»: партии по сроку годности ---------- */
+function ExpiryView({ batches, today, onOpen }: { batches: StockBatch[]; today: string; onOpen: (id: string) => void }) {
+  const live = batches.filter(b => b.quantity > 0).sort((a, b) => a.expiry.localeCompare(b.expiry));
+  const bands: { id: string; label: string; test: (d: number) => boolean; tone?: "bad" | "warn" }[] = [
+    { id: "expired", label: "Срок истёк", test: d => d < 0, tone: "bad" },
+    { id: "30", label: "До 30 дней", test: d => d >= 0 && d <= 30, tone: "warn" },
+    { id: "90", label: "31–90 дней", test: d => d > 30 && d <= 90, tone: "warn" },
+    { id: "180", label: "3–6 месяцев", test: d => d > 90 && d <= 182 },
+    { id: "later", label: "Позже", test: d => d > 182 },
+  ];
+  if (!live.length) return <Empty icon="clock" title="Партий с остатком нет.">Сроки показываются только у партий, которые ещё лежат на складе.</Empty>;
+  return <div className="st-bands">{bands.map(band => {
+    const rows = live.filter(b => band.test(until(today, b)));
+    if (!rows.length) return null;
+    return <section key={band.id} className="st-band" data-tone={band.tone}>
+      <h3 className="cl-group-head">{band.label}<span className="count">{rows.length}</span>
+        <span className="st-band-sum">{sum(rows.reduce((a, b) => a + b.value, 0))}</span></h3>
+      <ul className="list">{rows.map(b => <li key={b.id}><BatchRow b={b} today={today} onOpen={onOpen} /></li>)}</ul>
+    </section>;
+  })}</div>;
+}
+
+/* ---------- вид «Движения»: лента по дням ---------- */
+function MovesView({ moves }: { moves: StockMove[] }) {
+  const recent = moves.slice(0, 30), older = moves.slice(30);
+  const row = (m: StockMove) => <Movement key={m.id} m={m} />;
+  return <section className="card st-moves" aria-label="Движения по партиям">
+    <p className="small muted st-moves-note"><Icon name="lock" />Записи не удаляются: ошибка исправляется обратной записью.</p>
+    <DayGroups items={recent} dayLabel={dateText} countLabel={operationsText} row={row} />
+    {older.length > 0 && <details className="disclosure disclosure-quiet st-more"><summary>Раньше: ещё {older.length}</summary>
+      <DayGroups items={older} dayLabel={dateText} countLabel={operationsText} row={row} /></details>}
+  </section>;
+}
+
+function Movement({ m }: { m: StockMove }) {
+  const kind = m.reversal ? "Обратная запись" : m.delta > 0 ? "Приход" : "Списание";
+  return <li className="entry">
+    <div className="entry-row">
+      <Tag tone={m.reversal ? "outline" : m.delta > 0 ? "good" : "neutral"}>{kind}</Tag>
+      <span className="entry-date">{m.client && m.clientId ? <Link href={`/cabinet/clients/${m.clientId}`}>{m.client}</Link> : ""}</span>
+      <b className="entry-sum">{m.amount < 0 ? "−" : ""}{sum(Math.abs(m.amount))}</b>
+    </div>
+    <p className="small">{m.name} · <span className="nowrap">Партия {series(m.series)}</span> · <span className="nowrap">{m.delta > 0 ? "+" : "−"}{Math.abs(m.delta)} ({m.unit})</span></p>
+    {m.reversible ? <ReverseEntry ledger="stock" id={m.id} /> : !m.reversal && <p className="small muted">Исправлено обратной записью.</p>}
+  </li>;
+}
+
+/* ---------- быстрый просмотр препарата ---------- */
+function ProductPeek({ p, today, onClose, bare }: { p: ProductView; today: string; onClose: () => void; bare?: boolean }) {
+  const st = statusText[p.status];
+  const max = Math.max(1, ...p.monthly.map(m => m.qty));
+  const year = p.monthly.reduce((a, m) => a + m.qty, 0);
+  const ordered = [...p.batches].sort((a, b) => (a.quantity <= 0 ? 1 : 0) - (b.quantity <= 0 ? 1 : 0) || a.expiry.localeCompare(b.expiry));
+  // В листе телефона заголовок и крестик уже есть у самого листа — здесь только статус.
+  return <div className={bare ? "st-peek st-peek-bare" : "card cl-peek st-peek"} key={p.id} data-testid="stock-peek">
+    {bare ? <p className="st-peek-status"><Tag tone={st.tone}>{st.label}</Tag><span className="cl-muted">единица — {p.unit}</span></p> : <div className="cl-peek-head">
+      <span className="st-ico st-ico-lg" data-status={p.status} aria-hidden="true"><Icon name="syringe" /></span>
+      <div className="cl-peek-title">
+        <h2>{p.name}</h2>
+        <p><Tag tone={st.tone}>{st.label}</Tag><span className="cl-muted">единица — {p.unit}</span></p>
+      </div>
+      <button type="button" className="btn btn-sm btn-ghost cl-peek-close" onClick={onClose} aria-label="Закрыть просмотр"><Icon name="close" /></button>
+    </div>}
+    <div className="st-peek-actions">
+      <a className="btn btn-sm btn-primary" href={`/cabinet/stock?receive=${encodeURIComponent(p.name)}#receive`}><Icon name="plus" />Приход этого препарата</a>
+    </div>
+    <dl className="cl-facts">
+      <div><dt>В наличии</dt><dd>{p.quantity} · {p.unit}</dd></div>
+      <div><dt>Стоимость остатка</dt><dd>{p.value ? sum(p.value) : "—"}</dd></div>
+      <div><dt>Расход за 30 дней</dt><dd>{p.used30 ? `${p.used30} · ${p.unit}` : "—"}</dd></div>
+      <div><dt>Хватит примерно</dt><dd>{p.daysLeft !== null ? `на ${daysText(p.daysLeft)}` : "—"}</dd></div>
+    </dl>
+
+    <section className="st-peek-block" aria-label="Расход по месяцам">
+      <h3 className="small-head">Расход по месяцам <span className="cl-muted">· за год {year} · {p.unit}</span></h3>
+      <div className="st-months">
+        {p.monthly.map(m => <span key={m.month} className="st-month" title={`${months[Number(m.month.slice(5)) - 1]} ${m.month.slice(0, 4)}: ${m.qty}`}>
+          <span className="st-month-bar"><i style={{ height: `${(m.qty / max) * 100}%` }} /></span>
+          <small>{months[Number(m.month.slice(5)) - 1]}</small>
+          <b className="num">{m.qty || ""}</b>
+        </span>)}
+      </div>
+    </section>
+
+    {p.services.length > 0 && <section className="st-peek-block">
+      <h3 className="small-head">В каких услугах</h3>
+      <ul className="st-services">{p.services.map(s => <li key={s.name}><span>{s.name}</span><b className="num">{visitsText(s.count)}</b></li>)}</ul>
+    </section>}
+
+    <section className="st-peek-block">
+      <h3 className="small-head">Партии и кому введены</h3>
+      <ul className="st-peek-batches">{ordered.map(b => {
+        const left = until(today, b);
+        return <li key={b.id} className="st-pb" data-empty={b.quantity <= 0 || undefined}>
+          <div className="st-pb-head">
+            <b>Партия {series(b.series)}</b>
+            {b.quantity <= 0 ? <Tag tone="outline">Израсходована</Tag> : left < 0 ? <Tag tone="bad">Срок истёк</Tag> : left <= SOON_DAYS ? <Tag tone="warn">{daysText(left)} до срока</Tag> : null}
+          </div>
+          <p className="small muted">До {dateText(b.expiry)} · {sum(b.cost)} за единицу{b.receivedOn ? ` · приход ${dateText(b.receivedOn)}` : ""}</p>
+          <div className="st-pb-qty"><span>Осталось <b className="num">{b.quantity}</b> из {b.received} · {p.unit}</span><Meter value={b.quantity} max={b.received} /></div>
+          {b.trace.length > 0 ? <details className="st-trace">
+            <summary>Кому введена · {visitsText(b.trace.length)}</summary>
+            <ul>{b.trace.map(t => <li key={t.visitId}>
+              <span className="nowrap">{dateShort(t.day)}</span>
+              <Link href={`/cabinet/clients/${t.clientId}`}>{t.client}</Link>
+              <b className="num">{t.qty} · {p.unit}</b>
+            </li>)}</ul>
+          </details> : <p className="small muted">Ещё никому не вводилась.</p>}
+        </li>;
+      })}</ul>
+    </section>
+  </div>;
+}

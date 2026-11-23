@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { nameMatches } from "../../lib/translit";
+import { compactMoney } from "../../lib/money-format";
 import { useDeferredValue, useState } from "react";
 import { Avatar, Empty, Icon, Tag } from ".";
 
@@ -9,9 +10,7 @@ export type ClientRow = { id: string; name: string; phone: string; last: string 
 
 const visitsText = (count: number) => `${count} ${count % 10 === 1 && count % 100 !== 11 ? "визит"
   : [2, 3, 4].includes(count % 10) && ![12, 13, 14].includes(count % 100) ? "визита" : "визитов"}`;
-const short = (value: number) => value >= 1_000_000
-  ? `${(value / 1_000_000).toLocaleString("ru-RU", { maximumFractionDigits: 1 })} млн`
-  : value >= 1_000 ? `${Math.round(value / 1_000).toLocaleString("ru-RU")} тыс` : `${value.toLocaleString("ru-RU")} сум`;
+const short = (value: number) => compactMoney(value);
 import { dateText } from "../../lib/dates";
 const date = dateText;
 

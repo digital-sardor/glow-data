@@ -55,7 +55,7 @@ function Kit({ summary }: { summary: Summary }) {
         <p style={{ fontSize: "var(--t-h3)", fontWeight: 680 }}>Заголовок блока · 17 px</p>
         <p>Основной текст 15 px. Клиентка Дилноза пришла на третью процедуру курса.</p>
         <p className="small muted">Подпись 13 px — единицы, даты, пояснения.</p>
-        <p className="kpi-value" style={{ fontSize: "1.75rem", fontWeight: 720, letterSpacing: "-0.045em" }}>{shortMoney(nov.cash).number}<span className="unit" style={{ fontSize: "0.62em", color: "var(--ink-3)" }}> млн</span></p>
+        <p className="kpi-value" style={{ fontSize: "1.75rem", fontWeight: 720, letterSpacing: "-0.045em" }}>{shortMoney(nov.cash, "млн").number}<span className="unit" style={{ fontSize: "0.62em", color: "var(--ink-3)" }}> млн</span></p>
       </div>
     </Section>
 
@@ -159,7 +159,7 @@ function Kit({ summary }: { summary: Summary }) {
         ]} />
       <StackedBars caption="Поступления по месяцам" keys={methodKeys}
         columns={months.map(month => ({ label: month.label.toLowerCase(), full: `${month.full} ${month.year}`, parts: month.byMethod, negative: month.refunds }))} />
-      <Donut caption="Выручка по услугам за ноябрь" parts={parts} center={`${shortMoney(summary.services.cur.total).number} млн`} />
+      <Donut caption="Выручка по услугам за ноябрь" parts={parts} center={`${shortMoney(summary.services.cur.total, "млн").number} млн`} />
       <div className="chart-empty"><Icon name="line" />Пустое состояние графика: для линии нужно хотя бы два дня с данными.</div>
     </Section>
 

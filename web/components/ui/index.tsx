@@ -5,6 +5,7 @@ import {
 } from "react";
 import { icons, type IconName } from "./icons";
 import { DateInput } from "./pickers";
+import { fullNumber, shortMoney as shortMoneyText } from "../../lib/money-format";
 
 export type { IconName };
 const ZERO = BigInt(0);
@@ -158,13 +159,17 @@ export function Money({ value, signed, tone }: { value: string | number | bigint
   </span>;
 }
 
-/** Короткая сумма для плиток: «35,8 млн». */
-export function shortMoney(value: number) {
-  const abs = Math.abs(value);
-  const sign = value < 0 ? "−" : "";
-  if (abs >= 1_000_000) return { number: sign + (abs / 1_000_000).toLocaleString("ru-RU", { maximumFractionDigits: abs >= 100_000_000 ? 0 : 2, minimumFractionDigits: abs >= 100_000_000 ? 0 : 2 }), unit: "млн" };
-  if (abs >= 1_000) return { number: sign + Math.round(abs / 1_000).toLocaleString("ru-RU"), unit: "тыс" };
-  return { number: sign + abs.toLocaleString("ru-RU"), unit: "сум" };
+/** Короткая сумма для плиток — общее правило D-037, см. lib/money-format.ts. */
+export { shortMoney, compactMoney } from "../../lib/money-format";
+
+/** Сумма в плитке: целиком («15 750 000 сум»), а если плитка узкая — коротко («15,750 млн сум»).
+    Переключает CSS по ширине плитки (контейнер .fit-box); для диктора — всегда полная сумма. */
+export function FitMoney({ value, unit }: { value: number; unit?: "млн" | "тыс" | "сум" }) {
+  const short = shortMoneyText(value, value === 0 ? "сум" : unit);
+  return <span className="fit-money">
+    <span className="fit-full">{fullNumber(value)}<span className="unit"> сум</span></span>
+    <span className="fit-short" aria-hidden="true">{short.number}<span className="unit"> {short.unit === "сум" ? "сум" : `${short.unit} сум`}</span></span>
+  </span>;
 }
 
 export function Kbd({ children }: { children: ReactNode }) {

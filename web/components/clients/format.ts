@@ -1,3 +1,5 @@
+import { compactMoney } from "../../lib/money-format";
+
 /* Формулировки блока «Клиенты»: числа, дни, связь. Всё на русском, «клиент» — без рода. */
 
 export function plural(count: number, one: string, few: string, many: string) {
@@ -11,13 +13,10 @@ export const visitsText = (n: number) => `${n} ${plural(n, "визит", "виз
 export const daysText = (n: number) => `${n} ${plural(n, "день", "дня", "дней")}`;
 export const clientsText = (n: number) => `${n} ${plural(n, "клиент", "клиента", "клиентов")}`;
 
-/** «950 тыс», «1,2 млн» — для строк списка; точная сумма — в карточке. */
-export function compactSum(value: number) {
-  const abs = Math.abs(value);
-  if (abs >= 1_000_000) return `${(abs / 1_000_000).toLocaleString("ru-RU", { maximumFractionDigits: 1 })} млн`;
-  if (abs >= 1_000) return `${Math.round(abs / 1_000).toLocaleString("ru-RU")} тыс`;
-  return `${abs.toLocaleString("ru-RU")} сум`;
-}
+/** «950 тыс», «1,2 млн», «2,350 млн» — для строк списка; точная сумма — в карточке. Правило D-037. */
+export const compactSum = (value: number) => compactMoney(Math.abs(value));
+/** Средние (чек и т. п.) — сначала до тысяч, чтобы не было «882,039 тыс». */
+export const compactAvg = (value: number) => compactMoney(Math.round(Math.abs(value) / 1_000) * 1_000);
 export const fullSum = (value: number) => `${Math.round(value).toLocaleString("ru-RU")} сум`;
 
 /** «сегодня», «вчера», «12 дней назад», «3 мес. назад». */

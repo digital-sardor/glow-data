@@ -1,14 +1,15 @@
 import Link from "next/link";
 import { Suspense } from "react";
+
 import { ProfileButton } from "../../../components/ui/profile-menu";
-import { Empty, Icon, Notice, PageHeader, Section, Tag } from "../../../components/ui";
+import { Empty, FitMoney, Icon, Notice, PageHeader, Section, Tag } from "../../../components/ui";
 import { ValueBars } from "../../../components/ui/charts";
 import { Skeleton } from "../../../components/ui/skeleton";
 import { Tabs } from "../../../components/ui/tabs";
 import { ChartSwitch, Columns, Heat } from "../../../components/analytics/charts";
 import { PeriodPicker } from "../finances/period-picker";
 import { analyticsFor, LAPSED_DAYS, MIN_HYPOTHESIS, MIN_MONTH_VISITS, MIN_VISITS, periodTotals, RETURN_DAYS, type Analytics } from "../../../lib/analytics";
-import { compareRange, periodHref, rangeText, readPeriod, shiftPeriod, type PeriodState, type Range } from "../../../lib/periods";
+import { compareCaption, compareRange, periodHref, rangeText, readPeriod, shiftPeriod, type PeriodState, type Range } from "../../../lib/periods";
 import { businessClock, cabinet, dateText } from "../../../lib/practice";
 
 /* «Аналитика» (D-035): шесть вопросов косметолога о своём кабинете и ответы одной строкой под каждым графиком.
@@ -20,8 +21,8 @@ const plural = (n: number, one: string, few: string, many: string) =>
 const visitsText = (n: number) => plural(n, "визит", "визита", "визитов");
 const clientsText = (n: number) => plural(n, "клиент", "клиента", "клиентов");
 const sum = (value: number) => `${Math.round(value).toLocaleString("ru-RU")} сум`;
-const mln = (value: number) => value >= 1_000_000
-  ? `${(value / 1_000_000).toLocaleString("ru-RU", { maximumFractionDigits: 1 })} млн сум` : sum(value);
+// Суммы в тексте — целиком (слово владельца 23.11): «48 000 000 сум», а не «48 млн».
+const mln = (value: number) => sum(value);
 const pct = (part: number, whole: number) => whole ? Math.round((part / whole) * 100) : 0;
 const one = (value: number) => value.toLocaleString("ru-RU", { maximumFractionDigits: 1 });
 const delta = (now: number | null, before: number | null) => now !== null && before ? Math.round(((now - before) / Math.abs(before)) * 100) : null;
@@ -49,6 +50,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
     <PeriodPicker base={BASE} today={today} first={head.first} state={state} compare={cmp} client={null}
       prev={state ? (() => { const s = shiftPeriod(state, -1, today); return s ? periodHref(s, {}, BASE) : null; })() : null}
       next={state ? (() => { const s = shiftPeriod(state, 1, today); return s ? periodHref(s, {}, BASE) : null; })() : null} />
+    {state && <p className="period-caption" data-testid="compare-line">{compareCaption(state, cmp, today)}</p>}
   </div>;
 
   if (head.blank) return <div className="page">
@@ -122,7 +124,7 @@ function Answers({ data, now, before, cmpText }: { data: Analytics; now: Totals;
       <p>{visitsText(now.visits)}</p><DeltaLine now={now.clients} before={before?.clients ?? null} cmpText={cmpText} empty={before?.visits === 0} />
     </dd></div>
     <div className="an-answer"><dt>Принесли</dt><dd>
-      <span className="an-big num">{(now.revenue / 1_000_000).toLocaleString("ru-RU", { maximumFractionDigits: 1 })}<small>млн сум</small></span>
+      <span className="an-big num"><FitMoney value={now.revenue} /></span>
       <p>Средний чек <span className="nowrap">{now.check !== null ? sum(now.check) : "—"}</span></p><DeltaLine now={now.revenue} before={before?.revenue ?? null} cmpText={cmpText} empty={before?.visits === 0} />
     </dd></div>
     <div className="an-answer" data-text=""><dt>В первой половине месяца чаще?</dt><dd>

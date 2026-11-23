@@ -3,14 +3,14 @@
 import "./clients.css";
 import Link from "next/link";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
-import { Avatar, Empty, Icon, Input, type IconName } from "../ui";
+import { Avatar, Empty, FitMoney, Icon, Input, type IconName } from "../ui";
 import { Sheet } from "../ui/pickers";
 import { MutationForm } from "../ui/mutation-form";
 import { toast } from "../ui/toast";
 import { nameMatches } from "../../lib/translit";
 import { dateShort, dateText } from "../../lib/dates";
 import { statusHints, statusLabels, statusOrder, type ClientPulse, type ClientStatus, type ClientSummary } from "../../lib/clients";
-import { agoText, clientsText, compactSum, daysText, fullSum, inText, phoneDigits, rhythmText, telegramHref, telHref, visitsText, whatsappHref } from "./format";
+import { agoText, clientsText, compactAvg, compactSum, daysText, fullSum, inText, phoneDigits, rhythmText, telegramHref, telHref, visitsText, whatsappHref } from "./format";
 import { tagClients } from "../../app/cabinet/clients/actions";
 
 /* ---------- модель вида ---------- */
@@ -365,12 +365,12 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial, aside }
   }
   const reset = () => { patch({ f: emptyFilters, q: "", seg: "all" }); };
 
-  const tiles: { id: string; label: string; value: string; note: string; seg?: Segment; trend?: number | null }[] = [
+  const tiles: { id: string; label: string; value: ReactNode; note: string; seg?: Segment; trend?: number | null }[] = [
     { id: "total", label: "Всего клиентов", value: String(pulse.total), note: pulse.createdNow ? `+${pulse.createdNow} за 30 дней` : "новых за 30 дней нет" },
     { id: "new", label: "Новые за 30 дней", value: String(pulse.newNow), note: `до этого ${pulse.newBefore}`, trend: pulse.newNow - pulse.newBefore },
     { id: "returned", label: "Вернулись за 30 дней", value: String(pulse.returnedNow), note: `до этого ${pulse.returnedBefore}`, trend: pulse.returnedNow - pulse.returnedBefore },
-    { id: "check", label: "Средний чек, 30 дней", value: pulse.checkNow ? compactSum(pulse.checkNow) : "—",
-      note: pulse.checkBefore ? `до этого ${compactSum(pulse.checkBefore)}` : "сравнить не с чем",
+    { id: "check", label: "Средний чек, 30 дней", value: pulse.checkNow ? <FitMoney value={pulse.checkNow} /> : "—",
+      note: pulse.checkBefore ? `до этого ${compactAvg(pulse.checkBefore)}` : "сравнить не с чем",
       trend: pulse.checkNow && pulse.checkBefore ? pulse.checkNow - pulse.checkBefore : null },
     // Одно число без противоречий: кому пора написать. Давно пропавшие — отдельной припиской, только если они есть.
     { id: "due", label: "Пора написать", value: String(clients.filter(inSegment.due).length),
@@ -629,7 +629,7 @@ function ClientTable({ rows, state, sort, open, selecting, picked, onSort, onPic
       case "next": return c.nextDay ? <span>{dateShort(c.nextDay)}<small>{c.nextTime}{c.nextService ? ` · ${c.nextService}` : ""}</small></span> : <span className="cl-muted">—</span>;
       case "visits": return c.visits || <span className="cl-muted">—</span>;
       case "revenue": return Number(c.revenue) ? compactSum(Number(c.revenue)) : <span className="cl-muted">—</span>;
-      case "check": return c.avgCheck ? compactSum(c.avgCheck) : <span className="cl-muted">—</span>;
+      case "check": return c.avgCheck ? compactAvg(c.avgCheck) : <span className="cl-muted">—</span>;
       case "balance": return Number(c.balance) ? <BalanceTag value={c.balance} /> : <span className="cl-muted">—</span>;
       case "interval": return c.interval ? <span>раз в {daysText(c.interval)}</span> : <span className="cl-muted">—</span>;
       case "tags": return c.tags.length ? <span className="cl-row-tags">{c.tags.map(tag => <span key={tag} className="cl-tag">{tag}</span>)}</span> : <span className="cl-muted">—</span>;

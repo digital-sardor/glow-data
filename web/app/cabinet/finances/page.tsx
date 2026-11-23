@@ -2,7 +2,8 @@ import Link from "next/link";
 import { ProfileButton } from "../../../components/ui/profile-menu";
 import { notFound } from "next/navigation";
 import type { TransactionSql } from "postgres";
-import { Avatar, Banner, Button, Disclosure, Empty, Field, Icon, Input, Notice, PageHeader, Row, Section, Select, shortMoney, Tag } from "../../../components/ui";
+import { Avatar, Banner, FitMoney, Button, Disclosure, Empty, Field, Icon, Input, Notice, PageHeader, Row, Section, Select, Tag } from "../../../components/ui";
+import { commonUnit, compactMoney, inUnit } from "../../../lib/money-format";
 import { CompareBars, Donut, LineChart, Sparkline, StackedBars } from "../../../components/ui/charts";
 import { totalsFor, type Totals } from "../../../lib/balances";
 import { ClientFilter, PeriodPicker, RememberPeriod } from "./period-picker";
@@ -11,7 +12,7 @@ import { Suspense } from "react";
 import { Skeleton } from "../../../components/ui/skeleton";
 import { redirect } from "next/navigation";
 import { SeenFinances } from "./seen";
-import { buckets, bucketLabel, compareRange, daysText, length, periodHref, rangeText, readPeriod, shiftPeriod, stepAllowed, stepList, type PeriodState, type Range } from "../../../lib/periods";
+import { buckets, bucketLabel, compareCaption, compareRange, daysText, length, periodHref, rangeText, readPeriod, shiftPeriod, stepAllowed, stepList, type PeriodState, type Range } from "../../../lib/periods";
 import { businessClock, cabinet, dateText, identifier, money, paymentMethods } from "../../../lib/practice";
 import { weekdayText } from "../../../components/ui/day-groups";
 
@@ -83,13 +84,7 @@ function MoneyList({ items, kind }: { items: { id: string; name: string; balance
   </>;
 }
 
-/** Единица для соседних плиток — одна на всю строку (находка U: «млн» рядом с «тыс» сбивает глаз). */
-function commonUnit(values: number[]) {
-  const top = Math.max(0, ...values.map(Math.abs));
-  return top >= 1_000_000 ? { unit: "млн", div: 1_000_000, digits: 2 } : top >= 1_000 ? { unit: "тыс", div: 1_000, digits: 0 } : { unit: "сум", div: 1, digits: 0 };
-}
-const inUnit = (value: number, unit: ReturnType<typeof commonUnit>) =>
-  (value < 0 ? "−" : "") + (Math.abs(value) / unit.div).toLocaleString("ru-RU", { minimumFractionDigits: unit.digits, maximumFractionDigits: unit.digits });
+/* Единица для соседних плиток — одна на всю строку (находка U: «млн» рядом с «тыс» сбивает глаз); цифры после запятой — по D-037. */
 const percent = (now: number, before: number) => before !== 0 ? Math.round(((now - before) / Math.abs(before)) * 100) : null;
 
 /** Суммы по дням для отрезка: выручка (начисления) и касса (поступления − возвраты). Только чтение, кабинет — через общее место. */
@@ -131,6 +126,7 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
     <PeriodPicker today={today} first={head.first} state={state} compare={cmp} client={head.client}
       prev={state ? (() => { const s = shiftPeriod(state, -1, today); return s ? periodHref(s) : null; })() : null}
       next={state ? (() => { const s = shiftPeriod(state, 1, today); return s ? periodHref(s) : null; })() : null} />
+    {state && <p className="period-caption" data-testid="compare-line">{compareCaption(state, cmp, today, true)}</p>}
     {state && <ClientFilter state={state} clients={[...head.clients]} client={head.client} />}
     {state && <RememberPeriod query={periodHref({ ...state, client: null }).split("?")[1] ?? ""} />}
   </div>;
@@ -239,9 +235,8 @@ async function FinanceBody({ state, cmp, client, blank, today }: { state: Period
   const metricName = metric === "cash" ? "Касса" : "Выручка";
   const chartHref = (change: Partial<PeriodState>) => periodHref(state, change);
   const partialMonth = state.to !== monthEnd(state.to);
-  const compareLine = !cmp ? "Сравнение выключено" : noCompare ? `Для сравнения с ${cmpText} нет данных` :
-    unequal ? `Сравнение с ${cmpText} · отрезки разной длины: ${daysText(nowLength)} и ${daysText(cmpLength)}, главное — в среднем за день` :
-    `Сравнение с ${cmpText}`;
+  // Подпись сравнения стоит в строке периода (D-038); здесь — только когда сравнить не с чем.
+  const compareEmpty = cmp && noCompare ? `Для сравнения с ${cmpText} нет данных` : null;
 
   return <>
     {empty && (data.blank ? <Banner tone="accent" icon="info">Цифры появятся после первого завершённого приёма или платежа.</Banner>
@@ -250,7 +245,7 @@ async function FinanceBody({ state, cmp, client, blank, today }: { state: Period
     <section className="kpi-block" aria-labelledby="period-summary">
       <div className="kpi-block-head">
         <h2 id="period-summary" className="visually-hidden">Сводка за период</h2>
-        <p className="small muted" data-testid="compare-line">{compareLine}</p>
+        {compareEmpty && <p className="small muted" data-testid="compare-empty">{compareEmpty}</p>}
       </div>
       <dl className="kpis enter-list">
         {kpis.map((kpi, index) => {
@@ -263,8 +258,9 @@ async function FinanceBody({ state, cmp, client, blank, today }: { state: Period
           return <div className={`kpi${index === 0 ? " kpi-key" : ""}`} key={kpi.id}>
             <dt><span className="kpi-dot" style={{ background: kpi.color }} />{kpi.label}</dt>
             <dd>
-              <p className="kpi-value">{inUnit(value, tileUnit)}<span className="unit"> {tileUnit.unit}</span></p>
-              <p className="kpi-exact" data-testid={kpi.id} data-same={tileUnit.div === 1 ? "" : undefined}>{money(totals[kpi.key])}</p>
+              {/* Целиком, если помещается («33 700 000 сум»); в узкой плитке — коротко, и тогда точная сумма строкой ниже. */}
+              <p className="kpi-value"><FitMoney value={value} unit={tileUnit} /></p>
+              <p className="kpi-exact" data-testid={kpi.id} data-fit="">{money(totals[kpi.key])}</p>
               <p className="kpi-note">{kpi.note}</p>
               {previous && !noCompare && <p className="kpi-delta" data-good={good === undefined ? undefined : String(good)} data-testid={`${kpi.id}-delta`}>
                 {delta === null ? "нет базы" : <><Icon name={delta > 0 ? "arrow-up-right" : delta < 0 ? "arrow-down-right" : "arrow-right"} />
@@ -282,7 +278,7 @@ async function FinanceBody({ state, cmp, client, blank, today }: { state: Period
       <dl className="kpi-row kpi-row-line">
         {([["Поступления", "receipts", "receipts"], ["Возвраты", "refunds", "refunds"], ["Себестоимость", "costs", "costs"]] as const).map(([label, id, key]) => {
           return <div key={id}><dt>{label}{id === "costs" && <span className="kpi-row-wide"> препаратов</span>}</dt><dd>
-            <span className="kpi-row-short" aria-hidden="true">{inUnit(Number(totals[key]), rowUnit)} {rowUnit.unit}</span>
+            <span className="kpi-row-short" aria-hidden="true"><FitMoney value={Number(totals[key])} unit={rowUnit} /></span>
             <span className="kpi-row-exact" data-testid={id}>{money(totals[key])}</span>
           </dd></div>;
         })}
@@ -347,7 +343,7 @@ async function FinanceBody({ state, cmp, client, blank, today }: { state: Period
           const methods = methodKeys.map(item => ({ label: item.label, color: item.color, value: Number(data.methods?.find(row => row.method === item.key)?.amount ?? 0) })).filter(item => item.value > 0);
           const paid = methods.reduce((all, item) => all + item.value, 0);
           return <Section title="Способы оплаты" icon="donut" description={`${nowText} · поступления без возвратов`}>
-            {methods.length ? <Donut caption="Доли поступлений по способам оплаты" parts={methods} center={`${shortMoney(paid).number} ${shortMoney(paid).unit}`} /> :
+            {methods.length ? <Donut caption="Доли поступлений по способам оплаты" parts={methods} center={compactMoney(paid)} /> :
               <div className="chart-empty"><Icon name="donut" />Поступлений за период нет.</div>}
           </Section>;
         })()}
@@ -356,7 +352,7 @@ async function FinanceBody({ state, cmp, client, blank, today }: { state: Period
             rows={services.slice(0, 6).map(item => ({ label: item.name, now: Number(item.amount),
               // Разная длина отрезков: сравнение пересчитано на ту же длину (глава «Период и сравнение» — честно, «в среднем за день»).
               before: Math.round(Number(data.cmpServices?.find(row => row.name === item.name)?.amount ?? 0) * (unequal ? nowLength / cmpLength : 1)) || null }))} />
-          : top.length ? <Donut caption="Доли выручки по услугам" parts={top} center={`${shortMoney(Number(totals.revenue)).number} ${shortMoney(Number(totals.revenue)).unit}`} /> :
+          : top.length ? <Donut caption="Доли выручки по услугам" parts={top} center={compactMoney(Number(totals.revenue))} /> :
             <div className="chart-empty"><Icon name="donut" />Услуг за период нет.</div>}
         </Section>
       </div>

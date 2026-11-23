@@ -19,7 +19,8 @@ try {
   await page.getByLabel("Количество", { exact: true }).fill("5");
   await page.getByLabel("Себестоимость единицы, сум").fill("500000");
   await page.getByRole("button", { name: "Записать приход" }).click();
-  await page.getByText(/Остаток 5/).waitFor();
+  // «Препараты» (D-038): карточка препарата показывает остаток крупным числом.
+  await page.getByTestId("stock-product").filter({ hasText: "Препарат курса" }).getByText("5", { exact: true }).waitFor();
   await checkMobile(page, "stock-440");
 
   await page.getByRole("link", { name: "Сегодня", exact: true }).click();

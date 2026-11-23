@@ -234,3 +234,65 @@ html #client-ledger > h3 {
 }
 /* Дата события в ленте «История» — 15 px, как строка-заголовок; у визита своя крупная дата. */
 html .cl-tl-text > b, html .cl-tl-link > b, html .cl-tl-money > b { font-size: var(--t-body); letter-spacing: -0.01em; }
+
+/* 10. Строка периода «Финансов» и «Аналитики» (чат G, D-038; глава книги «Период и сравнение»).
+   Было на ноутбуке: кнопка периода в три строки и список клиента прижаты влево, выключенная стрелка — пустая плитка, справа пусто.
+   Стало: один ряд на всю ширину — [‹ | период | ›] как одна группа, подпись сравнения, справа отбор по клиенту.
+   Выключенная стрелка остаётся частью группы, у неё бледная только пиктограмма. */
+html .period-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+html .period-trigger-row { flex: 0 1 auto; max-width: 100%; gap: 0; border-radius: var(--r-md); box-shadow: var(--shadow-1); }
+html .period-trigger-row > .period-step {
+  width: 44px; min-height: 44px; border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2); box-shadow: none;
+}
+html .period-trigger-row > .period-step:first-child { border-radius: var(--r-md) 0 0 var(--r-md); }
+html .period-trigger-row > .period-step:last-child { border-radius: 0 var(--r-md) var(--r-md) 0; }
+html .period-trigger-row > a.period-step:hover { background: var(--wash-hover); color: var(--ink); }
+html .period-step.is-off { opacity: 1; pointer-events: auto; cursor: not-allowed; }
+html .period-step.is-off svg { opacity: 0.32; }
+html .period-trigger-row > .period-trigger { border-radius: 0; margin-inline: -1px; box-shadow: none; position: relative; min-height: 44px; padding: 6px 14px; }
+html .period-trigger-row > .period-trigger:hover, html .period-trigger-row > .period-trigger:focus-visible { z-index: 1; }
+html .period-caption { margin: 0; flex: 1 1 220px; min-width: 0; font-size: var(--t-sm); color: var(--ink-3); line-height: 1.4; }
+html .period-client-filter { flex: 0 0 240px; margin-left: auto; }
+html .period-client-filter .select-native { min-height: 44px; }
+/* Ноутбук и планшет: подпись кнопки одной строкой — «Этот месяц · 1–23 ноя». */
+@container page (min-width: 700px) {
+  html .period-bar { flex-wrap: nowrap; }
+  html .period-trigger-text { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+  html .period-trigger-text b, html .period-trigger-text small { white-space: nowrap; }
+  html .period-trigger-text small { font-size: var(--t-sm); }
+  html .period-trigger-text small::before { content: "· "; }
+}
+/* Телефон: группа периода во всю ширину, под ней клиент, подпись сравнения — последней строкой. */
+@container page (max-width: 699px) {
+  html .period-trigger-row { flex: 1 1 100%; }
+  html .period-trigger-row > .period-trigger { flex: 1; min-height: 52px; }
+  html .period-client-filter { flex: 1 1 100%; margin-left: 0; order: 2; }
+  html .period-caption { flex-basis: 100%; order: 3; }
+}
+html .period-client-filter .select-native { font-size: var(--t-sm); font-weight: 650; }
+
+/* 11. Суммы в плитках (слово владельца 23.11): целиком, если помещается; иначе коротко по D-037. */
+html .kpi, html .cl-pulse-tile, html .an-answer { container: fit-box / inline-size; }
+.fit-money { display: inline; white-space: nowrap; }
+.fit-short { display: none; }
+/* Сначала сумма чуть мельче, но целиком; короткая форма — только если не помещается и так. */
+@container fit-box (max-width: 190px) { .fit-money .fit-full { font-size: 0.8em; letter-spacing: -0.03em; } }
+@container fit-box (max-width: 124px) {
+  .fit-money .fit-full { display: none; }
+  .fit-money .fit-short { display: inline; }
+}
+html .kpi-row-line > div { container: fit-box / inline-size; }
+/* Точная сумма под плиткой нужна, только когда крупно показана короткая. */
+html .kpi .kpi-exact[data-fit] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@container fit-box (max-width: 124px) {
+  html .kpi .kpi-exact[data-fit] { position: static; width: auto; height: auto; overflow: hidden; clip-path: none; }
+}
+html .st-pulse .cl-pulse-value .unit, html .cl-pulse-value .fit-money .unit { font-size: 0.6em; font-weight: 650; color: var(--ink-3); letter-spacing: -0.01em; }
+html .an-answer .an-big .fit-money .unit { font-size: var(--t-sm); font-weight: 650; color: var(--ink-2); }
+/* Итоги строкой на телефоне: три строки «подпись — полная сумма», а не три узкие клетки с «млн…». */
+@container page (max-width: 620px) {
+  html .kpi-row-line { grid-template-columns: 1fr; }
+  html .kpi-row-line > div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 10px 14px; }
+  html .kpi-row-line .kpi-row-short { display: none; }
+  html .kpi-row-line .kpi-row-exact { position: static; width: auto; height: auto; margin: 0; clip: auto; overflow: visible; display: inline; }
+}

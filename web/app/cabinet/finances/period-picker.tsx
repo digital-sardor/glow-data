@@ -155,14 +155,14 @@ export function PeriodPicker({ today, first, state, compare, client, prev, next,
   return <>
     <div className="period-trigger-row">
       {prev ? <Link className="icon-btn period-step" href={prev} aria-label="Предыдущий период" scroll={false}><Icon name="chevron-left" /></Link>
-        : <span className="icon-btn period-step is-off" aria-hidden="true"><Icon name="chevron-left" /></span>}
+        : <span className="icon-btn period-step is-off" aria-hidden="true" title="Раньше данных нет"><Icon name="chevron-left" /></span>}
       <button type="button" className="period-trigger" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}
         aria-label={`Период: ${label}. ${sub}. Изменить период и сравнение`}>
         <Icon name="today" />
-        {/* Период и сравнение — разными строками: на телефоне одна строка обрезалась многоточием (D-036). */}
+        {/* Название и даты: на ноутбуке одной строкой («Этот месяц · 1–23 ноя»), на телефоне двумя (D-036, D-038).
+            Сравнение — подписью в том же ряду, а не третьей строкой кнопки. */}
         <span className="period-trigger-text"><b>{label}</b>
-          {state && state.preset !== "custom" && <small>{rangeText(state, today, true)}</small>}
-          <small className={compare ? "period-trigger-cmp" : undefined}>{!state ? "Выберите даты" : compare ? `к ${rangeText(compare, today, true)}` : "без сравнения"}</small>
+          {!state ? <small>Выберите даты</small> : state.preset !== "custom" && <small>{rangeText(state, today, true)}</small>}
         </span>
         <Icon name="chevron-down" className="period-trigger-chev" />
       </button>

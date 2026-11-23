@@ -1,5 +1,7 @@
 "use client";
 
+import { inUnit } from "../../lib/money-format";
+
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
 
 /* Графики Glow Data. Линии — монотонное сглаживание Фритча — Карлсона (D-023):
@@ -53,12 +55,8 @@ function niceMax(value: number) {
   return Math.ceil(value / step) * step;
 }
 
-export const mln = (value: number) => {
-  const abs = Math.abs(value);
-  if (abs >= 1_000_000) return `${value < 0 ? "−" : ""}${(abs / 1_000_000).toLocaleString("ru-RU", { maximumFractionDigits: 1 })}`;
-  if (abs >= 1_000) return `${value < 0 ? "−" : ""}${(abs / 1_000_000).toLocaleString("ru-RU", { maximumFractionDigits: 2 })}`;
-  return value === 0 ? "0" : String(value);
-};
+/** Подпись значения на графике в «млн» (без единицы) — правило D-037: «33,7», «36,450». */
+export const mln = (value: number) => value === 0 ? "0" : inUnit(value, "млн");
 // Деления оси — до двух знаков, чтобы шаг читался ровным (0,75 · 1,5 · 2,25).
 const tickText = (value: number) => value === 0 ? "0" : (value / 1_000_000).toLocaleString("ru-RU", { maximumFractionDigits: 2 });
 export const sum = (value: number) => `${value < 0 ? "−" : ""}${Math.abs(value).toLocaleString("ru-RU")} сум`;

@@ -195,3 +195,12 @@ export const bucketLabel = (range: Range, step: Step) => step === "month"
   : `${d(range.from)} ${abbr[m(range.from)]}`;
 export const daysText = (n: number) => `${n} ${n % 10 === 1 && n % 100 !== 11 ? "день" : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? "дня" : "дней"}`;
 export const presetLabel = (key: PeriodState["preset"]) => presetList.find(item => item.key === key)?.label ?? "Свои даты";
+
+/** Подпись сравнения в строке периода (D-038): «Сравнение с 1–23 октября»; при разной длине — длины отрезков.
+    perDay — плитки считают проценты в среднем за день («Финансы»). */
+export function compareCaption(state: Range, cmp: Range | null, today: string, perDay = false) {
+  if (!cmp) return "Сравнение выключено";
+  const a = length(state), b = length(cmp);
+  const base = `Сравнение с ${rangeText(cmp, today)}`;
+  return a === b ? base : `${base} · отрезки разной длины: ${daysText(a)} и ${daysText(b)}${perDay ? ", главное — в среднем за день" : ""}`;
+}
