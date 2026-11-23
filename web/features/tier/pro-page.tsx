@@ -22,8 +22,8 @@ async function lockedMetrics(requests: { name: keyof SlotProps; context: unknown
   const seen = new Set<FeatureKey>();
   const out: { feature: FeatureKey; metric: ProMetric }[] = [];
   for (const { name, context } of requests) for (const module of modules) for (const entry of module[name] ?? []) {
-    // Список один для обеих версий: функции, закрытые в Базовой. В Pro они отмечены «Открыто».
-    if (seen.has(entry.feature) || accessFor(entry.feature, "basic") === "open" || !entry.preview) continue;
+    // Список один для обеих версий: готовые функции, закрытые в Базовой (выключенные флажком не показываются). В Pro они отмечены «Открыто».
+    if (seen.has(entry.feature) || accessFor(entry.feature, "basic") !== "locked" || !entry.preview) continue;
     seen.add(entry.feature);
     const metric = await (entry.preview as (props: unknown) => Promise<ProMetric | null>)(context).catch(() => null);
     if (metric) out.push({ feature: entry.feature, metric });
