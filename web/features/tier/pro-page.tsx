@@ -67,7 +67,7 @@ export async function ProPage() {
       <ul className="list pro-page-list">{rows.map(({ features: keys, metric }) =>
         <li key={keys[0]} className="lrow">
           <span className="lrow-main"><span className="lrow-title">{keys.map(key => features[key].title).join(", ")}</span><span className="lrow-sub">{metric.label}</span></span>
-          <span className="lrow-end num">{metric.value.toLocaleString("ru-RU")}{metric.unit ? ` ${metric.unit}` : ""}{tier === "pro" && <span className="pro-open">Открыто</span>}</span>
+          <span className="lrow-end num">{metric.value.toLocaleString("ru-RU")}{metric.unit ? ` ${metric.unit}` : ""}</span>
         </li>)}</ul>
     </Section>}
     <Section title="Версия кабинета" id="version" description="Переключить можно в любой момент, данные не меняются.">

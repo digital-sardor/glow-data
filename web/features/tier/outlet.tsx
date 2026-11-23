@@ -9,6 +9,7 @@ import { accessFor, type FeatureKey } from "../../lib/features";
 import { currentTier, type Tier } from "./data";
 import { ProMore } from "./pro-more";
 import type { ModuleSlots, SlotProps } from "./slots";
+import type { ProMetric } from "./gate";
 
 const modules: ModuleSlots[] = [medical, schedule, dayplan, services, stock, retention, profit];
 
@@ -30,7 +31,14 @@ export async function FeatureSlot<K extends keyof SlotProps>({ name, context, wh
     .filter(entry => !where || where(entry.feature))
     .map(entry => ({ ...entry, key: `${index}-${entry.feature}`, access: accessFor(entry.feature, tier) })));
   const open = entries.filter(entry => entry.access === "open");
-  const locked = (await Promise.all(entries.filter(entry => entry.access === "locked" && entry.preview).map(async entry => {
+  type Lockable = { feature: FeatureKey; access: string; preview?: (props: never) => Promise<ProMetric | null> };
+  const pickToday = (): Lockable[] => modules.flatMap(module => (module.today ?? [])
+    .filter(entry => !where || where(entry.feature))
+    .map(entry => ({ feature: entry.feature, preview: entry.preview as Lockable["preview"], access: accessFor(entry.feature, tier) })));
+  // «Сегодня» — один экран с двумя местами (today вверху, todayEnd внизу): закрытые функции обоих мест — одной
+  // строкой «Ещё в Pro» внизу, а не двумя блоками (K, круг 6). Контекст обоих мест — дата дня.
+  const lockable: Lockable[] = name === "today" ? [] : name === "todayEnd" ? [...pickToday(), ...entries as Lockable[]] : entries as Lockable[];
+  const locked = (await Promise.all(lockable.filter(entry => entry.access === "locked" && entry.preview).map(async entry => {
     const metric = await entry.preview!(context as never);
     return metric && (metric.value !== 0 || name.startsWith("settings")) ? { feature: entry.feature, metric } : null;
   }))).filter(item => item !== null);

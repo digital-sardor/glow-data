@@ -104,7 +104,8 @@ async function checkBrowser(user, id) {
     const failures = [];
     page.on("pageerror", error => failures.push(error.message));
     await authenticate(page, user, false);
-    const entry = page.getByRole("link", { name: "Открыть список" });
+    // При открытом «Плане дня» вход в «Вернуть» — ссылка внизу плана (K, круг 6), иначе — блок «Вернуть».
+    const entry = page.getByRole("link", { name: /^(Открыть список|Весь список «Вернуть»)$/ });
     if (!await entry.count()) {
       assert.notEqual(process.env.RETENTION_TEST_ENABLED, "1", "На тестовой сборке включите retention и templates");
       assert.equal((await page.goto("/cabinet/retention")).status(), 404);

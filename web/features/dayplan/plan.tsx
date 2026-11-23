@@ -7,6 +7,7 @@ import { dateText, money } from "../../lib/practice";
 import { endTime, minutesOf } from "../schedule/time";
 import { appointmentUrl } from "./bookings";
 import { dayPlan, type DayAction } from "./index";
+import { can } from "../../lib/features";
 
 const icons = { return: "send", debt: "debt", remind: "bell", prepare: "plan", buy: "stock" } as const;
 
@@ -33,6 +34,7 @@ export async function TodayPlan({ date, view }: { date: string; view?: string })
   if (view && view !== "day") return null;
   const plan = await dayPlan(date);
   if (!plan) return null;
+  const retention = await can("retention");
   const { current, balance, last, clock, actions } = plan;
   const wait = current ? minutesOf(current.time) - minutesOf(clock.time) - (current.date < date ? 1440 : 0) : 0;
   const kinds: DayAction["kind"][] = ["prepare", "debt", "return", "remind", "buy"];
@@ -73,7 +75,7 @@ export async function TodayPlan({ date, view }: { date: string; view?: string })
         )}
         <DayCounter {...plan.counter} />
       </div>
-      <Section title="План дня" icon="plan" count={actions.length}>
+      <Section title="План дня" icon="plan">
         {actions.length ? (
           <Stack>
             <ActionRows rows={visible.slice(0, 4)} />
@@ -86,6 +88,8 @@ export async function TodayPlan({ date, view }: { date: string; view?: string })
                 </p>}
               </Disclosure>
             )}
+            {/* Вход в «Вернуть»: при открытом плане отдельного блока на «Сегодня» нет, поводы уже в плане (K, круг 6). */}
+            {retention && <ActionLink href="/cabinet/retention" variant="ghost" size="sm" icon="send">Весь список «Вернуть»</ActionLink>}
           </Stack>
         ) : (
           <Empty icon="check" title="На сегодня действий пока нет" />

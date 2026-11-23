@@ -30,6 +30,9 @@ await withTestCabinet("dayplan-stats", async (user) => {
 });
 
 const preview = process.env.N2_DAYPLAN_PREVIEW === "1";
+// «Ваша неделя», Пульс и Советник выключены по порогу оценки экрана (K, круг 6). Их приёмка — N2_DAYPLAN_INSIGHTS=1
+// после включения ключей weekSummary, pulse и advisor.
+const insights = preview && process.env.N2_DAYPLAN_INSIGHTS === "1";
 const shots = process.env.N2_DAYPLAN_SHOTS;
 await withTestCabinet("dayplan", async (user) => {
   const fixture = await user.inCabinet(async (sql) => {
@@ -157,10 +160,8 @@ await withTestCabinet("dayplan", async (user) => {
     }
     const bell = page.locator(".dayplan-notifications > a"),
       week = page.locator("#day-week");
-    if (preview) {
-      await bell.waitFor();
-      await week.waitFor();
-    }
+    if (preview) await bell.waitFor();
+    if (insights) await week.waitFor();
     if (await week.count()) {
       assert.match(await week.locator(".fit-full").first().textContent(), /800\s000/);
       await week.locator("#day-milestones summary").click();
@@ -323,7 +324,7 @@ await withTestCabinet("dayplan", async (user) => {
     await page.goto("/cabinet/analytics");
     const pulse = page.locator("#cabinet-pulse"),
       advisor = page.locator("#day-advisor");
-    if (preview) {
+    if (insights) {
       await pulse.waitFor();
       await advisor.waitFor();
     }
@@ -348,7 +349,7 @@ await withTestCabinet("dayplan", async (user) => {
     await page.goto("/cabinet?day=" + otherDate[0].tomorrow);
     assert.equal(new URL(page.url()).pathname, "/cabinet");
     assert.equal(await close.count(), 0);
-    if (preview) {
+    if (insights) {
       await user.inCabinet(async (sql) => {
         await sql`insert into glow.visits(client_id,visited_on) values(${fixture.debt},(glow.business_date()-interval '1 year')::date)`;
         await sql`with added as (

@@ -67,6 +67,8 @@ export async function RetentionTeaser() {
 }
 
 export async function RetentionToday({ date }: { date: string }) {
+  // При открытом «Плане дня» поводы вернуть клиенток уже стоят в плане — отдельный блок повторял бы их (круг 6).
+  if (await can("dayplan")) return null;
   const rows = await dueList(date);
   const summary = summarizeQueue(rows);
   // На «Сегодня» — одна строка-сводка со ссылкой: сам список живёт на «Вернуть», а «Кому написать» уже есть выше (круг 4).
