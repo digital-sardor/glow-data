@@ -326,7 +326,7 @@ function ServicesBlock({ data }: { data: Analytics }) {
   const margins = data.services.filter(row => row.count >= 5 && row.cost > 0).sort((a, b) => b.after - a.after);
   return <Section title="Услуги" icon="sparkle" description="Что приносит деньги и что остаётся после препаратов" className="an-block">
     <ChartSwitch label="услуги" chart={<ValueBars caption="Выручка по услугам" rows={data.services.map(row => ({ label: row.name, value: row.revenue, text: mln(row.revenue),
-      note: `${visitsText(row.count)} · средняя ${row.avg !== null ? sum(row.avg) : "—"} · после препаратов ${mln(row.after)}${row.revenue ? ` (${pct(row.after, row.revenue)} %)` : ""}` }))} />}
+      note: `${visitsText(row.count)} · средняя ${row.avg !== null ? sum(row.avg) : "—"} · после препаратов ${mln(row.after)}${row.revenue ? ` (${String(pct(row.after, row.revenue)).replace("-", "−")} %)` : ""}` }))} />}
       table={<table className="tbl"><thead><tr><th>Услуга</th><th className="num">Визитов</th><th className="num">Выручка</th><th className="num">Средняя цена</th>
         <th className="num">Препараты</th><th className="num">Остаток</th></tr></thead>
         <tbody>{data.services.map(row => <tr key={row.id}><td>{row.name}</td><td className="num">{row.count}</td><td className="num">{sum(row.revenue)}</td>

@@ -10,7 +10,7 @@ import { OnceHint } from "../../../../components/ui/once-hint";
 import { ClientProfileFields } from "../../../../components/clients/fields";
 import { BeforeAfter, NoteActions, ShowMore, TimelineFilter, type PhotoPair, type TimelineKind } from "../../../../components/clients/card-parts";
 import { ContactLinks, StatusPill } from "../../../../components/clients/workspace";
-import { agoText, daysText, fullSum, inText, plural, rhythmText } from "../../../../components/clients/format";
+import { agoText, daysText, fullSum, inText, plural, rhythmText, telHref } from "../../../../components/clients/format";
 const yearsText = (n: number) => `${n} ${plural(n, "год", "года", "лет")}`;
 import { clientBalance } from "../../../../lib/balances";
 import { cabinetTags, channelLabels, clientNotes, clientSummaries, statusHints } from "../../../../lib/clients";
@@ -127,7 +127,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   /* ---------- единая лента ---------- */
   const items: Item[] = [
     ...data.history.map(visit => ({ key: "v" + visit.id, kind: "visit" as const, day: visit.day,
-      node: <VisitDetails visit={visit} back={back} /> })),
+      node: <VisitDetails visit={visit} back={`${back}#history`} /> })),
     ...upcoming.map(appointment => ({ key: "a" + appointment.id, kind: "appointment" as const, day: appointment.day,
       node: <Link className="cl-tl-link" href={`/cabinet/appointments/${appointment.id}`}><b><span className="cl-tl-date">{dateText(appointment.day)} · </span>{appointment.time}</b>
         <span>Запись впереди{appointment.service ? ` · ${appointment.service}` : ""}</span></Link> })),
@@ -145,7 +145,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
     ...data.notes.map(note => ({ key: "n" + note.id, kind: "note" as const, day: note.at,
       node: <div className="cl-tl-text"><b><span className="cl-tl-date">{dateText(note.at)} · </span>заметка{note.pinned ? " · закреплена" : ""}</b><span>{note.body}</span></div> })),
     ...(data.unlinkedPhotos.length ? [{ key: "photos", kind: "photo" as const, day: data.unlinkedPhotos[0].day,
-      node: <div className="cl-tl-text"><b>Фото без визита</b><PhotoLinks photos={data.unlinkedPhotos} back={back} /></div> }] : []),
+      node: <div className="cl-tl-text"><b>Фото без визита</b><PhotoLinks photos={data.unlinkedPhotos} back={`${back}#history`} /></div> }] : []),
   ].sort((a, b) => b.day.localeCompare(a.day) || a.key.localeCompare(b.key));
   const counts = items.reduce<Partial<Record<TimelineKind, number>>>((acc, item) => ({ ...acc, [item.kind]: (acc[item.kind] ?? 0) + 1 }), {});
   const thisYear = today.slice(0, 4);
@@ -172,7 +172,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
     <PageHeader title={c.name} back="/cabinet/clients" backLabel="К списку клиентов"
       subtitle={[c.phone, c.source].filter(Boolean).join(" · ") || undefined}
       actions={<>
-        {c.phone && <ActionLink href={`tel:+${c.phone.replace(/\D/g, "")}`} size="sm" variant="quiet" icon="phone" className="act-compact" aria-label="Позвонить"><span className="act-label">Позвонить</span></ActionLink>}
+        {c.phone && <ActionLink href={telHref(c.phone)} size="sm" variant="quiet" icon="phone" className="act-compact" aria-label="Позвонить"><span className="act-label">Позвонить</span></ActionLink>}
         <ActionLink href={`/cabinet?client=${id}#quick-appointment`} size="sm" variant="primary" icon="plus">Записать</ActionLink>
       </>}>
       <div className="cl-card-meta">
@@ -346,9 +346,9 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
           {photos.length ? <div className="cl-photo-days">
             {data.history.filter(visit => visit.photos.length).map(visit => <div key={visit.id} className="cl-photo-day">
               <h3>{dateText(visit.day)}<small>{visit.services.map(line => line.name).join(", ")}</small></h3>
-              <PhotoLinks photos={visit.photos} back={back} />
+              <PhotoLinks photos={visit.photos} back={`${back}#photos`} />
             </div>)}
-            {data.unlinkedPhotos.length > 0 && <div className="cl-photo-day"><h3>Без визита</h3><PhotoLinks photos={data.unlinkedPhotos} back={back} /></div>}
+            {data.unlinkedPhotos.length > 0 && <div className="cl-photo-day"><h3>Без визита</h3><PhotoLinks photos={data.unlinkedPhotos} back={`${back}#photos`} /></div>}
           </div> : <Empty icon="camera" title="Фото пока нет.">Фото снимают на экране приёма — «до» в начале, «после» в конце.</Empty>}
         </Section>
       </div>

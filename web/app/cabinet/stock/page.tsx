@@ -20,7 +20,7 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
       <Input label="Препарат" name="product" list="stock-products" maxLength={160} required autoComplete="off" defaultValue={receive} />
       <datalist id="stock-products">{data.productNames.map(product => <option key={product.name} value={product.name}>{product.unit}</option>)}</datalist>
       <Row>
-        <Input label="Единица" name="unit" maxLength={40} required placeholder="шприц" defaultValue={known?.unit} />
+        <Input label="Единица" name="unit" maxLength={40} required placeholder="например, шприц" defaultValue={known?.unit} />
         <Input label="Серия партии" name="series" maxLength={80} required />
       </Row>
       <Row>

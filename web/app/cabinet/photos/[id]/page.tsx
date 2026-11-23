@@ -27,7 +27,7 @@ export default async function PhotoPage({ params, searchParams }: {
     return { ...found, photos };
   });
   const { back } = await searchParams;
-  const parts = typeof back === "string" ? /^\/cabinet\/(?:appointments|clients)\/([a-f0-9-]+)$/i.exec(back) : null;
+  const parts = typeof back === "string" ? /^\/cabinet\/(?:appointments|clients)\/([a-f0-9-]+)(?:#(?:photos|history))?$/i.exec(back) : null;
   const fallback = data.appointment_id ? `/cabinet/appointments/${data.appointment_id}` : `/cabinet/clients/${data.client_id}`;
   const returnTo = parts && identifier(parts[1]) ? back! : fallback;
   const list: ViewerPhoto[] = data.photos.map(photo => ({

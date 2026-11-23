@@ -38,7 +38,8 @@ export function PhotoCapture({ appointmentId, initial = "before", initialPhotos,
   /** Полоса: плитка «добавить» и миниатюры в один ряд, тип и ракурс — в раскрытии (экран закрытия приёма). */
   compact?: boolean;
 }) {
-  const [kind, setKind] = useState(initial);
+  // После перезагрузки: если «До» уже снято, следующий снимок по умолчанию — «После» (критик-косметолог, круг 3).
+  const [kind, setKind] = useState<PhotoKind>(() => initial === "before" && initialPhotos.some(photo => photo.kind === "before") ? "after" : initial);
   const [angle, setAngle] = useState("");
   const [added, setAdded] = useState<Photo[]>([]);
   const [busy, setBusy] = useState(false);
