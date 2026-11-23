@@ -60,6 +60,14 @@ function AgreementGroup({ title, items, day, today, tone }: { title: string; ite
 
 const hourLabel = (minutes: number) => `${String(Math.floor(minutes / 60)).padStart(2, "0")}:00`;
 
+// Без графика (новый кабинет) время новой записи по умолчанию — ближайшие ровные 15 минут, не позже 23:45.
+// С графиком — первое свободное рабочее окно (F, находка тестировщиков: ночное время давало предупреждение).
+const nextSlot = (time: string) => {
+  const [hours, minutes] = time.split(":").map(Number);
+  const total = Math.min(23 * 60 + 45, Math.ceil((hours * 60 + minutes) / 15) * 15);
+  return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
+};
+
 export default async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: string; client?: string; steps?: string; time?: string; minutes?: string; view?: string }> }) {
   const { day: requested, client: preset, steps: askSteps, time: requestedTime, minutes: requestedMinutes, view: requestedView } = await searchParams;
   const data = await cabinet(async sql => {
@@ -78,7 +86,8 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     const startDay = day < clock.day ? clock.day : day;
     const next = !explicitTime && rules ? await nextFreeSlot(sql, startDay, bookingMinutes ?? defaultDuration, rules) : null;
     const bookingDay = explicitTime ? day : next?.date ?? day;
-    const bookingTime = explicitTime ?? next?.time ?? "";
+    const hasHours = !!rules && (rules.weekly.some(row => row.from && row.to) || rules.exceptions.some(row => row.kind === "hours"));
+    const bookingTime = explicitTime ?? next?.time ?? (hasHours ? "" : nextSlot(clock.time));
     const monday = addDays(day, -((new Date(day + "T00:00:00Z").getUTCDay() + 6) % 7));
     const steps = await firstSteps(sql, financesSeen);
     const [open] = steps.visit ? [] : await sql<{ id: string }[]>`

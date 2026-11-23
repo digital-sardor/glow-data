@@ -49,7 +49,13 @@ await withTestCabinet("existing", async user => {
     const agreements = page.locator("#agreements");
     await agreements.waitFor();
     const [r, a] = await Promise.all([records.boundingBox(), agreements.boundingBox()]);
-    assert.ok(r && a && a.x >= r.x + r.width && Math.abs(a.y - r.y) < 2, "«Кому написать» во второй колонке на одном уровне с записями");
+    if (await page.locator("#day-plan").count()) {
+      // С «Планом дня» (K, круг 8) раскладка другая: записи, «Кому написать» и план — своя сетка. Проверяем, что блоки не наезжают.
+      const apart = r && a && (a.x >= r.x + r.width - 1 || a.y >= r.y + r.height - 1 || r.x >= a.x + a.width - 1);
+      assert.ok(apart && a.x + a.width <= 1440, `«Кому написать» не наезжает на записи: ${JSON.stringify({ r, a })}`);
+    } else {
+      assert.ok(r && a && a.x >= r.x + r.width && Math.abs(a.y - r.y) < 2, `«Кому написать» во второй колонке на одном уровне с записями: ${JSON.stringify({ r, a })}`);
+    }
     await noSideScroll();
 
     // Базовая: «Таблица», «Доска» и «Движения» спрятаны; сохранённый вид «Таблица» показывается карточками.
