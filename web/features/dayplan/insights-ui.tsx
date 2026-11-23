@@ -10,7 +10,13 @@ export function DayCounter({ earned, pending, unknown }: { earned: number; pendi
   const total = earned + pending;
   return (
     <Section id="day-counter" title="Выручка дня" icon="cash">
-      {total > 0 && earned >= 0 ? (
+      {/* До первого начисления полоса — сплошная штриховка «0 из плана»: вместо неё одна строка (круг 7, K). */}
+      {earned === 0 && pending > 0 ? (
+        <p className="dayplan-counter-wait">
+          <b>{money(pending)}</b> <span className="muted">— по записям на сегодня, пока ничего не начислено</span>
+          {unknown > 0 && <span className="muted">. Записей без цены: {unknown}</span>}
+        </p>
+      ) : total > 0 && earned >= 0 ? (
         <Meter
           label="Выручка дня"
           total={total}
