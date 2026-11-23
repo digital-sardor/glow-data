@@ -17,6 +17,8 @@ const cabinetId = query(`select cabinet_id from glow.accounts where email = '${e
 const client = query(`select c.id from glow.clients c where c.cabinet_id = '${cabinetId}' and exists (select from glow.visits v where v.client_id = c.id) order by c.name limit 1;`);
 const booked = query(`select a.id from glow.appointments a where a.cabinet_id = '${cabinetId}' and a.status = 'booked'
   and not exists (select from glow.visits v where v.appointment_id = a.id) order by a.scheduled_on, a.scheduled_at limit 1;`);
+// Клиент с наибольшим числом визитов — у него самые длинные суммы в ряду чисел карточки.
+const busiest = query(`select v.client_id from glow.visits v where v.cabinet_id = '${cabinetId}' group by v.client_id order by count(*) desc limit 1;`);
 const pages = [
   ["today", "/cabinet"],
   ["quick", "/cabinet#quick-appointment"],
@@ -70,7 +72,7 @@ const browser = await browserForTest();
 const failures = [];
 let checked = 0;
 try {
-  for (const width of [1440, 768, 375]) {
+  for (const width of [1440, 768, 440, 375]) {
     for (const scheme of width === 1440 ? ["light", "dark"] : ["light"]) {
       const context = await browser.newContext({ baseURL: base.href, viewport: { width, height: width < 768 ? 812 : 900 },
         isMobile: width < 768, hasTouch: width < 768, locale: "ru-RU", timezoneId: "Asia/Tashkent", colorScheme: scheme });
@@ -102,6 +104,27 @@ try {
           return top && (last === top || last.contains(top) || top.contains(last)) ? null : `${last.textContent?.trim().slice(0, 30)} закрыт ${top?.className}`;
         });
         if (covered) failures.push(`${name} @${width}: низ страницы — ${covered}`);
+      }
+
+      // Ряд главных чисел карточки клиента: значение с единицей целиком, не закрыто соседней ячейкой и не срезано.
+      for (const id of [client, busiest]) {
+        await page.goto(`/cabinet/clients/${id}`);
+        await page.waitForLoadState("networkidle");
+        const clipped = await page.evaluate(() => [...document.querySelectorAll(".cl-numbers > div")].flatMap((cell, i, all) => {
+          const dd = cell.querySelector("dd");
+          if (!dd) return [];
+          const range = document.createRange(); range.selectNodeContents(dd);
+          const text = range.getBoundingClientRect(), box = dd.getBoundingClientRect(), next = all[i + 1]?.getBoundingClientRect();
+          const bad = dd.scrollWidth > dd.clientWidth + 1 || text.right > box.right + 1 || (next && next.top < box.bottom && next.left < text.right - 1);
+          return bad ? [`«${dd.textContent.trim()}»`] : [];
+        }));
+        if (clipped.length) failures.push(`client @${width}: в ряду чисел обрезано ${clipped.join(", ")}`);
+        // Слово-подсказка («Аванс»): знак «?» стоит после слова и не закрывает его (круг поверх слова — находка 23.11).
+        const covered = await page.evaluate(() => [...document.querySelectorAll(".term-word")].flatMap(word => {
+          const mark = getComputedStyle(word, "::after");
+          return mark.content !== "none" && (mark.position === "absolute" || parseFloat(mark.width) > 24) ? [word.textContent.trim()] : [];
+        }));
+        if (covered.length) failures.push(`client @${width}: знак подсказки поверх слова ${covered.join(", ")}`);
       }
 
       // Клавиатура на телефоне (T2-13): пока фокус в поле, нижняя панель разделов не закрывает поле.

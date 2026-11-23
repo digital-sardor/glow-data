@@ -344,10 +344,11 @@ html .refund-warn:has(> .check-row) > p { display: flex; gap: 10px; margin: 0; }
 html .refund-warn .check-row, html .refund-warn .check-row * { overflow-wrap: normal; word-break: normal; hyphens: manual; }
 html .refund-warn > .check-row { width: 100%; }
 /* 15. Находки тестировщиков (G2). */
-/* T2-05: на сенсорном экране область нажатия не меньше 44 px — рисунок элементов не меняется. */
+/* T2-05: на сенсорном экране область нажатия не меньше 44 px — рисунок элементов не меняется.
+   Без .term-word: у неё своя зона касания и знак «?» в ::after (base.css), иначе знак растягивался в круг поверх слова. */
 @media (pointer: coarse) {
-  html :is(.chip, .seg a, .seg button, .link-btn, .term-word, .cl-views button, .once-hint button) { position: relative; }
-  html :is(.chip, .seg a, .seg button, .link-btn, .term-word, .cl-views button, .once-hint button)::after {
+  html :is(.chip, .seg a, .seg button, .link-btn, .cl-views button, .once-hint button) { position: relative; }
+  html :is(.chip, .seg a, .seg button, .link-btn, .cl-views button, .once-hint button)::after {
     content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
   }
   /* T2-11: настоящие поля даты и списки — 16 px, иначе iPhone увеличивает страницу при фокусе. */
@@ -406,3 +407,13 @@ html .nav-pending {
 @media (prefers-reduced-motion: reduce) { html .nav-pending { animation: none; background: var(--accent); opacity: 0.6; } }
 /* T2-07: на телефоне главные числа карточки — листаемая полоса, ячейка по ширине значения (без многоточия). */
 @container page (max-width: 599px) { html .cl-card .cl-numbers > div { min-width: max-content; } }
+/* Ряд главных чисел карточки на телефоне (замечание оркестратора 23.11: «15 550 000 су|м»). Колонка была
+   minmax(118px, max-content): в прокручиваемом ряду свободного места нет, и колонка оставалась 118 px, а ячейка
+   шире — соседняя закрывала конец суммы. Теперь колонка ровно по содержимому, не уже 118 px. */
+@container page (max-width: 599px) {
+  html .cl-numbers { grid-auto-columns: max-content; }
+  html .cl-numbers > div { width: max-content; min-width: 118px; }
+  html .cl-numbers dd, html .cl-numbers dd * { overflow: visible; text-overflow: clip; }
+}
+/* Пояснение под заголовком листа («Новый клиент»): тихая строка, отступ до первого поля. */
+html .sheet-lead { margin: 0 4px 14px; font-size: var(--t-sm); color: var(--ink-3); }
