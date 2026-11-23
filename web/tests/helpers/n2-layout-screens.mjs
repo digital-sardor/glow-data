@@ -31,6 +31,7 @@ export function workingScreens(ids, tier, enabled) {
     { name: "login", path: "/login", selector: "form input[type=password]" },
     { name: "register", path: "/register", selector: "form input[type=password]" },
     { name: "welcome", path: "/welcome", selector: "#owner_name", expand: true },
+    { name: "pro-overview", path: "/cabinet/pro", selector: 'h1:text-is("Что даёт Pro")', expand: true },
     { name: "settings", path: "/cabinet/settings", selector: "main h1", expand: true },
     { name: "settings-version", path: "/cabinet/settings#version", selector: '[data-tier="' + tier + '"][aria-checked="true"]' },
     { name: "today", path: today, selector: "#agreements", expand: true },
@@ -61,7 +62,7 @@ export function workingScreens(ids, tier, enabled) {
     { name: "finance-operations", path: finance + "&ops=1#operations", selector: '#operations h2:text-is("Все операции")' },
     form("finance-period", finance, "button.period-trigger"),
     ...(pro ? analyticsTabs
-      : [{ name: "analytics-locked", path: analytics, selector: ".pro-lock" }]),
+      : [{ name: "analytics-basic", path: analytics, selector: 'section h2:text-is("За последние 12 месяцев")', expand: true }]),
     { name: "services", path: catalog, selector: ".price-row", expand: true },
     { name: "new-service", path: catalog + "?service=new", selector: ".service-editor", expand: true },
     { name: "passport", path: catalog + "?service=" + ids.service, selector: ".service-editor", expand: true },
@@ -97,7 +98,7 @@ export async function publishedModules(page, ids) {
 
 // Третья волна появляется под флажками. Берём только входы, доступные данной версии.
 // Объявленная рабочая ссылка всегда попадает в матрицу, даже если переход затем упадёт.
-export async function additionalScreens(page, ids) {
+export async function additionalScreens(page, ids, enabled) {
   const routes = new Map();
   const links = async (path, selector) => {
     const response = await page.goto(path, { waitUntil: "load" });
@@ -137,8 +138,16 @@ export async function additionalScreens(page, ids) {
       if (path === growth + "/import") routes.set("growth-import-preview", {
         name: "growth-import-preview", path, selector: '[aria-label="Предпросмотр списка"]',
         async prepare(page) {
-          await page.locator('textarea[name="contacts"]').fill(ids.sampleContacts);
-          await page.getByRole("button", { name: "Предпросмотр", exact: true }).click();
+          const field = page.locator('textarea[name="contacts"]');
+          const button = page.getByRole("button", { name: "Предпросмотр", exact: true });
+          await field.fill(ids.sampleContacts);
+          // Если WebKit успел заполнить серверный HTML до подключения обработчика,
+          // повторяем только ввод текста. Запрос предпросмотра отправляется один раз.
+          if (!await button.click({ trial: true, timeout: 1500 }).then(() => true, () => false)) {
+            await field.fill("");
+            await field.fill(ids.sampleContacts);
+          }
+          await button.click();
         },
       });
     }
@@ -154,14 +163,17 @@ export async function additionalScreens(page, ids) {
       });
     }
   }
-  const finance = financePath(ids);
-  await links(finance, 'a[href^="/cabinet/finances"]');
-  await page.locator("#operations").waitFor({ state: "attached" });
-  const tabs = await page.locator('main [role="tab"][aria-controls]').evaluateAll(items =>
-    items.map(el => ({ id: el.id.replace(/^tab-/, ""), panel: el.getAttribute("aria-controls") })));
-  for (const tab of tabs) {
-    const name = "finance-tab-" + tab.id;
-    routes.set(name, { name, path: finance + "#" + tab.id, selector: "#" + tab.panel + ":not([hidden])", expand: true });
+  const tabGroups = [{ prefix: "finance", path: financePath(ids), ready: "#operations" }];
+  if (enabled.retention) tabGroups.push({ prefix: "retention", path: "/cabinet/retention", ready: "main h1" });
+  for (const group of tabGroups) {
+    await links(group.path, 'a[href^="/cabinet/"]');
+    await page.locator(group.ready).first().waitFor({ state: "attached" });
+    const tabs = await page.locator('main [role="tab"][aria-controls]').evaluateAll(items =>
+      items.map(el => ({ id: el.id.replace(/^tab-/, ""), panel: el.getAttribute("aria-controls") })));
+    for (const tab of tabs) {
+      const name = group.prefix + "-tab-" + tab.id;
+      routes.set(name, { name, path: group.path + "#" + tab.id, selector: "#" + tab.panel + ":not([hidden])", expand: true });
+    }
   }
   return [...routes.values()];
 }

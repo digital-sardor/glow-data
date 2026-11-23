@@ -377,17 +377,21 @@ async function run({ includeCabinet = true } = {}) {
   console.log("n2-layout: всё чисто");
 }
 
+export async function checkLayoutSuite() {
+  const failures = [];
+  if (process.env.N2_LAYOUT_SKETCHES !== "0") {
+    try { await run({ includeCabinet: false }); } catch (error) { failures.push(error); }
+  }
+  const { checkWorkingLayout } = await import("./n2-layout-working.mjs");
+  try { await checkWorkingLayout(audit); } catch (error) { failures.push(error); }
+  if (failures.length) throw new AggregateError(failures, "Страж вёрстки нашёл замечания");
+}
+
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   // Точечные вызовы модулей сохраняют свои пути, учётные данные и область.
   if (process.env.N2_LAYOUT_PATHS || process.env.N2_LAYOUT_CABINET === "0" || process.env.N2_LAYOUT_SCOPE) {
     await run();
   } else {
-    const failures = [];
-    if (process.env.N2_LAYOUT_SKETCHES !== "0") {
-      try { await run({ includeCabinet: false }); } catch (error) { failures.push(error); }
-    }
-    const { checkWorkingLayout } = await import("./n2-layout-working.mjs");
-    try { await checkWorkingLayout(audit); } catch (error) { failures.push(error); }
-    if (failures.length) throw new AggregateError(failures, "Страж вёрстки нашёл замечания");
+    await checkLayoutSuite();
   }
 }

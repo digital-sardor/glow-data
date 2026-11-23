@@ -11,6 +11,18 @@ import { withLayoutCabinet } from "./helpers/n2-layout-fixture.mjs";
 const web = fileURLToPath(new URL("../", import.meta.url));
 const sizes = { 375: 812, 440: 956, 768: 1024, 1440: 900 };
 const list = (key, fallback) => process.env[key]?.split(",").map(s => s.trim()) ?? fallback;
+// На общем dev-сервере Next может перезагрузить вкладку, пока меняется другой модуль.
+// Повторяем только прерванную навигацию. Ошибки HTTP, геометрии и отсутствующие элементы остаются ошибками.
+async function acrossReload(page, visit) {
+  for (let attempt = 0; ; attempt++) {
+    try { return await visit(); }
+    catch (error) {
+      if (attempt >= 2 || page.isClosed() || !/context was destroyed|frame was detached|ERR_ABORTED|NS_BINDING_ABORTED/i.test(error.message)) throw error;
+      await page.waitForTimeout(750);
+    }
+  }
+}
+
 async function openScreen(page, screen) {
   const response = await page.goto(screen.path, { waitUntil: "load", timeout: 60000 });
   assert.equal(response?.status(), 200, "Ответ сервера");
@@ -62,6 +74,13 @@ export async function checkWorkingLayout(audit) {
   for (const width of widths) assert.ok(Object.hasOwn(sizes, width));
   for (const theme of themes) assert.ok(["light", "dark"].includes(theme));
   for (const tier of tiers) assert.ok(["basic", "pro"].includes(tier));
+  // В WebKit при горячей смене темы часть невидимого текста может один кадр
+  // сохранять старый цвет. Открываем каждую тему с первого кадра в своём контексте.
+  const palettes = process.env.TEST_BROWSER === "webkit" ? themes.map(theme => [theme]) : [themes];
+  const devices = [true, false].flatMap(touch => {
+    const deviceWidths = widths.filter(width => (width < 1024) === touch);
+    return deviceWidths.length ? palettes.map(palette => ({ touch, deviceWidths, palette })) : [];
+  });
   const names = list("N2_LAYOUT_SCREENS", null);
   const root = join(web, "tmp/night2/L");
   await mkdir(root, { recursive: true });
@@ -73,6 +92,8 @@ export async function checkWorkingLayout(audit) {
   if (shots) await mkdir(shots, { recursive: true });
   await withLayoutCabinet(async (user, id, ids) => withTestCabinet("layout-welcome", async newcomer => {
     const browser = await browserForTest();
+    const environment = { browser: browser.browserType().name(), version: browser.version(),
+      startedAt: new Date().toISOString(), candidates: process.env.N2_LAYOUT_CANDIDATES === "1", widths, themes, tiers };
     try {
       const onboarding = await browser.newContext({ baseURL: base.href });
       await authenticate(await onboarding.newPage(), newcomer, false);
@@ -83,27 +104,25 @@ export async function checkWorkingLayout(audit) {
       await authenticate(await login.newPage(), user, false);
       const cookies = await login.cookies();
       const discovery = await login.newPage();
-      const enabled = await publishedModules(discovery, ids);
+      const enabled = await acrossReload(discovery, () => publishedModules(discovery, ids));
       console.log("Входы модулей в Pro:", enabled);
       for (const tier of tiers) {
         query(`insert into glow.cabinet_prefs (cabinet_id,key,value) values ('${id}','cabinet-tier','${tier}')
           on conflict(cabinet_id,key) do update set value=excluded.value`);
         await newcomer.inCabinet(sql => sql`insert into glow.cabinet_prefs (key,value) values ('cabinet-tier',${tier})
           on conflict(cabinet_id,key) do update set value=excluded.value`);
-        const extra = await additionalScreens(discovery, ids);
+        const extra = await acrossReload(discovery, () => additionalScreens(discovery, ids, enabled));
         if (process.env.N2_LAYOUT_CANDIDATES === "1") {
           const expected = ["growth", "growth-search", "growth-import", "growth-import-preview", "growth-archive", "growth-new", "growth-feedback"];
           if (tier === "pro") expected.push("growth-windows", "growth-price", "medical-show", "medical-show-exit", "medical-passport", "notifications");
           for (const name of expected) assert.ok(extra.some(s => s.name === name), "Нет входа в " + name + " для " + tier);
         }
         const screens = [...workingScreens(ids, tier, enabled), ...extra].filter(screen => !names || names.includes(screen.name));
-        for (const touch of [true, false]) {
-          const deviceWidths = widths.filter(width => (width < 1024) === touch);
-          if (deviceWidths.length === 0) continue;
+        for (const { touch, deviceWidths, palette } of devices) {
           const width = deviceWidths[0];
           const context = await browser.newContext({ baseURL: base.href, viewport: { width, height: sizes[width] }, isMobile: touch,
-            hasTouch: touch, locale: "ru-RU", timezoneId: "Asia/Tashkent", colorScheme: themes[0], reducedMotion: "reduce" });
-          await context.addInitScript(() => localStorage.setItem("glow-theme", "system"));
+            hasTouch: touch, locale: "ru-RU", timezoneId: "Asia/Tashkent", colorScheme: palette[0], reducedMotion: "reduce" });
+          await context.addInitScript(choice => localStorage.setItem("glow-theme", choice), palette.length === 1 ? palette[0] : "system");
 
           try {
             for (const screen of screens) {
@@ -113,17 +132,17 @@ export async function checkWorkingLayout(audit) {
               try {
                 const timer = setTimeout(() => { void page.close().catch(() => {}); }, 90000);
                 try {
-                  rows.push(...await measureScreen(page, audit, screen, { tier, widths: deviceWidths, themes, shots }));
+                  rows.push(...await acrossReload(page, () => measureScreen(page, audit, screen, { tier, widths: deviceWidths, themes: palette, shots })));
                 } finally { clearTimeout(timer); }
               } catch (error) {
-                errors.push({ tier, widths: deviceWidths, screen: screen.name, error: error.message.split("\n").slice(0, 3).join(" ") });
+                errors.push({ tier, widths: deviceWidths, screen: screen.name, error: error.message.split("\n").slice(0, 8).join(" ") });
                 console.error("Не проверен экран", tier, width, screen.name, errors.at(-1).error);
               } finally { await page.close(); }
               // При диагностике видно, на каком экране остановился локальный сервер.
               if (process.env.N2_LAYOUT_TRACE) console.log(tier, deviceWidths.join("/"), screen.name, rows.length);
             }
           } finally { await context.close(); }
-          await writeFile(join(report, "matrix.json"), JSON.stringify({ rows, errors }, null, 2));
+          await writeFile(join(report, "matrix.json"), JSON.stringify({ environment, rows, errors }, null, 2));
           console.log(tier, deviceWidths.join("/"), "проверено видов", rows.length, "с замечаниями", rows.filter(r => r.problems.length).length);
         }
       }

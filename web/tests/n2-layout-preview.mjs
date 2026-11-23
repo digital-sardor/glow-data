@@ -57,9 +57,13 @@ try {
   }
   process.env.TEST_BASE_URL = url;
   process.env.N2_LAYOUT_CANDIDATES = current ? "0" : "1";
-  const { audit } = await import("./n2-layout.mjs");
-  const { checkWorkingLayout } = await import("./n2-layout-working.mjs");
-  await checkWorkingLayout(audit);
+  const { audit, checkLayoutSuite } = await import("./n2-layout.mjs");
+  if (current) {
+    await checkLayoutSuite();
+  } else {
+    const { checkWorkingLayout } = await import("./n2-layout-working.mjs");
+    await checkWorkingLayout(audit);
+  }
 } finally {
   if (server && server.exitCode === null && !server.signalCode) {
     const closed = once(server, "exit");
