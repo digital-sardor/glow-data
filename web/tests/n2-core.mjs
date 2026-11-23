@@ -16,9 +16,9 @@ await withTestCabinet("core", async user => {
     await authenticate(page, user, false);
     await page.getByRole("button", { name: "Профиль и настройки" }).filter({ visible: true }).first().click();
     const sheet = page.getByRole("dialog", { name: "Профиль" });
-    await sheet.locator('button[value="pro"][aria-pressed="true"]').waitFor();
-    await sheet.getByRole("button", { name: "Базовая", exact: true }).click();
-    await sheet.locator('button[value="basic"][aria-pressed="true"]').waitFor();
+    await sheet.locator('button[value="pro"][aria-checked="true"]').waitFor();
+    await sheet.getByRole("radio", { name: /^Базовая/ }).click();
+    await sheet.locator('form[aria-busy="false"] button[value="basic"][aria-checked="true"]').waitFor();
     await sheet.getByRole("link", { name: "Настройки", exact: true }).click();
     await page.waitForURL("**/cabinet/settings");
     for (const width of [375, 1440]) {
@@ -26,7 +26,7 @@ await withTestCabinet("core", async user => {
       for (const theme of ["light", "dark"]) {
         await page.evaluate(value => localStorage.setItem("glow-theme", value), theme);
         await page.reload();
-        await page.locator(`html[data-theme="${theme}"] button[value="basic"][aria-pressed="true"]`).waitFor();
+        await page.locator(`html[data-theme="${theme}"] button[value="basic"][aria-checked="true"]`).waitFor();
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         assert.equal(await page.locator(".nav-list li").count(), 5);
         const shots = process.env.TEST_SCREENSHOT_DIR;
@@ -38,10 +38,11 @@ await withTestCabinet("core", async user => {
     }
     await page.goto("/cabinet/analytics");
     await page.getByText("Приёмов в кабинете", { exact: false }).waitFor();
-    assert.match(await page.locator(".card").innerText(), /Приёмов в кабинете\s*·\s*0/);
-    await page.getByRole("link", { name: "Выбрать версию" }).click();
-    await page.getByRole("button", { name: "Pro", exact: true }).click();
-    await page.locator('button[value="pro"][aria-pressed="true"]').waitFor();
+    const lock = page.getByRole("region", { name: "Аналитика — в Pro" });
+    assert.equal(await lock.locator(".pro-lock-figure").innerText(), "0");
+    await page.getByRole("link", { name: "Открыть в Pro" }).click();
+    await page.getByRole("radio", { name: /^Pro/ }).click();
+    await page.locator('form[aria-busy="false"] button[value="pro"][aria-checked="true"]').waitFor();
     await page.goto("/cabinet/analytics");
     await page.getByText("Аналитика появится после первых приёмов", { exact: true }).waitFor();
     await user.inCabinet(async sql => {
@@ -51,10 +52,10 @@ await withTestCabinet("core", async user => {
       await sql`insert into glow.visits (client_id, visited_on) values (${client.id}, glow.business_date())`;
     });
     await page.goto("/cabinet/settings");
-    await page.getByRole("button", { name: "Базовая", exact: true }).click();
-    await page.locator('button[value="basic"][aria-pressed="true"]').waitFor();
+    await page.getByRole("radio", { name: /^Базовая/ }).click();
+    await page.locator('form[aria-busy="false"] button[value="basic"][aria-checked="true"]').waitFor();
     await page.goto("/cabinet/analytics");
-    assert.match(await page.locator(".card").filter({ hasText: "Приёмов в кабинете" }).innerText(), /Приёмов в кабинете\s*·\s*1/);
+    assert.equal(await lock.locator(".pro-lock-figure").innerText(), "1");
     assert.deepEqual(failures, []);
     console.log("Ядро: версия сохраняется, профиль и настройки согласованы, данные Pro закрываются; 375 и 1440, обе темы.");
   } finally {

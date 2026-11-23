@@ -8,6 +8,9 @@ function cabinetPredicate(expression) {
 }
 
 export async function checkTenantTables(first, second) {
+  for (const [cabinet, value] of [[first, "basic"], [second, "pro"]]) {
+    await cabinet.inCabinet(sql => sql`insert into glow.cabinet_prefs (key, value) values ('cabinet-tier', ${value})`);
+  }
   for (const [self, other] of [[first, second], [second, first]]) {
     await self.inCabinet(async sql => {
       const [{ role }] = await sql`select current_user as role`;
@@ -41,6 +44,8 @@ export async function checkTenantTables(first, second) {
           assert.equal(row.n, 0, `glow.${table.name}: видны только свои строки`);
         }
       }
+      const settings = await sql`select value from glow.cabinet_prefs where key = 'cabinet-tier'`;
+      assert.deepEqual(settings.map(row => row.value), [self === first ? "basic" : "pro"]);
       const mine = await sql`select cabinet_id from glow.profiles`;
       assert.deepEqual(mine.map(x => x.cabinet_id), [self.id]);
       console.log(`Изоляция: проверено таблиц с cabinet_id — ${tables.length}, включая реестр входа.`);
