@@ -527,3 +527,9 @@ html .cl-lane-head small { -webkit-line-clamp: unset; line-clamp: none; display:
   }
   html .page:has(> .dock:not(.dock-task)) { padding-bottom: 8px; }
 }
+/* Размер текста на ноутбуке (критик, три круга: «подписи мелкие»): от 1100 px ширины содержимого подписи и мелкий
+   текст на ступень крупнее — 14 и 13 px вместо 13 и 12. Телефон не меняется. Токены не трогаем: переопределение
+   действует только внутри содержимого страницы. */
+@container page (min-width: 1100px) {
+  html .app-main > * { --t-sm: 0.875rem; --t-xs: 0.8125rem; }
+}

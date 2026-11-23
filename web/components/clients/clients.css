@@ -85,7 +85,7 @@
 @media (hover: hover) and (pointer: fine) { .cl-kbd { display: inline-grid; } .cl-search input:focus + .cl-kbd { display: none; } }
 .cl-views {
   grid-area: views;
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding: 3px;
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; padding: 3px;
   border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface);
 }
 .cl-view {
@@ -552,7 +552,7 @@
   .cl-root > .cl-toolbar { display: contents; }
   .cl-root .cl-search { grid-column: 1; grid-row: 2; align-self: center; }
   .cl-root > .cl-segments { grid-column: 2; grid-row: 2; align-self: center; flex-wrap: nowrap; overflow-x: auto; margin: 0; padding: 0 2px; }
-  .cl-root .cl-views { grid-column: 3; grid-row: 2; align-self: center; grid-template-columns: repeat(4, 34px); }
+  .cl-root .cl-views { grid-column: 3; grid-row: 2; align-self: center; grid-auto-columns: 34px; }
   .cl-root .cl-view { padding: 0; min-height: 30px; }
   .cl-root .cl-view span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .cl-root .cl-tools { grid-column: 4; grid-row: 2; align-self: center; }

@@ -10,6 +10,7 @@ import { DayGroups, operationsText } from "../ui/day-groups";
 import { ReverseEntry } from "../../app/cabinet/ledger-controls";
 import { nameMatches } from "../../lib/translit";
 import { dateShort, dateText } from "../../lib/dates";
+import { useCan } from "../../features/tier/client";
 import type { StockBatch, StockMove, StockOverview, StockProduct } from "../../lib/stock";
 import { fullNumber } from "../../lib/money-format";
 
@@ -112,7 +113,11 @@ const keepUnit = (name: string) => name.replace(/(\d)\s+(?=[^\s\d])/g, "$1\u00a0
 
 export function StockWorkspace({ data, initial, form }: { data: StockOverview; initial: Record<string, string | undefined>; form: ReactNode }) {
   const { today } = data;
-  const [view, setView] = useState<View>(() => views.find(v => v.id === initial.view)?.id ?? "products");
+  const [chosen, setView] = useState<View>(() => views.find(v => v.id === initial.view)?.id ?? "products");
+  // Базовая версия: вид «Движения» — Pro (реестр функций); сохранённый выбор не стирается, показываем «Препараты».
+  const canMoves = useCan("stockMovements");
+  const view: View = !canMoves && chosen === "moves" ? "products" : chosen;
+  const shownViews = canMoves ? views : views.filter(item => item.id !== "moves");
   const [seg, setSeg] = useState<Segment>(() => segments.find(s => s.id === initial.seg)?.id ?? "all");
   const [q, setQ] = useState(initial.q ?? "");
   const [open, setOpen] = useState<string | null>(initial.open ?? null);
@@ -141,7 +146,7 @@ export function StockWorkspace({ data, initial, form }: { data: StockOverview; i
   const firstWrite = useRef(true);
   useEffect(() => {
     if (firstWrite.current) { firstWrite.current = false; return; }
-    try { localStorage.setItem(PREFS, view); } catch { /* закрытый режим */ }
+    try { localStorage.setItem(PREFS, chosen); } catch { /* закрытый режим */ }
     const params = new URLSearchParams();
     if (view !== "products") params.set("view", view);
     if (seg !== "all") params.set("seg", seg);
@@ -149,7 +154,7 @@ export function StockWorkspace({ data, initial, form }: { data: StockOverview; i
     if (open) params.set("open", open);
     const next = params.toString();
     if (next !== window.location.search.slice(1)) window.history.replaceState(window.history.state, "", (next ? `?${next}` : window.location.pathname) + window.location.hash);
-  }, [view, seg, q, open]);
+  }, [view, chosen, seg, q, open]);
   useEffect(() => {
     const media = window.matchMedia("(min-width: 1100px)");
     const sync = () => setWide(media.matches);
@@ -261,7 +266,7 @@ export function StockWorkspace({ data, initial, form }: { data: StockOverview; i
         <kbd className="cl-kbd" aria-hidden="true">/</kbd>
       </div>
       <div className="cl-views" role="group" aria-label="Вид склада">
-        {views.map(item => <button key={item.id} type="button" className="cl-view" aria-pressed={view === item.id}
+        {shownViews.map(item => <button key={item.id} type="button" className="cl-view" aria-pressed={view === item.id}
           onClick={() => setView(item.id)} title={item.label}><Icon name={item.icon} /><span>{item.label}</span></button>)}
       </div>
     </div>
