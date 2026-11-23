@@ -76,20 +76,24 @@ export function workingScreens(ids, tier, enabled) {
   });
 }
 
-// В текущем кабинете K/F могут выключить функцию. Сначала сверяем её вход с прямым
-// адресом из Pro. На отдельной копии с кандидатами все три входа обязательны.
+// У выключенной функции допустим 404 без видимой ссылки. Платный раздел
+// может открываться по прямому адресу, даже когда на выбранный день нет подходящего действия.
 export async function publishedModules(page, ids) {
   await page.goto("/cabinet?day=" + ids.day);
   await page.locator("#agreements").waitFor();
   const schedule = await page.locator(".schedule-views").count() > 0;
-  const retention = await page.locator('a[href="/cabinet/retention"]').count() > 0;
+  const retentionLink = await page.locator('a[href="/cabinet/retention"]').count() > 0;
   await page.goto("/cabinet/settings#version");
   await page.locator('[data-tier="pro"][aria-checked="true"]').waitFor();
-  const services = await page.locator('a[href="/cabinet/settings/services"]').count() > 0;
-  for (const [path, advertised] of [["/cabinet/settings/services", services], ["/cabinet/retention", retention]]) {
-    const reply = await page.request.get(path, { maxRedirects: 0 });
-    if (reply.status() !== (advertised ? 200 : 404)) throw new Error("Вход в разделе и прямой адрес расходятся: " + path);
-  }
+  const catalogLink = await page.locator('a[href="/cabinet/settings/services"]').count() > 0;
+  const available = async (path, linked) => {
+    const response = await page.request.get(path, { maxRedirects: 0 });
+    if (response.status() === 200) return true;
+    if (response.status() === 404 && !linked) return false;
+    throw new Error("Не открылся раздел " + path + " (HTTP " + response.status() + ")");
+  };
+  const services = await available("/cabinet/settings/services", catalogLink);
+  const retention = await available("/cabinet/retention", retentionLink);
   if (process.env.N2_LAYOUT_CANDIDATES === "1" && !(schedule && retention && services)) {
     throw new Error("На копии с кандидатами отсутствует вход в расписание, услуги или возврат");
   }
