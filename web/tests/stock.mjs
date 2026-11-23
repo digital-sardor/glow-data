@@ -40,8 +40,14 @@ try {
     assert.equal((await page.getByTestId("stock-tile-value").locator(".fit-full").innerText()).replace(/\s/g, ""), `${value}сум`);
     // Поиск по серии оставляет одну партию.
     const sample = batches.find(b => b.quantity > 0);
-    await page.getByLabel("Поиск по препаратам").fill(sample.series);
-    await page.locator(".st-table tbody tr").first().waitFor();
+    // Ввод до оживления страницы React не видит (в WebKit страница оживает дольше) — ждём загрузку и повторяем ввод.
+    await page.waitForLoadState("networkidle");
+    const narrowed = () => page.waitForFunction(() => document.querySelectorAll(".st-table tbody tr").length === 1, null, { timeout: 5000 }).then(() => true, () => false);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await page.getByLabel("Поиск по препаратам").fill("");
+      await page.getByLabel("Поиск по препаратам").fill(sample.series);
+      if (await narrowed()) break;
+    }
     assert.equal(await page.locator(".st-table tbody tr").count(), 1, "поиск по серии");
     // Адрес хранит вид и поиск.
     await page.waitForURL(url => url.searchParams.get("view") === "batches" && url.searchParams.get("q") === sample.series);

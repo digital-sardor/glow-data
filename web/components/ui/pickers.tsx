@@ -6,8 +6,8 @@
    на ноутбуке — меню под полем, на телефоне — лист снизу. */
 
 import {
-  Children, isValidElement, useCallback, useEffect, useId, useRef, useState,
-  type InputHTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode, type SelectHTMLAttributes,
+  Children, isValidElement, useCallback, useEffect, useId, useLayoutEffect, useRef, useState,
+  type InputHTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject, type SelectHTMLAttributes,
 } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "./index";
@@ -23,6 +23,46 @@ function setNative(element: HTMLInputElement | HTMLSelectElement, value: string)
   Object.getOwnPropertyDescriptor(proto, "value")?.set?.call(element, value);
   element.dispatchEvent(new Event("input", { bubbles: true }));
   element.dispatchEvent(new Event("change", { bubbles: true }));
+}
+
+/* ---------- всплывающее окно у поля ---------- */
+/** Меню и календарь на ноутбуке выводятся в самый верхний слой (в body), а не внутри карточки:
+    иначе соседняя карточка или лист со своим слоем рисуются поверх, а прокрутка листа обрезает окно
+    (замечание владельца 23.11: календарь «День расписания» открывался под карточкой «Записи»).
+    Окно привязано к полю, следует за прокруткой, при нехватке места снизу открывается вверх и не выходит за край экрана. */
+export function Floating({ anchor, pop, className, children, label, role, id, matchWidth, prefer = "down" }: {
+  anchor: RefObject<HTMLElement | null>; pop: RefObject<HTMLElement | null>; className: string; children: ReactNode;
+  label?: string; role?: string; id?: string; matchWidth?: boolean; prefer?: "up" | "down";
+}) {
+  const [place, setPlace] = useState<{ top: number; left: number; minWidth?: number; maxHeight?: number; up: boolean } | null>(null);
+  useLayoutEffect(() => {
+    const gap = 6, edge = 8;
+    const update = () => {
+      const field = anchor.current?.getBoundingClientRect();
+      const node = pop.current;
+      if (!field || !node) return;
+      const minWidth = matchWidth ? Math.max(field.width, 220) : undefined;
+      if (minWidth) node.style.minWidth = `${minWidth}px`;
+      node.style.maxHeight = "";
+      const width = node.offsetWidth, natural = node.scrollHeight + (node.offsetHeight - node.clientHeight);
+      const below = innerHeight - field.bottom - gap - edge, above = field.top - gap - edge;
+      const up = prefer === "up" ? natural <= above || above > below : natural > below && above > below;
+      const room = up ? above : below;
+      const height = Math.min(natural, room);
+      const top = up ? field.top - gap - height : field.bottom + gap;
+      const left = Math.min(Math.max(field.left, edge), innerWidth - width - edge);
+      setPlace({ top, left: Math.max(left, edge), minWidth, maxHeight: natural > room ? room : undefined, up });
+    };
+    update();
+    addEventListener("scroll", update, true);
+    addEventListener("resize", update);
+    return () => { removeEventListener("scroll", update, true); removeEventListener("resize", update); };
+  }, [anchor, pop, matchWidth, prefer]);
+  if (typeof document === "undefined") return null;
+  return createPortal(<div ref={pop as RefObject<HTMLDivElement>} className={cx(className, "is-floating", place?.up && "is-up")} role={role} id={id} aria-label={label}
+    style={{ top: place?.top ?? 0, left: place?.left ?? 0, minWidth: place?.minWidth, maxHeight: place?.maxHeight, visibility: place ? undefined : "hidden" }}>
+    {children}
+  </div>, document.body);
 }
 
 /* ---------- лист снизу ---------- */
@@ -122,6 +162,7 @@ export function Select({ children, face, wrap, className, onChange, onKeyDown, o
   const [active, setActive] = useState(0);
   const listId = useId();
   const typed = useRef({ text: "", at: 0 });
+  const menu = useRef<HTMLElement | null>(null);
 
   const sync = useCallback(() => setCurrent(select.current?.value ?? ""), []);
   useEffect(sync, [sync, props.value, children]);
@@ -140,9 +181,12 @@ export function Select({ children, face, wrap, className, onChange, onKeyDown, o
 
   useEffect(() => {
     if (mode !== "menu") return;
-    const outside = (event: Event) => { if (!box.current?.contains(event.target as Node)) setMode(null); };
+    const outside = (event: Event) => {
+      const target = event.target as Node;
+      if (!box.current?.contains(target) && !menu.current?.contains(target)) setMode(null);
+    };
     document.addEventListener("pointerdown", outside);
-    box.current?.querySelector(`[data-index="${active}"]`)?.scrollIntoView({ block: "nearest" });
+    menu.current?.querySelector(`[data-index="${active}"]`)?.scrollIntoView({ block: "nearest" });
     return () => document.removeEventListener("pointerdown", outside);
   }, [mode, active]);
 
@@ -176,7 +220,7 @@ export function Select({ children, face, wrap, className, onChange, onKeyDown, o
   }
 
   const label = select.current?.labels?.[0]?.textContent || props["aria-label"] || "Выбор";
-  const list = (sheet: boolean) => <ul className={sheet ? "select-list" : "select-menu"} role="listbox" id={listId} aria-label={label}>
+  const list = (sheet: boolean) => <ul className={sheet ? "select-list" : "select-menu-list"} role="listbox" id={listId} aria-label={label}>
     {choices.map((item, index) => <li key={item.value} role="option" data-index={index} aria-selected={item.value === current}
       aria-disabled={item.disabled || undefined} className={cx(index === active && "is-active")}
       tabIndex={sheet ? (item.value === current ? 0 : -1) : undefined}
@@ -205,7 +249,7 @@ export function Select({ children, face, wrap, className, onChange, onKeyDown, o
       onBlur={() => mode === "menu" && setMode(null)}>
       {children}
     </select>
-    {mode === "menu" && list(false)}
+    {mode === "menu" && <Floating anchor={box} pop={menu} className="select-menu" matchWidth>{list(false)}</Floating>}
     <Sheet open={mode === "sheet"} onClose={() => setMode(null)} title={label}>{list(true)}</Sheet>
   </div>;
 }
@@ -276,6 +320,7 @@ export function DateInput({ className, onMouseDown, onInput, ...props }: InputHT
   const [empty, setEmpty] = useState(!(props.value ?? props.defaultValue));
   useEffect(() => { if (props.value !== undefined) setEmpty(!props.value); }, [props.value]);
   const box = useRef<HTMLDivElement>(null);
+  const popup = useRef<HTMLElement | null>(null);
   const [mode, setMode] = useState<"pop" | "sheet" | null>(null);
   const open = () => { if (!props.disabled && !props.readOnly) setMode(touchLike() ? "sheet" : "pop"); };
   const pick = (value: string) => {
@@ -285,7 +330,10 @@ export function DateInput({ className, onMouseDown, onInput, ...props }: InputHT
   };
   useEffect(() => {
     if (mode !== "pop") return;
-    const outside = (event: Event) => { if (!box.current?.contains(event.target as Node)) setMode(null); };
+    const outside = (event: Event) => {
+      const target = event.target as Node;
+      if (!box.current?.contains(target) && !popup.current?.contains(target)) setMode(null);
+    };
     document.addEventListener("pointerdown", outside);
     return () => document.removeEventListener("pointerdown", outside);
   }, [mode]);
@@ -300,7 +348,7 @@ export function DateInput({ className, onMouseDown, onInput, ...props }: InputHT
     <button type="button" className="date-btn" aria-label="Открыть календарь" onClick={() => mode ? setMode(null) : open()} disabled={props.disabled}>
       <Icon name="today" />
     </button>
-    {mode === "pop" && <div className="cal-pop" role="dialog" aria-label="Календарь">{calendar}</div>}
+    {mode === "pop" && <Floating anchor={box} pop={popup} className="cal-pop" role="dialog" label="Календарь">{calendar}</Floating>}
     <Sheet open={mode === "sheet"} onClose={() => setMode(null)} title={input.current?.labels?.[0]?.textContent || "Дата"}>{mode === "sheet" && calendar}</Sheet>
   </div>;
 }

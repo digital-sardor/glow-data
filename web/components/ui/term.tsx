@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Floating } from "./pickers";
 
 /* Словарь продукта: короткое объяснение слова при первом появлении на экране.
    Наведение или фокус показывают подсказку (ui-kit-spec «Простая подсказка», .tip), касание — до 6 с или до касания мимо. */
@@ -14,6 +15,7 @@ export const glossary = {
 export function Term({ name, children }: { name: keyof typeof glossary; children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLSpanElement>(null);
+  const tip = useRef<HTMLElement | null>(null);
   const tipId = useId();
   const timer = useRef<number | undefined>(undefined);
 
@@ -36,6 +38,6 @@ export function Term({ name, children }: { name: keyof typeof glossary; children
       onFocus={() => show(0)} onBlur={hide}
       onClick={event => { event.preventDefault(); event.stopPropagation(); window.clearTimeout(timer.current); setOpen(true);
         timer.current = window.setTimeout(() => setOpen(false), 6000); }}>{children}</button>
-    {open && <span role="tooltip" id={tipId} className="tip term-tip">{glossary[name]}</span>}
+    {open && <Floating anchor={box} pop={tip} className="tip term-tip" role="tooltip" id={tipId} prefer="up">{glossary[name]}</Floating>}
   </span>;
 }

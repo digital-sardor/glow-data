@@ -346,8 +346,8 @@ html .refund-warn > .check-row { width: 100%; }
 /* 15. Находки тестировщиков (G2). */
 /* T2-05: на сенсорном экране область нажатия не меньше 44 px — рисунок элементов не меняется. */
 @media (pointer: coarse) {
-  html :is(.chip, .seg a, .seg button, .link-btn, .term, .cl-views button, .once-hint button) { position: relative; }
-  html :is(.chip, .seg a, .seg button, .link-btn, .term, .cl-views button, .once-hint button)::after {
+  html :is(.chip, .seg a, .seg button, .link-btn, .term-word, .cl-views button, .once-hint button) { position: relative; }
+  html :is(.chip, .seg a, .seg button, .link-btn, .term-word, .cl-views button, .once-hint button)::after {
     content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
   }
   /* T2-11: настоящие поля даты и списки — 16 px, иначе iPhone увеличивает страницу при фокусе. */
