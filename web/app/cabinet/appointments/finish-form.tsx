@@ -9,6 +9,7 @@ import { PaymentMethod } from "../payment-fields";
 import { PhotoCapture } from "./photo-capture";
 import { Term } from "../../../components/ui/term";
 import { OnceHint } from "../../../components/ui/once-hint";
+import { fullNumber } from "../../../lib/money-format";
 
 export type BatchChoice = { id: string; name: string; series: string; quantity: string; unit: string };
 
@@ -16,7 +17,8 @@ const number = (value: string) => {
   const parsed = Number(value);
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 0;
 };
-const sum = (value: number) => value.toLocaleString("ru-RU") + " сум";
+// Минус — знаком «−», не дефисом.
+const sum = (value: number) => fullNumber(value) + " сум"; // минус — «−», не дефис
 const windows = [["2", "через 2 недели"], ["3-4", "через 3–4 недели"], ["custom", "точная дата"], ["", "не планируем"]] as const;
 
 /* Закрытие приёма — один экран, как в книге (глава screen-close): что сделали, партия с клетками и счётчиком,
@@ -123,7 +125,8 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
               {rest === 0 ? sum(Math.max(available - fromAdvance, 0)) : sum(Math.abs(rest))}
             </b>
           </div>
-          <small className="close-total-line">К оплате {sum(due)}{fromAdvance > 0 && ` · из аванса ${sum(fromAdvance)}`}{received > 0 && ` · получено ${sum(received)}`}</small>
+          {/* Строка поясняет итог только когда в нём есть аванс или оплата; иначе «К оплате» повторяло бы ту же сумму (критик F). */}
+          {(fromAdvance > 0 || received > 0) && <small className="close-total-line">К оплате {sum(due)}{fromAdvance > 0 && ` · из аванса ${sum(fromAdvance)}`}{received > 0 && ` · получено ${sum(received)}`}</small>}
           {/* Разбивка, как в книге: видна на ноутбуке в правой колонке. */}
           <dl className="close-ledger">
             <div><dt><Term name="advance">Аванс</Term> до приёма</dt><dd>{sum(available)}</dd></div>

@@ -13,6 +13,7 @@ import { cleanPeriodQuery, PREF, readPrefs } from "../../../lib/prefs";
 import { analyticsFor, LAPSED_DAYS, MIN_HYPOTHESIS, MIN_MONTH_VISITS, MIN_VISITS, periodTotals, RETURN_DAYS, type Analytics } from "../../../lib/analytics";
 import { compareCaption, compareRange, length, periodHref, rangeText, readPeriod, shiftPeriod, type PeriodState, type Range } from "../../../lib/periods";
 import { businessClock, cabinet, dateText } from "../../../lib/practice";
+import { fullNumber } from "../../../lib/money-format";
 
 /* «Аналитика» (D-035): шесть вопросов косметолога о своём кабинете и ответы одной строкой под каждым графиком.
    Только чтение; все запросы — через cabinet(), общее ограничение кабинетом. Вывод не делается, если наблюдений мало. */
@@ -22,7 +23,7 @@ const plural = (n: number, one: string, few: string, many: string) =>
   `${n.toLocaleString("ru-RU")} ${n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many}`;
 const visitsText = (n: number) => plural(n, "визит", "визита", "визитов");
 const clientsText = (n: number) => plural(n, "клиент", "клиента", "клиентов");
-const sum = (value: number) => `${Math.round(value).toLocaleString("ru-RU")} сум`;
+const sum = (value: number) => `${fullNumber(value)} сум`;
 // Суммы в тексте — целиком (слово владельца 23.11): «48 000 000 сум», а не «48 млн».
 const mln = (value: number) => sum(value);
 const pct = (part: number, whole: number) => whole ? Math.round((part / whole) * 100) : 0;

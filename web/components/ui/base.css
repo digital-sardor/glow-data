@@ -905,7 +905,7 @@ p, .field-hint, .section-desc, .empty p { text-wrap: pretty; }
 h1, h2, h3 { text-wrap: balance; }
 .photo-tile span { max-width: calc(100% - 12px); display: grid; gap: 1px; }
 .photo-tile span b { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.photo-tile span small { font-size: 0.625rem; font-weight: 600; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.photo-tile span small { font-size: 0.6875rem; font-weight: 600; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (pointer: coarse) {
   .btn, .page-head a[aria-label], .disclosure > summary { min-height: 44px; }
   .page-head a[aria-label] { min-width: 44px; }
@@ -1053,7 +1053,7 @@ h1, h2, h3 { text-wrap: balance; }
 .prev-visit .photos { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
 .prev-visit .photos > li { flex: 0 0 72px; }
 .prev-visit .photo-tile { aspect-ratio: 1; min-height: 0; }
-.prev-visit .photo-tile span { font-size: 0.5625rem; padding: 2px 4px; }
+.prev-visit .photo-tile span { font-size: 0.6875rem; padding: 2px 5px; } /* T2-09: подписи на фото не мельче 11 px */
 @container page (max-width: 899px) { .prev-visit .card-head { margin-bottom: 6px; } .prev-visit .t-date { font-size: var(--t-sm); } }
 .svc-sum { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; align-items: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface-2); }
 .svc-sum svg { width: 18px; height: 18px; color: var(--ink-3); }

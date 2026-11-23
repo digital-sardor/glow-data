@@ -54,7 +54,8 @@ try {
   await page.waitForURL(url => url.pathname === path);
   await page.waitForFunction(() => document.querySelector("img")?.naturalWidth === 360);
   await checkMobile(page, "photo-440");
-  await page.getByRole("link", { name: "Назад", exact: true }).click();
+  // Просмотр во весь экран (D-043): закрывается крестиком и возвращает к записи.
+  await page.getByRole("button", { name: "Закрыть просмотр" }).click();
 
   const started = performance.now();
   // Цена свёрнута в «Изменить услугу или цену», если уже известна из записи; без цены раскрыто сразу.

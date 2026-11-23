@@ -417,3 +417,23 @@ html .nav-pending {
 }
 /* Пояснение под заголовком листа («Новый клиент»): тихая строка, отступ до первого поля. */
 html .sheet-lead { margin: 0 4px 14px; font-size: var(--t-sm); color: var(--ink-3); }
+/* Отмена обратной записью — значок «⋯» справа от суммы, а не ссылка в каждой операции (P2, критик F). */
+html .entry:has(> .row-menu) { grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; }
+html .entry:has(> .row-menu) > * { grid-column: 1; }
+html .entry > .row-menu { grid-column: 2; grid-row: 1; align-self: start; }
+html .row-menu > summary {
+  list-style: none; display: inline-grid; place-items: center; width: 32px; height: 32px; margin: -4px -6px 0 0;
+  border-radius: var(--r-sm); color: var(--ink-3); cursor: pointer; transition: background-color var(--d-fast) var(--e-out), color var(--d-fast) var(--e-out);
+}
+html .row-menu > summary::-webkit-details-marker { display: none; }
+html .row-menu > summary svg { width: 18px; height: 18px; }
+html .row-menu > summary .chev { display: none; }
+html .row-menu:not([open]) .row-menu-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (hover: hover) and (pointer: fine) { html .row-menu > summary:hover { background: var(--wash-hover); color: var(--ink); } }
+@media (pointer: coarse) { html .row-menu > summary { width: 44px; height: 44px; margin: -10px -12px -6px 0; } }
+html .entry > .row-menu[open] { grid-column: 1 / -1; grid-row: auto; border: 1px solid var(--line); border-radius: var(--r-md); }
+html .row-menu[open] > summary { display: flex; justify-content: flex-start; gap: 6px; width: auto; height: auto; min-height: 40px; margin: 0; padding: 0 12px;
+  font-size: var(--t-xs); font-weight: 650; color: var(--ink-2); }
+html .row-menu[open] > summary > svg:first-child { display: none; }
+html .row-menu[open] > summary .chev { display: block; width: 14px; height: 14px; margin-left: auto; transform: rotate(180deg); }
+html .row-menu-body { padding: 0 12px 12px; }

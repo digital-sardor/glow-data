@@ -1,4 +1,5 @@
 import { compactMoney } from "../../lib/money-format";
+import { fullNumber } from "../../lib/money-format";
 
 /* Формулировки блока «Клиенты»: числа, дни, связь. Всё на русском, «клиент» — без рода. */
 
@@ -17,7 +18,7 @@ export const clientsText = (n: number) => `${n} ${plural(n, "клиент", "к�
 export const compactSum = (value: number) => compactMoney(Math.abs(value));
 /** Средние (чек и т. п.) — сначала до тысяч, чтобы не было «882,039 тыс». */
 export const compactAvg = (value: number) => compactMoney(Math.round(Math.abs(value) / 1_000) * 1_000);
-export const fullSum = (value: number) => `${Math.round(value).toLocaleString("ru-RU")} сум`;
+export const fullSum = (value: number) => `${fullNumber(value)} сум`;
 
 /** «сегодня», «вчера», «12 дней назад», «3 мес. назад». */
 export function agoText(days: number | null) {

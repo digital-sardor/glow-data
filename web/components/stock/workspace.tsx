@@ -11,6 +11,7 @@ import { ReverseEntry } from "../../app/cabinet/ledger-controls";
 import { nameMatches } from "../../lib/translit";
 import { dateShort, dateText } from "../../lib/dates";
 import type { StockBatch, StockMove, StockOverview, StockProduct } from "../../lib/stock";
+import { fullNumber } from "../../lib/money-format";
 
 /* «Препараты» как в CRM (D-038): сводка, сегменты со счётчиками, поиск, четыре вида и быстрый просмотр препарата
    с прослеживаемостью серии (кому введена партия). Только чтение и навигация: приход — формой справа,
@@ -53,7 +54,7 @@ const daysText = (n: number) => `${n} ${plural(n, "день", "дня", "дне�
 const batchesText = (n: number) => `${n} ${plural(n, "партия", "партии", "партий")}`;
 const productsText = (n: number) => `${n} ${plural(n, "препарат", "препарата", "препаратов")}`;
 const visitsText = (n: number) => `${n} ${plural(n, "приём", "приёма", "приёмов")}`;
-const sum = (value: number) => `${Math.round(value).toLocaleString("ru-RU")} сум`;
+const sum = (value: number) => `${fullNumber(value)} сум`; // минус — «−» (было «-70 000 сум» в движениях)
 const series = (value: string) => value.replace(/-/g, "‑");
 const months = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
 
@@ -471,7 +472,7 @@ function ProductPeek({ p, today, onClose, bare }: { p: ProductView; today: strin
             {b.quantity <= 0 ? <Tag tone="outline">Израсходована</Tag> : left < 0 ? <Tag tone="bad">Срок истёк</Tag> : left <= SOON_DAYS ? <Tag tone="warn">{daysText(left)} до срока</Tag> : null}
           </div>
           <p className="small muted">До {dateText(b.expiry)} · {sum(b.cost)} за единицу{b.receivedOn ? ` · приход ${dateText(b.receivedOn)}` : ""}</p>
-          <div className="st-pb-qty"><span>Осталось <b className="num">{b.quantity}</b> из {b.received} · {p.unit}</span><Meter value={b.quantity} max={b.received} /></div>
+          <div className="st-pb-qty"><span>Осталось <b className="num">{b.quantity}</b> из {b.received} · {p.unit}{b.received > b.quantity && <> · списано {b.received - b.quantity}</>}</span><Meter value={b.quantity} max={b.received} /></div>
           {b.trace.length > 0 ? <details className="st-trace">
             <summary>Кому введена · {visitsText(b.trace.length)}</summary>
             <ul>{b.trace.map(t => <li key={t.visitId}>

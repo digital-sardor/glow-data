@@ -25,6 +25,8 @@ try {
   await page.getByRole("button", { name: "Перенести", exact: true }).click();
   await page.getByRole("link", { name: new RegExp(`13:30 · ${name}`) }).click();
   await page.getByRole("link", { name: "Карточка клиента" }).click();
+  // «О клиенте» на телефоне свёрнуто (P2) — раскрываем.
+  if (!(await page.getByText("Редактировать карточку").isVisible())) await page.locator("#profile > summary").click();
   await page.getByText("Редактировать карточку").click();
   await page.getByLabel("Заметки", { exact: true }).fill("Вымышленная заметка");
   await page.getByRole("button", { name: "Сохранить карточку" }).click();

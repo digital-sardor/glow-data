@@ -226,8 +226,9 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
             <BeforeAfter pairs={pairs.slice(0, 8)} />
           </Section>}
 
-          <Section title="Последние приёмы" icon="sparkle" count={data.history.length || undefined}
-            action={data.history.length > 3 ? <a className="cl-link" href="#history">Вся история</a> : undefined}>
+          {/* На телефоне — один последний приём и ссылка на «Историю» (длина «Обзора», замечание оркестратора); на ноутбуке — три. */}
+          <Section title="Последние приёмы" icon="sparkle" count={data.history.length || undefined} className={data.history.length > 3 ? "cl-recent cl-recent-many" : "cl-recent"}
+            action={data.history.length > 1 ? <a className="cl-link" href="#history">Вся история</a> : undefined}>
             {data.history.length ? <ol className="cl-tl">{data.history.slice(0, 3).map(visit => <li key={visit.id} className="cl-tl-item" data-kind="visit">
               <span className="cl-tl-dot" aria-hidden="true"><Icon name="sparkle" /></span>
               <div className="cl-tl-body"><VisitDetails visit={visit} back={back} /></div>
@@ -275,8 +276,12 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
             </Disclosure>
           </Section>
 
-          <section className="card client-summary cl-profile" id="profile" aria-labelledby="profile-title">
-            <h2 id="profile-title"><Icon name="clients" />О клиенте</h2>
+          {/* «О клиенте» на телефоне свёрнуто: первые экраны «Обзора» отвечают «кто это и что важно сейчас».
+              На ноутбуке раскрыто всегда (::details-content), заголовок-переключатель не виден. */}
+          <details className="card client-summary cl-profile cl-collapse" id="profile" open={!c.phone || undefined}>
+            <summary aria-labelledby="profile-title"><h2 id="profile-title"><Icon name="clients" />О клиенте</h2>
+              <span className="cl-collapse-note">{[c.birthday && "день рождения", c.source && "источник", c.services.length && "услуги"].filter(Boolean).join(", ") || "телефон и источник"}</span>
+              <Icon name="chevron-down" /></summary>
             <dl className="cl-props">
               <div><dt>Телефон</dt><dd>{c.phone || <span className="cl-muted">не указан</span>}</dd></div>
               <div><dt>Удобнее</dt><dd>{channelLabels[c.channel]}</dd></div>
@@ -292,7 +297,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
                 <ClientProfileFields client={{ ...c, channel: c.channel }} tags={data.tags} />
               </MutationForm>
             </Disclosure>
-          </section>
+          </details>
         </div>
       </div>
 

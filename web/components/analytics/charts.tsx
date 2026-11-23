@@ -3,6 +3,7 @@
 import "./analytics.css";
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { Legend, monotonePath } from "../ui/charts";
+import { fullNumber } from "../../lib/money-format";
 
 /* Графики «Аналитики» (D-035, книга v7, глава «Графики»): столбики — обычные, составные и 100 %, линия поверх столбиков
    (плавная, D-023), теплокарта. У каждого — вид «Таблица», подсказка по наведению, касанию и стрелкам с клавиатуры.
@@ -11,7 +12,7 @@ import { Legend, monotonePath } from "../ui/charts";
 export type Unit = "count" | "sum" | "pct";
 
 const fmt = (value: number, unit: Unit) => unit === "pct" ? `${Math.round(value)} %`
-  : unit === "sum" ? `${value.toLocaleString("ru-RU")} сум` : value.toLocaleString("ru-RU");
+  : unit === "sum" ? `${fullNumber(value)} сум` : fullNumber(value);
 const axis = (value: number, unit: Unit) => unit === "pct" ? `${Math.round(value)}`
   : unit === "sum" ? (value >= 1_000_000 ? (value / 1_000_000).toLocaleString("ru-RU", { maximumFractionDigits: 1 }) + " млн"
     : value >= 1_000 ? Math.round(value / 1_000) + " тыс" : String(value)) : value.toLocaleString("ru-RU");

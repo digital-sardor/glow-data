@@ -134,6 +134,18 @@ try {
     await viewer.keyboard.press("0");
     await viewer.keyboard.press("Escape");
     await viewer.waitForURL(`**/cabinet/clients/${client}`);
+    // Минус в суммах — знак «−», а не дефис (книга): на всех разделах с деньгами.
+    const stockProduct = query(`select id from glow.products where cabinet_id = '${demoCab}' order by name limit 1;`);
+    for (const path of ["/cabinet", "/cabinet/clients", `/cabinet/clients/${client}#money`, "/cabinet/stock", `/cabinet/stock?product=${stockProduct}`,
+      "/cabinet/finances?p=12m", "/cabinet/analytics?p=12m"]) {
+      await viewer.goto(path);
+      await viewer.waitForLoadState("networkidle");
+      const hyphen = await viewer.evaluate(() => (document.querySelector("main")?.innerText ?? "").match(/(^|[\s(])-\s?\d[\d\s\u00a0,]*\s?(сум|тыс|млн)/m)?.[0] ?? "");
+      assert.equal(hyphen, "", `дефис вместо минуса на ${path}: «${hyphen}»`);
+    }
+    await viewer.goto(`/cabinet/photos/${photo}?back=/cabinet/clients/${client}`);
+    await dialog.waitFor();
+    await viewer.keyboard.press("Escape");
     // Чужой кабинет фото не открывает.
     await otherPage.goto(`/cabinet/photos/${photo}`);
     assert.equal(await otherPage.getByRole("dialog", { name: /^Фото: / }).count(), 0, "чужое фото не открывается");

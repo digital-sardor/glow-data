@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Field, Icon, MoneyInput, Select } from "../../components/ui";
+import { fullNumber } from "../../lib/money-format";
 
 export function PaymentMethod() {
   return <Field label="Способ оплаты"><Select name="method" defaultValue="cash">
@@ -11,7 +12,8 @@ export function PaymentMethod() {
   </Select></Field>;
 }
 
-const sum = (value: number) => value.toLocaleString("ru-RU") + " сум";
+// Минус — знаком «−», не дефисом (книга, «Число — прибор»).
+const sum = (value: number) => fullNumber(value) + " сум"; // минус — «−», не дефис
 
 /* Платёж или возврат в карточке клиента. Возврат больше аванса не запрещён (D-025), но требует подтверждения:
    видно, на сколько больше, и без флажка «Да, вернуть больше аванса» форма не отправится. */

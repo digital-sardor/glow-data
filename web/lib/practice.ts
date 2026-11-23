@@ -109,7 +109,7 @@ export function whole(data: FormData, key: string, options: { min?: number; max?
   return amount;
 }
 
-export const money = (sum: string | number | bigint) => `${BigInt(sum).toLocaleString("ru-RU")} сум`;
+export const money = (sum: string | number | bigint) => { const value = BigInt(sum), minus = value < BigInt(0); return `${minus ? "−" : ""}${(minus ? -value : value).toLocaleString("ru-RU")} сум`; }; // минус — «−»
 
 export const paymentMethods = { cash: "Наличные", transfer: "Перевод", card: "Карта", unspecified: "Не указан" } as const;
 
