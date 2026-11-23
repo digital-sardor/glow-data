@@ -44,16 +44,20 @@ export async function checkPhotos({ page, user, f, layouts, panel, preview }) {
         c.width = 240;
         c.height = 320;
         const ctx = c.getContext("2d");
+        let frame = 0;
         const draw = () => {
           ctx.fillStyle = "#718793";
           ctx.fillRect(0, 0, 240, 320);
           ctx.fillStyle = "#364754";
-          ctx.fillRect(70, 80, 100, 110);
+          ctx.fillRect(70 + (frame++ % 2), 80, 100, 110);
         };
         draw();
         const s = c.captureStream(10);
         window.testCameraStream = s;
-        setTimeout(draw, 80);
+        const timer = setInterval(() => {
+          if (s.getVideoTracks()[0].readyState === "ended") clearInterval(timer);
+          else draw();
+        }, 100);
         return s;
       },
     });
