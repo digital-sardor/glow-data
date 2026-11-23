@@ -7,3 +7,12 @@
 .growth-import-row .lrow-sub, .growth-search .lrow-sub { white-space: normal; overflow-wrap: anywhere; }
 .growth-page .btn, .growth-page .back-link { min-block-size: var(--h-touch); }
 .growth-page .back-link, .growth-search-trigger { min-inline-size: var(--h-touch); }
+.growth-actions { display: flex; flex-wrap: wrap; gap: var(--gap-card); }
+.growth-posters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--w-dialog) - var(--s-16))), var(--w-dialog)));
+  gap: var(--gap-section);
+  align-items: start;
+}
+.growth-poster { display: grid; gap: var(--gap-card); justify-items: start; margin: 0; }
+.growth-poster img { display: block; width: 100%; height: auto; border: 1px solid var(--line); border-radius: var(--r-lg); }

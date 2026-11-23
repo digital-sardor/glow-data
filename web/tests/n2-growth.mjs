@@ -20,6 +20,55 @@ query(`select pg_advisory_lock(742167081);\n${migration}`);
 query(`select pg_advisory_lock(742167081);\n${migration}`);
 const requireOpen = process.env.N2_GROWTH_PREVIEW === "1";
 
+async function verifyShare(page, owner) {
+  const paths = ["/cabinet/growth/windows", "/cabinet/growth/price"];
+  await owner.inCabinet(async sql => {
+    const [client] = await sql`select id from glow.clients where name = 'Дилноза Проверочная'`;
+    const [service] = await sql`insert into glow.services (name, price_sum, minutes)
+      values ('Проверочная процедура', 1000000, 60) returning id`;
+    await sql`insert into glow.services (name, price_sum, minutes)
+      select 'Услуга ' || i || ' для проверки длинного прайса', 1000000, 60 from generate_series(1, 7) i`;
+    await sql`insert into glow.services (name) values ('Услуга без цены')`;
+    await sql`insert into glow.schedule_week (weekday, starts_at, ends_at)
+      values (extract(isodow from glow.business_date() + 1)::int - 1, '09:00', '12:00')`;
+    await sql`insert into glow.appointments (client_id, service_id, scheduled_on, scheduled_at, duration_minutes)
+      values (${client.id}, ${service.id}, glow.business_date() + 1, '10:00', 60)`;
+  });
+  for (const path of paths) {
+    const response = await page.goto(path);
+    if (requireOpen) assert.equal(response?.status(), 200);
+    if (response?.status() === 404) continue;
+    assert.equal(response?.status(), 200);
+    for (const width of [375, 440, 768, 1440]) {
+      await page.setViewportSize({ width, height: 900 });
+      for (const theme of ["light", "dark"]) {
+        await page.evaluate(value => localStorage.setItem("glow-theme", value), theme);
+        await page.goto(path);
+        const downloadLink = page.getByRole("link", { name: /Скачать PNG/ }).first();
+        await downloadLink.waitFor();
+        const words = await page.evaluate(() => window.growthCanvasText);
+        assert.ok(words.length);
+        assert.ok(!words.some(word => /Дилноза|901112345|Услуга без цены/.test(word)));
+        if (path.endsWith("windows")) {
+          assert.ok(words.some(word => word.includes("09:00–10:00") && word.includes("11:00–12:00")), words.join(" / "));
+        } else {
+          assert.ok(words.includes("Проверочная процедура"));
+          assert.ok(words.some(word => word.replace(/\s/g, "") === "1000000сум"));
+          assert.ok((await page.getByRole("link", { name: /Скачать PNG/ }).count()) > 1);
+        }
+        const [download] = await Promise.all([page.waitForEvent("download"), downloadLink.click()]);
+        assert.match(download.suggestedFilename(), /^glow-(price|free-windows)(-\d+)?\.png$/);
+        const bytes = readFileSync(await download.path());
+        assert.equal(bytes.subarray(1, 4).toString(), "PNG");
+        assert.deepEqual([bytes.readUInt32BE(16), bytes.readUInt32BE(20)], [1080, 1920]);
+        await page.mouse.move(1, 1);
+        await page.waitForTimeout(220);
+        assert.deepEqual(await page.evaluate(audit, { touch: width < 768, scope: ".growth-page" }), [], `${path} ${width} ${theme}`);
+      }
+    }
+  }
+}
+
 await withTestCabinet("growth-a", async owner => {
   await withTestCabinet("growth-b", async other => {
     const [first, second] = await Promise.all([owner.inCabinet(sql => writeImport(sql, contacts)), owner.inCabinet(sql => writeImport(sql, contacts))]);
@@ -34,6 +83,14 @@ await withTestCabinet("growth-a", async owner => {
   const browser = await browserForTest();
   try {
     const context = await browser.newContext({ baseURL: base.href, viewport: { width: 1440, height: 900 }, locale: "ru-RU", reducedMotion: "reduce" });
+    await context.addInitScript(() => {
+      window.growthCanvasText = [];
+      const fillText = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function(text, ...args) {
+        if (this.canvas.width === 1080 && this.canvas.height === 1920) window.growthCanvasText.push(text);
+        return fillText.call(this, text, ...args);
+      };
+    });
     const page = await context.newPage();
     page.setDefaultTimeout(8_000);
     const anonymous = await page.goto("/cabinet/growth/import");
@@ -102,8 +159,9 @@ await withTestCabinet("growth-a", async owner => {
         }
       }
     }
+    await verifyShare(page, owner);
   } finally {
     await browser.close();
   }
 });
-console.log("n2-growth: часть А, изоляция, параллельный импорт и доступ в браузере проверены");
+console.log("n2-growth: части А и Б, изоляция, параллельный импорт и доступ в браузере проверены");
