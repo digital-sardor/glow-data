@@ -6,8 +6,12 @@
 .schedule-views .seg a { min-height: var(--h-sm); }
 @media (pointer: coarse) {
   .schedule-views .seg a { min-height: var(--h-touch); }
-  .schedule-settings .date-btn { min-width: var(--h-touch); }
+  :is(.schedule-settings, .schedule-planning) .date-btn { min-width: var(--h-touch); }
 }
 .schedule-list { list-style: none; margin: 0; padding: 0; }
 .schedule-list > li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s-2); }
 .schedule-list-label { display: grid; overflow-wrap: anywhere; min-width: 0; }
+.schedule-estimate { margin-block-start: var(--s-3); }
+.schedule-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12ch), 1fr)); gap: var(--s-3); margin: 0; }
+.schedule-stats dt { color: var(--ink-2); font-size: var(--t-xs); }
+.schedule-stats dd { margin: 0; font-variant-numeric: tabular-nums; }

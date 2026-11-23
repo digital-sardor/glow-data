@@ -2,8 +2,9 @@ import Link from "next/link";
 import { ActionLink, Icon, Section } from "../../components/ui";
 import { Meter } from "../../components/ui/meters";
 import { durationText, MonthLoad, WeekGrid, type WeekDay } from "../../components/ui/week";
-import { cabinet, dateShort, windowText } from "../../lib/practice";
+import { cabinet, dateShort, money, windowText } from "../../lib/practice";
 import { capacity, schedulePeriod } from "./data";
+import { emptyHoursValue } from "./metrics";
 import { addDays, defaultDuration, minutesOf, mondayOf, monthRange, weekdays } from "./time";
 
 export type ScheduleView = "day" | "week" | "month";
@@ -72,7 +73,10 @@ async function Month({ date }: { date: string }) {
 
 export async function CapacityCard({ date, view }: { date: string; view?: ScheduleView }) {
   if (view !== "month") return null;
-  const result = await capacity(date.slice(0, 7));
+  const { result, estimate } = await cabinet(async sql => {
+    const result = await capacity(date.slice(0, 7), sql);
+    return { result, estimate: await emptyHoursValue(sql, result) };
+  });
   const { totalMinutes, bookedMinutes, freeMinutes, loadPercent, workdays, days } = result;
   const visits = days.reduce((total, day) => total + Math.floor(day.totalMinutes / defaultDuration), 0);
   return <Section title="Загрузка месяца" className="schedule-capacity" description={monthLabel(date)}>
@@ -85,6 +89,14 @@ export async function CapacityCard({ date, view }: { date: string; view?: Schedu
       foot={`Всего ${durationText(totalMinutes)} · до ${visits} записей по часу`} />
       : <div className="ui-stack"><p className="small muted">В этом месяце нет настроенных рабочих часов.</p>
         <ActionLink href="/cabinet/settings#schedule-work" size="sm">К графику</ActionLink></div>}
+    {estimate.minutes > 0 && <div className="ui-stack schedule-estimate">
+      <p>Свободно до конца месяца: <b>{durationText(estimate.minutes)}</b>
+        {estimate.value !== null && <> · около <b>{money(estimate.value)}</b></>}
+      </p>
+      <p className="small muted">{estimate.value === null
+        ? "Чтобы оценить сумму, нужны закрытые приёмы с начислениями."
+        : "Оценка по выручке и длительности закрытых приёмов за последние 90 дней."}</p>
+    </div>}
   </Section>;
 }
 

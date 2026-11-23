@@ -54,3 +54,49 @@ create policy schedule_week_cabinet on glow.schedule_week to glow_app using (cab
 drop policy if exists schedule_exceptions_cabinet on glow.schedule_exceptions;
 create policy schedule_exceptions_cabinet on glow.schedule_exceptions to glow_app using (cabinet_id = glow.current_cabinet());
 grant select, insert, delete on glow.schedule_week, glow.schedule_exceptions to glow_app;
+
+-- Групповая запись подтверждается одной операцией. Ссылки внутри кабинета.
+create table if not exists glow.schedule_courses (
+  id uuid primary key default gen_random_uuid(),
+  cabinet_id uuid not null default glow.current_cabinet() references glow.cabinets,
+  client_id uuid not null,
+  request_key uuid not null,
+  created_at timestamptz not null default now(),
+  unique (cabinet_id, request_key),
+  unique (cabinet_id, client_id, id),
+  foreign key (cabinet_id, client_id) references glow.clients (cabinet_id, id)
+);
+
+alter table glow.appointments add column if not exists schedule_course_id uuid;
+do $$ begin
+  if not exists (select from pg_constraint where conname = 'schedule_appointment_course_fk' and conrelid = 'glow.appointments'::regclass) then
+    alter table glow.appointments add constraint schedule_appointment_course_fk
+      foreign key (cabinet_id, client_id, schedule_course_id) references glow.schedule_courses (cabinet_id, client_id, id);
+  end if;
+end $$;
+
+create table if not exists glow.schedule_waitlist (
+  id uuid primary key default gen_random_uuid(),
+  cabinet_id uuid not null default glow.current_cabinet() references glow.cabinets,
+  client_id uuid not null,
+  earliest_on date,
+  latest_on date,
+  minutes integer not null check (minutes between 1 and 720),
+  note text not null default '' check (length(note) <= 240),
+  added_at timestamptz not null default now(),
+  resolved_at timestamptz,
+  check ((earliest_on is null and latest_on is null)
+      or (earliest_on is not null and latest_on is not null and latest_on >= earliest_on)),
+  foreign key (cabinet_id, client_id) references glow.clients (cabinet_id, id)
+);
+create unique index if not exists schedule_waitlist_one_active
+  on glow.schedule_waitlist (cabinet_id, client_id) where resolved_at is null;
+
+alter table glow.schedule_courses enable row level security;
+alter table glow.schedule_waitlist enable row level security;
+drop policy if exists schedule_courses_cabinet on glow.schedule_courses;
+create policy schedule_courses_cabinet on glow.schedule_courses to glow_app using (cabinet_id = glow.current_cabinet());
+drop policy if exists schedule_waitlist_cabinet on glow.schedule_waitlist;
+create policy schedule_waitlist_cabinet on glow.schedule_waitlist to glow_app using (cabinet_id = glow.current_cabinet());
+grant select, insert on glow.schedule_courses, glow.schedule_waitlist to glow_app;
+grant update (resolved_at) on glow.schedule_waitlist to glow_app;
