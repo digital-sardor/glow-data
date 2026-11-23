@@ -4,7 +4,7 @@ import "../clients/clients.css";
 import "./stock.css";
 import Link from "next/link";
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { Empty, FitMoney, Icon, Tag, type IconName } from "../ui";
+import { Empty, FitMoney, Icon, Section, Tag, type IconName } from "../ui";
 import { Sheet } from "../ui/pickers";
 import { DayGroups, operationsText } from "../ui/day-groups";
 import { ReverseEntry } from "../../app/cabinet/ledger-controls";
@@ -94,13 +94,26 @@ function productSegment(p: ProductView, seg: Segment) {
   }
 }
 
-export function StockWorkspace({ data, initial, aside }: { data: StockOverview; initial: Record<string, string | undefined>; aside: ReactNode }) {
+/** «100 ед.», «5 мл» не отрываются от числа при переносе названия. */
+const keepUnit = (name: string) => name.replace(/(\d)\s+(?=[^\s\d])/g, "$1\u00a0");
+
+export function StockWorkspace({ data, initial, form }: { data: StockOverview; initial: Record<string, string | undefined>; form: ReactNode }) {
   const { today } = data;
   const [view, setView] = useState<View>(() => views.find(v => v.id === initial.view)?.id ?? "products");
   const [seg, setSeg] = useState<Segment>(() => segments.find(s => s.id === initial.seg)?.id ?? "all");
   const [q, setQ] = useState(initial.q ?? "");
   const [open, setOpen] = useState<string | null>(initial.open ?? null);
   const [wide, setWide] = useState(false);
+  // Форма прихода — листом по кнопке «Приход» (#receive) или по «Приход этого препарата» (?receive=…).
+  const [receiving, setReceiving] = useState(false);
+  const saved = useRef(false);
+  const closeReceive = () => {
+    setReceiving(false);
+    const params = new URLSearchParams(window.location.search); params.delete("receive");
+    const next = params.toString();
+    window.history.replaceState(window.history.state, "", next ? `?${next}` : window.location.pathname);
+  };
+  useEffect(() => { if (saved.current) { saved.current = false; closeReceive(); } }, [data]);
   const query = useDeferredValue(q.trim());
   const search = useRef<HTMLInputElement>(null);
 
@@ -129,16 +142,25 @@ export function StockWorkspace({ data, initial, aside }: { data: StockOverview; 
     const sync = () => setWide(media.matches);
     sync();
     media.addEventListener("change", sync);
-    // «Приход» в шапке ведёт к форме: открытый просмотр уступает ей место.
-    const hash = () => { if (window.location.hash === "#receive") setOpen(null); };
+    // «Приход» в шапке открывает форму листом.
+    const hash = () => { if (window.location.hash === "#receive") setReceiving(true); };
+    hash();
+    // Лист рисуется только в браузере: открываем его после загрузки, иначе разметка сервера и браузера разойдётся.
+    if (new URLSearchParams(window.location.search).has("receive")) setReceiving(true);
     window.addEventListener("hashchange", hash);
+    // Кнопка «Приход» в шапке — ссылка на #receive: открываем лист и при повторном нажатии.
+    const click = (event: MouseEvent) => {
+      const link = (event.target as HTMLElement).closest?.('a[href="#receive"]');
+      if (link) { event.preventDefault(); setOpen(null); setReceiving(true); }
+    };
+    document.addEventListener("click", click);
     function keys(event: KeyboardEvent) {
       const typing = (event.target as HTMLElement).closest("input, textarea, select, [contenteditable]");
       if (event.key === "/" && !typing) { event.preventDefault(); search.current?.focus(); }
       if (event.key === "Escape" && !typing && !document.querySelector(".sheet-layer")) setOpen(null);
     }
     window.addEventListener("keydown", keys);
-    return () => { media.removeEventListener("change", sync); window.removeEventListener("hashchange", hash); window.removeEventListener("keydown", keys); };
+    return () => { media.removeEventListener("change", sync); window.removeEventListener("hashchange", hash); document.removeEventListener("click", click); window.removeEventListener("keydown", keys); };
   }, []);
 
   const products = useMemo<ProductView[]>(() => data.products.map(p => {
@@ -187,8 +209,15 @@ export function StockWorkspace({ data, initial, aside }: { data: StockOverview; 
     <section className="card"><Empty icon="vial" title="Партий пока нет.">
       Здесь будут препараты по партиям: сколько осталось, на сколько хватит, когда срок годности и кому введена каждая серия. Начните с прихода: что купили, сколько, по какой цене.
     </Empty></section>
-    {aside}
+    <Section title="Поступление препарата" icon="plus" id="receive" description="Новая партия или докупка той же серии">{form}</Section>
   </div>;
+
+  const receiveSheet = <Sheet open={receiving} onClose={closeReceive} title="Поступление препарата">
+    <div className="st-receive" onSubmitCapture={() => { saved.current = true; }}>
+      <p className="muted small">Новая партия или докупка той же серии. Приход не правится — ошибку исправляет обратная запись.</p>
+      {form}
+    </div>
+  </Sheet>;
 
   return <div className="cl-root st-root">
     <div className="cl-pulse st-pulse" role="list" aria-label="Сводка по складу">
@@ -235,7 +264,7 @@ export function StockWorkspace({ data, initial, aside }: { data: StockOverview; 
       </div>}
     </div>}
 
-    <div className="cl-body" data-peek={side || undefined}>
+    <div className="cl-body" data-peek={side && openProduct ? "" : undefined}>
       <section className="cl-main" aria-label="Склад" data-view={view}>
         {(view === "products" ? shownProducts.length : view === "moves" ? shownMoves.length : shownBatches.length) === 0
           ? <Empty icon="search" title="Ничего не нашли." action={<button type="button" className="btn btn-sm" onClick={reset}>Сбросить отбор</button>}>
@@ -245,11 +274,9 @@ export function StockWorkspace({ data, initial, aside }: { data: StockOverview; 
           : view === "expiry" ? <ExpiryView batches={shownBatches} today={today} onOpen={setOpen} />
           : <MovesView moves={shownMoves} />}
       </section>
-      {side && <aside className="cl-aside" aria-label={openProduct ? `Препарат: ${openProduct.name}` : "Поступление препарата"}>
-        {peek ?? aside}
-      </aside>}
+      {side && peek && <aside className="cl-aside" aria-label={`Препарат: ${openProduct.name}`}>{peek}</aside>}
     </div>
-    {!side && <div className="cl-aside-flow">{aside}</div>}
+    {receiveSheet}
     {!wide && <Sheet open={Boolean(openProduct)} onClose={() => setOpen(null)} title={openProduct?.name ?? "Препарат"}>{peek}</Sheet>}
   </div>;
 }
@@ -263,8 +290,8 @@ function ProductCards({ products, today, open, onOpen }: { products: ProductView
       <button type="button" className="st-card" aria-current={open === p.id ? "true" : undefined} onClick={() => onOpen(p.id)} data-testid="stock-product">
         <span className="st-card-head">
           <span className="st-ico" data-status={p.status} aria-hidden="true"><Icon name="syringe" /></span>
-          <span className="st-card-title"><b>{p.name}</b><small>{p.live.length ? `${batchesText(p.live.length)} в наличии` : "все партии израсходованы"}{p.batches.length > p.live.length && p.live.length ? ` · ещё ${p.batches.length - p.live.length} израсходовано` : ""}</small></span>
-          <Tag tone={st.tone}>{st.label}</Tag>
+          <span className="st-card-title"><b>{keepUnit(p.name)}</b>
+            <span className="st-card-sub"><Tag tone={st.tone}>{st.label}</Tag><small>{p.live.length ? `${batchesText(p.live.length)} в наличии` : "все партии израсходованы"}{p.batches.length > p.live.length && p.live.length ? ` · ещё ${p.batches.length - p.live.length} израсходовано` : ""}</small></span></span>
         </span>
         <span className="st-card-nums">
           <span><b className="num">{p.quantity}</b> <small>{p.unit}</small></span>

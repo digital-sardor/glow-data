@@ -1,6 +1,6 @@
 "use client";
 
-import { inUnit } from "../../lib/money-format";
+import { fullNumber, inUnit } from "../../lib/money-format";
 
 import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject } from "react";
 
@@ -323,7 +323,7 @@ export function Donut({ parts, center, caption }: { parts: { label: string; valu
       <text x={66} y={80} textAnchor="middle" className="donut-total">{hover === null ? center : `${Math.round((parts[hover].value / total) * 100)} %`}</text>
     </svg>
     <ul className="share-list">{parts.map((part, index) => <li key={part.label} onPointerEnter={() => setHover(index)} onPointerLeave={() => setHover(null)}>
-      <i style={{ background: part.color }} /><span>{part.label}</span><span className="num">{mln(part.value)} млн</span>
+      <i style={{ background: part.color }} /><span>{part.label}</span><span className="num">{fullNumber(part.value)} сум</span>
       <span className="pct">{Math.round((part.value / total) * 100)} %</span>
     </li>)}</ul>
   </div>;
@@ -340,7 +340,7 @@ export function CompareBars({ rows, nowLabel, cmpLabel, caption }: {
     <ul>{rows.map((row, index) => {
       const delta = row.before ? Math.round(((row.now - row.before) / row.before) * 100) : null;
       return <li key={row.label} style={{ animationDelay: `${index * 40}ms` }}>
-        <div className="hbars-head"><span>{row.label}</span><b className="num">{mln(row.now)} млн</b>
+        <div className="hbars-head"><span>{row.label}</span><b className="num">{fullNumber(row.now)} сум</b>
           {cmpLabel && <small className="num" data-good={delta === null || delta === 0 ? undefined : String(delta > 0)}>{delta === null ? "новое" : `${delta > 0 ? "+" : delta < 0 ? "−" : ""}${Math.abs(delta)} %`}</small>}</div>
         <div className="hbars-track"><i className="hbars-now" style={{ width: `${(row.now / max) * 100}%` }} /></div>
         {cmpLabel && <div className="hbars-track hbars-track-prev"><i style={{ width: `${((row.before ?? 0) / max) * 100}%` }} /></div>}

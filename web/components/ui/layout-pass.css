@@ -281,6 +281,12 @@ html .kpi, html .cl-pulse-tile, html .an-answer { container: fit-box / inline-si
   .fit-money .fit-full { display: none; }
   .fit-money .fit-short { display: inline; }
 }
+/* Плитки сводки без точной строки ниже («Клиенты», «Препараты», «Аналитика»): сумма остаётся целой,
+   «сум» при нехватке места уходит на следующую строку (визуальный проход чата G). */
+@container fit-box (max-width: 124px) {
+  html :is(.cl-pulse-tile, .an-answer) .fit-money .fit-full { display: inline; font-size: 0.74em; white-space: normal; }
+  html :is(.cl-pulse-tile, .an-answer) .fit-money .fit-short { display: none; }
+}
 html .kpi-row-line > div { container: fit-box / inline-size; }
 /* Точная сумма под плиткой нужна, только когда крупно показана короткая. */
 html .kpi .kpi-exact[data-fit] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
@@ -310,3 +316,11 @@ html .chip[aria-pressed="true"] .count, html .chip[aria-current] .count { backgr
 /* --font из книги называет «Manrope» по имени, а Next подключает шрифт под своим именем (--font-manrope).
    Без этой строки всё, что берёт var(--font) (виды списка, подсказка «/»), рисовалось запасным системным шрифтом. */
 html:root, html[data-theme] { --font: var(--font-manrope), Manrope, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+
+/* 13. Пустое поле даты: своя подсказка «дд.мм.гггг» вместо английской браузерной; при вводе — обычное поле. */
+html .date-ph { display: none; }
+@supports selector(::-webkit-datetime-edit) {
+  html .date-ph { position: absolute; left: 15px; top: 0; height: var(--h-touch); display: flex; align-items: center; color: var(--ink-3); font-weight: 500; pointer-events: none; }
+  html .date-field[data-empty]:not(:focus-within) input::-webkit-datetime-edit { opacity: 0; }
+  html .date-field[data-empty]:focus-within .date-ph { display: none; }
+}

@@ -92,9 +92,23 @@ try {
   await page.waitForURL(url => url.searchParams.get("receive") === "Тестовый филлер 1 мл");
   assert.equal(await page.getByLabel("Препарат", { exact: true }).inputValue(), "Тестовый филлер 1 мл");
   assert.equal(await page.getByLabel("Единица", { exact: true }).inputValue(), "шприц");
+  // Форма прихода при непустом складе — лист по кнопке (O3); после записи лист закрывается.
+  const receive = page.getByRole("dialog", { name: "Поступление препарата" });
+  await receive.waitFor();
+  await receive.getByLabel("Серия партии").fill("TST-002");
+  await receive.getByLabel("Годен до").fill(query("select glow.business_date() + 400;"));
+  await receive.getByLabel("Количество", { exact: true }).fill("2");
+  await receive.getByLabel("Себестоимость единицы, сум").fill("750000");
+  await receive.getByRole("button", { name: "Записать приход" }).click();
+  await receive.waitFor({ state: "hidden" });
+  await product.getByText("5", { exact: true }).waitFor();
+  await page.getByRole("link", { name: "Приход" }).first().click();
+  await receive.waitFor();
+  await receive.getByRole("button", { name: "Закрыть" }).click();
+  await receive.waitFor({ state: "hidden" });
   // Движения: приход виден, правки нет — только обратная запись.
   await page.goto("/cabinet/stock?view=moves");
-  const move = page.locator(".entry", { hasText: "TST" });
+  const move = page.locator(".entry", { hasText: "TST" }).first();
   await move.getByText("Приход", { exact: true }).waitFor();
   await move.getByText("Отменить обратной записью").waitFor();
   assert.equal(await move.getByRole("button", { name: /Изменить|Удалить/ }).count(), 0);

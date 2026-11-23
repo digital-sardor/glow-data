@@ -270,8 +270,11 @@ function Calendar({ value, min, max, onPick, onCancel }: { value: string; min?: 
 }
 
 /** Поле даты: печатать можно как в обычном поле, кнопка открывает свой календарь; на телефоне касание открывает лист. */
-export function DateInput({ className, onMouseDown, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+export function DateInput({ className, onMouseDown, onInput, ...props }: InputHTMLAttributes<HTMLInputElement>) {
   const input = useRef<HTMLInputElement>(null);
+  // Пустое поле браузер подписывает по-своему («dd/mm/yyyy») — показываем свою подсказку по-русски.
+  const [empty, setEmpty] = useState(!(props.value ?? props.defaultValue));
+  useEffect(() => { if (props.value !== undefined) setEmpty(!props.value); }, [props.value]);
   const box = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<"pop" | "sheet" | null>(null);
   const open = () => { if (!props.disabled && !props.readOnly) setMode(touchLike() ? "sheet" : "pop"); };
@@ -288,10 +291,12 @@ export function DateInput({ className, onMouseDown, ...props }: InputHTMLAttribu
   }, [mode]);
   const calendar = mode && <Calendar value={input.current?.value ?? ""} min={props.min as string | undefined} max={props.max as string | undefined}
     onPick={pick} onCancel={() => { setMode(null); input.current?.focus(); }} />;
-  return <div ref={box} className="date-field">
+  return <div ref={box} className="date-field" data-empty={empty ? "" : undefined}>
     <input ref={input} type="date" {...props} className={className}
+      onInput={event => { onInput?.(event); setEmpty(!event.currentTarget.value); }}
       onMouseDown={event => { onMouseDown?.(event); if (!event.defaultPrevented && touchLike()) { event.preventDefault(); open(); } }}
       onKeyDown={event => { if (event.key === "ArrowDown" && event.altKey) { event.preventDefault(); open(); } }} />
+    {empty && <span className="date-ph" aria-hidden="true">дд.мм.гггг</span>}
     <button type="button" className="date-btn" aria-label="Открыть календарь" onClick={() => mode ? setMode(null) : open()} disabled={props.disabled}>
       <Icon name="today" />
     </button>
