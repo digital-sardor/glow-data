@@ -8,6 +8,9 @@ import { can } from "../../lib/features";
 
 export function DayCounter({ earned, pending, unknown }: { earned: number; pending: number; unknown: number }) {
   const total = earned + pending;
+  // Пока ничего не начислено, карточка только повторяла цены записей из плана и читалась как противоречие
+  // («500 000 — пока ничего не начислено», круг 8): показываем её после первого завершённого приёма.
+  if (earned === 0) return null;
   return (
     <Section id="day-counter" title="Выручка дня" icon="cash">
       {/* До первого начисления полоса — сплошная штриховка «0 из плана»: вместо неё одна строка (круг 7, K). */}

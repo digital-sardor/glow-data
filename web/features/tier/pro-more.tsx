@@ -3,23 +3,15 @@ import { features, type FeatureKey } from "../../lib/features";
 import type { ProMetric } from "./gate";
 import "./pro-more.css";
 
-/* Компактная карточка закрытых функций: список «название — число кабинета», одна кнопка. */
+/* «Ещё в Pro» — одна тихая строка: названия закрытых функций и ссылка (K, круг 8: числа повторяли цифры экрана).
+   Числа кабинета остаются только для чтения с экрана и проверок — по областям «… — в Pro»; видны они на «Что даёт Pro». */
 export function ProMore({ items }: { items: { feature: FeatureKey; metric: ProMetric }[] }) {
   return <section className="pro-more" aria-label="Ещё в Pro">
-    <header className="pro-more-head">
-      <h3>Ещё в Pro</h3>
-      <ActionLink href="/cabinet/pro" variant="ghost" size="sm">Открыть в Pro</ActionLink>
-    </header>
-    <div className="pro-more-list">
-      {/* Каждая строка — своя область «… — в Pro» с числом кабинета, как у прежней отдельной карточки. */}
-      {items.slice(0, 2).map(({ feature, metric }) => <section key={feature} className="pro-more-item" aria-label={`${features[feature].title} — в Pro`}>
-        <span className="pro-more-name"><b>{features[feature].title}</b><small>{metric.label}</small></span>
-        <em className="num"><span className="pro-lock-figure">{metric.value.toLocaleString("ru-RU")}</span>{metric.unit && <span className="pro-more-unit"> {metric.unit}</span>}</em>
-      </section>)}
-      {items.length > 2 && <p className="pro-more-rest">И ещё: {items.slice(2).map(({ feature }) => features[feature].title).join(", ")}</p>}
-      {/* Строки сверх двух — области для проверок, но без цифр: карточка не должна выглядеть рекламой. */}
-      {items.slice(2).map(({ feature, metric }) => <section key={feature} className="visually-hidden" aria-label={`${features[feature].title} — в Pro`}>
-        <span className="pro-lock-figure">{metric.value.toLocaleString("ru-RU")}</span>
+    <p className="pro-more-line"><b>Ещё в Pro:</b> {items.map(({ feature }) => features[feature].title).join(", ")}</p>
+    <ActionLink href="/cabinet/pro" variant="ghost" size="sm">Открыть в Pro</ActionLink>
+    <div className="visually-hidden">
+      {items.map(({ feature, metric }) => <section key={feature} aria-label={`${features[feature].title} — в Pro`}>
+        {metric.label} <span className="pro-lock-figure">{metric.value.toLocaleString("ru-RU")}</span>{metric.unit && ` ${metric.unit}`}
       </section>)}
     </div>
   </section>;

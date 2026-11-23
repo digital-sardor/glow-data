@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ProLock } from "../../components/ui/cards";
+import { ProMore } from "./pro-more";
 import { ActionLink, PageHeader, Section } from "../../components/ui";
 import { accessFor, features, type FeatureKey } from "../../lib/features";
 import { currentTier } from "./data";
@@ -27,6 +28,7 @@ export async function FeatureGate({ feature, children, preview, hideZero = false
   return <div className="page">
     <PageHeader title={page.title} back={page.back ?? "/cabinet"} backLabel={page.backLabel ?? "Сегодня"} />
     <Section title="Сейчас в вашем кабинете" description={page.about}>{page.details}</Section>
-    {lock}
+    {/* С подробностями число кабинета уже видно выше — внизу одна тихая строка «Ещё в Pro», без повтора числа (круг 8). */}
+    {page.details ? <ProMore items={[{ feature, metric }]} /> : lock}
   </div>;
 }

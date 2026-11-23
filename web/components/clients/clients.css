@@ -68,7 +68,7 @@
 .cl-trend[data-dir="up"] { color: var(--good); background: var(--good-soft); }
 .cl-trend[data-dir="down"] { color: var(--bad); background: var(--bad-soft); }
 @container page (min-width: 900px) {
-  .cl-pulse { grid-auto-flow: row; grid-template-columns: repeat(5, minmax(0, 1fr)); overflow: visible; margin: 0; padding: 0; }
+  .cl-pulse { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; margin: 0; padding: 0; }
 }
 
 /* ---------- панель ---------- */

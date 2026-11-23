@@ -90,6 +90,8 @@ export function PassportPicker({
   return (
     <div className="form-group service-visit-field">
       <Field label="Выбрать услугу из паспорта">
+      {/* Выбор из паспорта — начало группы «Что сделали» (круг 8, K): ниже форма показывает только цену и правку. */}
+      <h3>Что сделали</h3>
         <Select
           value={choice?.preset.service ?? ""}
           onChange={(e) => {

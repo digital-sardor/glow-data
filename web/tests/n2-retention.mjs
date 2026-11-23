@@ -331,6 +331,9 @@ async function checkGrowthBrowser(user, data) {
     await page.goto(`/cabinet/clients/${data.campaign.id}#profile`);
     if (await page.locator("#profile").getAttribute("open") === null && await page.locator("#profile > summary").isVisible())
       await page.locator("#profile > summary").click();
+    // Рекомендации внутри «О клиенте» — своим тихим раскрытием (Ядро, после 01:00).
+    if (await page.locator("#client-referrals").count() && await page.locator("#client-referrals").getAttribute("open") === null)
+      await page.locator("#client-referrals > summary").click();
     await page.getByLabel("Кто порекомендовал").selectOption(data.referral.id);
     await page.getByRole("button", { name: "Сохранить рекомендацию" }).click();
     await page.getByText("Эта рекомендация замкнёт цепочку.", { exact: false }).waitFor();

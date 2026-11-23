@@ -91,10 +91,11 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
   return <div className={`page ${styles.screen}`}>
     <PageHeader title="Аналитика" subtitle={rangeText(state, today)} actions={<ProfileButton place="head" />} />
     {picker(state, cmp)}
-    <FeatureSlot name="analytics" context={{ date: today, from: state.from, to: state.to, clientId: null }} />
     <Suspense key={periodHref(state, {}, BASE)} fallback={<Skeleton kind="finances" />}>
       <AnalyticsBody range={{ from: state.from, to: state.to }} cmp={cmp} today={today} />
     </Suspense>
+    {/* Блоки модулей («Что вернули напоминания», загрузка, «Ещё в Pro») — после главных цифр периода (круг 8, K). */}
+    <FeatureSlot name="analytics" context={{ date: today, from: state.from, to: state.to, clientId: null }} />
   </div>;
 }
 

@@ -24,3 +24,7 @@
 /* «⋯» (архив) — последней строкой справа, а не одинокой кнопкой над списком. */
 .tools > :global(.growth-archive-control) { order: 99; padding-block: var(--s-2); justify-items: end; }
 .tools > :global(.growth-archive-control) :global(.growth-actions) { justify-content: flex-end; }
+
+/* Круг 8 (K): раскрытие внутри строки списка («Начать курс») — без своей рамки, как соседние строки. */
+:global(html) :global(body) .tools > section:global(.card) :global(.disclosure) { border: 0; background: none; }
+:global(html) :global(body) .tools > section:global(.card) :global(.disclosure) > summary { padding-inline: 0; }

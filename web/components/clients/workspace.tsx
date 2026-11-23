@@ -381,9 +381,7 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
     { id: "check", label: "Средний чек, 30 дней", value: pulse.checkNow ? <FitMoney value={pulse.checkNow} /> : "—",
       note: pulse.checkBefore ? `до этого ${compactAvg(pulse.checkBefore)}` : "сравнить не с чем",
       trend: pulse.checkNow && pulse.checkBefore ? pulse.checkNow - pulse.checkBefore : null },
-    // Одно число без противоречий: кому пора написать. Давно пропавшие — отдельной припиской, только если они есть.
-    { id: "due", label: "Пора написать", value: String(clients.filter(inSegment.due).length),
-      note: clients.some(inSegment.lost) ? `и ${clients.filter(inSegment.lost).length} давно без визита` : "по обычному интервалу", seg: "due" },
+    // «Пора написать» плиткой повторяла чип «Пора написать N» и строку в подвале списка (круг 8, K) — осталась в чипе.
   ];
 
   const pageUrl = () => `/cabinet/clients${typeof window === "undefined" ? "" : window.location.search}`;

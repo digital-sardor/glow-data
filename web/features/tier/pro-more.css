@@ -12,3 +12,7 @@
 .pro-more-unit { color: var(--ink-3); font-weight: 600; font-size: var(--t-xs); }
 .pro-more > a { justify-self: start; }
 .pro-more-rest { margin: 0; padding-top: 8px; border-top: 1px solid var(--line); color: var(--ink-3); font-size: var(--t-sm); font-weight: 550; }
+/* Круг 8: строка вместо списка с числами. */
+.pro-more { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 6px 8px 6px 16px; }
+.pro-more-line { margin: 0; flex: 1 1 220px; min-width: 0; color: var(--ink-2); font-size: var(--t-sm); font-weight: 550; }
+.pro-more-line b { color: var(--ink); font-weight: 650; }

@@ -167,7 +167,8 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   const numbers: { label: string; value: ReactNode; note?: string }[] = [
     { label: "Выручка всего", value: Number(c.revenue) ? fullSum(Number(c.revenue)) : "—" },
     { label: "Визитов", value: c.visits || "—", note: data.appointments.length > c.visits ? `записей всего ${data.appointments.length}` : undefined },
-    { label: "Следующий визит", value: next ? dateText(next.day) : expected ? `≈ ${dateText(expected)}` : "—", note: next ? `запись, ${next.time}` : expected ? "по ритму, записи нет" : undefined },
+    // Есть запись — она уже первой строкой в «Сейчас важно» с кнопкой «Открыть запись»; плитка её повторяла (круг 8, K).
+    ...(next ? [] : [{ label: "Следующий визит", value: expected ? `≈ ${dateText(expected)}` : "—", note: expected ? "по ритму, записи нет" : undefined }]),
     { label: "Средний чек", value: c.avgCheck ? fullSum(c.avgCheck) : "—" },
     { label: "Последний визит", value: c.last ? dateText(c.last) : "—", note: c.last ? agoText(c.daysSince) : undefined },
   ];
