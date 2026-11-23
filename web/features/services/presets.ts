@@ -1,27 +1,77 @@
+import { listUsableBatches } from "../stock2";
 import type { TransactionSql } from "postgres";
-import { can } from "../../lib/features";
+import { can, features } from "../../lib/features";
 import type { VisitPreset } from "./visit-context";
 
 type Source = { service: string; price: string | null; product: string | null; milli: number | null };
-async function availablePreset(sql: TransactionSql, row: Source): Promise<VisitPreset> {
-  const preset: VisitPreset = { service: row.service, batch: "", quantity: "1" };
-  if (row.price !== null) preset.price = row.price;
-  if (row.product && row.milli && (row.milli % 1000 === 0 || await can("stock2", sql))) {
-    const balances = await can("stock2", sql) ? sql`glow.stock2_balances` : sql`glow.batch_balances`;
-    const [batch] = await sql`select id from ${balances} where product_id=${row.product}
-      and expires_on >= glow.business_date() and quantity >= ${row.milli / 1000}
-      order by expires_on, series, id limit 1`;
-    if (batch) { preset.batch = batch.id; preset.quantity = String(row.milli / 1000); }
+type StockChoice = { id: string; productId: string; quantity: string };
+export type PassportChoice = {
+  preset: VisitPreset;
+  product: string | null;
+  unit: string | null;
+  norm: number | null;
+  from: string | null;
+  to: string | null;
+};
+async function availableStock(sql: TransactionSql, appointmentId: string) {
+  const fractional = await can("stock2", sql);
+  if (fractional) {
+    const [row] =
+      await sql`select least(scheduled_on,glow.business_date())::text as day from glow.appointments where id=${appointmentId}`;
+    return { fractional, batches: row ? await listUsableBatches(sql, row.day) : [] };
   }
-  return preset;
+  const batches = await sql<
+    StockChoice[]
+  >`select id, product_id as "productId",quantity::text from glow.batch_balances
+    where expires_on>=glow.business_date() and quantity>0 order by expires_on,name,series,id`;
+  return { fractional, batches };
 }
-export async function getAppointmentPreset(sql: TransactionSql, appointmentId: string): Promise<VisitPreset | undefined> {
-  if (!await can("servicePassport", sql)) return;
-  const [row] = await sql<Source[]>`select s.name as service, coalesce(ps.estimate_sum,s.price_sum)::text as price,
-    p.product_id as product, p.norm_milli as milli from glow.appointments a
-    left join glow.plan_steps ps on ps.id=a.plan_step_id join glow.services s on s.id=coalesce(a.service_id,ps.service_id)
-    join glow.service_passports p on p.service_id=s.id where a.id=${appointmentId}`;
-  return row && availablePreset(sql, row);
+function availablePreset(row: Source, stock: { batches: StockChoice[]; fractional: boolean }): VisitPreset {
+  const milli = Number(row.milli ?? 0);
+  const batch =
+    milli > 0 && (stock.fractional || milli % 1000 === 0)
+      ? stock.batches.find((b) => b.productId === row.product && Number(b.quantity) * 1000 + 1e-7 >= milli)
+      : undefined;
+  return {
+    service: row.service,
+    price: row.price ?? "",
+    batch: batch?.id ?? "",
+    quantity: batch ? String(milli / 1000) : "1",
+  };
+}
+async function choices(sql: TransactionSql, appointmentId: string, onlyScheduled: boolean) {
+  const rows = await sql<(Source & { unit: string | null; from: string | null; to: string | null })[]>`
+    select s.name as service, coalesce(case when ps.service_id=s.id then ps.estimate_sum end,
+      ${features.plannedPrices.ready ? sql`glow.service_price_on(s.id,least(a.scheduled_on,glow.business_date()))` : sql`s.price_sum`})::text as price,
+      p.product_id as product,t.unit,p.norm_milli as milli,
+      greatest(glow.business_date(),least(a.scheduled_on,glow.business_date())+p.repeat_from_days)::text as "from",
+      (least(a.scheduled_on,glow.business_date())+p.repeat_to_days)::text as "to"
+    from glow.appointments a left join glow.plan_steps ps on ps.id=a.plan_step_id
+    cross join glow.service_passports p join glow.services s on s.id=p.service_id
+    left join glow.products t on t.id=p.product_id
+    where a.id=${appointmentId} ${onlyScheduled ? sql`and s.id=coalesce(a.service_id,ps.service_id)` : sql``} order by s.name`;
+  if (!rows.length) return { items: [], productsByBatch: {} };
+  const stock = await availableStock(sql, appointmentId);
+  const items = rows.map((r) => ({
+    preset: availablePreset(r, stock),
+    product: r.product,
+    norm: r.milli,
+    unit: r.unit,
+    from: r.from,
+    to: r.to && r.from && r.to >= r.from ? r.to : null,
+  }));
+  return {
+    items,
+    productsByBatch: Object.fromEntries(stock.batches.map((b) => [b.id, b.productId])) as Record<string, string>,
+  };
+}
+export const passportChoices = (sql: TransactionSql, id: string) => choices(sql, id, false);
+export async function getAppointmentPreset(
+  sql: TransactionSql,
+  appointmentId: string,
+): Promise<VisitPreset | undefined> {
+  if (!(await can("servicePassport", sql))) return;
+  return (await choices(sql, appointmentId, true)).items[0]?.preset;
 }
 export async function previousPreset(sql: TransactionSql, appointmentId: string) {
   const [row] = await sql<Source[]>`select s.name as service,(c.amount_sum+c.discount_sum)::text as price,
@@ -39,5 +89,7 @@ export async function previousPreset(sql: TransactionSql, appointmentId: string)
     and (v.visited_on < a.scheduled_on or not exists (select from glow.appointments old
       where old.id=v.appointment_id and old.scheduled_on=a.scheduled_on and old.scheduled_at >= a.scheduled_at))
     order by v.visited_on desc,(select scheduled_at from glow.appointments where id=v.appointment_id) desc nulls last,v.id desc limit 1`;
-  return row && { preset: await availablePreset(sql, row), needsBatch: !!row.product };
+  return (
+    row && { preset: availablePreset(row, await availableStock(sql, appointmentId)), needsBatch: !!row.product }
+  );
 }

@@ -62,3 +62,39 @@ do $$ declare t text; begin
   end loop;
 end $$;
 grant update(note) on glow.service_client_reminders to glow_app;
+
+create table if not exists glow.service_templates (
+  cabinet_id uuid not null default glow.current_cabinet(),service_id uuid not null,
+  fields jsonb not null default '[]' check (jsonb_typeof(fields)='array' and jsonb_array_length(fields)<=16),
+  revision uuid not null default gen_random_uuid(),
+  timers jsonb not null default '[]' check (jsonb_typeof(timers)='array' and jsonb_array_length(timers)<=12),
+  primary key(cabinet_id,service_id),foreign key(cabinet_id,service_id) references glow.services(cabinet_id,id)
+);
+create table if not exists glow.service_protocol_results (
+  cabinet_id uuid not null default glow.current_cabinet(),client_id uuid not null,visit_id uuid not null,
+  answers jsonb not null check (jsonb_typeof(answers)='array'), primary key(cabinet_id,visit_id),
+  foreign key(cabinet_id,client_id,visit_id) references glow.visits(cabinet_id,client_id,id)
+);
+create table if not exists glow.service_prices (
+  cabinet_id uuid not null default glow.current_cabinet(),service_id uuid not null,effective_on date not null,
+  price_sum bigint not null check (price_sum between 0 and 1000000000),
+  primary key(cabinet_id,service_id,effective_on),
+  foreign key(cabinet_id,service_id) references glow.services(cabinet_id,id)
+);
+do $$ declare t text; begin
+  foreach t in array array['service_templates','service_protocol_results','service_prices'] loop
+    execute format('alter table glow.%I enable row level security',t);
+    if not exists (select from pg_policies where schemaname='glow' and tablename=t and policyname='cabinet_access') then
+      execute format('create policy cabinet_access on glow.%I to glow_app using (cabinet_id=glow.current_cabinet())',t);
+    end if;
+    execute format('grant select,insert on glow.%I to glow_app',t);
+  end loop;
+end $$;
+grant update(fields,revision,timers) on glow.service_templates to glow_app;
+grant update(price_sum), delete on glow.service_prices to glow_app;
+create or replace function glow.service_price_on(p_service uuid,p_day date) returns bigint
+language sql stable security invoker as $$
+  select coalesce((select e.price_sum from glow.service_prices e where e.service_id=s.id
+    and e.effective_on<=p_day order by e.effective_on desc limit 1),s.price_sum)
+  from glow.services s where s.id=p_service;
+$$;

@@ -1,39 +1,46 @@
 "use server";
 
+import { basePriceAfterEdit } from "./prices";
 import { can, type FeatureKey } from "../../lib/features";
 import { field, formId, InputError, mutate, whole, type FormState } from "../../lib/practice";
 import type { TransactionSql } from "postgres";
-import { catalogPath, starterSets, type Speciality } from "./catalog-values";
+import { catalogPath } from "./catalog-values";
+import { insertSet } from "./starters";
 
 async function requireAccess(sql: TransactionSql, key: FeatureKey) {
-  if (!await can(key, sql)) throw new InputError("Эта функция недоступна в вашем кабинете.");
+  if (!(await can(key, sql))) throw new InputError("Эта функция недоступна в вашем кабинете.");
 }
 function integer(data: FormData, key: string, label: string, min: number, max: number) {
   return field(data, key, 16) === "" ? null : whole(data, key, { label, min, max });
 }
 
 export async function saveService(_: FormState, data: FormData) {
-  return mutate(async sql => {
+  return mutate(async (sql) => {
     await requireAccess(sql, "services");
     let id = formId(data, "id", false);
     const name = field(data, "name", 160, true);
     const price = integer(data, "price", "Цена", 0, 1000000000);
     const minutes = integer(data, "minutes", "Длительность", 1, 1440);
     if (id) {
-      const changed = await sql`update glow.services set name=${name},price_sum=${price},minutes=${minutes} where id=${id} returning id`;
+      const basePrice = await basePriceAfterEdit(sql, id, price);
+      const changed =
+        await sql`update glow.services set name=${name},price_sum=${basePrice},minutes=${minutes} where id=${id} returning id`;
       if (!changed.length) throw new InputError("Услуга не найдена.");
     } else {
-      const [row] = await sql`insert into glow.services (name,price_sum,minutes) values (${name},${price},${minutes}) returning id`;
+      const [row] =
+        await sql`insert into glow.services (name,price_sum,minutes) values (${name},${price},${minutes}) returning id`;
       id = row.id as string;
     }
     if (data.has("passport")) {
       await requireAccess(sql, "servicePassport");
       const from = integer(data, "repeatFrom", "Начало цикла", 1, 3650);
       const to = integer(data, "repeatTo", "Конец цикла", 1, 3650);
-      if ((from === null) !== (to === null) || (from !== null && to !== null && from > to)) throw new InputError("Укажите обе границы цикла, от меньшей к большей.");
+      if ((from === null) !== (to === null) || (from !== null && to !== null && from > to))
+        throw new InputError("Укажите обе границы цикла, от меньшей к большей.");
       const count = integer(data, "courseCount", "Процедур в курсе", 2, 100);
       const interval = integer(data, "interval", "Интервал", 1, 3650);
-      if ((count === null) !== (interval === null)) throw new InputError("Укажите число процедур и интервал между ними.");
+      if ((count === null) !== (interval === null))
+        throw new InputError("Укажите число процедур и интервал между ними.");
       const product = formId(data, "product", false);
       const norm = product ? whole(data, "norm", { label: "Норма", min: 1, max: 100000000 }) : null;
       const buffer = integer(data, "buffer", "Запас времени", 0, 1440) ?? 0;
@@ -55,13 +62,10 @@ export async function saveService(_: FormState, data: FormData) {
 }
 
 export async function addStarterSet(_: FormState, data: FormData) {
-  return mutate(async sql => {
+  return mutate(async (sql) => {
     await requireAccess(sql, "services");
     const key = field(data, "speciality", 20, true);
-    if (!Object.hasOwn(starterSets, key)) throw new InputError("Выберите специализацию.");
-    for (const name of starterSets[key as Speciality]) {
-      await sql`insert into glow.services (name) values (${name}) on conflict (cabinet_id,name) do nothing`;
-    }
-    return data.get("welcome") === "1" ? "/welcome" : catalogPath;
+    await insertSet(sql, key);
+    return catalogPath;
   });
 }

@@ -1,3 +1,26 @@
-.service-catalog .price-list, .service-editor .qty-chips { gap: var(--gap-stack); }
-.service-editor .qty-value input { min-inline-size: 2.75rem; }
-.service-catalog .price-cost, .service-catalog .price-name { overflow-wrap: anywhere; }
+.service-catalog .price-list,
+.service-editor .qty-chips {
+  gap: var(--gap-stack);
+}
+.service-editor .qty-value input {
+  min-inline-size: var(--h-touch);
+}
+.service-catalog .price-cost,
+.service-catalog .price-name {
+  overflow-wrap: anywhere;
+}
+.service-template-row {
+  min-inline-size: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.service-template-row legend {
+  font-weight: 650;
+  padding-block-end: var(--gap-stack);
+}
+.service-visit-field .facts dd,
+.service-visit-field .facts dt,
+.service-template-row legend {
+  overflow-wrap: anywhere;
+}
