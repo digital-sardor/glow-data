@@ -1,5 +1,5 @@
 import styles from "./report.module.css";
-import { Planning } from "./planning";
+import { Tabs } from "../../../components/ui/tabs";
 import { accessFor, can } from "../../../lib/features";
 import { currentTier } from "../../../features/tier/data";
 import { FeatureSlot, hasVisibleSlot } from "../../../features/tier/outlet";
@@ -310,13 +310,14 @@ async function FinanceBody({ page, state, cmp, client, blank, today }: { page: n
       </dl>
     </section>
 
-    {planning && <Planning>
+    <Tabs label="Разделы финансов" tabs={[
+      { id: "dynamics", label: "Динамика" },
+      { id: "clients", label: "Клиенты" },
+      { id: "services", label: "Услуги", anchors: ["service-discounts"] },
+      { id: "operations", label: "Операции", anchors: ["operations"] },
+      ...(planning ? [{ id: "planning", label: "Планирование", anchors: ["finance-planning", "profit", "income-goal", "profit-forecast", "cash-check"] }] : []),
+    ]}>
       <div className={styles.modules}>
-        <FeatureSlot name="finances" where={key => key !== "discounts"} context={{ date: today, from: state.from, to: state.to, clientId: client }} />
-      </div>
-    </Planning>}
-    <div className="cols cols-flow">
-      <div className="col">
         <Section title={`${metricName}${state.cumulative ? " нарастающим итогом" : ` по ${{ day: "дням", week: "неделям", month: "месяцам" }[state.step]}`}`} icon="line"
           description={cmp && !noCompare ? `${nowText} · пунктир — ${cmpText}${unequal ? " · выровнено по " + { day: "дню", week: "неделе", month: "месяцу" }[state.step] + " отрезка" : ""} · млн сум` : `${nowText} · млн сум`}>
           <div className="chart-controls">
@@ -344,37 +345,16 @@ async function FinanceBody({ page, state, cmp, client, blank, today }: { page: n
               parts: item.parts, negative: item.refunds, partial: index === months.length - 1 && partialMonth }))} /> :
             <div className="chart-empty"><Icon name="bars" />Поступлений за 12 месяцев нет.</div>}
         </Section>
-        <Section id="operations" className="order-4" title={page ? "Все операции" : "Последние операции"} icon="table"
-          description={page ? `Платежи за период · страница ${page}` : "До шести последних платежей за период"} flush>
-          {operations.length ? <div className="tbl-wrap" style={{ margin: 0, padding: "0 18px 12px" }}>
-            <table className="tbl tbl-cards">
-              <thead><tr><th>Клиент</th><th>Операция</th><th className="r">Сумма</th></tr></thead>
-              {/* По дням: заголовок дня отделяет группы, внутри дня строки идут ровным шагом (D-036). */}
-              <tbody>{operations.flatMap((item, index, all) => [
-                ...(index === 0 || all[index - 1].day !== item.day ? [<tr key={`day-${item.day}`} className="tbl-day"><th colSpan={3} scope="rowgroup">{dateText(item.day)}<small>{weekdayText(item.day)}</small></th></tr>] : []),
-                <tr key={item.id}>
-                <td><Link href={`/cabinet/clients/${item.client_id}#finances`}>{item.name}</Link></td>
-                <td>{item.reversal ? <Tag tone="outline">Отмена ошибки</Tag> : item.kind === "refund" ? <Tag tone="bad">Возврат</Tag> : <span className="pay-tag" data-method={item.method}><Tag>{paymentMethods[item.method]}</Tag></span>}</td>
-                <td className="r"><b className={item.kind === "refund" ? "money-neg" : undefined}>{money(item.kind === "refund" ? -BigInt(item.amount) : item.amount)}</b></td>
-              </tr>])}</tbody>
-              <tfoot><tr><td colSpan={2}>Сумма этих {operations.length} {operations.length === 1 ? "операции" : "операций"}<small className="tfoot-note"> · итог периода — «Касса» выше</small></td>
-                <td className="r"><b>{money(operations.reduce((all, item) => all + (item.kind === "refund" ? -BigInt(item.amount) : BigInt(item.amount)), BigInt(0)))}</b></td></tr></tfoot>
-            </table>
-          </div> : <div style={{ padding: "0 18px 18px" }}><Empty icon="table" title={page ? "На этой странице платежей нет." : "Платежей за период нет."} /></div>}
-          {(page > 0 || more) && <nav className="links-row" aria-label="Страницы операций">
-            {page > 0 && <ActionLink size="sm" href={operationsHref(0)}>Последние 6</ActionLink>}
-            {page > 1 && <ActionLink size="sm" href={operationsHref(page - 1)}>Назад</ActionLink>}
-            {more && <ActionLink size="sm" href={operationsHref(page + 1)}>{page ? "Далее" : "Все операции"}</ActionLink>}
-          </nav>}
-        </Section>
       </div>
-      <div className="col">
+      <div className={styles.modules}>
         <Section title="Должники" icon="debt" count={debtors.length} description={`На ${dateText(state.to)}`} flush>
           {debtors.length ? <MoneyList items={debtors} kind="debt" /> : <div style={{ padding: "0 18px 18px" }}><Empty icon="success" title="Долгов нет." /></div>}
         </Section>
         <Section title="Авансы клиентов" icon="advance" count={advances.length} description="Деньги, за которые ещё не оказаны услуги" flush>
           {advances.length ? <MoneyList items={advances} kind="advance" /> : <div style={{ padding: "0 18px 18px" }}><Empty icon="advance" title="Авансов нет." /></div>}
         </Section>
+      </div>
+      <div className={styles.modules}>
         {(() => {
           const methods = methodKeys.map(item => ({ label: item.label, color: item.color, value: Number(data.methods?.find(row => row.method === item.key)?.amount ?? 0) })).filter(item => item.value > 0);
           const paid = methods.reduce((all, item) => all + item.value, 0);
@@ -400,6 +380,34 @@ async function FinanceBody({ page, state, cmp, client, blank, today }: { page: n
         </Section>
         <FeatureSlot name="finances" where={key => key === "discounts"} context={{ date: today, from: state.from, to: state.to, clientId: client }} />
       </div>
-    </div>
+      <div>
+        <Section id="operations" className="order-4" title={page ? "Все операции" : "Последние операции"} icon="table"
+          description={page ? `Платежи за период · страница ${page}` : "До шести последних платежей за период"} flush>
+          {operations.length ? <div className="tbl-wrap" style={{ margin: 0, padding: "0 18px 12px" }}>
+            <table className="tbl tbl-cards">
+              <thead><tr><th>Клиент</th><th>Операция</th><th className="r">Сумма</th></tr></thead>
+              {/* По дням: заголовок дня отделяет группы, внутри дня строки идут ровным шагом (D-036). */}
+              <tbody>{operations.flatMap((item, index, all) => [
+                ...(index === 0 || all[index - 1].day !== item.day ? [<tr key={`day-${item.day}`} className="tbl-day"><th colSpan={3} scope="rowgroup">{dateText(item.day)}<small>{weekdayText(item.day)}</small></th></tr>] : []),
+                <tr key={item.id}>
+                <td><Link href={`/cabinet/clients/${item.client_id}#finances`}>{item.name}</Link></td>
+                <td>{item.reversal ? <Tag tone="outline">Отмена ошибки</Tag> : item.kind === "refund" ? <Tag tone="bad">Возврат</Tag> : <span className="pay-tag" data-method={item.method}><Tag>{paymentMethods[item.method]}</Tag></span>}</td>
+                <td className="r"><b className={item.kind === "refund" ? "money-neg" : undefined}>{money(item.kind === "refund" ? -BigInt(item.amount) : item.amount)}</b></td>
+              </tr>])}</tbody>
+              <tfoot><tr><td colSpan={2}>Сумма этих {operations.length} {operations.length === 1 ? "операции" : "операций"}<small className="tfoot-note"> · итог периода — «Касса» выше</small></td>
+                <td className="r"><b>{money(operations.reduce((all, item) => all + (item.kind === "refund" ? -BigInt(item.amount) : BigInt(item.amount)), BigInt(0)))}</b></td></tr></tfoot>
+            </table>
+          </div> : <div style={{ padding: "0 18px 18px" }}><Empty icon="table" title={page ? "На этой странице платежей нет." : "Платежей за период нет."} /></div>}
+          {(page > 0 || more) && <nav className="links-row" aria-label="Страницы операций">
+            {page > 0 && <ActionLink size="sm" href={operationsHref(0)}>Последние 6</ActionLink>}
+            {page > 1 && <ActionLink size="sm" href={operationsHref(page - 1)}>Назад</ActionLink>}
+            {more && <ActionLink size="sm" href={operationsHref(page + 1)}>{page ? "Далее" : "Все операции"}</ActionLink>}
+          </nav>}
+        </Section>
+      </div>
+      {planning && <div id="finance-planning" className={styles.modules}>
+        <FeatureSlot name="finances" where={key => key !== "discounts"} context={{ date: today, from: state.from, to: state.to, clientId: client }} />
+      </div>}
+    </Tabs>
   </>;
 }

@@ -31,6 +31,7 @@ await withTestCabinet("core", async user => {
     await sheet.locator('form[aria-busy="false"] button[value="basic"][aria-checked="true"]').waitFor();
     await sheet.getByRole("link", { name: "Настройки", exact: true }).click();
     await page.waitForURL("**/cabinet/settings");
+    await page.getByRole("navigation", { name: "Группы настроек" }).waitFor();
     for (const width of [375, 1440]) {
       await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
       for (const theme of ["light", "dark"]) {
@@ -71,7 +72,7 @@ await withTestCabinet("core", async user => {
       await sql`insert into glow.charges (client_id, amount_sum, recorded_on) values
         (${client.id}, 1000000, glow.business_date()), (${client.id}, 500000, glow.business_date() - 400)`;
     });
-    await page.goto("/cabinet/settings");
+    await page.goto("/cabinet/settings#version");
     await page.getByRole("radio", { name: /^Базовая/ }).click();
     await page.locator('form[aria-busy="false"] button[value="basic"][aria-checked="true"]').waitFor();
     await page.goto("/cabinet/analytics");

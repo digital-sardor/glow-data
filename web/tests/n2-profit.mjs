@@ -232,15 +232,15 @@ await withTestCabinet("profit", async (user) => {
     // подгрузку соседних ссылок до принудительной смены документа в тесте.
     const navigate = async (path) => {
       if (process.env.TEST_BROWSER === "webkit") await page.waitForLoadState("networkidle");
-      await page.goto(path);
-      if (path.startsWith("/cabinet/finances")) {
+      const finances = path.startsWith("/cabinet/finances");
+      await page.goto(finances ? path.split("#")[0] + "#finance-planning" : path);
+      if (finances) {
         await page.locator("#operations").waitFor({ state: "attached" });
-        const closed = page.locator("#finance-planning:not([open]) > summary");
-        if (await closed.count()) await closed.click();
+        if (await page.locator("#finance-planning").count()) await page.locator("#finance-planning").waitFor();
       }
     };
     await authenticate(page, user, false);
-    await navigate("/cabinet/settings");
+    await navigate("/cabinet/settings#expenses");
     if (qa || (await page.locator("#expenses").count())) {
       await user.inCabinet(async (sql) => {
         const [missed] =
@@ -269,7 +269,7 @@ await withTestCabinet("profit", async (user) => {
           for (const [path, selectors] of [
             [monthUrl, ["#profit", "#income-goal", "#profit-forecast", "#cash-check"]],
             ["/cabinet/clients/" + fixture.client, ["#promises", "#installments"]],
-            ["/cabinet/settings", ["#expenses"]],
+            ["/cabinet/settings#expenses", ["#expenses"]],
             ["/cabinet/stock", ["#usd-purchases", "#margin-alerts"]],
             ["/cabinet/appointments/" + fixture.booked, ["#booking-deposit"]],
           ]) {
@@ -379,7 +379,7 @@ await withTestCabinet("profit", async (user) => {
       await Promise.all([
         page.waitForResponse(
           (response) =>
-            new URL(response.url()).pathname === "/cabinet/settings" &&
+            new URL(response.url()).pathname === "/cabinet/settings#expenses" &&
             response.request().method() === "POST" &&
             response.ok()
         ),
@@ -398,7 +398,7 @@ await withTestCabinet("profit", async (user) => {
       await Promise.all([
         page.waitForResponse(
           (response) =>
-            new URL(response.url()).pathname === "/cabinet/settings" &&
+            new URL(response.url()).pathname === "/cabinet/settings#expenses" &&
             response.request().method() === "POST" &&
             response.ok()
         ),
@@ -422,7 +422,7 @@ await withTestCabinet("profit", async (user) => {
         DEMO_CABINET_EMAIL: user.email,
         DEMO_CABINET_PASSWORD: user.password,
         N2_LAYOUT_PATHS: [
-          "/cabinet/settings",
+          "/cabinet/settings#expenses",
           monthUrl + "#profit",
           "/cabinet/clients/" + fixture.client,
           "/cabinet/stock",

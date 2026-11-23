@@ -80,7 +80,7 @@ await withTestCabinet("services", async (user) => {
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await authenticate(page, user, false);
-    await openPage(page, "/cabinet/settings");
+    await openPage(page, "/cabinet/settings#settings-services");
     const link = page.getByRole("link", { name: "Открыть прайс" });
     if (!(await link.count())) {
       assert.ok(!preview, "В QA-копии должен быть доступен прайс");
@@ -133,7 +133,7 @@ await withTestCabinet("services", async (user) => {
       const templateTools = await page.locator("#protocols, #timers, #plannedPrices").count();
       await openPage(page, "/cabinet/clients/" + fixture.c);
       const courseAndNote = await page.locator("#service-course, #service-reminder").count();
-      await openPage(page, "/cabinet/finances");
+      await openPage(page, "/cabinet/finances#service-discounts");
       runCourse = courseAndNote === 2 && (await page.locator("#service-discounts").count()) === 1;
       runTemplates = templateTools === 3;
     }
@@ -236,7 +236,7 @@ await withTestCabinet("services", async (user) => {
       await page.getByRole("heading", { name: "Приём завершён" }).waitFor();
       await openPage(page, clientPath);
       await page.locator("#service-course").getByText("2 из 4", { exact: true }).waitFor();
-      await openPage(page, "/cabinet/finances");
+      await openPage(page, "/cabinet/finances#service-discounts");
       const summary = page.getByRole("region", { name: "Скидки за месяц", exact: true });
       await summary.waitFor();
       assert.match(await summary.innerText(), /100\s000 сум/);
@@ -346,7 +346,7 @@ await withTestCabinet("services", async (user) => {
               pendingRoute + fixture.apt,
               pendingRoute + openId,
               "/cabinet/clients/" + fixture.c,
-              "/cabinet/finances",
+              "/cabinet/finances#service-discounts",
             ]),
           ].join(","),
         },

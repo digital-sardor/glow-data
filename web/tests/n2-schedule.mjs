@@ -265,7 +265,7 @@ async function preparationChecks(user, fixture) {
 async function calendarUi(page, user, fixture) {
   const allReady = [features.workplaces, features.calendar, features.tomorrow].every(feature => feature.ready);
   if (!allReady && process.env.N2_SCHEDULE_CALENDAR !== "1") return false;
-  await page.goto("/cabinet/settings");
+  await page.goto("/cabinet/settings#settings-schedule");
   const places = page.getByRole("heading", { name: "Места работы", exact: true });
   if (!await places.isVisible()) {
     assert.notEqual(process.env.N2_SCHEDULE_CALENDAR, "1", "Для проверки календаря нужен стенд с открытыми флажками В");
@@ -372,7 +372,7 @@ async function uiChecks(user, fixture) {
     const errors = [];
     page.on("pageerror", error => errors.push(error.message));
     await authenticate(page, user, false);
-    await page.goto("/cabinet/settings");
+    await page.goto("/cabinet/settings#settings-schedule");
     const settings = page.getByRole("heading", { name: "График работы", exact: true });
     if (!await settings.isVisible()) {
       assert.notEqual(process.env.N2_SCHEDULE_UI, "1", "Для полного прогона нужен стенд с открытым schedule");
@@ -433,7 +433,7 @@ async function uiChecks(user, fixture) {
     const captureDirectory = process.env.N2_SCHEDULE_CAPTURE;
     if (captureDirectory) await mkdir(captureDirectory, { recursive: true });
     const visualPages = [
-      ["settings", "/cabinet/settings", /^График работы$/],
+      ["settings", "/cabinet/settings#settings-schedule", /^График работы$/],
       ["week", `/cabinet?day=${fixture.tue}&view=week`, /[0-9]+.*–.*[0-9]+/],
       ["month", `/cabinet?day=${fixture.tue}&view=month`, /Загрузка месяца/],
       ["appointment", `/cabinet/appointments/${fixture.appointment}`, /Подтверждение записи/],

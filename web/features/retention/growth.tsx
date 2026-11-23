@@ -1,4 +1,5 @@
 import type { TransactionSql } from "postgres";
+import { ValueBars } from "../../components/ui/charts";
 import { ActionLink, Disclosure, Empty, Field, Input, Money, Section, Stack } from "../../components/ui";
 import { MutationForm } from "../../components/ui/mutation-form";
 import { inCabinet } from "../../lib/session";
@@ -18,7 +19,7 @@ export async function RetentionCare() {
   return <Section title="Цепочки заботы" icon="send" count={data.rows.length} id="retention-care"
     action={<ActionLink href="/cabinet/settings#care-settings" size="sm" variant="ghost">Настроить</ActionLink>}>
     {data.rows.length ? <BatchContacts {...data} label="Цепочки заботы" /> :
-      <Empty icon="send" title="На сегодня всё">Касания появятся после визита по услуге с настроенным напоминанием.</Empty>}
+      <p className="muted small">На сегодня писать некому. Касания появятся после визита по услуге с настроенным напоминанием.</p>}
   </Section>;
 }
 
@@ -52,12 +53,12 @@ export async function CareSettings() {
 
 export async function RetentionResults() {
   const totals = await inCabinet(touchTotals);
-  if (!totals) return null;
+  if (!totals?.sent) return null;
   return <Section title="Что вернули напоминания" icon="bars">
-    {totals.sent ? <Stack small>
+    <Stack small>
       <p>Написали {totals.sent} · Ответили {totals.answered} · Записались {totals.booked} · Пришли {totals.attended}</p>
       <p>Выручка связанных визитов <Money value={totals.revenue} /></p>
-    </Stack> : <Empty icon="send" title="Пока нет касаний">Отметьте отправку, затем свяжите сообщение с записью в журнале клиентки.</Empty>}
+    </Stack>
   </Section>;
 }
 
@@ -206,20 +207,20 @@ export async function RetentionSources() {
   const revenue = data.gold.reduce((sum, row) => sum + Number(row.revenue), 0);
   const total = Number(data.gold[0]?.total ?? 0);
   return <Stack>
-    <Section title="Откуда приходят клиентки" icon="clients">
-      {data.sources.length ? <ul className="list">{data.sources.map(row => <li className="lrow" key={row.source}>
-        <span>{row.source}</span><strong>{row.count}</strong>
-      </li>)}</ul> : <p>Источники появятся после добавления клиентов.</p>}
+    <Section title="Откуда приходят клиентки" icon="clients" id="retention-sources">
+      {data.sources.length ? <ValueBars caption="Клиентки по источникам"
+        rows={data.sources.map(row => ({ label: row.source, value: row.count, text: String(row.count) }))} />
+        : <p className="muted small">Источники появятся после добавления клиентов.</p>}
     </Section>
-    <Section title="Золотые клиентки" icon="sparkle" count={data.gold.length}
-      description="Лучшие 20 % клиенток с положительной выручкой за 12 месяцев.">
-      {total ? <Stack>
-        <p>{Math.round(100 * revenue / total)} % выручки клиенток с положительным итогом · <Money value={revenue} /></p>
-        <ul className="list">{data.gold.map(row => <li className="lrow" key={row.clientId}>
-          <ActionLink href={`/cabinet/clients/${row.clientId}`} size="sm" variant="ghost">{row.name}</ActionLink>
-          <Money value={row.revenue} />
+    <Section title="Золотые клиентки" icon="sparkle" count={data.gold.length} id="retention-gold"
+      description={total ? `Лучшие 20 % клиенток за 12 месяцев: ${Math.round(100 * revenue / total)} % выручки` : "Лучшие 20 % клиенток с положительной выручкой за 12 месяцев."}>
+      {total ? <ul className="list">{data.gold.map(row => <li key={row.clientId}>
+          <a className="lrow" href={`/cabinet/clients/${row.clientId}`}>
+            <span className="lrow-main"><span className="lrow-title">{row.name}</span></span>
+            <span className="lrow-end"><Money value={row.revenue} /></span>
+          </a>
         </li>)}</ul>
-      </Stack> : <p>Список появится после оплачиваемых визитов.</p>}
+        : <p className="muted small">Список появится после оплачиваемых визитов.</p>}
     </Section>
   </Stack>;
 }
