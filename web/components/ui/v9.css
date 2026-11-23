@@ -715,5 +715,6 @@ html body .page > .schedule-views:has(> :only-child) + .dayplan-notifications { 
 /* Приём (K, круг 8): выбор услуги из паспорта и «Что сделали» — одна группа, без второго заголовка и повтора названия. */
 html body .close-main:has(.service-visit-field) .form-group:has(> .svc-sum) { padding-top: 0; border-top: 0; }
 html body .close-main:has(.service-visit-field) .form-group:has(> .svc-sum) > h3 { display: none; }
-html body .close-main:has(.service-visit-field) .svc-sum > div > b { display: none; }
+/* Круг 9: и плашку цены — цена уже в итоге «К оплате» и в «Изменить услугу или цену». */
+html body .close-main:has(.service-visit-field) .svc-sum { display: none; }
 html body .close-main:has(.service-visit-field) .service-visit-field { border-bottom: 0; padding-bottom: 0; }

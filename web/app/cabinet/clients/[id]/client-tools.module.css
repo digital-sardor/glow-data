@@ -11,7 +11,8 @@
 .tools > div > :global(.disclosure) { border: 0; border-radius: 0; background: none; box-shadow: none; }
 .tools :global(.disclosure-quiet) > summary { color: var(--ink); font-weight: 650; }
 /* «Курсы процедур» — строкой того же веса, что остальные пункты списка. */
-:global(html) :global(body) .tools > :global(section.card) :global(.card-head) :is(h2, h3) { font-size: var(--t-body); font-weight: 650; letter-spacing: 0; }
+:global(html) :global(body) .tools > :global(section.card) :global(.card-head) :is(h2, h3) { font-size: var(--t-sm); font-weight: 650; letter-spacing: 0; }
+:global(html) :global(body) .tools > :global(section.card) :global(.card-head) :is(h2, h3) > svg { width: 18px; height: 18px; color: var(--ink-3); }
 .tools > :global(.disclosure) > summary, .tools > div > :global(.disclosure) > summary {
   min-height: 52px; padding-inline: 0; border: 0; background: none;
 }
@@ -28,3 +29,10 @@
 /* Круг 8 (K): раскрытие внутри строки списка («Начать курс») — без своей рамки, как соседние строки. */
 :global(html) :global(body) .tools > section:global(.card) :global(.disclosure) { border: 0; background: none; }
 :global(html) :global(body) .tools > section:global(.card) :global(.disclosure) > summary { padding-inline: 0; }
+
+/* Круг 9 (K): «Паспорт процедур» — ссылка, поэтому стрелка вправо, а не шеврон раскрытия; кегль как у соседних строк. */
+.tools > [data-medical="passport-link"] > a { font-size: var(--t-sm); font-weight: 650; gap: 10px; }
+.tools > [data-medical="passport-link"] > a::after {
+  content: ""; margin-left: auto; margin-right: 4px; width: 7px; height: 7px; flex: none;
+  border-right: 1.75px solid var(--ink-3); border-bottom: 1.75px solid var(--ink-3); transform: rotate(-45deg);
+}

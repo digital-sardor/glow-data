@@ -337,6 +337,8 @@ await withTestCabinet("dayplan", async (user) => {
           for (const theme of ["light", "dark"]) {
             await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
             await settleTheme(theme);
+    // «Аналитика» сама переходит на сохранённый период (?p=…): дождаться, иначе следующий goto прерывается (K, круг 8).
+    await page.waitForLoadState("networkidle");
             if (width === 375 && (await advisor.locator("article").count())) {
               await viewportShot(advisor.locator("article").last(), "advisor-action-mobile-" + theme);
             }
