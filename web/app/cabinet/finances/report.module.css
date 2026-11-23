@@ -7,6 +7,7 @@
 
 @media (max-width: 699px) {
   .expenseVerb { display: none; }
+  .expenseNoun { text-transform: capitalize; }
 }
 
 .modules .cashParts { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)); }

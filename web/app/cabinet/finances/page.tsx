@@ -138,7 +138,7 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
 
   const actions = <>
     {!head.client && await can("expenses") && <ActionLink href="/cabinet/settings#add-expense" size="sm" icon="plus" aria-label="Внести расход">
-      <span><span className={styles.expenseVerb}>Внести </span>расход</span>
+      <span><span className={styles.expenseVerb}>Внести </span><span className={styles.expenseNoun}>расход</span></span>
     </ActionLink>}
     <ProfileButton place="head" />
   </>;
