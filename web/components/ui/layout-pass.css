@@ -494,3 +494,7 @@ html .cl-card .cl-numbers { clip-path: inset(0 round var(--r-lg)); }
 html .appt[data-state="done"] { opacity: 1; }
 /* Месяцы без расхода в мини-графике склада — тонкая линия у основания, а не пустое место. */
 html .st-spark i[data-zero] { min-height: 2px; }
+/* P3, круг 3 (вёрстка). Правило колонки «Доски» — целиком: скрытые слова и отличают «Пора написать» от «Давно без визита». */
+html .cl-lane-head small { -webkit-line-clamp: unset; line-clamp: none; display: block; overflow: visible; }
+/* Сумма в центре кольца на узком телефоне не касается кольца. */
+@container page (max-width: 420px) { html .donut-total { font-size: 12.5px; } }
