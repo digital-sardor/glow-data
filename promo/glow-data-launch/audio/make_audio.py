@@ -278,7 +278,7 @@ def build_music():
                 add(drums, HH, t0 + b * BEAT / 2 + BEAT / 4, 0.12 + 0.22 * k, pan=-0.3)
     # колокольчик-мотив: на шторке и в финале
     motif = [(0, 77), (0.5, 76), (1.0, 72), (2.0, 74), (3.0, 72)]
-    for start in (29.25, S["quiet"] + BEAT * 0.5, S["end"] + BEAT * 0.5):
+    for start in (12.35, 29.25, S["quiet"] + BEAT * 0.5, S["end"] + BEAT * 0.5):
         for b, m in motif:
             add(bells, bell(m, 0.5), start + b * BEAT, 0.5, pan=0.15)
     # подъём к названию: шум, раскрывающийся фильтром
@@ -313,7 +313,7 @@ def build_music():
     g = np.ones(N)
     night = tt < S["dark"]
     g[night] = 0.5 + 0.25 * np.clip((tt[night] - 0.6) / 4.2, 0, 1)
-    g[dark] = 0.62
+    g[dark] = 0.5
     g = np.where((tt >= S["quiet"]) & (tt < S["remind"]), 0.6, g)
     g = np.where((tt >= 24.2) & (tt < 24.8), 0.7, g)
     g = np.where((tt >= 9.34) & (tt < S["flash"]), np.clip((9.40 - tt) / 0.06, 0, 1), g)
@@ -323,9 +323,10 @@ def build_music():
     g = ss.lfilter([0.002], [1, -0.998], g) / 1.0  # сглаживаем ступени (~10 мс)
     g[(tt >= 9.40) & (tt < S["flash"])] = 0
     music *= g[:, None]
-    fade_n = int(0.9 * SR)
+    fade_n = int(0.6 * SR)
     music[N - fade_n:] *= np.linspace(1, 0, fade_n)[:, None] ** 1.5
     music = hp(music, 32)
+    music = music - 0.3 * lp(music, 120) + 0.6 * hp(music, 1500)
     music = np.tanh(music * 0.9)
     return music / (np.abs(music).max() + 1e-9) * 0.7
 
@@ -364,6 +365,7 @@ def synth_hit(c):
     t = t_of(n)
     f0 = hz(root + 12)
     body = np.sin(2 * np.pi * f0 * t) + 0.6 * np.sin(2 * np.pi * f0 * 2 * t) + 0.35 * np.sin(2 * np.pi * hz(notes[1] + 12) * t)
+    body = body + 0.7 * np.sin(2 * np.pi * hz(root + 24) * t) + 0.45 * np.sin(2 * np.pi * hz(notes[2] + 24) * t)
     body = np.tanh(2.5 * body) * np.exp(-t / 0.55)
     sub = np.sin(2 * np.pi * hz(root) * t) * np.exp(-t / 0.9) * 0.7
     crack = bp(rng.standard_normal(n), 300, 3500) * np.exp(-t / 0.035) * 1.2
@@ -459,6 +461,8 @@ if __name__ == "__main__":
     env = ss.lfilter([1 - np.exp(-1 / (0.03 * SR))], [1, -np.exp(-1 / (0.03 * SR))], env)
     duck = 1 - 0.37 * np.clip(env / (env.max() * 0.25 + 1e-9), 0, 1)
     mix = music * 0.78 * duck[:, None] + sfx * CUES.get("sfx_gain", 0.55)
+    tail = int(0.4 * SR)  # общий хвост: закрывающий аккорд гаснет вместе с музыкой, без обрыва
+    mix[-tail:] *= np.linspace(1, 0, tail)[:, None] ** 2
     mix = mix / max(1.0, np.abs(mix).max() / 0.95)
     pre = os.path.join(HERE, "out", "mix-pre.wav")
     wavfile.write(pre, SR, mix.astype(np.float32))

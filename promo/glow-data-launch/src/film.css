@@ -54,6 +54,7 @@ small { font-size: 0.32em; font-weight: 600; color: var(--ink3); margin-left: 0.
 
 /* ---------- акт I: предметы ---------- */
 #pile { position: absolute; inset: 0; z-index: 2; }
+.fmt-h #pile { left: -120px; right: 120px; }
 .obj { position: absolute; box-shadow: 0 18px 40px rgba(18,24,38,.14), 0 2px 6px rgba(18,24,38,.08); }
 .note { width: 440px; height: 560px; background: #FFFDF4; border-radius: 10px; padding: 70px 46px 40px 70px; }
 .note::before { content: ""; position: absolute; left: 52px; top: 0; bottom: 0; width: 2px; background: rgba(162,50,72,.25); }
@@ -127,9 +128,9 @@ small { font-size: 0.32em; font-weight: 600; color: var(--ink3); margin-left: 0.
 
 /* ---------- акт III: телефон «Сегодня» ---------- */
 #clock2 { left: 130px; top: 190px; font-size: 230px; }
-.fmt-v #clock2 { left: 0; right: 0; top: 170px; text-align: center; font-size: 210px; }
+.fmt-v #clock2 { left: 0; right: 0; top: 140px; text-align: center; font-size: 170px; }
 .morning { left: 150px; top: 480px; font-size: 96px; }
-.fmt-v .morning { left: 0; right: 0; top: 430px; text-align: center; font-size: 84px; }
+.fmt-v .morning { left: 0; right: 0; top: 330px; text-align: center; font-size: 72px; z-index: 5; } /* v5: над телефоном, раньше пряталась за ним */
 #dphone-cam { position: absolute; inset: 0; }
 #dphone { left: 1100px; top: 40px; width: 500px; height: 1000px; }
 .fmt-v #dphone { left: 320px; top: 425px; width: 440px; height: 900px; }
@@ -279,13 +280,13 @@ svg.chart, svg.spark { overflow: visible; }
 .kcard { position: absolute; background: #fff; border: 1px solid var(--line); border-radius: 32px; box-shadow: 0 20px 60px rgba(18,24,38,.07); padding: 30px 34px; opacity: 0; overflow: hidden; }
 .kcard .kl { font-size: 24px; }
 .kcard .kn { font-size: 58px; font-weight: 780; letter-spacing: -0.045em; margin-top: 10px; white-space: nowrap; line-height: 1.1; }
-.kcard .ks { font-size: 20px; color: var(--ink3); margin-top: 2px; }
+.kcard .ks { font-size: 23px; color: var(--ink2); margin-top: 2px; }
 .kcard .chip { margin-top: 12px; font-size: 22px; padding: 6px 16px; }
 .kcard .spark { position: absolute; left: 34px; right: 34px; bottom: 26px; height: 150px; width: calc(100% - 68px); }
 .kcard.main { left: 120px; top: 70px; width: 1680px; height: 410px; padding: 40px 48px; }
 .kcard.main .kl { font-size: 32px; }
 .kcard.main .kn { font-size: 130px; }
-.kcard.main .ks { font-size: 26px; }
+.kcard.main .ks { font-size: 30px; }
 .kcard.main .chip { font-size: 28px; padding: 8px 20px; }
 .kcard.main .spark { left: auto; right: 48px; top: 70px; bottom: auto; width: 780px; height: 280px; }
 .krow { position: absolute; left: 120px; top: 510px; width: 1680px; height: 500px; display: flex; gap: 24px; }
@@ -297,7 +298,7 @@ svg.chart, svg.spark { overflow: visible; }
 .fmt-v .krow .kcard { padding: 26px 28px; }
 .fmt-v .krow .kcard .kn { font-size: 50px; }
 .fmt-v .krow .kcard .spark { height: 70px; bottom: 20px; left: 28px; width: calc(100% - 56px); }
-.fmt-v .krow .kcard .ks { font-size: 19px; }
+.fmt-v .krow .kcard .ks { font-size: 22px; }
 
 #cmp { position: absolute; inset: 0; }
 #cmpSvg { position: absolute; left: 160px; top: 270px; width: 1280px; height: 680px; }
@@ -374,9 +375,9 @@ svg.chart, svg.spark { overflow: visible; }
 /* ---------- акт V ---------- */
 #clock3 { left: 0; right: 0; top: 230px; text-align: center; font-size: 320px; }
 .fmt-v #clock3 { top: 420px; font-size: 250px; }
-.old { position: absolute; left: 0; right: 0; top: 640px; text-align: center; font-size: 150px; font-weight: 780; letter-spacing: -0.04em; color: #A7ACB8; opacity: 0; }
+.old { position: absolute; left: 0; right: 0; top: 640px; text-align: center; font-size: 150px; font-weight: 780; letter-spacing: -0.04em; color: #8A90A0; opacity: 0; }
 .old span { position: relative; display: inline-block; }
-.old i { position: absolute; left: -6%; width: 112%; top: calc(50% - 9px); height: 18px; border-radius: 9px; background: var(--navy); transform-origin: 0 50%; }
+.old i { position: absolute; left: -6%; width: 112%; top: calc(50% - 6px); height: 12px; border-radius: 6px; background: var(--navy); transform-origin: 0 50%; }
 .fmt-v .old { top: 790px; font-size: 130px; }
 #daysum { position: absolute; inset: 0; }
 .ds-n { position: absolute; left: 0; right: 0; top: 250px; text-align: center; font-size: 250px; font-weight: 790; letter-spacing: -0.05em; white-space: nowrap; line-height: 1.1; }

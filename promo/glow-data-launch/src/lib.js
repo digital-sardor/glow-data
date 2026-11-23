@@ -80,7 +80,7 @@ function drawChart(tl, c, t, dur, ease = "power2.inOut") {
   const len = c.path.getTotalLength();
   const set = () => {
     const x = c.lastX * o.p;
-    c.clipRect.setAttribute("width", x + 20);
+    c.clipRect.setAttribute("width", o.p > 0 ? x + 20 : 0); // при p=0 не показывать круглый конец линии точкой
     // точка на кривой с этим x: двоичный поиск по длине
     let lo = 0, hi = len;
     for (let k = 0; k < 18; k++) { const mid = (lo + hi) / 2; if (c.path.getPointAtLength(mid).x < x) lo = mid; else hi = mid; }

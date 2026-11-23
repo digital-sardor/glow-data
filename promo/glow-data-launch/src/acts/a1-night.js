@@ -5,8 +5,8 @@ function actNight(tl) {
   odoBuild(clock, "22:40");
   // «22:40» стоит с первого кадра (это обложка в ленте), двоеточие мигает, камера медленно наезжает
   const colon = clock.querySelector(".colon");
-  [0.3].forEach((t) => tl.set(colon, { opacity: 0.15 }, t).set(colon, { opacity: 1 }, t + 0.3));
-  tl.fromTo(clock, { scale: 0.98 }, { scale: 1.02, duration: 0.55, ease: "power1.inOut", immediateRender: false }, 0);
+  [0.12].forEach((t) => tl.set(colon, { opacity: 0.15 }, t).set(colon, { opacity: 1 }, t + 0.3));
+  tl.fromTo(clock, { scale: 0.99 }, { scale: 1.02, duration: 0.3, ease: "power1.inOut", immediateRender: false }, 0);
 
   // часы уезжают в угол и остаются свидетелем
   const cr = rectOf(clock.querySelector(".col").parentElement);
@@ -14,11 +14,11 @@ function actNight(tl) {
   const s = (isV ? 64 : 54) / (isV ? 290 : 500);
   const tx = isV ? 60 + (inner.w * s) / 2 : 96 + (inner.w * s) / 2, ty = isV ? 190 : 80;
   const cy = cr.y + cr.h / 2;
-  tl.to(clock, { x: tx - FW / 2, y: ty - cy, scale: s, duration: 0.65, ease: "power3.inOut" }, 0.55);
-  odoSwap(tl, clock, "22:46", 3.3, 0.5);
+  tl.to(clock, { x: tx - FW / 2, y: ty - cy, scale: s, duration: 0.5, ease: "power3.inOut" }, 0.15);
+  odoSwap(tl, clock, "22:46", 3.3, 0.28);
   tl.to(clock, { color: "#6B7080", duration: 0.25 }, 4.8);
-  odoSwap(tl, clock, "22:52", 5.4, 0.5);
-  odoSwap(tl, clock, "23:04", 8.0, 0.5);
+  odoSwap(tl, clock, "22:52", 5.4, 0.28);
+  odoSwap(tl, clock, "23:04", 8.0, 0.28);
   tl.to(clock, { opacity: 0, duration: 0.4 }, 8.9);
 
   // --- такт 2: лавина ---

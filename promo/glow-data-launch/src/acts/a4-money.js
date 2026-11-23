@@ -74,19 +74,20 @@ function actMoney(tl) {
   if (isV) {
     // в вертикали справа места нет: подпись ноября над концом линии, октября — под концом
     nl.style.right = `${FW - (sr.x + nEnd[0]) - 10}px`; nl.style.top = `${sr.y + nEnd[1] - 120}px`;
-    ol.style.right = `${FW - (sr.x + oEnd[0]) - 10}px`; ol.style.top = `${sr.y + oEnd[1] + 26}px`;
+    ol.style.right = `${FW - (sr.x + oEnd[0]) - 10}px`; ol.style.top = `${sr.y + sr.h + 24}px`; // под графиком, как легенда: на линиях ей нет места
     nl.style.textAlign = ol.style.textAlign = "right";
   } else {
     nl.style.left = `${sr.x + nEnd[0] + 44}px`; nl.style.top = `${sr.y + nEnd[1] - 46}px`;
     ol.style.left = `${sr.x + oEnd[0] + 44}px`; ol.style.top = `${sr.y + oEnd[1] - 30}px`;
   }
-  rise(tl, ol, 44.6, { y: 10 });
-  rise(tl, nl, 44.7, { y: 10 });
+  rise(tl, ol, 44.05, { y: 10 });
+  rise(tl, nl, 44.15, { y: 10 });
   // зелёная скобка разницы между концами линий
   const bx = nEnd[0] + (isV ? 34 : 50);
   const br = svgEl(svg, "path", { d: `M${bx - 14},${oEnd[1]} L${bx},${oEnd[1]} L${bx},${nEnd[1]} L${bx - 14},${nEnd[1]}`, class: "ln", stroke: "#1D6A50", "stroke-width": isV ? 6 : 7 });
   const blen = br.getTotalLength();
-  gsap.set(br, { strokeDasharray: blen, strokeDashoffset: blen });
+  gsap.set(br, { strokeDasharray: blen, strokeDashoffset: blen, opacity: 0 });
+  tl.set(br, { opacity: 1 }, 44.95);
   tl.to(br, { strokeDashoffset: 0, duration: 0.5, ease: "power2.inOut" }, 44.95);
   tl.to(svg, { opacity: 0.25, y: isV ? 60 : 110, duration: 0.45, ease: "power2.inOut" }, 45.2);
   tl.to([nl, ol], { opacity: 0, duration: 0.2 }, 45.1);
@@ -97,8 +98,8 @@ function actMoney(tl) {
   tl.to(["#diff", "#cmp"], { opacity: 0, y: -50, duration: 0.3, ease: "power2.in" }, 47.85);
 
   // --- такт 24: авансы и долги (без счёта: долг не «растёт» на глазах) ---
-  const off = isV ? { y: 45.2 } : { x: 70 };
-  tl.fromTo("#hAdv", { opacity: 0, ...(isV ? { y: -45.2 } : { x: 70 }) }, { opacity: 1, x: 0, y: 0, duration: 0.55, ease: "expo.out", immediateRender: false }, 48.05);
+  const off = isV ? { y: 50 } : { x: 70 };
+  tl.fromTo("#hAdv", { opacity: 0, ...(isV ? { y: -50 } : { x: 70 }) }, { opacity: 1, x: 0, y: 0, duration: 0.55, ease: "expo.out", immediateRender: false }, 48.05);
   tl.fromTo("#hDebt", { opacity: 0, ...(isV ? off : { x: -70 }) }, { opacity: 1, x: 0, y: 0, duration: 0.55, ease: "expo.out", immediateRender: false }, 48.12);
   $$("#split .hl").forEach((h, i) => rise(tl, h, 48.4 + i * 0.06, { y: 10, dur: 0.4 }));
   tl.to("#split", { opacity: 0, duration: 0.2 }, 50.25);

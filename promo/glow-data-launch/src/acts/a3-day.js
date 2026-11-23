@@ -4,7 +4,7 @@ function actDay(tl) {
   // --- такт 6: телефон в повороте, часы 23:04 → 8:40, «Утро.» ---
   const phone = $("#dphone");
   gsap.set(phone, { transformPerspective: 2400, rotationY: -16, rotationX: 8, y: FH, opacity: 1 });
-  tl.to(phone, { y: 0, duration: 0.85, ease: "power3.out" }, 11.6);
+  tl.to(phone, { y: 0, duration: 0.85, ease: "power3.out" }, isV ? 12.45 : 11.6); // в 9:16 телефон не наезжает на подпись имени
   tl.to(phone, { rotationY: -6, rotationX: 3, duration: 2.0, ease: "sine.inOut" }, 12.4);
   const c2 = $("#clock2");
   odoBuild(c2, "23:04");

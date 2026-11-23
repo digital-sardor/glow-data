@@ -41,8 +41,10 @@
 | px-impact-bass-1.wav | impact-bass-1.mp3 |
 | px-sparkle.wav | sparkle.mp3 |
 | px-click-soft.wav | click-soft.mp3 |
-| px-riser.wav | riser.mp3 |
+| px-riser.wav | riser.mp3 (скопирован, в ролике не звучит: подъём теперь синтезирован) |
 | px-chime.wav | chime.mp3 |
+
+Удар на вспышке и на «+7 000 000», подъём перед вспышкой и закрывающий аккорд финала (`synth:hit`, `synth:riser`, `synth:close` в `src/timing.mjs`) синтезированы скриптом `audio/make_audio.py`, как и вся музыка.
 
 Набор `motion-video-director/sound-effects` не использовался: лицензия на него нигде не записана.
 
