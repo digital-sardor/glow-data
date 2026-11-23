@@ -23,6 +23,7 @@ try {
   await checkMobile(page, "stock-440");
 
   await page.getByRole("link", { name: "Сегодня", exact: true }).click();
+  await page.getByRole("link", { name: "Записать клиента" }).click();
   await page.getByLabel("Имя нового клиента").fill("Вымышленная клиентка");
   await page.getByLabel("Услуга", { exact: true }).fill("Процедура курса");
   await page.getByRole("button", { name: "Записать", exact: true }).click();

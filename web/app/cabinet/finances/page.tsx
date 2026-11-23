@@ -179,12 +179,19 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
   let current = 0, earlier = 0;
   const cumulative = (data.daily ?? []).map(item => ({ day: item.day, now: (current += Number(item.revenue)), before: (earlier += Number(item.previous)) }));
   const period = `${dateText(data.from)} — ${dateText(data.to)}`;
+  // Последний столбец «Поступлений по месяцам» — неполный, если период кончается не в последний день месяца.
+  const partialMonth = data.to !== monthEnd(data.to);
 
   return <div className="page">
     <PageHeader title="Финансы" subtitle={<>{period}{clientName && <> · {clientName}</>}</>} />
     {filter}
     {empty && <Banner tone="accent" icon="info">За этот период движений нет. Выберите другой период или весь кабинет.</Banner>}
-    <Section title="Сводка за период" icon="finance" description={noCompare ? "Прошлого периода для сравнения нет" : `Проценты — к ${range(data.prevFrom!, data.prevTo!)}`}>
+    {/* Плитки стоят прямо на странице, без карточки-обёртки, как в книге (глава screen-finance). */}
+    <section className="kpi-block" aria-labelledby="period-summary">
+      <div className="kpi-block-head">
+        <h2 id="period-summary" className="visually-hidden">Сводка за период</h2>
+        <p className="small muted">{noCompare ? "Прошлого периода для сравнения нет" : `Проценты — к ${range(data.prevFrom!, data.prevTo!)}`}</p>
+      </div>
       <dl className="kpis enter-list">
         {kpis.map((kpi, index) => {
           const value = Number(totals[kpi.key]), before = Number(previous[kpi.key]);
@@ -205,12 +212,17 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
           </div>;
         })}
       </dl>
-      <dl className="kpi-row">
-        <div><dt>Поступления</dt><dd data-testid="receipts">{money(totals.receipts)}</dd></div>
-        <div><dt>Возвраты</dt><dd data-testid="refunds">{money(totals.refunds)}</dd></div>
-        <div><dt>Себестоимость препаратов</dt><dd data-testid="costs">{money(totals.costs)}</dd></div>
+      {/* На телефоне итоги одной строкой: коротко («0,50 млн»), точная сумма — для чтения с экрана и на ноутбуке. */}
+      <dl className="kpi-row kpi-row-line">
+        {([["Поступления", "receipts", "receipts"], ["Возвраты", "refunds", "refunds"], ["Себестоимость", "costs", "costs"]] as const).map(([label, id, key]) => {
+          const shown = shortMoney(Number(totals[key]));
+          return <div key={id}><dt>{label}{id === "costs" && <span className="kpi-row-wide"> препаратов</span>}</dt><dd>
+            <span className="kpi-row-short" aria-hidden="true">{shown.number} {shown.unit}</span>
+            <span className="kpi-row-exact" data-testid={id}>{money(totals[key])}</span>
+          </dd></div>;
+        })}
       </dl>
-    </Section>
+    </section>
 
     <div className="cols cols-flow">
       <div className="col">
@@ -224,7 +236,8 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
         </Section>
         <Section title="Поступления по месяцам" icon="bars" description={`${months[0].full.toLowerCase()} — ${months.at(-1)!.full.toLowerCase()} по ${short(data.to)} · по способу оплаты, млн сум`}>
           {months.some(item => Object.keys(item.parts).length) ? <StackedBars caption="Поступления по месяцам по способам оплаты" keys={methodKeys}
-            columns={months.map(item => ({ label: item.label, full: item.full, parts: item.parts, negative: item.refunds }))} /> :
+            columns={months.map((item, index) => ({ label: item.label, full: index === months.length - 1 && partialMonth ? `${item.full}, по ${short(data.to)}` : item.full,
+              parts: item.parts, negative: item.refunds, partial: index === months.length - 1 && partialMonth }))} /> :
             <div className="chart-empty"><Icon name="bars" />Поступлений за 12 месяцев нет.</div>}
         </Section>
         <Section className="order-4" title="Последние операции" icon="table" description="Точные суммы, до 12 последних платежей периода" flush>

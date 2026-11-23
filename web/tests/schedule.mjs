@@ -10,6 +10,7 @@ try {
   await authenticate(page, user);
   const name = "Быстрая запись · вымышленный клиент";
   const started = performance.now();
+  await page.getByRole("link", { name: "Записать клиента" }).click();
   await page.getByLabel("Имя нового клиента").fill(name);
   await page.getByRole("button", { name: "Записать", exact: true }).click();
   const appointment = page.getByRole("link", { name: new RegExp(name) });

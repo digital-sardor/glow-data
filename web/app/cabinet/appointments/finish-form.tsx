@@ -7,6 +7,7 @@ import type { FormState } from "../../../lib/practice";
 import type { Photo } from "../../../lib/photo-metadata";
 import { PaymentMethod } from "../payment-fields";
 import { PhotoCapture } from "./photo-capture";
+import { Term } from "../../../components/ui/term";
 
 export type BatchChoice = { id: string; name: string; series: string; quantity: string; unit: string };
 
@@ -63,7 +64,7 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
           <small className="close-total-line">К оплате {sum(due)}{fromAdvance > 0 && ` · из аванса ${sum(fromAdvance)}`}{received > 0 && ` · получено ${sum(received)}`}</small>
           {/* Разбивка, как в книге: видна на ноутбуке в правой колонке. */}
           <dl className="close-ledger">
-            <div><dt>Аванс до приёма</dt><dd>{sum(available)}</dd></div>
+            <div><dt><Term name="advance">Аванс</Term> до приёма</dt><dd>{sum(available)}</dd></div>
             <div><dt>К оплате за процедуру</dt><dd>{sum(due)}</dd></div>
             <div><dt>Списать из аванса</dt><dd>{fromAdvance ? "−" + sum(fromAdvance) : sum(0)}</dd></div>
             <div><dt>Получено сегодня</dt><dd>{sum(received)}</dd></div>
@@ -94,7 +95,7 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
         </div>
 
         <div className="form-group">
-          <h3>Препарат и партия</h3>
+          <h3><span>Препарат и <Term name="batch">партия</Term></span></h3>
           {/* Настоящий список прозрачен поверх карточки: свой выбор (меню или лист снизу), клавиатура и тесты работают как с обычным полем. */}
           <Select wrap={chosen ? "batch-pick is-chosen" : "batch-pick"} name="batch" aria-label="Партия" value={batch}
             onChange={event => { setBatch(event.target.value); setQuantity("1"); }} disabled={!batches.length}
@@ -150,6 +151,7 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
 
         <div className="form-group">
           <h3>Следующий этап</h3>
+          <p className="field-label-row"><Term name="window">Окно</Term> следующей процедуры</p>
           <div className="chips" role="radiogroup" aria-label="Окно следующей процедуры">
             {windows.map(([value, label]) => <button key={label} type="button" role="radio" aria-checked={nextWindow === value}
               className="chip" onClick={() => setNextWindow(value)}>{label}</button>)}
@@ -169,7 +171,7 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
             <Input label="Окно с" type="date" name="from" required />
             <Input label="Окно по" type="date" name="to" required />
           </Row>}
-          <Field label="О чём договорились дальше"><textarea name="agreement" rows={2} maxLength={1000} placeholder="Например, написать о следующей процедуре" /></Field>
+          <Field label="О чём договорились дальше" hint={<><Term name="agreement">Договорённость</Term> появится на «Сегодня» в свой срок.</>}><textarea name="agreement" rows={2} maxLength={1000} placeholder="Например, написать о следующей процедуре" /></Field>
           <Disclosure summary="Заметка о приёме" icon="edit" quiet>
             <Field label="Заметка о приёме"><textarea name="notes" maxLength={1000} /></Field>
           </Disclosure>

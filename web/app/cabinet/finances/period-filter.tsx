@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { Button, Field, Icon, Input, Select, Sheet } from "../../../components/ui";
+import { russianValidity } from "../../../components/ui/validity";
 
 /* Период одной строкой сегментов; свои даты и клиент — в листе снизу (на ноутбуке — окно), чтобы первый экран оставался лёгким. */
 export function PeriodFilter({ presets, from, to, clients, client, custom }: {
@@ -20,7 +21,7 @@ export function PeriodFilter({ presets, from, to, clients, client, custom }: {
       <Icon name="filter" /><span className={custom ? "visually-hidden" : "period-more-label"}>Свои даты</span>{custom && <span className="period-more-value">{custom}</span>}
     </button>
     <Sheet open={open} onClose={() => setOpen(false)} title="Период и клиент">
-      <form action="/cabinet/finances" method="get" className="stack">
+      <form action="/cabinet/finances" method="get" className="stack" {...russianValidity}>
         <div className="row-2">
           <Input label="Период с" type="date" name="from" defaultValue={from} required />
           <Input label="Период по" type="date" name="to" defaultValue={to} required />

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { Icon, Notice } from "../components/ui";
 import { login, register } from "./auth-actions";
+import { russianValidity } from "../components/ui/validity";
 
 export function AuthForm({ creating = false }: { creating?: boolean }) {
   const [state, action, pending] = useActionState(creating ? register : login, { error: "" });
@@ -17,7 +18,7 @@ export function AuthForm({ creating = false }: { creating?: boolean }) {
         <h1>{creating ? "Создать кабинет" : "Вход в Glow Data"}</h1>
         <p className="small muted">{creating ? "Для теста используйте вымышленную почту и новый пароль." : "Кабинет косметолога: клиенты, приёмы, препараты и деньги."}</p>
       </div>
-      <form action={action} className="stack" aria-busy={pending}>
+      <form action={action} className="stack" aria-busy={pending} {...russianValidity}>
         <div className="field">
           <label htmlFor="email">Почта</label>
           <input id="email" type="email" name="email" autoComplete="username" maxLength={254} required inputMode="email"

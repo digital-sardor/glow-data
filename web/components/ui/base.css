@@ -484,7 +484,17 @@ a.lrow:active::after { background: var(--wash-press); }
 .kpi-row > div { background: var(--surface); padding: 10px 12px; display: grid; gap: 2px; min-width: 0; }
 .kpi-row dt { font-size: 0.6875rem; font-weight: 650; color: var(--ink-3); }
 .kpi-row dd { margin: 0; font-weight: 700; font-size: 0.9375rem; letter-spacing: -0.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@container page (max-width: 380px) { .kpi-row { grid-template-columns: 1fr; } }
+@container page (max-width: 380px) { .kpi-row:not(.kpi-row-line) { grid-template-columns: 1fr; } }
+/* Итоги периода в «Финансах»: на ноутбуке точные суммы, на телефоне одной строкой коротко. */
+.kpi-block { display: grid; gap: 10px; }
+.kpi-block-head p { margin: 0; }
+.kpi-row-line .kpi-row-short { display: none; }
+@container page (max-width: 620px) {
+  .kpi-row-line > div { padding: 8px 10px; }
+  .kpi-row-line .kpi-row-wide { display: none; }
+  .kpi-row-line .kpi-row-short { display: inline; }
+  .kpi-row-line .kpi-row-exact { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
 
 /* сводка денег клиента */
 .ledger-sum { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--line); border: 1px solid var(--line); border-radius: var(--r-md); overflow: hidden; }
@@ -892,7 +902,6 @@ h1, h2, h3 { text-wrap: balance; }
 /* Плавающая кнопка «Записать клиента» не закрывает форму: прячется, когда форма в работе, и под ней есть запас. */
 @media (max-width: 999px) { .page:has(.dock) { padding-bottom: 72px; } }
 .page:has(#quick-appointment:focus-within) .dock,
-.page:has(#quick-appointment:target) .dock { opacity: 0; pointer-events: none; transform: translateY(12px); }
 .dock { transition: opacity var(--d-fast) var(--e-out), transform var(--d-fast) var(--e-out); }
 /* Закреплённая панель закрытия приёма: поле под ней не режется жёстким краем. */
 @media (max-width: 999px) {
@@ -1296,6 +1305,11 @@ h1, h2, h3 { text-wrap: balance; }
 .client-money .is-debt { background: var(--bad-soft); }
 .client-money .is-debt b { color: var(--bad); }
 .client-money .is-zero b { color: var(--ink-3); }
+.adv-bar { display: grid; gap: 6px; margin-top: 8px; }
+.adv-bar .bal-bar { height: 8px; background: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+.adv-bar .bal-bar .used { background: color-mix(in srgb, var(--accent) 32%, var(--surface-3)); }
+.adv-bar small { font-size: var(--t-xs); color: var(--ink-3); line-height: 1.35; }
+.adv-bar small b { font-size: inherit; font-weight: 650; color: var(--ink-2); letter-spacing: 0; }
 .client-cols .client-head .kv { grid-template-columns: minmax(0, 1fr); gap: 2px; }
 .history-card { padding: 18px; }
 /* Лента истории: залитый кружок с галочкой вместо пустого кольца. */
@@ -1313,9 +1327,31 @@ h1, h2, h3 { text-wrap: balance; }
 .chips[role="radiogroup"] { flex-wrap: wrap; }
 .day-jump { flex: 1 1 160px; min-width: 0; max-width: 260px; }
 .week-nav .day-jump .date-field { max-width: none; }
-.quick-open { display: none; }
-@media (min-width: 1000px) {
-  /* На ноутбуке быстрая запись свёрнута до нажатия «Записать клиента» (#quick-appointment). */
-  #quick-appointment:not(:target):not(:focus-within) form { display: none; }
-  #quick-appointment:not(:target):not(:focus-within) .quick-open { display: inline-flex; }
+
+/* Круг 4: подписи на графиках — итог последней точки, лучший месяц, неполный месяц. */
+.chart-last { font-size: 0.75rem; font-weight: 700; fill: var(--ink); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
+.chart-note { font-size: 0.6875rem; font-weight: 650; fill: var(--ink-3); }
+.chart-bar.is-partial rect.draw-bar { opacity: 0.45; }
+
+/* Действие в шапке на телефоне — значком в строке заголовка, а не отдельной строкой. */
+.page-head-row:has(.act-compact) { flex-wrap: nowrap; }
+.page-head-row:has(.act-compact) .page-head-title { flex: 1 1 auto; }
+.page-head-row:has(.act-compact) .page-actions { flex: none; }
+@container page (max-width: 620px) {
+  .act-compact { width: 44px; padding: 0; justify-content: center; }
+  .act-compact .act-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
+/* Чек закрытия: строка «Получено сейчас … · способ». */
+.receipt-paid { margin: 0; padding: 10px 14px; border-radius: var(--r-md); background: var(--surface-2); font-size: var(--t-sm); color: var(--ink-2); }
+.receipt-paid b { color: var(--ink); font-variant-numeric: tabular-nums; }
+/* Список клиентов: имя переносится, а не режется плашкой долга. */
+.client-rows .lrow-title { white-space: normal; text-wrap: pretty; overflow: visible; }
+.lrow-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-width: 0; }
+.lrow-meta .lrow-sub { min-width: 0; }
+.lrow-meta .tag { flex: none; }
+/* Слово с подсказкой: пунктир снизу, подсказка над словом (.tip). */
+.term { position: relative; display: inline; }
+.term-word { all: unset; cursor: help; color: inherit; font: inherit; text-decoration: underline dotted color-mix(in srgb, currentColor 55%, transparent); text-underline-offset: 3px; text-decoration-thickness: 1.5px; border-radius: 4px; }
+.term-word:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.term-tip { left: 0; bottom: calc(100% + 8px); width: max-content; max-width: min(280px, calc(100vw - 40px)); white-space: normal; text-align: left; letter-spacing: 0; text-transform: none; }
+.field-label-row { margin: 0 0 -4px; font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); }

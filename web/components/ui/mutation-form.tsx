@@ -3,6 +3,7 @@
 import { startTransition, useActionState, type FormEvent, type ReactNode } from "react";
 import type { FormState } from "../../lib/practice";
 import { Icon, Notice, type IconName } from ".";
+import { russianValidity } from "./validity";
 
 export function MutationForm({ children, submit, save, disabled = false, variant = "secondary", icon, dock = false, block = false, before }: {
   children: ReactNode;
@@ -27,7 +28,7 @@ export function MutationForm({ children, submit, save, disabled = false, variant
   }
 
   const className = ["btn", variant !== "secondary" && `btn-${variant}`, (dock || block) && "btn-block", dock && "btn-lg"].filter(Boolean).join(" ");
-  return <form className="ui-stack" action={action} onSubmit={submitForm} aria-busy={pending}>
+  return <form className="ui-stack" action={action} onSubmit={submitForm} aria-busy={pending} {...russianValidity}>
     {children}
     <div className={dock ? "form-actions form-actions-dock" : "form-actions"}>
       {/* Ошибка стоит у кнопки: в закреплённой панели телефона её видно сразу, без прокрутки. */}

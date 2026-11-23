@@ -9,6 +9,7 @@ import type { Photo } from "../../../../lib/photo-metadata";
 import { plansFor } from "../../../../lib/plans";
 import { businessClock, cabinet, dateText, money, requireId, windowText } from "../../../../lib/practice";
 import { Tabs } from "../../../../components/ui/tabs";
+import { Term } from "../../../../components/ui/term";
 import { addAgreement, saveClient } from "../../actions";
 import { ClientPlans } from "../../client-plans";
 import { ClientBalance } from "../../client-balance";
@@ -16,6 +17,18 @@ import { PhotoLinks, VisitDetails } from "../../visit-details";
 import { ClientFields, type Client } from "../client-fields";
 
 const ZERO = BigInt(0);
+
+function AdvanceBar({ cash, revenue, advance }: { cash: string; revenue: string; advance: string }) {
+  const paid = BigInt(cash), used = BigInt(revenue) < paid ? BigInt(revenue) : paid;
+  const share = (value: bigint) => `${Number((value * BigInt(1000)) / paid) / 10}%`;
+  return <div className="adv-bar">
+    <div className="bal-bar" aria-hidden="true">
+      {used > ZERO && <i className="used" style={{ width: share(used) }} />}
+      {BigInt(advance) > ZERO && <i className="left" style={{ width: share(BigInt(advance)) }} />}
+    </div>
+    <small>Списано <b>{money(used)}</b> из {money(paid)}</small>
+  </div>;
+}
 
 export default async function ClientPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const pay = (await searchParams).pay === "1";
@@ -51,7 +64,10 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   return <div className="page">
     <PageHeader title={client.name} back="/cabinet/clients" backLabel="К списку клиентов"
       subtitle={[client.phone, client.source, `визитов: ${data.history.length}`].filter(Boolean).join(" · ")}
-      actions={client.phone ? <ActionLink href={`tel:${client.phone.replace(/[^+\d]/g, "")}`} size="sm" variant="quiet" icon="phone">Позвонить</ActionLink> : undefined} />
+      actions={<>
+        {client.phone && <ActionLink href={`tel:${client.phone.replace(/[^+\d]/g, "")}`} size="sm" variant="quiet" icon="phone" className="act-compact" aria-label="Позвонить"><span className="act-label">Позвонить</span></ActionLink>}
+        <ActionLink href={`/cabinet?client=${id}#quick-appointment`} size="sm" variant="primary" icon="plus">Записать</ActionLink>
+      </>} />
     {client.contraindications && <Banner tone="warn" icon="shield"><strong>Противопоказания.</strong> {client.contraindications}</Banner>}
     <div className="cols cols-flow client-cols">
       <div className="col">
@@ -79,7 +95,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
                     appointment.day >= data.clock.day ? <Tag tone="accent">Впереди</Tag> : <Tag tone="warn">Не закрыт</Tag>}
                     <Icon name="chevron-right" className="lrow-chev" /></span>
                 </Link>
-              </li>)}</ul> : <Empty icon="today" title="Записей пока нет.">Запишите клиента на экране «Сегодня» или из плана.</Empty>}
+              </li>)}</ul> : <Empty icon="today" title="Записей пока нет.">Кнопка «Записать» вверху или запись из плана.</Empty>}
             </Section>
           </div>
           <div className="stack">
@@ -108,7 +124,9 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
           </div>
           <div className="client-money">
             <div className={BigInt(data.balance.advance) > ZERO ? "is-advance" : "is-zero"}>
-              <span>Аванс</span><b>{money(data.balance.advance)}</b>
+              <span><Term name="advance">Аванс</Term></span><b>{money(data.balance.advance)}</b>
+              {/* Полоса «списано / осталось», как «Остаток аванса» в книге: сколько из внесённого уже ушло на услуги. */}
+              {BigInt(data.balance.cash) > ZERO && <AdvanceBar cash={data.balance.cash} revenue={data.balance.revenue} advance={data.balance.advance} />}
             </div>
             <div className={BigInt(data.balance.debt) > ZERO ? "is-debt" : "is-zero"}>
               <span>Долг</span><b>{money(data.balance.debt)}</b>

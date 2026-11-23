@@ -5,7 +5,7 @@ import { MutationForm } from "../../../../components/ui/mutation-form";
 import { clientBalance } from "../../../../lib/balances";
 import { visitHistory } from "../../../../lib/history";
 import type { Photo } from "../../../../lib/photo-metadata";
-import { cabinet, dateText, money, requireId, windowText } from "../../../../lib/practice";
+import { cabinet, dateText, money, paymentMethods, requireId, windowText } from "../../../../lib/practice";
 import { reschedule } from "../../actions";
 import { closeVisit } from "../../visit-actions";
 import { VisitDetails } from "../../visit-details";
@@ -43,7 +43,12 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
     const [agreement] = current ? await sql<{ note: string; from: string | null; to: string | null }[]>`
       select note, window_from::text as "from", window_to::text as "to" from glow.agreements
       where visit_id = ${current.id} order by id limit 1` : [];
-    return { appointment, last, current, photos, balance, batches, agreement };
+    // Чек: сколько получено на самом приёме и каким способом (только чтение — записи платежей не меняются).
+    const [paid] = current ? await sql<{ amount: string; method: keyof typeof paymentMethods | null }[]>`
+      select sum(p.amount_sum)::text as amount, min(p.method::text) as method from glow.payments p
+      where p.visit_id = ${current.id} and p.kind = 'receipt' and p.reversal_of is null
+        and not exists (select from glow.payments r where r.reversal_of = p.id)` : [];
+    return { appointment, last, current, photos, balance, batches, agreement, paid };
   });
   const { appointment, last, current, balance } = data;
   const clientPath = `/cabinet/clients/${appointment.client_id}`;
@@ -51,7 +56,8 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
   return <div className="page">
     <PageHeader title={appointment.client} back={`/cabinet?day=${appointment.day}`} backLabel="К расписанию"
       subtitle={<>{dateText(appointment.day)} · {appointment.time}{appointment.service && ` · ${appointment.service}`}{appointment.step && ` · шаг ${appointment.step} плана`}</>}
-      actions={<ActionLink href={clientPath} size="sm" variant="quiet" icon="clients">Карточка клиента</ActionLink>} />
+      actions={<ActionLink href={clientPath} size="sm" variant="quiet" icon="clients" className="act-compact" aria-label="Карточка клиента">
+        <span className="act-label">Карточка клиента</span></ActionLink>} />
     {appointment.contraindications && <Banner tone="warn" icon="shield"><strong>Противопоказания.</strong> {appointment.contraindications}</Banner>}
     {current ? <div className="cols cols-flow">
       <div className="col">
@@ -61,6 +67,10 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
             <div><p className="t-date">Всё сохранено</p><p className="small muted">Визит, списание и оплата записаны один раз.</p></div>
           </div>
           <VisitDetails visit={current} />
+          <p className="receipt-paid" data-testid="received-now">
+            {data.paid?.amount ? <>Получено сейчас <b>{money(data.paid.amount)}</b>{data.paid.method && data.paid.method !== "unspecified" && ` · ${paymentMethods[data.paid.method].toLowerCase()}`}</>
+              : "На приёме оплата не принималась"}
+          </p>
           <dl className="ledger-sum">
             <div className={advance > ZERO ? "is-advance is-key" : "is-zero is-key"}><dt>Аванс</dt><dd data-testid="remaining-advance">{money(balance.advance)}</dd></div>
             <div className={debt > ZERO ? "is-debt is-key" : "is-zero is-key"}><dt>Долг</dt><dd data-testid="remaining-debt">{money(balance.debt)}</dd></div>

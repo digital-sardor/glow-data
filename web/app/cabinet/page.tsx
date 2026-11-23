@@ -1,9 +1,9 @@
 import Link from "next/link";
-import { ActionLink, Button, Disclosure, Empty, Field, Icon, Input, Money, PageHeader, Row, Section, Select, Tag } from "../../components/ui";
-import { MutationForm } from "../../components/ui/mutation-form";
+import { ActionLink, Disclosure, Empty, Icon, Money, PageHeader, Section, Tag } from "../../components/ui";
 import { ThemeToggle } from "../../components/ui/shell";
 import { businessClock, cabinet, dateText, validDay, windowText } from "../../lib/practice";
 import { quickAppointment, resolveAgreement } from "./actions";
+import { QuickAppointment } from "./quick-appointment";
 import { DayJump } from "./day-jump";
 
 type Appointment = {
@@ -55,8 +55,8 @@ const nextSlot = (time: string) => {
   return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 };
 
-export default async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: string }> }) {
-  const { day: requested } = await searchParams;
+export default async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: string; client?: string }> }) {
+  const { day: requested, client: preset } = await searchParams;
   const data = await cabinet(async sql => {
     const clock = await businessClock(sql);
     const day = typeof requested === "string" && validDay(requested) ? requested : clock.day;
@@ -140,7 +140,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         </Link>
       </li>;
     })}</ul>
-  </> : <Empty icon="today" title="На этот день записей пока нет.">Запишите клиента ниже — запись появится в списке по времени.</Empty>;
+  </> : <Empty icon="today" title="На этот день записей пока нет.">Нажмите «Записать клиента» — запись появится в списке по времени.</Empty>;
 
   return <div className="page">
     <PageHeader title={isToday ? "Сегодня" : "Расписание"} subtitle={longDate(day)}
@@ -174,23 +174,6 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           description={data.appointments.length ? `Завершено ${done} из ${data.appointments.length}` : undefined}>
           {appointments}
         </Section>
-        <Section className="order-3" title="Быстрая запись" id="quick-appointment" icon="plus"
-          description="Новый клиент создаётся сразу вместе с записью."
-          action={<ActionLink href="#quick-appointment" size="sm" variant="secondary" icon="plus" className="quick-open">Открыть форму</ActionLink>}>
-          <MutationForm key={day} save={quickAppointment} submit="Записать" variant="primary" icon="check">
-            <Input label="Имя нового клиента" name="name" maxLength={160} autoComplete="off" placeholder="Например, Севара Рахимова" />
-            {data.clients.length > 0 && <Field label="Существующий клиент"><Select name="clientId">
-              <option value="">Выберите клиента</option>
-              {data.clients.map(client => <option key={client.id} value={client.id}>{client.name}</option>)}
-            </Select></Field>}
-            <Row>
-              <Input type="date" label="Дата записи" name="day" defaultValue={day} required />
-              <Input type="time" label="Время записи" name="time" defaultValue={nextSlot(clock.time)} required />
-            </Row>
-            <Input label="Услуга" name="service" list="services" maxLength={160} autoComplete="off" />
-            <datalist id="services">{data.services.map(service => <option key={service.name} value={service.name} />)}</datalist>
-          </MutationForm>
-        </Section>
       </div>
       <div className="col col-sticky">
         <Section className="order-2" title="Кому написать" id="agreements" icon="agreement" count={data.agreements.length}
@@ -214,6 +197,9 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         </Section>}
       </div>
     </div>
+    <QuickAppointment key={day} save={quickAppointment} clients={[...data.clients]} services={data.services.map(item => item.name)}
+      day={day} time={nextSlot(clock.time)} client={data.clients.some(item => item.id === preset) ? preset : undefined}
+      stamp={`${day}:${data.appointments.length}`} />
     <div className="dock only-narrow-block">
       <ActionLink href="#quick-appointment" variant="primary" size="lg" icon="plus" block>Записать клиента</ActionLink>
     </div>

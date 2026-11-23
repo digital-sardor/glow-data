@@ -153,7 +153,12 @@ export function LineChart({ labels, series, height = 240, unit = "млн сум"
               stroke={item.dashed ? undefined : item.color} d={path} />
           </g>;
         })}
-        {lastIndex >= 0 && hover === null && <circle className="chart-dot" cx={x(lastIndex)} cy={y(main.values[lastIndex] ?? 0)} r={4.5} fill={main.color} />}
+        {lastIndex >= 0 && hover === null && <g>
+          <circle className="chart-dot" cx={x(lastIndex)} cy={y(main.values[lastIndex] ?? 0)} r={4.5} fill={main.color} />
+          {/* Подпись последней точки, как в книге: итог виден без наведения. */}
+          <text className="chart-last" x={x(lastIndex) - (lastIndex > count / 2 ? 8 : -8)} y={Math.max(pad.t + 10, y(main.values[lastIndex] ?? 0) - 10)}
+            textAnchor={lastIndex > count / 2 ? "end" : "start"}>{mln(main.values[lastIndex] ?? 0)} {unit}</text>
+        </g>}
         {hover !== null && <g>
           <line className="chart-cursor" x1={x(hover)} x2={x(hover)} y1={pad.t} y2={height - pad.b} />
           {series.map(item => item.values[hover] !== null && item.values[hover] !== undefined &&
@@ -170,7 +175,8 @@ export function LineChart({ labels, series, height = 240, unit = "млн сум"
 
 /** Столбцы с накоплением по видам поступлений; возвраты вниз штриховкой. */
 export function StackedBars({ columns, keys, height = 240, caption }: {
-  columns: { label: string; full: string; parts: Record<string, number>; negative?: number }[];
+  /** partial — месяц ещё идёт: столбец светлее и подписан «идёт». */
+  columns: { label: string; full: string; parts: Record<string, number>; negative?: number; partial?: boolean }[];
   keys: { key: string; label: string; color: string }[];
   height?: number; caption: string;
 }) {
@@ -189,6 +195,8 @@ export function StackedBars({ columns, keys, height = 240, caption }: {
   const bar = Math.min(34, slot * 0.62);
   const ticks = [0, 0.5, 1].map(part => part * max);
   const every = Math.max(1, Math.ceil(columns.length / Math.max(3, Math.floor(width / 46))));
+  // Лучший из полных месяцев подписан суммой; неполный текущий месяц в сравнении не участвует.
+  const best = columns.length > 2 ? totals.reduce((top, value, index) => !columns[index].partial && value > 0 && (top < 0 || value > totals[top]) ? index : top, -1) : -1;
 
   return <div className="chart">
     <Legend items={[...keys.map(key => ({ label: key.label, color: key.color })), ...(negMax > 0 ? [{ label: "Возвраты", color: "var(--bad)" }] : [])]} />
@@ -207,7 +215,7 @@ export function StackedBars({ columns, keys, height = 240, caption }: {
         {columns.map((column, index) => {
           let top = zero;
           const cx = pad.l + slot * index + (slot - bar) / 2;
-          return <g key={index} className="chart-bar" data-active={hover === index ? "" : undefined}
+          return <g key={index} className={column.partial ? "chart-bar is-partial" : "chart-bar"} data-active={hover === index ? "" : undefined}
             onPointerEnter={() => setHover(index)} onPointerDown={() => setHover(index)}>
             <rect x={pad.l + slot * index} y={pad.t} width={slot} height={height - pad.t - pad.b} fill="transparent" />
             {keys.map((key, part) => {
@@ -216,6 +224,8 @@ export function StackedBars({ columns, keys, height = 240, caption }: {
               return h > 0 ? <rect key={key.key} className="draw-bar" style={{ animationDelay: `${index * 18}ms` }}
                 x={cx} y={top} width={bar} height={Math.max(h - (part < keys.length - 1 ? 1 : 0), 0.5)} rx={part === keys.length - 1 ? 4 : 1.5} fill={key.color} /> : null;
             })}
+            {index === best && hover === null && <text className="chart-last" x={cx + bar / 2} y={zero - y(totals[index]) - 6} textAnchor="middle">{mln(totals[index])}</text>}
+            {column.partial && totals[index] > 0 && hover === null && <text className="chart-note" x={cx + bar / 2} y={zero - y(totals[index]) - 6} textAnchor="middle">идёт</text>}
             {(column.negative ?? 0) > 0 && <rect className="draw-bar-neg" x={cx} y={zero + 2} width={bar}
               height={Math.max(3, (column.negative! / Math.max(negMax, 1)) * (negSpace - 6))} rx={2} fill={`url(#${pattern})`} />}
           </g>;
