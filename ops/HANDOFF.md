@@ -8,4 +8,6 @@
 
 Если будет слово на публикацию: применить infra/ledger.sql, infra/practice.sql, infra/clients.sql к тестовой базе, потом test:isolation, потом Vercel.
 
+Ролики готовы (promo/glow-data-launch/, отчёт REPORT.md). От владельца нужно: контакт под кнопкой «Напишите мне» и что получает косметолог, если напишет; вписать в src/copy.mjs → CTA.contact и пересобрать. Послушать звук.
+
 Дальше — ops/TASKS.md, раздел «После чата P».
