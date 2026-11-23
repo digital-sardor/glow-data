@@ -6,3 +6,15 @@
 .sheet .profile-menu { row-gap: var(--s-2); }
 .profile-who > div > small { white-space: normal; overflow-wrap: anywhere; }
 .seg.profile-theme > button { min-height: var(--h-touch); }
+
+button.profile-who {
+  width: 100%;
+  min-height: var(--h-touch);
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: start;
+  font: inherit;
+  cursor: pointer;
+}
+button.profile-who > svg { flex: none; margin-inline-start: auto; color: var(--ink-3); }

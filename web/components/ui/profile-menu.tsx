@@ -65,6 +65,8 @@ function ProfileSheet({ open, onClose, profile, mark }: { open: boolean; onClose
   const [saved, formAction, saving] = useActionState(saveProfile, { error: "" });
   const [leaving, setLeaving] = useState(false);
   const stay = useRef<HTMLButtonElement>(null);
+  const nameField = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (editing) nameField.current?.focus({ preventScroll: true }); }, [editing]);
   useEffect(() => { if (open) { setTheme(readTheme()); setConfirm(false); setEditing(false); } }, [open]);
   useEffect(() => { if (saved.saved) setEditing(false); }, [saved.saved]);
   useEffect(() => { if (confirm) stay.current?.focus(); }, [confirm]);
@@ -82,7 +84,7 @@ function ProfileSheet({ open, onClose, profile, mark }: { open: boolean; onClose
     {editing ? <form action={formAction} className="profile-edit stack" aria-busy={saving}>
       <div className="field">
         <label htmlFor="pm-name">Ваше имя</label>
-        <input id="pm-name" name="owner_name" defaultValue={profile.name ?? ""} maxLength={60} required autoComplete="name" data-autofocus />
+        <input ref={nameField} id="pm-name" name="owner_name" defaultValue={profile.name ?? ""} maxLength={60} required autoComplete="name" data-autofocus />
       </div>
       <div className="field">
         <label htmlFor="pm-title">Название кабинета</label>
@@ -105,10 +107,12 @@ function ProfileSheet({ open, onClose, profile, mark }: { open: boolean; onClose
         </form>
       </div>
     </div> : <div className="profile-menu">
-      <div className="profile-who">
+      <button type="button" className="profile-who" onClick={() => setEditing(true)} aria-label="Имя и кабинет" title="Имя и кабинет"
+        aria-description={[profile.name, profile.email, profile.title].filter(Boolean).join(" · ")}>
         {mark}
         <div><b>{profile.name ?? profile.email}</b><small>{profile.name ? profile.email : "Ваш кабинет Glow Data"}</small>{profile.title && <em>{profile.title}</em>}</div>
-      </div>
+        <Icon name="edit" />
+      </button>
       <div className="profile-group" role="radiogroup" aria-label="Тема">
         <span className="profile-label">Тема</span>
         <div className="seg profile-theme">
@@ -126,11 +130,6 @@ function ProfileSheet({ open, onClose, profile, mark }: { open: boolean; onClose
       <Link className="profile-item" href="/cabinet/settings" onClick={onClose}>
         <Icon name="settings" /><span>Настройки</span><Icon name="chevron-right" className="profile-item-end" />
       </Link>
-      <button type="button" className="profile-item" onClick={() => setEditing(true)}>
-        <Icon name="settings" /><span>Имя и кабинет</span>
-        <small>{profile.name ? "Изменить" : "Не указано"}</small>
-        <Icon name="chevron-right" className="profile-item-end" />
-      </button>
       {(growthStart || growthShare || growthTools) && <Link className="profile-item" href="/cabinet/growth" onClick={onClose}>
         <Icon name="settings" /><span>Инструменты кабинета</span><Icon name="chevron-right" className="profile-item-end" />
       </Link>}
