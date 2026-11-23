@@ -96,11 +96,11 @@ try {
   await sheet.getByText("Ещё никому не вводилась.").waitFor();
   await sheet.getByRole("link", { name: "Приход этого препарата" }).click();
   await page.waitForURL(url => url.searchParams.get("receive") === "Тестовый филлер 1 мл");
-  assert.equal(await page.getByLabel("Препарат", { exact: true }).inputValue(), "Тестовый филлер 1 мл");
-  assert.equal(await page.getByLabel("Единица", { exact: true }).inputValue(), "шприц");
   // Форма прихода при непустом складе — лист по кнопке (O3); после записи лист закрывается.
   const receive = page.getByRole("dialog", { name: "Поступление препарата" });
   await receive.waitFor();
+  assert.equal(await receive.getByLabel("Препарат", { exact: true }).inputValue(), "Тестовый филлер 1 мл");
+  assert.equal(await receive.getByLabel("Единица", { exact: true }).inputValue(), "шприц");
   await receive.getByLabel("Серия партии").fill("TST-002");
   await receive.getByLabel("Годен до").fill(query("select glow.business_date() + 400;"));
   await receive.getByLabel("Количество", { exact: true }).fill("2");
