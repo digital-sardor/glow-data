@@ -368,8 +368,8 @@ svg.chart, svg.spark { overflow: visible; }
 .fmt-v .half { padding: 34px 40px; flex: none; }
 .fmt-v .half.adv { height: 350px; }
 .fmt-v .half.debt { height: 638px; }
-.fmt-v .half-n { font-size: 92px; }
-.fmt-v .hl { font-size: 28px; padding: 9px 0; }
+.fmt-v .half-n { font-size: 104px; }
+.fmt-v .hl { font-size: 33px; padding: 10px 0; }
 .fmt-v .half-list { margin-top: 14px; }
 
 /* ---------- акт V ---------- */
@@ -414,3 +414,17 @@ svg.chart, svg.spark { overflow: visible; }
 /* v4: чат по размеру содержимого */
 .sheet.chat { height: 640px; top: 220px; }
 .fmt-v .sheet.chat { height: 700px; top: 470px; }
+
+/* v6: «Кому написать» — имя и что сделать, без строки с датами; крупнее */
+.rm-t em { display: none; }
+.rm-t span::before { content: none; }
+.rm-t b { font-size: 48px; }
+.rm-t span { font-size: 34px; margin-top: 2px; }
+.rm-r { height: 128px; }
+.rm-g { font-size: 30px; }
+/* v6: деньги в 9:16 крупнее */
+.fmt-v .cmp-l span { font-size: 48px; }
+.fmt-v .cmp-l b { font-size: 30px; }
+
+/* касание (видно только в «Как пользоваться») */
+.tap { position: absolute; width: 90px; height: 90px; border-radius: 50%; border: 5px solid var(--navy); background: rgba(35,71,168,0.12); opacity: 0; z-index: 30; }

@@ -8,6 +8,7 @@ python3 audio/make_audio.py
 Шумы — audio/sfx/ (источники и лицензии — CREDITS.md).
 """
 import json
+import re
 import os
 import subprocess
 
@@ -312,8 +313,8 @@ def build_music():
     music[dark] = lp(music, 1800)[dark] * 0.72
     g = np.ones(N)
     night = tt < S["dark"]
-    g[night] = 0.5 + 0.25 * np.clip((tt[night] - 0.6) / 4.2, 0, 1)
-    g[dark] = 0.5
+    g[night] = 0.68 + 0.27 * np.clip((tt[night] - 0.6) / 4.2, 0, 1)
+    g[dark] = 0.66
     g = np.where((tt >= S["quiet"]) & (tt < S["remind"]), 0.6, g)
     g = np.where((tt >= 24.2) & (tt < 24.8), 0.7, g)
     g = np.where((tt >= 9.34) & (tt < S["flash"]), np.clip((9.40 - tt) / 0.06, 0, 1), g)
@@ -361,12 +362,12 @@ def chord_at(t):
 def synth_hit(c):
     """Удар с телом в 150–2000 Гц, в тон аккорду: на телефоне слышен, с басом не спорит."""
     root, notes = chord_at(c["t"] + 0.05)
-    n = int(2.2 * SR)
+    n = int(3.2 * SR)
     t = t_of(n)
     f0 = hz(root + 12)
     body = np.sin(2 * np.pi * f0 * t) + 0.6 * np.sin(2 * np.pi * f0 * 2 * t) + 0.35 * np.sin(2 * np.pi * hz(notes[1] + 12) * t)
     body = body + 0.7 * np.sin(2 * np.pi * hz(root + 24) * t) + 0.45 * np.sin(2 * np.pi * hz(notes[2] + 24) * t)
-    body = np.tanh(2.5 * body) * np.exp(-t / 0.55)
+    body = np.tanh(2.5 * body) * (0.45 * np.exp(-t / 0.25) + 0.75 * np.exp(-t / 1.4))  # длинный хвост
     sub = np.sin(2 * np.pi * hz(root) * t) * np.exp(-t / 0.9) * 0.7
     crack = bp(rng.standard_normal(n), 300, 3500) * np.exp(-t / 0.035) * 1.2
     tail = lp(rng.standard_normal(n), 2500) * np.exp(-t / 0.4) * 0.25
@@ -391,6 +392,7 @@ def synth_riser(c):
     f = hz(root + 24) * 2 ** k
     tone = np.sin(2 * np.pi * np.cumsum(f) / SR) * 0.5
     x = (out * 0.8 + tone) * k ** 2.2
+    x[-int(0.02 * SR):] *= np.linspace(1, 0, int(0.02 * SR))  # без щелчка на обрыве перед паузой
     x = np.stack([x * (1 - 0.3 * k), x * (1 + 0.3 * k)], axis=1)
     return x / np.abs(x).max()
 
@@ -441,13 +443,35 @@ def build_sfx():
 
 
 def loudnorm(src, dst):
-    cmd = ["ffmpeg", "-hide_banner", "-y", "-i", src, "-af", "loudnorm=I=-14:TP=-1.5:LRA=11:print_format=json", "-f", "null", "-"]
-    out = subprocess.run(cmd, capture_output=True, text=True).stderr
-    j = json.loads(out[out.rindex("{"): out.rindex("}") + 1])
-    af = (f"loudnorm=I=-14:TP=-1.5:LRA=11:measured_I={j['input_i']}:measured_TP={j['input_tp']}:"
-          f"measured_LRA={j['input_lra']}:measured_thresh={j['input_thresh']}:offset={j['target_offset']}:linear=true")
-    subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", src, "-af", af, "-ar", str(SR),
-                    "-c:a", "pcm_s16le", dst], check=True)
+    """Громкость к −14 LUFS одним линейным усилением; редкие пики (удар) срезает мягкий ограничитель
+    до −2 дБ, поэтому динамика ролика не сплющивается (раньше ffmpeg уходил в динамический режим)."""
+    def measure(path):
+        cmd = ["ffmpeg", "-hide_banner", "-i", path, "-af", "ebur128=peak=true", "-f", "null", "-"]
+        out = subprocess.run(cmd, capture_output=True, text=True).stderr
+        return float(re.findall(r"I:\s+(-?[\d.]+) LUFS", out)[-1])
+    sr, x = wavfile.read(src)
+    x = x.astype(np.float64)
+    for _ in range(3):
+        g = 10 ** ((-14.0 - measure(src)) / 20)
+        y = x * g
+        thr = 10 ** (-2.0 / 20)
+        env = np.abs(y).max(axis=1)
+        # огибающая: мгновенная атака, отпускание 80 мс; заглядывание вперёд на 2 мс
+        look = int(0.002 * sr)
+        env = np.maximum.accumulate(np.lib.stride_tricks.sliding_window_view(np.pad(env, (0, look)), look + 1).max(axis=1)[None, :], axis=0)[0]
+        gr = np.minimum(1.0, thr / np.maximum(env, 1e-9))
+        gr = ss.lfilter([1 - np.exp(-1 / (0.08 * sr))], [1, -np.exp(-1 / (0.08 * sr))], 1 - gr)
+        gr = 1 - np.maximum(gr, 1 - np.minimum(1.0, thr / np.maximum(env, 1e-9)))
+        y = y * gr[:, None]
+        tmp = dst + ".tmp.wav"
+        wavfile.write(tmp, sr, y.astype(np.float32))
+        err = -14.0 - measure(tmp)
+        if abs(err) < 0.15:
+            break
+        x = x * 10 ** (err / 20)
+    y = np.clip(y, -0.999, 0.999)
+    wavfile.write(dst, sr, (y * 32767).astype(np.int16))
+    os.remove(tmp)
 
 
 if __name__ == "__main__":
@@ -460,6 +484,13 @@ if __name__ == "__main__":
     env = np.abs(hp(sfx, 300, 2)).max(axis=1)
     env = ss.lfilter([1 - np.exp(-1 / (0.03 * SR))], [1, -np.exp(-1 / (0.03 * SR))], env)
     duck = 1 - 0.37 * np.clip(env / (env.max() * 0.25 + 1e-9), 0, 1)
+    # под ударом (synth:hit) музыка не приседает: вспышка не проваливается
+    m = np.zeros(len(duck))
+    for c in CUES.get("sfx", []):
+        if c["file"] == "synth:hit":
+            m[int(c["t"] * SR):int((c["t"] + 1.3) * SR)] = 1
+    m = ss.lfilter([1 - np.exp(-1 / (0.05 * SR))], [1, -np.exp(-1 / (0.05 * SR))], m)
+    duck = duck + (1 - duck) * m
     mix = music * 0.78 * duck[:, None] + sfx * CUES.get("sfx_gain", 0.55)
     tail = int(0.4 * SR)  # общий хвост: закрывающий аккорд гаснет вместе с музыкой, без обрыва
     mix[-tail:] *= np.linspace(1, 0, tail)[:, None] ** 2

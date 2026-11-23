@@ -4,7 +4,7 @@ function actDay(tl) {
   // --- такт 6: телефон в повороте, часы 23:04 → 8:40, «Утро.» ---
   const phone = $("#dphone");
   gsap.set(phone, { transformPerspective: 2400, rotationY: -16, rotationX: 8, y: FH, opacity: 1 });
-  tl.to(phone, { y: 0, duration: 0.85, ease: "power3.out" }, isV ? 12.45 : 11.6); // в 9:16 телефон не наезжает на подпись имени
+  tl.to(phone, { y: 0, duration: 0.85, ease: "power3.out" }, 12.45); // телефон въезжает после подписи имени, не поверх неё
   tl.to(phone, { rotationY: -6, rotationX: 3, duration: 2.0, ease: "sine.inOut" }, 12.4);
   const c2 = $("#clock2");
   odoBuild(c2, "23:04");
@@ -27,6 +27,15 @@ function actDay(tl) {
   tl.to(phone, { rotationY: 0, rotationX: 0, duration: 0.6, ease: "power2.inOut" }, 14.4);
   tl.to(row, { backgroundColor: "#EEF2FC", borderColor: "#2347A8", duration: 0.25 }, 14.55);
   tl.to("#dphone-cam", { scale: S, x: cx - S * rr.cx, y: cy - S * rr.cy, duration: 0.95, ease: "power3.inOut" }, 14.6);
+  // рамка телефона гаснет на наезде: иначе она растёт чёрными полосами по краям кадра
+  tl.to(phone, { backgroundColor: "rgba(11,11,12,0)", boxShadow: "0 0 0 rgba(18,24,38,0)", duration: 0.3, ease: "power1.in" }, 14.62);
+  if (window.HOWTO) {
+    // «Как пользоваться»: видно касание строки 11:30
+    const tap = $("#tap");
+    gsap.set(tap, { left: rr.x + rr.w * 0.78 - 45, top: rr.cy - 45, opacity: 0, scale: 0.4 });
+    tl.to(tap, { opacity: 0.9, scale: 0.8, duration: 0.12, ease: "power2.out" }, 14.4);
+    tl.to(tap, { opacity: 0, scale: 1.5, duration: 0.35, ease: "power2.out" }, 14.55);
+  }
   tl.to(row, { scale: 0.97, duration: 0.08, yoyo: true, repeat: 1 }, 15.3);
   tl.to("#dphone-cam", { opacity: 0, duration: 0.12 }, 15.46);
   gsap.set("#morph", { opacity: 0 });
@@ -139,10 +148,12 @@ function actDay(tl) {
   // галочка становится точкой и улетает к линии денег
   const dot = $("#rdot"), br = rectOf(box), hl = rectOf($("#heroLine"));
   const sx = hl.x, sy = hl.y + hl.h;
+  if (window.HOWTO) gsap.set(dot, { display: "none" });
   tl.set(dot, { x: br.cx - 15, y: br.cy - 15, opacity: 0, scale: 0.4 }, 37.0);
   tl.to(dot, { opacity: 1, scale: 1, duration: 0.25 }, 37.05);
   tl.to(dot, { x: sx - 15, duration: 1.05, ease: "power2.inOut" }, 37.3);
   tl.to(dot, { y: sy - 15, duration: 1.05, ease: "back.in(1.4)" }, 37.3);
   tl.to(dot, { opacity: 0, duration: 0.1 }, 38.4);
-  tl.to("#remind", { y: 140, opacity: 0, duration: 0.55, ease: "power2.in" }, 37.45);
+  if (window.HOWTO) tl.to("#remind", { y: 60, opacity: 0, duration: 0.3, ease: "power2.in" }, 38.05); // «Как пользоваться»: без пустого кадра перед деньгами
+  else tl.to("#remind", { y: 140, opacity: 0, duration: 0.55, ease: "power2.in" }, 37.45);
 }

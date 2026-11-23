@@ -1,15 +1,15 @@
-// Время ролика в секундах. Музыка 100 ударов в минуту: удар 0,6 с, такт 2,4 с, 25 тактов = 60,0 с.
+// Время ролика в секундах. Музыка 100 ударов в минуту: удар 0,6 с, такт 2,4 с, 24 такта = 57,6 с.
 // Эти же числа читает audio/make_audio.py (через audio/cues.json), а tools/check_copy.mjs проверяет по ним правило длительности фраз.
 // Сдвинули событие в src/acts/*.js — сдвиньте и его шум в sfx ниже.
 const BAR = 2.4;
 export const TIMING = {
-  total: 60.0,
+  total: 57.6,
   bpm: 100,
   bar: BAR,
   // акты и разделы музыки (начало)
   scenes: {
     night: 0, dark: 4.8, flash: 9.6, day: 12.0, quiet: 31.2, remind: 33.6,
-    money: 38.4, settle: 48.0, evening: 50.4, end: 55.2,
+    money: 38.4, settle: 45.6, evening: 48.0, end: 52.8,
   },
   // фразы: in — начало появления, out — конец ухода. Норма: out − in ≥ 1,2 + 0,25 × слов (число с пробелами — по частям).
   // place: side — в 16:9 слева, в 9:16 сверху; top — сверху по центру. custom — фразу показывает сама сцена.
@@ -28,14 +28,14 @@ export const TIMING = {
     { id: "p12", in: 28.9, out: 31.15, place: "side" },
     { id: "p13", in: 33.8, out: 35.9, place: "side" },
     { id: "p14", in: 36.2, out: 38.3, place: "side" },
-    { id: "p15", in: 38.6, out: 40.7, place: "top" },
-    { id: "p16", in: 43.15, out: 47.8, place: "top" },
-    { id: "p19", in: 48.1, out: 50.35, place: "top" },
-    { id: "p20", in: 50.6, out: 52.85, place: "top" },
-    { id: "p21", in: 52.9, out: 55.2, custom: true },
-    { id: "p22", in: 53.1, out: 55.1, custom: true },
-    { id: "p23", in: 55.6, out: 60, custom: true },
-    { id: "p24", in: 56.2, out: 60, custom: true },
+    { id: "p15", in: 38.6, out: 40.55, place: "top" },
+    { id: "p16", in: 40.75, out: 45.4, place: "top" },
+    { id: "p19", in: 45.7, out: 47.95, place: "top" },
+    { id: "p20", in: 48.2, out: 50.45, place: "top" },
+    { id: "p21", in: 50.5, out: 52.8, custom: true },
+    { id: "p22", in: 50.7, out: 52.7, custom: true },
+    { id: "p23", in: 53.2, out: 57.6, custom: true },
+    { id: "p24", in: 53.8, out: 57.6, custom: true },
   ],
   // шумы: t — момент события в кадре; звук бьёт через кадр после него (см. make_audio.py)
   sfx_gain: 0.85,
@@ -49,7 +49,11 @@ export const TIMING = {
     { t: 1.2, file: "pop.wav", db: -11, pan: 0.2, rate: 1.12 },
     { t: 1.35, file: "pop.wav", db: -13, pan: 0.5, rate: 1.26 },
     { t: 1.9, file: "paper.wav", db: -12, pan: -0.3 },
+    { t: 2.05, file: "pop.wav", db: -17, pan: -0.45, rate: 0.92 },
     { t: 2.4, file: "px-click-soft.wav", db: -8 },
+    { t: 2.9, file: "paper.wav", db: -15, pan: 0.35 },
+    { t: 3.7, file: "pop.wav", db: -17, pan: 0.5, rate: 1.05 },
+    { t: 4.25, file: "px-click-soft.wav", db: -14, pan: -0.4 },
     { t: 3.3, file: "px-click-soft.wav", db: -6, pan: -0.5 },
     { t: 4.8, file: "latch.wav", db: -4 },
     { t: 5.1, file: "swipe.wav", db: -10, align: "start", pan: 0.3 },
@@ -105,25 +109,20 @@ export const TIMING = {
     { t: 37.4, file: "twinkle.wav", db: -9, align: "start" },
     // акт IV — деньги
     { t: 38.6, file: "readout.wav", db: -4, dur: 1.5, align: "start" },
-    { t: 40.8, file: "px-whoosh-short.wav", db: -10 },
-    { t: 41.25, file: "pop.wav", db: -10, pan: -0.3 },
-    { t: 41.35, file: "pop.wav", db: -10, pan: 0.3, rate: 1.06 },
-    { t: 41.45, file: "pop.wav", db: -11, pan: -0.3, rate: 1.12 },
-    { t: 41.55, file: "pop.wav", db: -11, pan: 0.3, rate: 1.19 },
-    { t: 43.0, file: "px-whoosh.wav", db: -6 },
-    { t: 44.95, file: "swipe.wav", db: -10, align: "start" },
-    { t: 45.4, file: "synth:hit", db: -5 },
-    { t: 45.45, file: "coins.wav", db: 1 },
-    { t: 45.95, file: "px-click-soft.wav", db: -6 },
-    { t: 48.05, file: "snap.wav", db: -6 },
+    { t: 40.6, file: "px-whoosh.wav", db: -6 },
+    { t: 42.55, file: "swipe.wav", db: -10, align: "start" },
+    { t: 43, file: "synth:hit", db: -5 },
+    { t: 43.05, file: "coins.wav", db: 1 },
+    { t: 43.55, file: "px-click-soft.wav", db: -6 },
+    { t: 45.65, file: "snap.wav", db: -6 },
     // акт V — вечер
-    { t: 50.6, file: "readout.wav", db: -5, dur: 0.7, align: "start" },
-    { t: 51.4, file: "cut.wav", db: -6 },
-    { t: 52.9, file: "coins.wav", db: -3 },
-    { t: 55.1, file: "px-whoosh-short.wav", db: -7 },
-    { t: 55.3, file: "px-chime.wav", db: 5, align: "start" },
-    { t: 56.2, file: "pop.wav", db: -8 },
-    { t: 57.6, file: "px-click-soft.wav", db: -2 },
-    { t: 58.6, file: "synth:close", db: -3 },
+    { t: 48.2, file: "readout.wav", db: -5, dur: 0.7, align: "start" },
+    { t: 49, file: "cut.wav", db: -6 },
+    { t: 50.5, file: "coins.wav", db: -3 },
+    { t: 52.7, file: "px-whoosh-short.wav", db: -7 },
+    { t: 52.35, file: "px-chime.wav", db: 5, align: "start" },
+    { t: 53.8, file: "pop.wav", db: -8 },
+    { t: 55.2, file: "px-click-soft.wav", db: -2 },
+    { t: 56.2, file: "synth:close", db: 1 },
   ],
 };

@@ -25,6 +25,11 @@ function actNight(tl) {
   const objs = $$("#pile .obj");
   const rot = { "o-note": -7, "o-gal": 5, "o-v1": -3, "o-v2": 4, "o-v3": 2, "o-s1": 7, "o-s2": -5, "o-s3": 9, "o-calc": -4 };
   objs.forEach((o, i) => {
+    if (o.id === "o-s1") {
+      gsap.set(o, { x: isV ? 160 : 300, rotation: 14, opacity: 1 });
+      tl.to(o, { x: 0, rotation: rot[o.id], duration: 0.75, ease: "power2.out" }, 0.1);
+      return;
+    }
     const r = rectOf(o);
     const dx = r.cx - FW * (isV ? 0.5 : 0.62), dy = r.cy - FH * 0.5;
     const k = 900 / Math.hypot(dx, dy || 1);
@@ -83,7 +88,8 @@ function actName(tl) {
     gsap.set(l, { opacity: 0 });
     tl.fromTo(l, { opacity: 0, x: (mid - i) * 30, scale: 0.7 }, { opacity: 1, x: 0, scale: 1, duration: 0.7, ease: "expo.out", immediateRender: false }, 9.62 + Math.abs(i - mid) * 0.03);
   });
-  tl.fromTo("#logo", { scale: 1 }, { scale: 1.05, duration: 2.0, ease: "none", immediateRender: false }, 9.6);
+  tl.fromTo("#logo", { scale: 1 }, { scale: 1.1, duration: 2.0, ease: "power1.out", immediateRender: false }, 9.6);
+  tl.fromTo("#logo", { filter: "drop-shadow(0px 0px 0px rgba(35,71,168,0))" }, { filter: "drop-shadow(0px 0px 46px rgba(35,71,168,0.38))", duration: 1.4, ease: "sine.inOut", immediateRender: false }, 9.9);
   const p = PH.p05, tag = $("#ph-p05");
   splitWords(tag);
   wordsIn(tl, tag, p.in);

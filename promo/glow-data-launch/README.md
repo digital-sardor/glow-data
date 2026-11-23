@@ -1,6 +1,8 @@
-# Glow Data — промо-ролик
+# Glow Data — промо-ролик и ролик «Как пользоваться»
 
-Два файла: `renders/glow-data-promo-16x9.mp4` (1920×1080) и `renders/glow-data-promo-9x16.mp4` (1080×1920). Оба идут 60,0 секунды, 30 кадров в секунду. Папка `renders/` в git не попадает: после клонирования ролики нужно собрать заново.
+Два файла: `renders/glow-data-promo-16x9.mp4` (1920×1080) и `renders/glow-data-promo-9x16.mp4` (1080×1920). Оба идут 57,6 секунды, 30 кадров в секунду.
+
+Второй ролик «Как пользоваться» (один рабочий день по шагам): `renders/glow-data-howto-16x9.mp4` и `renders/glow-data-howto-9x16.mp4`, 36,0 секунды. Он собирается из сцен промо, поэтому сначала собирается промо. Папка `renders/` в git не попадает: после клонирования ролики нужно собрать заново.
 
 ## Где что менять
 | Что | Файл |
@@ -13,6 +15,7 @@
 | Раскладка и цвета | `src/film.css` (`.fmt-h` — горизонталь, `.fmt-v` — вертикаль) |
 | Разметка сцен | `src/markup.html` |
 | Музыка и сведение | `audio/make_audio.py` |
+| Ролик «Как пользоваться»: куски, плашки шагов, свои надписи | `src/howto.mjs`, сборка — `build-howto.mjs`, звук — `audio/make_howto_audio.py` |
 
 ## Как пересобрать
 Нужны Node 20+, Python 3 с numpy и scipy, ffmpeg и Chrome.
@@ -47,6 +50,16 @@ cd build/16x9 && npx -y hyperframes@0.9.85 render --quality delivery -o ../../re
 ```
 ```bash
 cd build/9x16 && npx -y hyperframes@0.9.85 render --quality delivery -o ../../renders/glow-data-promo-9x16.mp4
+```
+5а. Ролик «Как пользоваться». Куски промо и плашки шагов — `src/howto.mjs`. Собрать страницы (`build/howto-16x9`, `build/howto-9x16`), нарезать звук из дорожки промо и собрать ещё раз, чтобы звук попал в страницы:
+```bash
+node build.mjs && node build-howto.mjs && python3 audio/make_howto_audio.py && node build-howto.mjs
+```
+```bash
+cd build/howto-16x9 && npx -y hyperframes@0.9.85 render --quality delivery -o ../../renders/glow-data-howto-16x9.mp4
+```
+```bash
+cd build/howto-9x16 && npx -y hyperframes@0.9.85 render --quality delivery -o ../../renders/glow-data-howto-9x16.mp4
 ```
 6. Листы кадров и замеры звука для проверки:
 ```bash

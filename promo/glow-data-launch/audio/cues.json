@@ -1,5 +1,5 @@
 {
-  "total": 60,
+  "total": 57.6,
   "bpm": 100,
   "bar": 2.4,
   "scenes": {
@@ -10,9 +10,9 @@
     "quiet": 31.2,
     "remind": 33.6,
     "money": 38.4,
-    "settle": 48,
-    "evening": 50.4,
-    "end": 55.2
+    "settle": 45.6,
+    "evening": 48,
+    "end": 52.8
   },
   "phrases": [
     {
@@ -104,49 +104,49 @@
     {
       "id": "p15",
       "in": 38.6,
-      "out": 40.7,
+      "out": 40.55,
       "place": "top"
     },
     {
       "id": "p16",
-      "in": 43.15,
-      "out": 47.8,
+      "in": 40.75,
+      "out": 45.4,
       "place": "top"
     },
     {
       "id": "p19",
-      "in": 48.1,
-      "out": 50.35,
+      "in": 45.7,
+      "out": 47.95,
       "place": "top"
     },
     {
       "id": "p20",
-      "in": 50.6,
-      "out": 52.85,
+      "in": 48.2,
+      "out": 50.45,
       "place": "top"
     },
     {
       "id": "p21",
-      "in": 52.9,
-      "out": 55.2,
+      "in": 50.5,
+      "out": 52.8,
       "custom": true
     },
     {
       "id": "p22",
-      "in": 53.1,
-      "out": 55.1,
+      "in": 50.7,
+      "out": 52.7,
       "custom": true
     },
     {
       "id": "p23",
-      "in": 55.6,
-      "out": 60,
+      "in": 53.2,
+      "out": 57.6,
       "custom": true
     },
     {
       "id": "p24",
-      "in": 56.2,
-      "out": 60,
+      "in": 53.8,
+      "out": 57.6,
       "custom": true
     }
   ],
@@ -203,9 +203,35 @@
       "pan": -0.3
     },
     {
+      "t": 2.05,
+      "file": "pop.wav",
+      "db": -17,
+      "pan": -0.45,
+      "rate": 0.92
+    },
+    {
       "t": 2.4,
       "file": "px-click-soft.wav",
       "db": -8
+    },
+    {
+      "t": 2.9,
+      "file": "paper.wav",
+      "db": -15,
+      "pan": 0.35
+    },
+    {
+      "t": 3.7,
+      "file": "pop.wav",
+      "db": -17,
+      "pan": 0.5,
+      "rate": 1.05
+    },
+    {
+      "t": 4.25,
+      "file": "px-click-soft.wav",
+      "db": -14,
+      "pan": -0.4
     },
     {
       "t": 3.3,
@@ -515,110 +541,78 @@
       "align": "start"
     },
     {
-      "t": 40.8,
-      "file": "px-whoosh-short.wav",
-      "db": -10
-    },
-    {
-      "t": 41.25,
-      "file": "pop.wav",
-      "db": -10,
-      "pan": -0.3
-    },
-    {
-      "t": 41.35,
-      "file": "pop.wav",
-      "db": -10,
-      "pan": 0.3,
-      "rate": 1.06
-    },
-    {
-      "t": 41.45,
-      "file": "pop.wav",
-      "db": -11,
-      "pan": -0.3,
-      "rate": 1.12
-    },
-    {
-      "t": 41.55,
-      "file": "pop.wav",
-      "db": -11,
-      "pan": 0.3,
-      "rate": 1.19
-    },
-    {
-      "t": 43,
+      "t": 40.6,
       "file": "px-whoosh.wav",
       "db": -6
     },
     {
-      "t": 44.95,
+      "t": 42.55,
       "file": "swipe.wav",
       "db": -10,
       "align": "start"
     },
     {
-      "t": 45.4,
+      "t": 43,
       "file": "synth:hit",
       "db": -5
     },
     {
-      "t": 45.45,
+      "t": 43.05,
       "file": "coins.wav",
       "db": 1
     },
     {
-      "t": 45.95,
+      "t": 43.55,
       "file": "px-click-soft.wav",
       "db": -6
     },
     {
-      "t": 48.05,
+      "t": 45.65,
       "file": "snap.wav",
       "db": -6
     },
     {
-      "t": 50.6,
+      "t": 48.2,
       "file": "readout.wav",
       "db": -5,
       "dur": 0.7,
       "align": "start"
     },
     {
-      "t": 51.4,
+      "t": 49,
       "file": "cut.wav",
       "db": -6
     },
     {
-      "t": 52.9,
+      "t": 50.5,
       "file": "coins.wav",
       "db": -3
     },
     {
-      "t": 55.1,
+      "t": 52.7,
       "file": "px-whoosh-short.wav",
       "db": -7
     },
     {
-      "t": 55.3,
+      "t": 52.35,
       "file": "px-chime.wav",
       "db": 5,
       "align": "start"
     },
     {
-      "t": 56.2,
+      "t": 53.8,
       "file": "pop.wav",
       "db": -8
     },
     {
-      "t": 57.6,
+      "t": 55.2,
       "file": "px-click-soft.wav",
       "db": -2
     },
     {
-      "t": 58.6,
+      "t": 56.2,
       "file": "synth:close",
-      "db": -3
+      "db": 1
     }
   ]
 }
