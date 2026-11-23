@@ -34,7 +34,7 @@ try {
   await page.waitForFunction(() => document.querySelector("img")?.naturalWidth === 360);
   assert.ok(new URL(page.url()).pathname.endsWith(ids.previousPhoto), "Прошлое фото открывается вторым касанием");
   await checkMobile(page, "02-previous-photo-440");
-  await page.getByRole("link", { name: "Назад", exact: true }).tap();
+  await page.getByRole("button", { name: "Закрыть просмотр" }).tap();
   await page.waitForURL("**" + appointmentUrl);
 
   const capturing = page.getByRole("region", { name: "Фото текущего приёма" });
