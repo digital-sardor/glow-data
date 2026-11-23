@@ -1759,9 +1759,10 @@ html body :is(.hbars, .hbars ul, .hbars li) { grid-template-columns: minmax(0, 1
 html body .hbars-head .hbars-note { white-space: normal; }
 @media (pointer: coarse), (max-width: 1023px) { html body .row-menu[open] > summary { min-height: var(--h-touch); } }
 /* Шапка страницы на телефоне: две текстовые кнопки справа сжимали заголовок в столбик («Услуги», круг 4).
-   Если в действиях больше одной текстовой кнопки — они уходят строкой под заголовок. */
+   Если в действиях больше одной текстовой кнопки — они уходят строкой под заголовок. Кнопка-значок с подписью
+   только для чтения с экрана (aria-label, act-compact — «+» в «Клиентах») текстовой не считается. */
 @container page (max-width: 560px) {
-  html body .page-head-row:has(> .page-actions > .btn:not(.icon-btn) ~ .btn:not(.icon-btn)) > .page-actions {
+  html body .page-head-row:has(> .page-actions > .btn:not(.icon-btn, .act-compact, [aria-label]) ~ .btn:not(.icon-btn, .act-compact, [aria-label])) > .page-actions {
     grid-column: 1 / -1; grid-row: 3; justify-self: start; margin: 12px 0 0; flex-wrap: wrap; gap: 8px;
   }
 }
@@ -1773,3 +1774,6 @@ html body .hbars-head .hbars-note { white-space: normal; }
   /* Сумма не обрезается многоточием: «2 600 000» и «сум» переносятся. */
   html body .kpi-row:not(.kpi-row-line):has(> div:nth-child(3):last-child) dd { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
 }
+
+/* Подсказка клавиши «/» в поиске — только при мыши на широком экране; на телефоне клавиатурных подсказок нет. */
+@media (pointer: coarse), (max-width: 1023px) { html body :is(.cl-kbd, .search .kbd) { display: none; } }

@@ -34,6 +34,8 @@ export function DayAnchors({ section, date }: { section: string; date: string })
       const target = document.getElementById(id);
       if (target instanceof HTMLDetailsElement && document.getElementById(section)?.contains(target)) {
         target.open = true;
+        // Цель может лежать внутри свёрнутого «Проверить день» — раскрываем и его.
+        for (let parent = target.parentElement?.closest("details"); parent; parent = parent.parentElement?.closest("details")) parent.open = true;
         target.scrollIntoView({ block: "center" });
       }
     }

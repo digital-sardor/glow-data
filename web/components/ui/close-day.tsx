@@ -12,7 +12,7 @@ export type CloseDayItem = {
   id: string; icon: IconName; title: ReactNode; sub?: ReactNode;
   /** Кнопка или ссылка действия: «Закрыть приём», «Сверить». */ action?: ReactNode;
   done?: boolean;
-  /** Пункт закрывается только действием (незакрытый приём), не кружком. */ locked?: boolean;
+  /** Пункт закрывается только действием по данным (незакрытый приём), не кружком: отметку нельзя ни поставить, ни снять. */ locked?: boolean;
 };
 
 export function CloseDayList({ items, summary, onToggle }: { items: CloseDayItem[]; summary?: ReactNode; onToggle?: (id: string, done: boolean) => void }) {
@@ -33,8 +33,9 @@ export function CloseDayList({ items, summary, onToggle }: { items: CloseDayItem
       {items.map(item => {
         const on = done.has(item.id);
         return <li key={item.id} className="cday-item" data-done={on ? "" : undefined}>
-          <button type="button" className="cday-check" role="checkbox" aria-checked={on} disabled={item.locked && !on}
-            aria-label={on ? "Отмечено. Снять отметку" : item.locked ? "Закроется после действия" : "Отметить сделанным"} onClick={() => toggle(item.id)}>
+          <button type="button" className="cday-check" role="checkbox" aria-checked={on} disabled={item.locked}
+            aria-label={item.locked ? (on ? "Сделано" : "Закроется после действия") : on ? "Отмечено. Снять отметку" : "Отметить сделанным"}
+            onClick={() => { if (!item.locked) toggle(item.id); }}>
             <Icon name={on ? "check" : item.icon} />
           </button>
           <div className="cday-body"><p className="cday-title">{item.title}</p>{item.sub && <p className="cday-sub">{item.sub}</p>}</div>
@@ -42,6 +43,7 @@ export function CloseDayList({ items, summary, onToggle }: { items: CloseDayItem
         </li>;
       })}
     </ol>}
-    {!all && <p className="cday-left">Осталось {total - count} — отметьте, и день закроется сам.</p>}
+    {!all && <p className="cday-left">Осталось {total - count} — {items.some(item => !item.locked && !done.has(item.id))
+      ? "отметьте, и день закроется сам." : "выполните оставшиеся действия, и день закроется сам."}</p>}
   </div>;
 }

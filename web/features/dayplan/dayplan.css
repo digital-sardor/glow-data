@@ -19,3 +19,9 @@
   border: 0;
   min-inline-size: 0;
 }
+
+/* «Закрыть день» одной кнопкой (K, 24.11). */
+.dayplan-close > summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; width: 100%; min-height: var(--h-touch); }
+.dayplan-close > summary::-webkit-details-marker { display: none; }
+.dayplan-close-count { color: var(--ink-3); font-weight: 600; font-variant-numeric: tabular-nums; }
+.dayplan-close[open] > summary { display: none; }

@@ -64,6 +64,12 @@ export async function DayClose({ date }: { date: string }) {
   return (
     <Section id="day-close" className="dayplan" title="Закрыть день" icon="check" description={dateText(date)}>
       <DayAnchors section="day-close" date={date} />
+      {/* Одной кнопкой (перестройка 24.11, K): на «Сегодня» — строка с прогрессом, проверки раскрываются по касанию
+         или по ссылке из плана и уведомлений (DayAnchors раскрывает и это раскрытие). Всё закрыто — раскрыто с итогом. */}
+      <details className="dayplan-close" open={items.every((row) => row.done) || undefined}>
+      <summary className="btn dayplan-close-open">
+        <span>Проверить день</span><span className="dayplan-close-count">{items.filter((row) => row.done).length} из {items.length}</span>
+      </summary>
       <Stack>
         <fieldset className="dayplan-checks" disabled>
           <legend className="visually-hidden">Результаты проверок дня</legend>
@@ -132,6 +138,7 @@ export async function DayClose({ date }: { date: string }) {
           );
         })}
       </Stack>
+      </details>
     </Section>
   );
 }

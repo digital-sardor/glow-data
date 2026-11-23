@@ -33,8 +33,8 @@ export const features = {
   forecast: checked(pro("Прогноз")), cashCheck: checked(pro("Сверка наличных")), installments: pro("Рассрочка"),
   paymentPromises: checked(pro("Обещанные переводы")), marginAlerts: pro("Маржа услуг"),
   usdPurchases: pro("Закупки в долларах"), bookingDeposits: pro("Бронь с предоплатой"),
-  dayplan: pro("План дня"), closeDay: basic("Закрыть день"), advisor: pro("Советник"),
-  pulse: pro("Пульс кабинета"), weekSummary: pro("Ваша неделя"), notifications: pro("Уведомления"),
+  dayplan: checked(pro("План дня")), closeDay: checked(basic("Закрыть день")), advisor: checked(pro("Советник")),
+  pulse: checked(pro("Пульс кабинета")), weekSummary: checked(pro("Ваша неделя")), notifications: checked(pro("Уведомления")),
 } satisfies Record<string, Feature>;
 
 export type FeatureKey = keyof typeof features;

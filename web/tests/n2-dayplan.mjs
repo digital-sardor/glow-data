@@ -125,6 +125,11 @@ await withTestCabinet("dayplan", async (user) => {
     await authenticate(page, user, false);
     const plan = page.locator("#day-plan"),
       close = page.locator("#day-close");
+    // «Закрыть день» на «Сегодня» свёрнут в одну кнопку «Проверить день · N из M» (K, 24.11): раскрыть перед проверками.
+    const openDayClose = async () => {
+      const summary = close.locator(".dayplan-close:not([open]) > summary");
+      if (await summary.count()) await summary.click();
+    };
     if (preview) {
       await plan.waitFor();
       await close.waitFor();
@@ -213,6 +218,8 @@ await withTestCabinet("dayplan", async (user) => {
       await page.goto("/cabinet");
     }
     if (await close.count()) {
+      // «Закрыть день» на «Сегодня» свёрнут в одну кнопку «Проверить день · N из M» (K, 24.11).
+      await openDayClose();
       assert.match(await close.innerText(), /Незакрытые приёмы · 1/);
       assert.equal(await close.getByText("Без напоминаний", { exact: true }).count(), 0);
       if (shots) {
@@ -260,6 +267,7 @@ await withTestCabinet("dayplan", async (user) => {
       }
       const form = close.locator("#day-cash");
       async function countCash(counted) {
+        await openDayClose();
         if (!(await form.evaluate((el) => el.open))) await form.locator("summary").click();
         await form.getByLabel("Наличные на начало дня").fill("0");
         await form.getByLabel("Наличные при пересчёте").fill(String(counted));
@@ -279,6 +287,7 @@ await withTestCabinet("dayplan", async (user) => {
       await countCash(500000);
       assert.equal(await close.locator('.cday-check[aria-checked="true"]:enabled').count(), 0);
       const reminder = page.locator("#reminder-" + fixture.next);
+      await openDayClose();
       if (!(await reminder.evaluate((el) => el.open))) await reminder.locator("summary").click();
       assert.match(
         await reminder.getByText("Открыть черновик").getAttribute("href"),
@@ -293,6 +302,7 @@ await withTestCabinet("dayplan", async (user) => {
         await sql`select glow.close_appointment(${fixture.now},gen_random_uuid(),glow.business_date(),${fixture.service},800000,0,null,0,0,'cash',0,'')`;
       });
       await page.reload();
+      await openDayClose();
       await reminder.waitFor();
       await reminder.locator("summary").click();
       await reminder.getByRole("button", { name: "Напоминание обработано" }).click();

@@ -45,7 +45,7 @@ export async function TodayPlan({ date, view }: { date: string; view?: string })
         {current && balance && (
           <NowCard
             when={`${current.time}–${endTime(current.time, current.minutes)}`}
-            status={wait > 0 ? `Через ${wait} мин` : "Идёт приём"}
+            status={wait > 0 ? (wait < 60 ? `Через ${wait} мин` : `Через ${Math.floor(wait / 60)} ч${wait % 60 ? ` ${wait % 60} мин` : ""}`) : "Идёт приём"}
             name={current.name}
             service={current.service ?? "Услуга пока не указана"}
             facts={[
@@ -78,15 +78,13 @@ export async function TodayPlan({ date, view }: { date: string; view?: string })
           <Stack>
             <ActionRows rows={visible.slice(0, 4)} />
             {visible.length > 4 && (
-              <Disclosure summary={`Ещё в плане · ${visible.length - 4}`}>
+              <Disclosure summary={`Ещё в плане · ${actions.length - 4}`}>
                 <ActionRows rows={visible.slice(4)} />
+                {/* Длинный хвост — внутри раскрытия, а не абзацем под планом (перестройка 24.11, K). */}
+                {actions.length > visible.length && <p className="muted small">
+                  Остальные {actions.length - visible.length} — в расписании, расчётах клиентов и на складе.
+                </p>}
               </Disclosure>
-            )}
-            {actions.length > visible.length && (
-              <p>
-                Показаны первые {visible.length} действий из {actions.length}. Полные списки доступны в расписании,
-                расчётах клиентов и на складе.
-              </p>
             )}
           </Stack>
         ) : (
