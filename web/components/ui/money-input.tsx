@@ -16,6 +16,8 @@ export function MoneyInput({ label, hint, name, value, defaultValue, onChange, i
   const controlled = value !== undefined;
   const [own, setOwn] = useState(() => digitsOf(defaultValue));
   const [tooBig, setTooBig] = useState(false);
+  // Черновик с минусом остаётся в поле как набран (иначе «-1700» по клавишам превратился бы в 1700), сумма — пустая.
+  const [draft, setDraft] = useState<string | null>(null);
   const digits = controlled ? digitsOf(value) : own;
   const input = useRef<HTMLInputElement>(null);
   const caret = useRef<number | null>(null);
@@ -33,6 +35,14 @@ export function MoneyInput({ label, hint, name, value, defaultValue, onChange, i
   function change(event: ChangeEvent<HTMLInputElement>) {
     const raw = event.target.value;
     caret.current = digitsOf(raw.slice(0, event.target.selectionStart ?? raw.length)).length;
+    // Минус (дефис, знак «−», тире) в начале — не расход и не оплата: поле очищается, под ним — почему (находка T).
+    if (/^\s*[-\u2212\u2013\u2014]/.test(raw)) {
+      setDraft(raw); setTooBig(false); caret.current = null;
+      if (!controlled) setOwn("");
+      onChange?.({ ...event, target: { ...event.target, value: "" }, currentTarget: { ...event.currentTarget, value: "" } } as ChangeEvent<HTMLInputElement>);
+      return;
+    }
+    setDraft(null);
     const next = digitsOf(raw);
     // Больше потолка поле не принимает: остаётся прежнее число, под полем — почему.
     if (Number(next) > MONEY_MAX) { setTooBig(true); event.target.value = group(digits); return; }
@@ -41,19 +51,22 @@ export function MoneyInput({ label, hint, name, value, defaultValue, onChange, i
     onChange?.({ ...event, target: { ...event.target, value: next }, currentTarget: { ...event.currentTarget, value: next } } as ChangeEvent<HTMLInputElement>);
   }
 
-  const described = [props["aria-describedby"], hint ? id + "-hint" : "", tooBig ? id + "-max" : ""].filter(Boolean).join(" ") || undefined;
+  const negative = draft !== null && !digits;
+  const described = [props["aria-describedby"], hint ? id + "-hint" : "", tooBig ? id + "-max" : "", negative ? id + "-sign" : ""].filter(Boolean).join(" ") || undefined;
   return <div className="field ui-field field-money">
     <label htmlFor={id}>{label}</label>
     {/* «сум» стоит внутри рамки поля и не сползает к подсказке или ошибке под ним (находка T2-03). */}
     <div className="money-box">
       <input ref={input} id={id} type="text" inputMode="numeric" autoComplete="off" enterKeyHint="next" {...props}
-        min={undefined} max={undefined} step={undefined} value={group(digits)} onChange={change} aria-describedby={described}
+        min={undefined} max={undefined} step={undefined} value={negative ? draft : group(digits)} onChange={change}
+        pattern={negative ? "[0-9 ]*" : undefined} title={negative ? "Сумма без минуса" : props.title} aria-describedby={described}
         onKeyDown={event => { props.onKeyDown?.(event); if (tooBig && (event.key === "Backspace" || event.key === "Delete" || event.key === "Escape")) setTooBig(false); }}
         onBlur={event => { props.onBlur?.(event); setTooBig(false); }} />
       <span className="unit-in" aria-hidden="true">сум</span>
     </div>
     {name && <input type="hidden" name={name} value={digits} />}
     {hint && <p className="field-hint" id={id + "-hint"}>{hint}</p>}
+    {negative && <p className="field-hint field-error" id={id + "-sign"} role="alert">Сумма — положительное число, без минуса. Исправить прошлую запись можно обратной записью.</p>}
     {tooBig && <p className="field-hint field-error" id={id + "-max"} role="alert">Одна операция — не больше 1 000 000 000 сум. Проверьте, нет ли лишнего нуля.</p>}
   </div>;
 }

@@ -138,11 +138,11 @@
 [data-theme="dark"] {
   color-scheme: dark;
   --bg: #0F0F10;
-  --surface: #18181A;
-  --surface-2: #1F1F21;
+  --surface: #1B1B1E;
+  --surface-2: #232326;
   --surface-3: #2A2A2D;
   --raised: #232326;
-  --line: #323236;
+  --line: #37373C;
   --line-soft: #28282B;
   --line-strong: #454548;
   --field-line: #7C7C82;

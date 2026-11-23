@@ -186,7 +186,7 @@ export function audit({ touch, scope }) {
       out.push({ kind: "Мелкая цель", text: `«${say(el)}» ${Math.round(r.width)}×${Math.round(r.height)}px, нужно от ${minTarget}`, where: where(el) });
     }
   }
-  const GROUP = ".seg,[role=tablist],nav,.nav,.tabs,.wk,.ml,.tl,.wdp-days,.period-trigger-row,.cl-views,.cl-seg"; // один составной переключатель или календарная сетка
+  const GROUP = ".seg,[role=tablist],nav,.nav,.tabs,.wk,.ml,.tl,.wdp-days,.period-trigger-row,.cl-views,.cl-seg,.heat-grid"; // один составной переключатель, календарная сетка или тепловая карта
   const ADORN = ".date-field,.field-money,.password-field,.ui-field,.field";
   const LIST = "ul,ol,[role=list],.list,.price-list,table,tbody";
   const common = (a, b) => { let e = a.parentElement; while (e && !e.contains(b)) e = e.parentElement; return e; };

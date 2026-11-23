@@ -1069,7 +1069,7 @@ h1, h2, h3 { text-wrap: balance; }
 .chips-row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -2px; padding: 2px; }
 .chips-row::-webkit-scrollbar { display: none; }
 .chips-row .chip { flex: none; }
-.close-card .form-group .disclosure-quiet > summary { min-height: 36px; }
+@media (pointer: fine) and (min-width: 1024px) { .close-card .form-group .disclosure-quiet > summary { min-height: 36px; } }
 
 /* ---------- свои список, календарь и лист снизу (components/ui/pickers.tsx) ---------- */
 .select { position: relative; min-width: 0; display: grid; }
@@ -1713,7 +1713,48 @@ h1, h2, h3 { text-wrap: balance; }
 .kpi-value, .kpi-exact { animation: rise-sm 260ms var(--e-out) backwards; }
 @media (prefers-reduced-motion: reduce) { .kpi-value, .kpi-exact { animation: none; } }
 .chart-stage:focus-visible { outline: var(--ring-focus) solid var(--focus); outline-offset: 4px; border-radius: var(--r-sm); }
-.skip-link { position: fixed; left: 12px; top: 12px; z-index: var(--z-toast); padding: 10px 14px; border-radius: var(--r-md); background: var(--accent); color: var(--on-accent); font-weight: 700; text-decoration: none; transform: translateY(-160%); transition: transform var(--d-fast) var(--e-out); }
-.skip-link:focus-visible { transform: none; outline: var(--ring-focus) solid var(--focus); outline-offset: var(--ring-offset); }
+.skip-link { position: fixed; left: 12px; top: 12px; z-index: var(--z-toast); padding: 10px 14px; border-radius: var(--r-md); background: var(--accent); color: var(--on-accent); font-weight: 700; text-decoration: none; transform: translateY(-160%); opacity: 0; transition: transform var(--d-fast) var(--e-out), opacity var(--d-fast) var(--e-out); }
+.skip-link:focus-visible { transform: none; opacity: 1; outline: var(--ring-focus) solid var(--focus); outline-offset: var(--ring-offset); }
 .app-main:focus { outline: none; }
 @media (max-width: 999px) { .btn.only-narrow { display: inline-flex; } }
+
+/* ---------- K, общий проход по заявкам L: цели касания и просветы общих компонентов (E завершён, правило — здесь) ---------- */
+@media (pointer: coarse), (max-width: 1023px) {
+  html body :is(.week-nav > .link-quiet, .step-meta .link-quiet, .once-hint .link-btn, .entry-date a) { display: inline-flex; align-items: center; min-height: var(--h-touch); }
+  html body :is(.disclosure-quiet > summary, .cl-taginput-box input, .cl-tag-ideas .chip) { min-height: var(--h-touch); }
+  html body :is(.row-menu > summary, .cl-tag-edit button) { display: inline-grid; place-items: center; min-width: var(--h-touch); min-height: var(--h-touch); }
+}
+html body :is(.pp-nav, .pp-modes) { gap: 8px; }
+/* Тепловая карта «Аналитики» — сетка данных, как календарь: зазор плотный, клетка — цель нажатия (32 мышью, 44 на касание), лишнее листается внутри панели. */
+html body .heat-grid .heat-cell { min-width: 32px; height: 32px; border-radius: 6px; }
+@media (pointer: coarse), (max-width: 1023px) { html body .heat-grid .heat-cell { min-width: var(--h-touch); height: var(--h-touch); border-radius: 8px; } }
+html body .heat-scroll { overscroll-behavior-x: contain; scrollbar-width: thin; }
+/* Метки клиентки и имена в таблицах: ровная высота строки под цель касания, без наездов. */
+html body :is(.cl-td-name > a, .entry-date a) { display: inline-flex; align-items: center; min-height: var(--h-sm); }
+@media (pointer: coarse), (max-width: 1023px) {
+  html body .cl-td-name > a { min-height: var(--h-touch); }
+  html body .cl-tag-edit { height: auto; min-height: var(--h-touch); }
+  html body .cl-taginput-box { gap: 8px; }
+  html body .cl-taginput-box input { height: var(--h-touch) !important; }
+}
+/* Значок-кнопка на телефоне и планшете — 44, даже без касания (узкое окно на ноутбуке). */
+@media (max-width: 1023px) { html body .icon-btn { width: var(--h-touch); height: var(--h-touch); } }
+/* Мышью (1440) — от 32: кнопки-заголовки таблиц, подсказки меток, удаление метки, поле метки. */
+@media (pointer: fine) and (min-width: 1024px) {
+  html body :is(.tbl th > button, tr > th > button, .cl-tag-ideas .chip, .cl-taginput-box input) { min-height: var(--h-sm); }
+  html body .cl-tag-edit button { min-width: var(--h-sm); min-height: var(--h-sm); }
+  html body .cl-taginput-box input { height: var(--h-sm) !important; }
+}
+@media (pointer: coarse), (max-width: 1023px) {
+  html body :is(.st-row-link, tr > th > button, .row-menu > summary) { min-height: var(--h-touch); }
+  html body .cl-taginput-box input { height: var(--h-touch) !important; }
+}
+/* L: предложения меток не липнут к полю ввода (было 6px). */
+html body .cl-taginput-box + .cl-tag-ideas, html body .cl-tag-ideas { margin-top: var(--s-2); }
+html body .cl-tag-edit { height: auto; }
+/* Аналитика: одна дорожка без растяжения — длинная подпись или таблица не выталкивают страницу вбок (замер L, 415/713 на 375). */
+html body :is(.an-switch, .an-block) { grid-template-columns: minmax(0, 1fr); }
+@container page (max-width: 979px) { html body .an-pair { grid-template-columns: minmax(0, 1fr); } }
+html body :is(.hbars, .hbars ul, .hbars li) { grid-template-columns: minmax(0, 1fr); }
+html body .hbars-head .hbars-note { white-space: normal; }
+@media (pointer: coarse), (max-width: 1023px) { html body .row-menu[open] > summary { min-height: var(--h-touch); } }

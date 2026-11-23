@@ -623,3 +623,27 @@
 .action-do > form .btn { width: auto; min-height: var(--h-sm); padding-inline: 10px; font-size: var(--t-sm); background: none; border-color: transparent; box-shadow: none; color: var(--ink-2); }
 @media (pointer: coarse) { .action-do > form .btn { min-height: var(--h-touch); } }
 @media (hover: hover) and (pointer: fine) { .action-do > form .btn:hover { background: var(--wash-hover); color: var(--ink); } }
+
+/* ---------- Круг 3 критиков (рабочие экраны) ---------- */
+/* Закрытая карточка Pro — спокойная подсказка, не баннер: без градиента, цифра скромнее, кнопка контурная.
+   Настоящая цифра кабинета остаётся (D-045). Подсказка «переключить можно» — один раз на группу карточек. */
+.pro-lock { gap: 8px; padding: 16px; background: var(--surface); border-color: var(--line); }
+.pro-lock-figure b { font-size: calc(var(--t-num-lg) * 0.82); }
+.pro-lock .btn-primary { background: transparent; color: var(--accent-ink); border: 1px solid var(--accent-soft-2); box-shadow: none; }
+@media (hover: hover) and (pointer: fine) { .pro-lock .btn-primary:hover { background: var(--accent-soft); } }
+.pro-lock ~ .pro-lock .pro-lock-do small { display: none; }
+/* Пустое место внутри карточки — строкой со значком слева, а не рамкой на полэкрана. Пустой экран целиком — по-прежнему по центру. */
+:is(.card, .ui-section) .empty {
+  grid-template-columns: 40px minmax(0, 1fr); column-gap: 14px; row-gap: 2px; justify-items: start; align-items: start; text-align: left;
+  padding: 14px 16px; border: 0; border-radius: var(--r-md); background: var(--surface-2);
+}
+:is(.card, .ui-section) .empty > .empty-icon { grid-row: 1 / span 4; width: 40px; height: 40px; margin: 0; border-radius: 12px; background: var(--surface); }
+:is(.card, .ui-section) .empty > .empty-art { grid-row: 1 / span 4; width: 56px; height: auto; }
+:is(.card, .ui-section) .empty > :not(.empty-icon, .empty-art) { grid-column: 2; }
+:is(.card, .ui-section) .empty p { max-width: 60ch; }
+:is(.card, .ui-section) .empty .btn { margin-top: 6px; }
+/* Витрина рисунков пустых состояний — крупно и по центру, как на пустом экране. */
+.kit-arts .empty.empty { grid-template-columns: none; justify-items: center; text-align: center; background: none; border: 1px solid var(--line-soft); }
+.kit-arts .empty.empty > .empty-art { grid-row: auto; width: 120px; }
+.kit-arts .empty.empty > * { grid-column: auto; }
+.tabs-footer { margin-top: var(--s-6); display: grid; gap: var(--s-5); min-width: 0; }

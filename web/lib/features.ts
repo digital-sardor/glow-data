@@ -13,7 +13,7 @@ const checked = (feature: Feature): Feature => ({ ...feature, ready: true });
 // Новые открывают K/F по одной после теста и проверки экрана.
 export const features = {
   ...medicalFeatures,
-  growthStart: basic("Быстрый старт"), growthShare: pro("Картинки для публикаций"), growthTools: basic("Архив и обратная связь"),
+  growthStart: checked(basic("Быстрый старт")), growthShare: checked(pro("Картинки для публикаций")), growthTools: checked(basic("Архив и обратная связь")),
   analytics: existing("Аналитика"),
   clientViews: existing("Таблица и доска клиентов"),
   flexibleComparison: existing("Сравнение периодов"),

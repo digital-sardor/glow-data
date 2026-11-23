@@ -1,21 +1,32 @@
 "use client";
 
+import { Icon } from "./index";
 import { Children, useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 
 export type TabSpec = { id: string; label: string; count?: number; /** Ссылки вида #plans, #payment открывают эту вкладку. */ anchors?: string[] };
 
 /* Вкладки (ui-kit-spec «Вкладки»): подчёркивание 2 px переезжает, стрелки ←/→, Home/End.
    Вкладка открывается и по ссылке с якорем: «План клиента» → #plans, «Принять оплату долга» → #payment. */
-export function Tabs({ tabs, children, label }: { tabs: TabSpec[]; children: ReactNode; label: string }) {
+/* footer — общее содержимое после всех панелей (инструменты клиента и т. п.). На вкладке collapseFooterOn оно
+   сворачивается в «Дополнительно», чтобы эта вкладка начиналась и заканчивалась своим делом; на остальных — открыто. */
+export function Tabs({ tabs, children, label, footer, collapseFooterOn, footerLabel = "Дополнительно" }: {
+  tabs: TabSpec[]; children: ReactNode; label: string; footer?: ReactNode; collapseFooterOn?: string; footerLabel?: string;
+}) {
   const [active, setActive] = useState(tabs[0].id);
   const list = useRef<HTMLDivElement>(null);
+  const foot = useRef<HTMLDetailsElement>(null);
   const panels = Children.toArray(children);
 
   const fromHash = useCallback(() => {
     const hash = window.location.hash.slice(1);
     if (!hash) return;
     const tab = tabs.find(item => item.id === hash || item.anchors?.includes(hash));
-    if (!tab) return;
+    if (!tab) {
+      // Якорь в свёрнутом подвале: раскрываем «Дополнительно» и прокручиваем к нему.
+      const target = document.getElementById(hash);
+      if (target && foot.current?.contains(target)) { foot.current.open = true; requestAnimationFrame(() => target.scrollIntoView({ block: "start" })); }
+      return;
+    }
     setActive(tab.id);
     // Якорь внутри скрытой вкладки браузер не прокручивает сам: делаем это после показа.
     requestAnimationFrame(() => document.getElementById(hash)?.scrollIntoView({ block: "start" }));
@@ -54,5 +65,11 @@ export function Tabs({ tabs, children, label }: { tabs: TabSpec[]; children: Rea
     </div>
     {tabs.map((tab, index) => <div key={tab.id} role="tabpanel" id={`panel-${tab.id}`} aria-labelledby={`tab-${tab.id}`}
       hidden={tab.id !== active} className="tab-panel">{panels[index]}</div>)}
+    {footer ? active === collapseFooterOn
+      ? <details ref={foot} className="disclosure tabs-footer">
+          <summary><span>{footerLabel}</span><Icon name="chevron-down" className="chev" /></summary>
+          <div className="disclosure-body">{footer}</div>
+        </details>
+      : <div className="tabs-footer">{footer}</div> : null}
   </div>;
 }

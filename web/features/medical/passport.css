@@ -67,3 +67,24 @@
   .medical-passport :is(h1, h2, h3, strong, li),
   .medical-procedure p { color: var(--ink); }
 }
+
+/* K: иерархия паспорта на экране — дата визита тихой строкой над карточкой, название процедуры главное,
+   «Ориентир для повтора», «Уход…» и «Использованные препараты» — подписи, значения под ними; на широкой
+   карточке ориентир и уход — двумя колонками. Печать не меняется. */
+@media screen {
+  .medical-passport .card-head h2 { font-size: var(--t-sm); font-weight: 650; color: var(--ink-2); letter-spacing: 0.01em; }
+  .medical-passport .card-head { padding-bottom: 0; }
+  .medical-passport .medical-procedure { display: grid; gap: var(--s-1) var(--s-6); }
+  .medical-passport .medical-procedure > h3 { font-size: var(--t-h3); margin-bottom: var(--s-2); }
+  .medical-passport .medical-procedure > p { margin: 0 0 var(--s-2); line-height: 1.5; }
+  .medical-passport .medical-procedure > p > strong,
+  .medical-passport .stack > div:not(.medical-procedure) > h3 {
+    display: block; font-size: var(--t-xs); font-weight: 600; color: var(--ink-2); margin-bottom: 2px;
+  }
+  .medical-passport .stack > div:not(.medical-procedure) { border-top: 1px solid var(--line-soft); padding-top: var(--s-3); }
+  .medical-passport .stack > div:not(.medical-procedure) > ul { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--s-1); }
+  @media (min-width: 600px) {
+    .medical-passport .medical-procedure { grid-template-columns: 1fr 1fr; }
+    .medical-passport .medical-procedure > h3 { grid-column: 1 / -1; }
+  }
+}

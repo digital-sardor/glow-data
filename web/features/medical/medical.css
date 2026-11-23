@@ -138,3 +138,10 @@
 .medical-timeline strong {
   color: var(--ink);
 }
+
+/* K: на широком экране процедуры курса идут в ряд (лента «до → после»), а не столбиком с пустой правой половиной;
+   «Показать клиентке» — по размеру, а не во всю ширину. */
+@container page (min-width: 700px) {
+  .medical-timeline { grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: var(--s-4) var(--s-5); }
+}
+#medical-progress .stack > a.btn { justify-self: start; align-self: flex-start; width: auto; }
