@@ -14,7 +14,7 @@ try {
   const demo = process.env.DEMO_CABINET_EMAIL && process.env.DEMO_CABINET_PASSWORD
     ? query(`select cabinet_id from glow.accounts where email = '${process.env.DEMO_CABINET_EMAIL.replace(/'/g, "")}';`) : "";
   if (demo) {
-    const batches = query(`select b.id, p.name, b.series, coalesce(sum(m.quantity_delta), 0)
+    const batches = query(`select b.id, p.name, b.series, coalesce(sum(m.quantity_milli), 0) / 1000.0
       from glow.batches b join glow.products p on p.id = b.product_id left join glow.stock_movements m on m.batch_id = b.id
       where b.cabinet_id = '${demo}' group by b.id, p.name, b.series;`).split("\n").map(line => {
       const [id, name, series, quantity] = line.split("|"); return { id, name, series, quantity: Number(quantity) };
@@ -36,7 +36,7 @@ try {
     const used = batches.filter(b => b.quantity <= 0).length;
     if (used) assert.equal(Number(await chip("used").innerText()), used, "израсходованные");
     // Сводка: остаток на складе — сумма стоимости партий из базы.
-    const value = query(`select coalesce(sum(value_sum), 0) from glow.batch_balances b join glow.batches x on x.id = b.id where x.cabinet_id = '${demo}';`);
+    const value = query(`select coalesce(sum(amount_delta_sum), 0) from glow.stock_movements where cabinet_id = '${demo}';`);
     assert.equal((await page.getByTestId("stock-tile-value").locator(".fit-full").innerText()).replace(/\s/g, ""), `${value}сум`);
     // Поиск по серии оставляет одну партию.
     const sample = batches.find(b => b.quantity > 0);
@@ -57,7 +57,7 @@ try {
     const peek = page.getByTestId("stock-peek");
     await peek.waitFor();
     const traced = Number(query(`select count(*) from (select visit_id from glow.stock_movements where batch_id = '${sample.id}' and visit_id is not null
-      group by visit_id having sum(quantity_delta) < 0) t;`));
+      group by visit_id having sum(quantity_milli) < 0) t;`));
     const card = peek.locator(".st-pb", { hasText: sample.series.replace(/-/g, "‑") });
     if (traced) {
       await card.getByText(/Кому введена/).click();
