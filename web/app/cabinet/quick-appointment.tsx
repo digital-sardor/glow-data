@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useState, type KeyboardEvent } from "react";
 import { Icon, initials, Input, Row } from "../../components/ui";
 import { Sheet } from "../../components/ui/pickers";
@@ -29,6 +30,7 @@ export function QuickAppointment({ save, clients, services, day, time, client, s
   busy: Busy[]; today: string;
 }) {
   const [open, setOpen] = useState(false);
+  const search = useSearchParams().toString();
   const sync = useCallback(() => setOpen(window.location.hash === HASH), []);
 
   useEffect(() => {
@@ -36,12 +38,13 @@ export function QuickAppointment({ save, clients, services, day, time, client, s
     // Ссылка Next на якорь той же страницы меняет адрес без события hashchange — ловим само нажатие.
     const click = (event: MouseEvent) => {
       const link = (event.target as Element | null)?.closest?.("a[href]") as HTMLAnchorElement | null;
-      if (link && link.hash === HASH && link.pathname === window.location.pathname) setOpen(true);
+      if (link?.origin === window.location.origin && link.hash === HASH && link.pathname === window.location.pathname
+        && link.search === window.location.search && new URLSearchParams(link.search).toString() === search) setOpen(true);
     };
     window.addEventListener("hashchange", sync);
     document.addEventListener("click", click);
     return () => { window.removeEventListener("hashchange", sync); document.removeEventListener("click", click); };
-  }, [sync, stamp]);
+  }, [sync, stamp, search]);
 
   const close = useCallback(() => {
     setOpen(false);
@@ -49,7 +52,7 @@ export function QuickAppointment({ save, clients, services, day, time, client, s
   }, []);
 
   return <Sheet open={open} onClose={close} title="Записать клиента">
-    <QuickForm key={String(open)} save={save} clients={clients} services={services} day={day} time={time} client={client} busy={busy} today={today} rules={rules} suggestedMinutes={suggestedMinutes} />
+    <QuickForm key={`${open}-${day}-${time}-${suggestedMinutes ?? ""}-${client ?? ""}`} save={save} clients={clients} services={services} day={day} time={time} client={client} busy={busy} today={today} rules={rules} suggestedMinutes={suggestedMinutes} />
   </Sheet>;
 }
 

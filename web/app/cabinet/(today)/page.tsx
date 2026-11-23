@@ -130,11 +130,10 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const lateAgreements = dueAgreements.filter(item => item.to !== null && item.to < clock.day);
   const nowAgreements = dueAgreements.filter(item => !(item.to !== null && item.to < clock.day));
   const upcoming = data.agreements.filter(item => item.from && item.from > clock.day);
-  // «Кому написать» (находка U): видны три самых срочных, остальное — под «Ещё N».
-  // Срок которых пришёл — видны все (находка T1 № 10: просроченные не прячутся под «Ещё»); будущие — до трёх строк всего.
-  const due = [...lateAgreements, ...nowAgreements];
-  const shown = new Set([...due, ...upcoming.slice(0, Math.max(0, 3 - due.length))].map(item => item.id));
-  const rest = upcoming.filter(item => !shown.has(item.id));
+  // Просроченные всегда идут первыми, полное количество видно в заголовке.
+  const orderedAgreements = [...lateAgreements, ...nowAgreements, ...upcoming];
+  const shown = new Set(orderedAgreements.slice(0, 5).map(item => item.id));
+  const rest = orderedAgreements.slice(5);
   // Текущая запись и следующая за ней выделяются; завершённые — тише.
   const states = data.appointments.map(item => {
     const start = minutesOf(item.time);
@@ -246,7 +245,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
             <AgreementGroup title="Срок прошёл" items={lateAgreements.filter(item => shown.has(item.id))} day={day} today={clock.day} tone="warn" />
             <AgreementGroup title="Пора написать" items={nowAgreements.filter(item => shown.has(item.id))} day={day} today={clock.day} />
             <AgreementGroup title="Скоро" items={upcoming.filter(item => shown.has(item.id))} day={day} today={clock.day} tone="quiet" />
-            {rest.length > 0 && <Disclosure summary={`Позже ещё ${rest.length}`} icon="window" quiet>
+            {rest.length > 0 && <Disclosure summary={`Показать ещё ${rest.length}`} icon="window" quiet>
               <ul>{rest.map(agreement => <AgreementRow key={agreement.id} agreement={agreement} day={day} today={clock.day} />)}</ul>
             </Disclosure>}
           </> : <Empty icon="agreement" title="Открытых договорённостей пока нет.">Сюда попадают клиенты, которым пора напомнить о процедуре. Договорённость создаётся при закрытии приёма.</Empty>}

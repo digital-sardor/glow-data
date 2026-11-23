@@ -146,7 +146,7 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
     <SeenFinances already={head.seen} />
     <PageHeader title="Финансы" subtitle={<>{rangeText(state, today)}{clientName && <> · {clientName}</>}</>} actions={<ProfileButton place="head" />} />
     {picker(state, cmp)}
-    <FeatureSlot name="finances" context={{ date: today, from: state.from, to: state.to, clientId: head.client }} />
+    <FeatureSlot name="finances" where={key => key !== "discounts"} context={{ date: today, from: state.from, to: state.to, clientId: head.client }} />
     <Suspense key={periodHref(state)} fallback={<Skeleton kind="finances" />}>
       <FinanceBody state={state} cmp={cmp} client={head.client} blank={head.blank} today={today} />
     </Suspense>
@@ -371,6 +371,7 @@ async function FinanceBody({ state, cmp, client, blank, today }: { state: Period
           : top.length ? <Donut caption="Доли выручки по услугам" parts={top} center={compactMoney(Number(totals.revenue))} /> :
             <div className="chart-empty"><Icon name="donut" />Услуг за период нет.</div>}
         </Section>
+        <FeatureSlot name="finances" where={key => key === "discounts"} context={{ date: today, from: state.from, to: state.to, clientId: client }} />
       </div>
     </div>
   </>;

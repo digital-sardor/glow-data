@@ -35,7 +35,7 @@ await withTestCabinet("core", async user => {
       await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
       for (const theme of ["light", "dark"]) {
         await page.evaluate(value => localStorage.setItem("glow-theme", value), theme);
-        await page.reload();
+        await page.reload({ waitUntil: "domcontentloaded" });
         await page.locator(`html[data-theme="${theme}"] button[value="basic"][aria-checked="true"]`).waitFor();
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         assert.equal(await page.locator(".nav-list li").count(), 5);

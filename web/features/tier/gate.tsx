@@ -7,8 +7,9 @@ import { currentTier } from "./data";
 // Число и подпись готовит сам модуль из данных текущего кабинета.
 export type ProMetric = { label: string; value: number; unit?: string };
 
-export async function FeatureGate({ feature, children, preview }: {
+export async function FeatureGate({ feature, children, preview, hideZero = false }: {
   feature: FeatureKey;
+  hideZero?: boolean;
   children: ReactNode;
   preview?: () => Promise<ProMetric | null>;
 }) {
@@ -16,7 +17,7 @@ export async function FeatureGate({ feature, children, preview }: {
   const access = accessFor(feature, await currentTier());
   if (access === "open") return <>{children}</>;
   const metric = await preview?.();
-  if (!metric) return null;
+  if (!metric || (hideZero && metric.value === 0)) return null;
   return <ProLock title={features[feature].title} figure={metric.value.toLocaleString("ru-RU")}
     unit={metric.unit} text={metric.label}
     action={<ActionLink href="/cabinet/settings#version" variant="primary" size="sm" icon="sparkle">Открыть в Pro</ActionLink>}

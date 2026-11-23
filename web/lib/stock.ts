@@ -16,6 +16,7 @@ export type StockProduct = {
   monthly: { month: string; qty: number }[]; services: { name: string; count: number }[];
 };
 export type StockMove = {
+  kind: "receipt" | "visit" | "count" | "loss";
   id: string; productId: string; name: string; series: string; unit: string; day: string; delta: number;
   amount: number; client: string | null; clientId: string | null; reversible: boolean; reversal: string | null;
 };
@@ -71,8 +72,8 @@ export async function stockOverview(sql: TransactionSql, today: string): Promise
         min(m.recorded_on) filter (where m.reversal_of is null and m.quantity_delta < 0)::text as first
       from glow.stock2_movements m join glow.batches b on b.id = m.batch_id
       where m.visit_id is not null group by 1`,
-    sql<{ id: string; product_id: string; name: string; series: string; unit: string; day: string; delta: number; amount: string; client: string | null; client_id: string | null; reversal: string | null; reversible: boolean }[]>`
-      select m.id, b.product_id, p.name, b.series, p.unit, m.recorded_on::text as day, m.quantity_delta::double precision as delta,
+    sql<{ id: string; product_id: string; name: string; series: string; unit: string; day: string; delta: number; kind: StockMove["kind"]; amount: string; client: string | null; client_id: string | null; reversal: string | null; reversible: boolean }[]>`
+      select m.id, m.kind, b.product_id, p.name, b.series, p.unit, m.recorded_on::text as day, m.quantity_delta::double precision as delta,
         (m.amount_delta_sum)::text as amount, c.name as client, c.id as client_id,
         m.reversal_of as reversal, m.reversal_of is null and not exists (select from glow.stock2_movements where reversal_of = m.id) as reversible
       from glow.stock2_movements m join glow.batches b on b.id = m.batch_id
@@ -110,7 +111,7 @@ export async function stockOverview(sql: TransactionSql, today: string): Promise
 
   return {
     today, batches: batchList, products: [...byProduct.values()],
-    moves: moves.map(m => ({ id: m.id, productId: m.product_id, name: m.name, series: m.series, unit: m.unit, day: m.day, delta: m.delta,
+    moves: moves.map(m => ({ id: m.id, kind: m.kind, productId: m.product_id, name: m.name, series: m.series, unit: m.unit, day: m.day, delta: m.delta,
       amount: n(m.amount), client: m.client, clientId: m.client_id, reversible: m.reversible, reversal: m.reversal })),
     spent30: spend.reduce((all, row) => all + n(row.c30), 0), spentBefore30: spend.reduce((all, row) => all + n(row.cb30), 0),
     productNames,
