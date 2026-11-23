@@ -10,6 +10,7 @@ const sections: { href: string; label: string; icon: IconName }[] = [
   { href: "/cabinet/clients", label: "Клиенты", icon: "clients" },
   { href: "/cabinet/stock", label: "Препараты", icon: "stock" },
   { href: "/cabinet/finances", label: "Финансы", icon: "finance" },
+  { href: "/cabinet/analytics", label: "Аналитика", icon: "bars" },
 ];
 
 function current(pathname: string, href: string) {

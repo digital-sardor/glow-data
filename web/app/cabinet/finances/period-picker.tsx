@@ -53,9 +53,9 @@ function monthGrid(month: string) {
   return cells;
 }
 
-export function PeriodPicker({ today, first, state, compare, client, prev, next }: {
+export function PeriodPicker({ today, first, state, compare, client, prev, next, base }: {
   today: string; first: string; state: PeriodState | null; compare: Range | null;
-  client: string | null; prev: string | null; next: string | null;
+  client: string | null; prev: string | null; next: string | null; /** Страница отчёта; по умолчанию «Финансы». */ base?: string;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -142,7 +142,7 @@ export function PeriodPicker({ today, first, state, compare, client, prev, next 
       cumulative: state?.cumulative ?? true, metric: state?.metric ?? "revenue", client: draft.client,
     };
     setOpen(false);
-    router.push(periodHref(nextState));
+    router.push(periodHref(nextState, {}, base));
   }
 
   const label = state ? (state.preset === "custom" ? rangeText(state, today, true) : presetLabel(state.preset)) : "Период";

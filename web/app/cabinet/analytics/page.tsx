@@ -1,0 +1,324 @@
+import Link from "next/link";
+import { Suspense } from "react";
+import { ProfileButton } from "../../../components/ui/profile-menu";
+import { Empty, Icon, Notice, PageHeader, Section, Tag } from "../../../components/ui";
+import { ValueBars } from "../../../components/ui/charts";
+import { Skeleton } from "../../../components/ui/skeleton";
+import { Tabs } from "../../../components/ui/tabs";
+import { ChartSwitch, Columns, Heat } from "../../../components/analytics/charts";
+import { PeriodPicker } from "../finances/period-picker";
+import { analyticsFor, LAPSED_DAYS, MIN_HYPOTHESIS, MIN_MONTH_VISITS, MIN_VISITS, periodTotals, RETURN_DAYS, type Analytics } from "../../../lib/analytics";
+import { compareRange, periodHref, rangeText, readPeriod, shiftPeriod, type PeriodState, type Range } from "../../../lib/periods";
+import { businessClock, cabinet, dateText } from "../../../lib/practice";
+
+/* «Аналитика» (D-035): шесть вопросов косметолога о своём кабинете и ответы одной строкой под каждым графиком.
+   Только чтение; все запросы — через cabinet(), общее ограничение кабинетом. Вывод не делается, если наблюдений мало. */
+
+const BASE = "/cabinet/analytics";
+const plural = (n: number, one: string, few: string, many: string) =>
+  `${n.toLocaleString("ru-RU")} ${n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many}`;
+const visitsText = (n: number) => plural(n, "визит", "визита", "визитов");
+const clientsText = (n: number) => plural(n, "клиент", "клиента", "клиентов");
+const sum = (value: number) => `${Math.round(value).toLocaleString("ru-RU")} сум`;
+const mln = (value: number) => value >= 1_000_000
+  ? `${(value / 1_000_000).toLocaleString("ru-RU", { maximumFractionDigits: 1 })} млн сум` : sum(value);
+const pct = (part: number, whole: number) => whole ? Math.round((part / whole) * 100) : 0;
+const one = (value: number) => value.toLocaleString("ru-RU", { maximumFractionDigits: 1 });
+const delta = (now: number | null, before: number | null) => now !== null && before ? Math.round(((now - before) / Math.abs(before)) * 100) : null;
+
+function Finding({ children, base, few }: { children: React.ReactNode; base?: React.ReactNode; few?: boolean }) {
+  return <p className="an-finding" data-few={few ? "" : undefined}>
+    <Icon name={few ? "info" : "sparkle"} /><span>{children}{base && <small>{base}</small>}</span>
+  </p>;
+}
+const Few = ({ have, need, what = "визитов" }: { have: number; need: number; what?: string }) =>
+  <Finding few base={`Сейчас ${have.toLocaleString("ru-RU")}, для вывода нужно хотя бы ${need} ${what}. Выберите период длиннее.`}>Данных мало — вывод не делаем.</Finding>;
+
+export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const params = await searchParams;
+  const head = await cabinet(async sql => {
+    const { day } = await businessClock(sql);
+    const [{ first, blank }] = await sql<{ first: string; blank: boolean }[]>`select
+      coalesce((select min(visited_on) from glow.visits), glow.business_date())::text as first,
+      not exists(select 1 from glow.visits) as blank`;
+    const read = readPeriod({ ...params, client: undefined }, day, first, "12m");
+    return { day, first, blank, state: read.state, error: read.state ? null : read.error };
+  });
+  const today = head.day;
+  const picker = (state: PeriodState | null, cmp: Range | null) => <div className="period-bar">
+    <PeriodPicker base={BASE} today={today} first={head.first} state={state} compare={cmp} client={null}
+      prev={state ? (() => { const s = shiftPeriod(state, -1, today); return s ? periodHref(s, {}, BASE) : null; })() : null}
+      next={state ? (() => { const s = shiftPeriod(state, 1, today); return s ? periodHref(s, {}, BASE) : null; })() : null} />
+  </div>;
+
+  if (head.blank) return <div className="page">
+    <PageHeader title="Аналитика" subtitle="Ответы о вашем кабинете по месяцам, дням и услугам" actions={<ProfileButton place="head" />} />
+    <section className="card"><Empty icon="bars" title="Аналитика появится после первых приёмов">
+      Здесь будет видно, в какие месяцы и дни приходят чаще, какие процедуры берут дороже и кто возвращается. Считается по завершённым приёмам.
+    </Empty></section>
+  </div>;
+
+  if (!head.state) return <div className="page">
+    <PageHeader title="Аналитика" subtitle="Ответы о вашем кабинете" actions={<ProfileButton place="head" />} />
+    {picker(null, null)}
+    <Notice error>{head.error ?? "Проверьте даты периода."}</Notice>
+  </div>;
+
+  const state = head.state;
+  const cmp = compareRange(state);
+  return <div className="page">
+    <PageHeader title="Аналитика" subtitle={rangeText(state, today)} actions={<ProfileButton place="head" />} />
+    {picker(state, cmp)}
+    <Suspense key={periodHref(state, {}, BASE)} fallback={<Skeleton kind="finances" />}>
+      <AnalyticsBody range={{ from: state.from, to: state.to }} cmp={cmp} today={today} />
+    </Suspense>
+  </div>;
+}
+
+async function AnalyticsBody({ range, cmp, today }: { range: Range; cmp: Range | null; today: string }) {
+  const { data, now, before } = await cabinet(async sql => {
+    const [data, now, before] = await Promise.all([analyticsFor(sql, range, today), periodTotals(sql, range), cmp ? periodTotals(sql, cmp) : null]);
+    return { data, now, before };
+  });
+  const cmpText = cmp ? `к ${rangeText(cmp, today, true)}` : null;
+  if (data.visits === 0) return <section className="card"><Empty icon="bars" title="За этот период приёмов нет">Выберите период длиннее или «12 месяцев».</Empty></section>;
+
+  return <>
+    <Answers data={data} now={now} before={before} cmpText={cmpText} />
+    <Tabs label="Разделы аналитики" tabs={[
+      { id: "months", label: "Месяцы" }, { id: "prices", label: "Цены" }, { id: "month-part", label: "Часть месяца" },
+      { id: "week", label: "Дни и часы" }, { id: "people", label: "Клиенты" }, { id: "services", label: "Услуги" },
+    ]}>
+      <MonthsBlock data={data} />
+      <PricesBlock data={data} />
+      <MonthPartBlock data={data} />
+      <WeekBlock data={data} />
+      <ClientsBlock data={data} today={today} />
+      <ServicesBlock data={data} />
+    </Tabs>
+  </>;
+}
+
+type Totals = Awaited<ReturnType<typeof periodTotals>>;
+function DeltaLine({ now, before, cmpText, empty }: { now: number | null; before: number | null; cmpText: string | null; empty?: boolean }) {
+  if (!cmpText) return null;
+  if (empty) return <span className="an-delta">сравнить не с чем</span>;
+  const value = delta(now, before);
+  return <span className="an-delta" data-good={value === null || value === 0 ? undefined : String(value > 0)}>
+    {value === null ? `нет данных ${cmpText}` : `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value)} % ${cmpText}`}
+  </span>;
+}
+
+/** Первый экран: три-четыре главных ответа, остальное — во вкладках. */
+function Answers({ data, now, before, cmpText }: { data: Analytics; now: Totals; before: Totals | null; cmpText: string | null }) {
+  const full = data.months.filter(row => !row.partial && row.visits > 0);
+  const best = full.length >= 3 ? [...full].sort((a, b) => b.revenue - a.revenue)[0] : null;
+  const h = data.hypothesis;
+  const verdict = { few: "Данных мало", yes: "Да, чаще", no: "Разницы нет", opposite: "Нет, реже" }[h.verdict];
+  return <dl className="an-answers" aria-label="Главное за период">
+    <div className="an-answer"><dt>Клиентов за период</dt><dd>
+      <span className="an-big num">{now.clients.toLocaleString("ru-RU")}</span>
+      <p>{visitsText(now.visits)}</p><DeltaLine now={now.clients} before={before?.clients ?? null} cmpText={cmpText} empty={before?.visits === 0} />
+    </dd></div>
+    <div className="an-answer"><dt>Принесли</dt><dd>
+      <span className="an-big num">{(now.revenue / 1_000_000).toLocaleString("ru-RU", { maximumFractionDigits: 1 })}<small>млн сум</small></span>
+      <p>Средний чек {now.check !== null ? sum(now.check) : "—"}</p><DeltaLine now={now.revenue} before={before?.revenue ?? null} cmpText={cmpText} empty={before?.visits === 0} />
+    </dd></div>
+    <div className="an-answer"><dt>В первой половине месяца чаще?</dt><dd>
+      <span className="an-big">{verdict}</span>
+      <p>{h.verdict === "few" ? `${visitsText(h.visits)}, нужно ${MIN_HYPOTHESIS}` : `${pct(h.firstVisits, h.visits)} % визитов при ${pct(h.firstDays, h.days)} % дней`}</p>
+    </dd></div>
+    <div className="an-answer"><dt>Лучший месяц</dt><dd>
+      <span className="an-big">{best ? best.full.replace(/^./, c => c.toUpperCase()) : "—"}</span>
+      <p>{best ? `${mln(best.revenue)} · ${clientsText(best.clients)}` : "Нужно хотя бы 3 полных месяца"}</p>
+    </dd></div>
+  </dl>;
+}
+
+function MonthsBlock({ data }: { data: Analytics }) {
+  const rows = data.months;
+  const full = rows.filter(row => !row.partial && row.visits > 0);
+  const sorted = [...full].sort((a, b) => b.revenue - a.revenue);
+  const best = sorted[0], worst = sorted[sorted.length - 1];
+  return <Section title="Месяцы" icon="bars" description="Сколько разных клиентов было и сколько они принесли" className="an-block">
+    <ChartSwitch label="месяцы" chart={<Columns caption="Клиенты и выручка по месяцам" unit="count"
+      columns={rows.map(row => ({ label: row.label, full: row.full, values: [row.clients], partial: row.partial }))}
+      keys={[{ label: "Клиентов", color: "var(--s1)" }]}
+      line={{ label: "Выручка", color: "var(--s2)", unit: "sum", values: rows.map(row => row.visits || row.revenue ? row.revenue : null) }} />}
+      table={<table className="tbl"><thead><tr><th>Месяц</th><th className="num">Клиентов</th><th className="num">Новых</th><th className="num">Визитов</th>
+        <th className="num">Выручка</th><th className="num">Касса</th><th className="num">Средний чек</th><th className="num">На клиента</th></tr></thead>
+        <tbody>{rows.map(row => <tr key={row.month} data-month={row.month.slice(0, 7)}><td>{row.full}{row.partial ? " · неполный" : ""}</td>
+          <td className="num">{row.clients}</td><td className="num">{row.fresh}</td><td className="num">{row.visits}</td>
+          <td className="num">{sum(row.revenue)}</td><td className="num">{sum(row.cash)}</td>
+          <td className="num">{row.check !== null ? sum(row.check) : "—"}</td><td className="num">{row.perClient !== null ? sum(row.perClient) : "—"}</td></tr>)}</tbody>
+      </table>} />
+    {full.length >= 3 && data.visits >= MIN_VISITS
+      ? <Finding base={`${full.length} полных месяцев, ${visitsText(data.visits)}. Выручка — начисления за услуги, как в «Финансах».`}>
+        Больше всего принёс {best.full} — {mln(best.revenue)} от {clientsText(best.clients)}; меньше всего — {worst.full}: {mln(worst.revenue)} от {clientsText(worst.clients)}.
+      </Finding>
+      : <Few have={full.length} need={3} what="полных месяца" />}
+  </Section>;
+}
+
+function PricesBlock({ data }: { data: Analytics }) {
+  const rows = data.months;
+  const keys = [{ label: "Дешёвые", color: "var(--s3)" }, { label: "Средние", color: "var(--s2)" }, { label: "Дорогие", color: "var(--s1)" }];
+  const total = data.tiers.reduce((all, tier) => all + tier.visits, 0);
+  return <Section title="Дешёвые и дорогие процедуры" icon="tag" className="an-block"
+    description={data.bounds ? `Ступени — трети цен визитов за период: дешёвые до ${sum(data.bounds.low)}, дорогие — дороже ${sum(data.bounds.high)}` : "Цены визитов по месяцам"}>
+    <ChartSwitch label="цены" chart={<Columns caption="Доли ценовых ступеней и средний чек по месяцам" unit="count" mode="percent"
+      columns={rows.map(row => ({ label: row.label, full: row.full, values: row.tiers, partial: row.partial }))} keys={keys}
+      line={{ label: "Средний чек", color: "var(--ink)", unit: "sum", values: rows.map(row => row.check) }} />}
+      table={<table className="tbl"><thead><tr><th>Месяц</th><th className="num">Визитов</th><th className="num">Средний чек</th>
+        <th className="num">Дешёвые</th><th className="num">Средние</th><th className="num">Дорогие</th></tr></thead>
+        <tbody>{rows.map(row => { const n = row.tiers[0] + row.tiers[1] + row.tiers[2]; return <tr key={row.month} data-month={row.month.slice(0, 7)}>
+          <td>{row.full}</td><td className="num">{row.visits}</td><td className="num">{row.check !== null ? sum(row.check) : "—"}</td>
+          {row.tiers.map((count, index) => <td key={index} className="num">{count} · {pct(count, n)} %</td>)}</tr>; })}</tbody>
+        <tfoot><tr><td>Всего</td><td className="num">{total}</td><td /><td colSpan={3}>{data.tiers.map(tier => `${tier.label}: ${tier.visits}`).join(" · ")}</td></tr></tfoot>
+      </table>} />
+    {data.pricedMonths >= 3 && data.dearest && data.cheapest
+      ? <Finding base={`Средний чек — сумма начислений визита. Месяцы с ${MIN_MONTH_VISITS}+ визитами: ${data.pricedMonths}.`}>
+        Дороже всего берут в {data.dearest.inFull} — средний чек {sum(data.dearest.check ?? 0)}, дешевле — в {data.cheapest.inFull}: {sum(data.cheapest.check ?? 0)}.
+        {data.dearest.services.length > 0 && <> В {data.dearest.inFull} больше всего дали {data.dearest.services.map(item => `«${item.name}» (${mln(item.value)})`).join(" и ")}.</>}
+      </Finding>
+      : <Few have={data.pricedMonths} need={3} what={`месяца с ${MIN_MONTH_VISITS}+ визитами`} />}
+  </Section>;
+}
+
+function MonthPartBlock({ data }: { data: Analytics }) {
+  const h = data.hypothesis;
+  const rateFirst = one(h.ratePerDayFirst), rateSecond = one(h.ratePerDaySecond);
+  const verdict = {
+    few: { tone: "outline" as const, title: "Данных мало", text: `Для проверки нужно хотя бы ${MIN_HYPOTHESIS} визитов, сейчас ${h.visits}. Выберите период длиннее.` },
+    yes: { tone: "good" as const, title: "Подтверждается", text: `В первой половине месяца приходят чаще: ${rateFirst} визита в день против ${rateSecond} во второй. Разница больше, чем бывает случайно.` },
+    no: { tone: "neutral" as const, title: "Не подтверждается", text: `${rateFirst} визита в день в первой половине и ${rateSecond} во второй. Такая разница бывает и случайно — считать её закономерностью рано.` },
+    opposite: { tone: "warn" as const, title: "Наоборот", text: `Во второй половине месяца приходят чаще: ${rateSecond} визита в день против ${rateFirst} в первой. Разница больше, чем бывает случайно.` },
+  }[h.verdict];
+  const days = data.dayRows.filter(row => row.months > 0);
+  const decades = data.decades.filter(row => row.days > 0).map(row => ({ ...row, rate: row.visits / row.days }));
+  const ranked = [...decades].sort((a, b) => b.rate - a.rate);
+  return <Section title="Часть месяца" icon="clock" description="В какие числа приходят больше и в какие меньше" className="an-block">
+    <div className="an-verdict" data-verdict={h.verdict}>
+      <div className="an-verdict-head"><b>Гипотеза: после зарплаты, в первой половине месяца (1–15), приходят чаще</b><Tag tone={verdict.tone}>{verdict.title}</Tag></div>
+      <div className="an-verdict-bars">
+        {([["Визиты", h.firstVisits, h.visits], ["Выручка", h.firstRevenue, h.revenue], ["Дни", h.firstDays, h.days]] as const).map(([label, part, whole]) =>
+          <div className="an-verdict-row" key={label}><span>{label}</span>
+            <span className="an-track" aria-hidden="true"><i style={{ width: `${pct(part, whole)}%`, background: label === "Дни" ? "var(--ink-4)" : undefined }} /><em style={{ left: "50%" }} /></span>
+            <b>{pct(part, whole)} %</b></div>)}
+      </div>
+      <p>{verdict.text}</p>
+      <p><small>В первой половине — {pct(h.firstVisits, h.visits)} % визитов ({h.firstVisits} из {h.visits}) и {pct(h.firstRevenue, h.revenue)} % выручки при {pct(h.firstDays, h.days)} % дней периода. Проверка: доля визитов против доли дней, уверенность 95 %.</small></p>
+    </div>
+    <div className="an-sub">
+      <h3>По числам месяца</h3>
+      <ChartSwitch label="числа месяца" chart={<Columns caption="Визитов в среднем на каждое число месяца" unit="count"
+        columns={data.dayRows.map(row => ({ label: String(row.day), full: `${row.day} число · ${row.months} мес.`, values: [row.months ? Math.round((row.visits / row.months) * 10) / 10 : 0] }))}
+        keys={[{ label: "Визитов в среднем", color: "var(--s1)" }]} height={200} />}
+        table={<table className="tbl"><thead><tr><th>Часть месяца</th><th className="num">Визитов</th><th className="num">Дней</th><th className="num">В день</th><th className="num">Выручка</th></tr></thead>
+          <tbody>{[...data.decades, ...data.halves].map(row => <tr key={row.label} data-part={row.label}><td>{row.label}</td><td className="num">{row.visits}</td>
+            <td className="num">{row.days}</td><td className="num">{row.days ? one(row.visits / row.days) : "—"}</td><td className="num">{sum(row.revenue)}</td></tr>)}</tbody>
+        </table>} />
+      {data.visits >= MIN_VISITS && ranked.length > 1
+        ? <Finding base={`${visitsText(data.visits)}; среднее учитывает, сколько раз число встретилось в периоде (31-е бывает не каждый месяц).`}>
+          Чаще всего приходят {ranked[0].label} числа — {one(ranked[0].rate)} визита в день, реже — {ranked[ranked.length - 1].label}: {one(ranked[ranked.length - 1].rate)}.
+        </Finding>
+        : <Few have={data.visits} need={MIN_VISITS} />}
+    </div>
+    <div className="an-sub">
+      <h3>Календарь: месяц × число</h3>
+      <Heat caption="Визиты по месяцам и числам" rowHead="Месяц" unit="count" rows={data.calendar}
+        cols={Array.from({ length: 31 }, (_, index) => String(index + 1))} />
+      {days.length === 0 && <Few have={0} need={MIN_VISITS} />}
+    </div>
+  </Section>;
+}
+
+function WeekBlock({ data }: { data: Analytics }) {
+  const week = data.week.map(row => ({ ...row, rate: row.days ? row.visits / row.days : 0 }));
+  const ranked = [...week].filter(row => row.days > 0).sort((a, b) => b.rate - a.rate);
+  const hours = Array.from({ length: data.hourTo - data.hourFrom + 1 }, (_, index) => `${data.hourFrom + index}:00`);
+  const empty = ranked.filter(row => row.visits === 0);
+  return <Section title="Дни недели и часы" icon="heat" description="Когда в кабинете людно, а когда пусто" className="an-block">
+    <ChartSwitch label="дни недели" chart={<Heat caption="Визиты по дням недели и часам" rowHead="День" unit="count"
+      rows={week.map(row => ({ label: row.label, full: row.name.replace(/^./, c => c.toUpperCase()), values: row.hours }))} cols={hours} />}
+      table={<table className="tbl"><thead><tr><th>День</th><th className="num">Визитов</th><th className="num">Таких дней</th><th className="num">В среднем</th></tr></thead>
+        <tbody>{week.map(row => <tr key={row.label}><td>{row.name}</td><td className="num">{row.visits}</td><td className="num">{row.days}</td><td className="num">{one(row.rate)}</td></tr>)}</tbody>
+      </table>} />
+    {data.visits >= MIN_VISITS && ranked.length > 1
+      ? <Finding base={`${visitsText(data.visits)}; «в среднем» — визитов на один такой день периода. Час — время записи.`}>
+        Самый загруженный день — {ranked[0].name}: {one(ranked[0].rate)} визита в среднем; самый пустой — {ranked[ranked.length - 1].name}: {one(ranked[ranked.length - 1].rate)}.
+        {empty.length > 0 && <> Приёмов не было: {empty.map(row => row.name).join(", ")}.</>}
+      </Finding>
+      : <Few have={data.visits} need={MIN_VISITS} />}
+  </Section>;
+}
+
+function ClientsBlock({ data, today }: { data: Analytics; today: string }) {
+  const rows = data.months;
+  const top = data.topShare;
+  return <Section title="Клиенты" icon="clients" description="Кто приходит впервые, кто возвращается и откуда" className="an-block">
+    <ChartSwitch label="новые и повторные" chart={<Columns caption="Новые и вернувшиеся клиенты по месяцам" unit="count"
+      columns={rows.map(row => ({ label: row.label, full: row.full, values: [row.fresh, row.returning], partial: row.partial }))}
+      keys={[{ label: "Новые", color: "var(--s3)" }, { label: "Вернувшиеся", color: "var(--s1)" }]} />}
+      table={<table className="tbl"><thead><tr><th>Месяц</th><th className="num">Новые</th><th className="num">Вернувшиеся</th><th className="num">Всего</th></tr></thead>
+        <tbody>{rows.map(row => <tr key={row.month}><td>{row.full}</td><td className="num">{row.fresh}</td><td className="num">{row.returning}</td><td className="num">{row.clients}</td></tr>)}</tbody>
+      </table>} />
+    <dl className="an-stats">
+      <div><dt>Вернулись за {RETURN_DAYS} дней</dt><dd>{data.returns.base >= MIN_VISITS ? `${pct(data.returns.returned, data.returns.base)} %` : "мало данных"}
+        <small>{data.returns.returned} из {visitsText(data.returns.base)} старше {RETURN_DAYS} дней</small></dd></div>
+      <div><dt>Обычный перерыв между визитами</dt><dd>{data.interval !== null && data.gaps >= 10 ? plural(data.interval, "день", "дня", "дней") : "мало данных"}
+        <small>середина ряда из {plural(data.gaps, "перерыва", "перерывов", "перерывов")}</small></dd></div>
+      <div><dt>Первые 20 % клиентов</dt><dd>{top.clients >= 10 ? `${pct(top.topRevenue, top.revenue)} % выручки` : "мало данных"}
+        <small>{clientsText(top.top)} из {top.clients} по сумме визитов</small></dd></div>
+    </dl>
+    <div className="an-pair">
+      <div className="an-sub">
+        <h3>Откуда приходят</h3>
+        <p className="an-q">Источник из карточки клиента: сколько новых пришло за период и сколько принесли все клиенты этого источника</p>
+        <ValueBars caption="Выручка по источникам" rows={data.sources.map(row => ({ label: row.label, value: row.revenue, text: mln(row.revenue),
+          note: `${plural(row.fresh, "новый", "новых", "новых")} · ${clientsText(row.clients)} всего` }))} />
+      </div>
+      <div className="an-sub">
+        <h3>Кого пора вернуть</h3>
+        <p className="an-q">Не были {LAPSED_DAYS}+ дней и не записаны; сверху — кто принёс больше</p>
+        {data.lapsed.length ? <ul className="an-list">{data.lapsed.slice(0, 5).map(item => <li key={item.id}>
+          <span><Link href={`/cabinet/clients/${item.id}`}>{item.name}</Link><small>последний визит {dateText(item.last)} · {visitsText(item.visits)}</small></span>
+          <b>{mln(item.total)}</b></li>)}</ul>
+          : <p className="an-q">Таких нет — все недавно были или записаны.</p>}
+        {data.lapsed.length > 5 && <p className="an-q">И ещё {clientsText(data.lapsed.length - 5)}.</p>}
+      </div>
+    </div>
+    {data.returns.base >= MIN_VISITS && top.clients >= 10
+      ? <Finding base={`${clientsText(data.clientsSeen)} с визитами за период; считается по ${dateText(today)}.`}>
+        {pct(data.returns.returned, data.returns.base)} % визитов заканчиваются повтором в течение {RETURN_DAYS} дней; первые 20 % клиентов дают {pct(top.topRevenue, top.revenue)} % выручки.
+        {data.sources[0] && <> Больше всего принёс источник «{data.sources[0].label}» — {mln(data.sources[0].revenue)}.</>}
+      </Finding>
+      : <Few have={data.returns.base} need={MIN_VISITS} what={`визитов старше ${RETURN_DAYS} дней`} />}
+  </Section>;
+}
+
+function ServicesBlock({ data }: { data: Analytics }) {
+  const total = data.services.reduce((all, row) => all + row.revenue, 0);
+  const top = data.services[0];
+  const margins = data.services.filter(row => row.count >= 5 && row.cost > 0).sort((a, b) => b.after - a.after);
+  return <Section title="Услуги" icon="sparkle" description="Что приносит деньги и что остаётся после препаратов" className="an-block">
+    <ChartSwitch label="услуги" chart={<ValueBars caption="Выручка по услугам" rows={data.services.map(row => ({ label: row.name, value: row.revenue, text: mln(row.revenue),
+      note: `${visitsText(row.count)} · средняя ${row.avg !== null ? sum(row.avg) : "—"} · после препаратов ${mln(row.after)}${row.revenue ? ` (${pct(row.after, row.revenue)} %)` : ""}` }))} />}
+      table={<table className="tbl"><thead><tr><th>Услуга</th><th className="num">Визитов</th><th className="num">Выручка</th><th className="num">Средняя цена</th>
+        <th className="num">Препараты</th><th className="num">Остаток</th></tr></thead>
+        <tbody>{data.services.map(row => <tr key={row.id}><td>{row.name}</td><td className="num">{row.count}</td><td className="num">{sum(row.revenue)}</td>
+          <td className="num">{row.avg !== null ? sum(row.avg) : "—"}</td><td className="num">{sum(row.cost)}</td><td className="num">{sum(row.after)}</td></tr>)}</tbody>
+      </table>} />
+    {data.visits >= MIN_VISITS && top
+      ? <Finding base={`${visitsText(data.visits)}. Остаток — цена визита минус препараты, списанные на этот визит.`}>
+        «{top.name}» даёт {pct(top.revenue, total)} % выручки ({mln(top.revenue)}).
+        {margins[0] && <> Из услуг с препаратами больше всего остаётся у «{margins[0].name}»: {mln(margins[0].after)}, это {pct(margins[0].after, margins[0].revenue)} % цены.</>}
+      </Finding>
+      : <Few have={data.visits} need={MIN_VISITS} />}
+    <div className="an-sub">
+      <h3>Сезонность услуг</h3>
+      <p className="an-q">Сколько раз делали услугу в каждом месяце — видно, что берут летом, а что зимой</p>
+      <Heat caption="Визиты по услугам и месяцам" rowHead="Услуга" unit="count" rows={data.seasons} cols={data.months.map(row => row.label)} />
+    </div>
+  </Section>;
+}

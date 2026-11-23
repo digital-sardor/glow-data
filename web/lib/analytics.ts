@@ -1,0 +1,275 @@
+import type { TransactionSql } from "postgres";
+import { addDays, length, monthEnd, monthStart, type Range } from "./periods";
+
+/* «Аналитика» (D-035). Только чтение: все запросы идут внутри cabinet() — общее ограничение кабинетом.
+   Определения (их же пересчитывает tests/analytics.mjs по демо-данным):
+   - визит — закрытый приём (glow.visits), дата — visited_on, час — время записи, по которой он закрыт;
+   - цена визита — сумма начислений визита (glow.charges с этим visit_id, обратные записи вычитаются);
+   - выручка месяца — начисления по дате записи, как в «Финансах»; касса — поступления минус возвраты;
+   - новый клиент месяца — его первый визит в кабинете пришёлся на этот месяц;
+   - ступени цен — трети цен визитов периода: дешёвые ≤ нижней границы, дорогие > верхней, остальное — средние. */
+
+export const MIN_VISITS = 30;          // меньше — вывод блока не делаем, пишем «данных мало»
+export const MIN_HYPOTHESIS = 60;      // для проверки «первая половина месяца» нужно больше наблюдений
+export const MIN_MONTH_VISITS = 8;     // месяц с меньшим числом визитов не берём в «самый дорогой / дешёвый»
+export const RETURN_DAYS = 60;
+export const LAPSED_DAYS = 90;
+
+export const monthNames = ["январь", "февраль", "март", "апрель", "май", "июнь", "июль", "август", "сентябрь", "октябрь", "ноябрь", "декабрь"];
+export const monthShort = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+export const monthIn = ["январе", "феврале", "марте", "апреле", "мае", "июне", "июле", "августе", "сентябре", "октябре", "ноябре", "декабре"];
+export const weekdayNames = ["понедельник", "вторник", "среда", "четверг", "пятница", "суббота", "воскресенье"];
+export const weekdayShort = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
+
+type VisitRow = { id: string; client: string; day: string; hour: number | null; price: number; cost: number; service: string | null };
+
+export type MonthRow = {
+  month: string; label: string; full: string; /** «в ноябре 2026» */ inFull: string; partial: boolean;
+  clients: number; visits: number; fresh: number; returning: number;
+  revenue: number; cash: number; check: number | null; perClient: number | null;
+  tiers: [number, number, number];
+};
+export type Tier = { key: "low" | "mid" | "high"; label: string; visits: number };
+export type DayRow = { day: number; visits: number; revenue: number; months: number };
+export type PartRow = { label: string; visits: number; revenue: number; days: number };
+export type ServiceRow = { id: string; name: string; count: number; revenue: number; avg: number | null; cost: number; after: number };
+export type SourceRow = { label: string; fresh: number; clients: number; revenue: number };
+
+export type Hypothesis = {
+  verdict: "few" | "yes" | "no" | "opposite";
+  visits: number; firstVisits: number; firstRevenue: number; revenue: number;
+  firstDays: number; days: number; ratePerDayFirst: number; ratePerDaySecond: number;
+};
+
+export type Analytics = Awaited<ReturnType<typeof analyticsFor>>;
+
+const percentile = (sorted: number[], part: number) => sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(part * sorted.length) - 1))];
+const median = (values: number[]) => {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : Math.round((sorted[middle - 1] + sorted[middle]) / 2);
+};
+const weekday = (day: string) => (new Date(day + "T00:00:00Z").getUTCDay() + 6) % 7;
+const daysBetween = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
+const dayList = (range: Range) => Array.from({ length: length(range) }, (_, index) => addDays(range.from, index));
+
+/** Цены визитов → ступени. Возвращает границы и функцию «в какую ступень попал визит». */
+export function priceTiers(prices: number[]) {
+  const sorted = prices.filter(price => price > 0).sort((a, b) => a - b);
+  if (!sorted.length) return null;
+  const low = percentile(sorted, 1 / 3), high = percentile(sorted, 2 / 3);
+  const tierOf = (price: number) => price <= low ? 0 : price > high ? 2 : 1;
+  return { low, high, tierOf };
+}
+
+/** Проверка «в первой половине месяца приходят чаще»: доля визитов против доли дней, z-проверка доли (95 %). */
+export function hypothesisFor(visits: { day: string; price: number }[], range: Range): Hypothesis {
+  const days = dayList(range);
+  const firstDays = days.filter(day => Number(day.slice(8)) <= 15).length;
+  const first = visits.filter(visit => Number(visit.day.slice(8)) <= 15);
+  const revenue = visits.reduce((all, visit) => all + visit.price, 0);
+  const result = {
+    visits: visits.length, firstVisits: first.length, revenue,
+    firstRevenue: first.reduce((all, visit) => all + visit.price, 0),
+    firstDays, days: days.length,
+    ratePerDayFirst: firstDays ? first.length / firstDays : 0,
+    ratePerDaySecond: days.length - firstDays ? (visits.length - first.length) / (days.length - firstDays) : 0,
+  };
+  if (visits.length < MIN_HYPOTHESIS || firstDays === 0 || firstDays === days.length) return { verdict: "few", ...result };
+  const expected = firstDays / days.length, observed = first.length / visits.length;
+  const z = (observed - expected) / Math.sqrt((expected * (1 - expected)) / visits.length);
+  return { verdict: z >= 1.96 ? "yes" : z <= -1.96 ? "opposite" : "no", ...result };
+}
+
+async function visitsIn(sql: TransactionSql, range: Range) {
+  const rows = await sql<{ id: string; client: string; day: string; hour: number | null; price: string; cost: string; service: string | null }[]>`
+    with prices as (
+      select visit_id, sum(amount_sum) as price,
+        (array_agg(service_id order by amount_sum desc) filter (where reversal_of is null))[1] as service
+      from glow.charges where visit_id is not null group by visit_id
+    ), costs as (
+      select visit_id, sum(-quantity_delta::bigint * unit_cost_sum) as cost
+      from glow.stock_movements where visit_id is not null group by visit_id
+    )
+    select v.id, v.client_id as client, v.visited_on::text as day, extract(hour from a.scheduled_at)::int as hour,
+      coalesce(p.price, 0)::text as price, coalesce(c.cost, 0)::text as cost, coalesce(p.service, a.service_id) as service
+    from glow.visits v
+    left join glow.appointments a on a.id = v.appointment_id
+    left join prices p on p.visit_id = v.id
+    left join costs c on c.visit_id = v.id
+    where v.visited_on between ${range.from} and ${range.to}
+    order by v.visited_on, a.scheduled_at nulls last`;
+  return rows.map<VisitRow>(row => ({ ...row, price: Number(row.price), cost: Number(row.cost) }));
+}
+
+/** Короткие итоги отрезка — для плиток «Главного» и сравнения. */
+export async function periodTotals(sql: TransactionSql, range: Range) {
+  const [row] = await sql<{ visits: number; clients: number; revenue: string; price: string }[]>`
+    select (select count(*) from glow.visits where visited_on between ${range.from} and ${range.to})::int as visits,
+      (select count(distinct client_id) from glow.visits where visited_on between ${range.from} and ${range.to})::int as clients,
+      (select coalesce(sum(amount_sum), 0) from glow.charges where recorded_on between ${range.from} and ${range.to})::text as revenue,
+      (select coalesce(sum(c.amount_sum), 0) from glow.charges c join glow.visits v on v.id = c.visit_id
+        where v.visited_on between ${range.from} and ${range.to})::text as price`;
+  const revenue = Number(row.revenue);
+  return { visits: row.visits, clients: row.clients, revenue, check: row.visits ? Math.round(Number(row.price) / row.visits) : null };
+}
+
+export async function analyticsFor(sql: TransactionSql, range: Range, today: string) {
+  const [visits, firsts, money, clients, services, history, upcoming] = await Promise.all([
+    visitsIn(sql, range),
+    sql<{ client: string; first: string }[]>`select client_id as client, min(visited_on)::text as first from glow.visits group by client_id`,
+    sql<{ month: string; revenue: string; cash: string }[]>`
+      with r as (
+        select recorded_on, amount_sum as revenue, 0::bigint as cash from glow.charges where recorded_on between ${range.from} and ${range.to}
+        union all
+        select recorded_on, 0, case kind when 'receipt' then amount_sum else -amount_sum end from glow.payments where recorded_on between ${range.from} and ${range.to})
+      select to_char(recorded_on, 'YYYY-MM') as month, sum(revenue)::text as revenue, sum(cash)::text as cash from r group by 1`,
+    sql<{ id: string; name: string; source: string }[]>`select id, name, source from glow.clients`,
+    sql<{ id: string; name: string }[]>`select id, name from glow.services`,
+    sql<{ client: string; day: string; price: string }[]>`
+      select v.client_id as client, v.visited_on::text as day,
+        coalesce((select sum(amount_sum) from glow.charges c where c.visit_id = v.id), 0)::text as price
+      from glow.visits v where v.visited_on <= ${today} order by v.client_id, v.visited_on`,
+    sql<{ client: string }[]>`
+      select distinct a.client_id as client from glow.appointments a
+      where a.scheduled_on >= ${today} and not exists (select 1 from glow.visits v where v.appointment_id = a.id)`,
+  ]);
+
+  const firstOf = new Map(firsts.map(row => [row.client, row.first]));
+  const serviceName = new Map(services.map(row => [row.id, row.name]));
+  const clientById = new Map(clients.map(row => [row.id, row]));
+  const tiers = priceTiers(visits.map(visit => visit.price));
+
+  // 1. Месяцы.
+  const months: string[] = [];
+  for (let month = monthStart(range.from); month <= range.to; month = monthStart(month, 1)) months.push(month);
+  const moneyOf = new Map(money.map(row => [row.month, { revenue: Number(row.revenue), cash: Number(row.cash) }]));
+  const monthRows: MonthRow[] = months.map(month => {
+    const key = month.slice(0, 7);
+    const own = visits.filter(visit => visit.day.startsWith(key));
+    const people = new Set(own.map(visit => visit.client));
+    const fresh = [...people].filter(client => firstOf.get(client)?.startsWith(key)).length;
+    const price = own.reduce((all, visit) => all + visit.price, 0);
+    const counts: [number, number, number] = [0, 0, 0];
+    if (tiers) for (const visit of own) if (visit.price > 0) counts[tiers.tierOf(visit.price)]++;
+    const index = Number(month.slice(5, 7)) - 1;
+    return {
+      month, label: monthShort[index], full: `${monthNames[index]} ${month.slice(0, 4)}`, inFull: `${monthIn[index]} ${month.slice(0, 4)}`,
+      partial: monthEnd(month) > range.to || month < range.from,
+      clients: people.size, visits: own.length, fresh, returning: people.size - fresh,
+      revenue: moneyOf.get(key)?.revenue ?? 0, cash: moneyOf.get(key)?.cash ?? 0,
+      check: own.length ? Math.round(price / own.length) : null,
+      perClient: people.size ? Math.round((moneyOf.get(key)?.revenue ?? 0) / people.size) : null,
+      tiers: counts,
+    };
+  });
+
+  // 2. Цены: ступени и услуги дорогих месяцев.
+  const tierList: Tier[] = tiers ? [
+    { key: "low", label: `до ${tiers.low.toLocaleString("ru-RU")}`, visits: monthRows.reduce((all, row) => all + row.tiers[0], 0) },
+    { key: "mid", label: `${tiers.low.toLocaleString("ru-RU")}–${tiers.high.toLocaleString("ru-RU")}`, visits: monthRows.reduce((all, row) => all + row.tiers[1], 0) },
+    { key: "high", label: `дороже ${tiers.high.toLocaleString("ru-RU")}`, visits: monthRows.reduce((all, row) => all + row.tiers[2], 0) },
+  ] : [];
+  const priced = monthRows.filter(row => row.visits >= MIN_MONTH_VISITS && row.check !== null);
+  const byCheck = [...priced].sort((a, b) => (b.check ?? 0) - (a.check ?? 0));
+  const topServices = (month: string) => {
+    const sums = new Map<string, number>();
+    for (const visit of visits) if (visit.day.startsWith(month.slice(0, 7)) && visit.service) sums.set(visit.service, (sums.get(visit.service) ?? 0) + visit.price);
+    return [...sums].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([id, value]) => ({ name: serviceName.get(id) ?? "Без услуги", value }));
+  };
+
+  // 3. Часть месяца.
+  const days = dayList(range);
+  const dayRows: DayRow[] = Array.from({ length: 31 }, (_, index) => ({ day: index + 1, visits: 0, revenue: 0, months: 0 }));
+  for (const day of days) dayRows[Number(day.slice(8)) - 1].months++;
+  for (const visit of visits) { const row = dayRows[Number(visit.day.slice(8)) - 1]; row.visits++; row.revenue += visit.price; }
+  const part = (label: string, test: (n: number) => boolean): PartRow => ({
+    label, days: days.filter(day => test(Number(day.slice(8)))).length,
+    visits: visits.filter(visit => test(Number(visit.day.slice(8)))).length,
+    revenue: visits.filter(visit => test(Number(visit.day.slice(8)))).reduce((all, visit) => all + visit.price, 0),
+  });
+  const decades = [part("1–10", n => n <= 10), part("11–20", n => n > 10 && n <= 20), part("21–31", n => n > 20)];
+  const halves = [part("1–15", n => n <= 15), part("16–31", n => n > 15)];
+  const hypothesis = hypothesisFor(visits, range);
+  const calendar = monthRows.map(row => ({
+    label: row.label, full: row.full,
+    values: Array.from({ length: 31 }, (_, index) => {
+      const day = `${row.month.slice(0, 8)}${String(index + 1).padStart(2, "0")}`;
+      if (Number(monthEnd(row.month).slice(8)) < index + 1 || day < range.from || day > range.to) return null;
+      return visits.filter(visit => visit.day === day).length;
+    }),
+  }));
+
+  // 4. Дни недели и часы.
+  const weekdayCount = Array(7).fill(0) as number[];
+  for (const day of days) weekdayCount[weekday(day)]++;
+  const hours = visits.map(visit => visit.hour).filter((hour): hour is number => hour !== null);
+  const hourFrom = hours.length ? Math.min(...hours) : 9, hourTo = hours.length ? Math.max(...hours) : 18;
+  const week = weekdayShort.map((label, index) => ({
+    label, name: weekdayNames[index], days: weekdayCount[index],
+    visits: visits.filter(visit => weekday(visit.day) === index).length,
+    hours: Array.from({ length: hourTo - hourFrom + 1 }, (_, h) => visits.filter(visit => weekday(visit.day) === index && visit.hour === hourFrom + h).length),
+  }));
+
+  // 5. Клиенты.
+  const byClient = new Map<string, { day: string; price: number }[]>();
+  for (const row of history) { const list = byClient.get(row.client) ?? []; list.push({ day: row.day, price: Number(row.price) }); byClient.set(row.client, list); }
+  const cutoff = addDays(today, -RETURN_DAYS);
+  let returnBase = 0, returned = 0;
+  const gaps: number[] = [];
+  for (const visit of visits) {
+    const own = byClient.get(visit.client) ?? [];
+    const next = own.find(item => item.day > visit.day);
+    if (visit.day <= cutoff) { returnBase++; if (next && daysBetween(visit.day, next.day) <= RETURN_DAYS) returned++; }
+    const previous = [...own].reverse().find(item => item.day < visit.day);
+    if (previous) gaps.push(daysBetween(previous.day, visit.day));
+  }
+  const revenueByClient = new Map<string, number>();
+  for (const visit of visits) revenueByClient.set(visit.client, (revenueByClient.get(visit.client) ?? 0) + visit.price);
+  const ranked = [...revenueByClient.values()].sort((a, b) => b - a);
+  const topCount = Math.ceil(ranked.length * 0.2);
+  const priceTotal = ranked.reduce((all, value) => all + value, 0);
+  const topShare = { clients: ranked.length, top: topCount, revenue: priceTotal, topRevenue: ranked.slice(0, topCount).reduce((all, value) => all + value, 0) };
+  const sources = new Map<string, SourceRow>();
+  for (const [client, revenue] of revenueByClient) {
+    const label = clientById.get(client)?.source.trim() || "Не указан";
+    const row = sources.get(label) ?? { label, fresh: 0, clients: 0, revenue: 0 };
+    row.clients++; row.revenue += revenue;
+    const first = firstOf.get(client);
+    if (first && first >= range.from && first <= range.to) row.fresh++;
+    sources.set(label, row);
+  }
+  const lapsedCut = addDays(today, -LAPSED_DAYS);
+  const waiting = new Set(upcoming.map(row => row.client));
+  const lapsed = [...byClient].map(([client, list]) => ({
+    id: client, name: clientById.get(client)?.name ?? "", last: list[list.length - 1].day, visits: list.length,
+    total: list.reduce((all, item) => all + item.price, 0),
+  })).filter(item => item.last <= lapsedCut && !waiting.has(item.id)).sort((a, b) => b.total - a.total);
+
+  // 6. Услуги.
+  const serviceRows = new Map<string, ServiceRow>();
+  for (const visit of visits) {
+    const id = visit.service ?? "none";
+    const row = serviceRows.get(id) ?? { id, name: serviceName.get(id) ?? "Без услуги", count: 0, revenue: 0, avg: null, cost: 0, after: 0 };
+    row.count++; row.revenue += visit.price; row.cost += visit.cost; row.after = row.revenue - row.cost; row.avg = Math.round(row.revenue / row.count);
+    serviceRows.set(id, row);
+  }
+  const serviceList = [...serviceRows.values()].sort((a, b) => b.revenue - a.revenue);
+  const seasons = serviceList.slice(0, 6).map(service => ({
+    label: service.name, full: service.name,
+    values: monthRows.map(row => visits.filter(visit => (visit.service ?? "none") === service.id && visit.day.startsWith(row.month.slice(0, 7))).length),
+  }));
+
+  return {
+    visits: visits.length, clientsSeen: revenueByClient.size,
+    months: monthRows, tiers: tierList, bounds: tiers ? { low: tiers.low, high: tiers.high } : null,
+    dearest: byCheck[0] ? { ...byCheck[0], services: topServices(byCheck[0].month) } : null,
+    cheapest: byCheck.length > 1 ? byCheck[byCheck.length - 1] : null, pricedMonths: priced.length,
+    dayRows, decades, halves, hypothesis, calendar,
+    week, hourFrom, hourTo,
+    returns: { base: returnBase, returned }, interval: median(gaps), gaps: gaps.length, topShare,
+    sources: [...sources.values()].sort((a, b) => b.revenue - a.revenue), lapsed,
+    services: serviceList, seasons,
+  };
+}

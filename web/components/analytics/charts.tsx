@@ -1,0 +1,192 @@
+"use client";
+
+import "./analytics.css";
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { Legend, monotonePath } from "../ui/charts";
+
+/* Графики «Аналитики» (D-035, книга v7, глава «Графики»): столбики — обычные, составные и 100 %, линия поверх столбиков
+   (плавная, D-023), теплокарта. У каждого — вид «Таблица», подсказка по наведению, касанию и стрелкам с клавиатуры.
+   Числа приходят готовыми с сервера; здесь только рисование. */
+
+export type Unit = "count" | "sum" | "pct";
+
+const fmt = (value: number, unit: Unit) => unit === "pct" ? `${Math.round(value)} %`
+  : unit === "sum" ? `${value.toLocaleString("ru-RU")} сум` : value.toLocaleString("ru-RU");
+const axis = (value: number, unit: Unit) => unit === "pct" ? `${Math.round(value)}`
+  : unit === "sum" ? (value >= 1_000_000 ? (value / 1_000_000).toLocaleString("ru-RU", { maximumFractionDigits: 1 }) + " млн"
+    : value >= 1_000 ? Math.round(value / 1_000) + " тыс" : String(value)) : value.toLocaleString("ru-RU");
+
+function niceMax(value: number) {
+  if (value <= 0) return 1;
+  const power = 10 ** Math.floor(Math.log10(value));
+  const step = [1, 2, 2.5, 5, 10].find(item => item * power >= value / 4)! * power;
+  return Math.ceil(value / step) * step;
+}
+
+function useWidth(fallback: number) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(fallback);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node) return;
+    const observer = new ResizeObserver(([entry]) => setWidth(Math.max(240, Math.round(entry.contentRect.width))));
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  return [ref, width] as const;
+}
+
+/** Одна открытая подсказка на странице; касание мимо графика её закрывает. */
+function useHover(stage: React.RefObject<HTMLDivElement | null>) {
+  const id = useId();
+  const [hover, setHover] = useState<number | null>(null);
+  useEffect(() => {
+    if (hover === null) return;
+    const outside = (event: Event) => { if (!stage.current?.contains(event.target as Node)) setHover(null); };
+    const other = (event: Event) => { if ((event as CustomEvent<string>).detail !== id) setHover(null); };
+    document.addEventListener("pointerdown", outside);
+    window.addEventListener("glow-tip", other);
+    return () => { document.removeEventListener("pointerdown", outside); window.removeEventListener("glow-tip", other); };
+  }, [hover, id, stage]);
+  const set = (value: number | null) => {
+    if (value !== null) window.dispatchEvent(new CustomEvent("glow-tip", { detail: id }));
+    setHover(value);
+  };
+  return [hover, set] as const;
+}
+
+const keysFor = (count: number, hover: number | null, set: (value: number | null) => void) => ({
+  tabIndex: 0,
+  onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => {
+    const moves: Record<string, number> = { ArrowRight: 1, ArrowLeft: -1 };
+    if (event.key in moves) { event.preventDefault(); set(Math.min(count - 1, Math.max(0, (hover ?? (moves[event.key] > 0 ? -1 : count)) + moves[event.key]))); }
+    else if (event.key === "Home") { event.preventDefault(); set(0); }
+    else if (event.key === "End") { event.preventDefault(); set(count - 1); }
+    else if (event.key === "Escape") set(null);
+  },
+  onBlur: () => set(null),
+});
+
+function Tip({ x, y, width, title, rows }: { x: number; y: number; width: number; title: string; rows: { color?: string; label: string; value: string }[] }) {
+  const own = 200;
+  const left = Math.max(0, Math.min(x - own / 2, width - own));
+  return <div className="tip" style={{ left, top: Math.max(y - 12, 0), transform: "translateY(-100%)", minWidth: 160 }} role="status">
+    <b>{title}</b>
+    {rows.map(row => <div className="tip-row" key={row.label}><span>{row.color && <i style={{ background: row.color }} />}{row.label}</span><span>{row.value}</span></div>)}
+  </div>;
+}
+
+/** «График / Таблица» — одна кнопка-переключатель над блоком. Таблица всегда в разметке, чтобы её находили читалка и тесты. */
+export function ChartSwitch({ chart, table, label }: { chart: ReactNode; table: ReactNode; label: string }) {
+  const [view, setView] = useState<"chart" | "table">("chart");
+  return <div className="an-switch">
+    <div className="seg an-seg" role="group" aria-label={`Вид: ${label}`}>
+      <button type="button" aria-pressed={view === "chart"} onClick={() => setView("chart")}>График</button>
+      <button type="button" aria-pressed={view === "table"} onClick={() => setView("table")}>Таблица</button>
+    </div>
+    <div hidden={view !== "chart"}>{chart}</div>
+    <div hidden={view !== "table"} className="an-table-wrap">{table}</div>
+  </div>;
+}
+
+/** Столбики: stack — составные, percent — 100 %, single — один ряд. Линия (line) — вторая ось справа. */
+export function Columns({ columns, keys, unit, mode = "stack", line, height = 220, caption, mark }: {
+  columns: { label: string; full: string; values: number[]; partial?: boolean }[];
+  keys: { label: string; color: string }[];
+  unit: Unit; mode?: "stack" | "percent"; height?: number; caption: string;
+  line?: { label: string; color: string; unit: Unit; values: (number | null)[] };
+  /** Подписать столбик (лучший месяц и т. п.): индекс и текст. */ mark?: { index: number; text: string } | null;
+}) {
+  const [ref, width] = useWidth(640);
+  const [hover, setHover] = useHover(ref);
+  const pad = { l: 40, r: line ? 44 : 10, t: 16, b: 26 };
+  const totals = columns.map(column => column.values.reduce((all, value) => all + value, 0));
+  const shown = columns.map((column, index) => mode === "percent"
+    ? column.values.map(value => totals[index] ? (value / totals[index]) * 100 : 0) : column.values);
+  const max = mode === "percent" ? 100 : niceMax(Math.max(1, ...totals));
+  const plot = height - pad.t - pad.b;
+  const zero = pad.t + plot;
+  const y = (value: number) => (value / max) * plot;
+  const slot = (width - pad.l - pad.r) / Math.max(1, columns.length);
+  const bar = Math.min(30, slot * 0.62);
+  const ticks = [0, 0.5, 1].map(part => part * max);
+  const every = Math.max(1, Math.ceil(columns.length / Math.max(3, Math.floor(width / 42))));
+  const lineMax = line ? niceMax(Math.max(1, ...line.values.map(value => value ?? 0))) : 1;
+  const ly = (value: number) => zero - (value / lineMax) * plot;
+  const linePoints = line ? line.values.map((value, index) => value === null ? null : [pad.l + slot * index + slot / 2, ly(value)] as [number, number]) : [];
+  const segments: [number, number][][] = [];
+  for (const point of linePoints) { if (!point) { segments.push([]); continue; } if (!segments.length) segments.push([]); segments[segments.length - 1].push(point); }
+
+  return <div className="chart">
+    <Legend items={[...keys.map(key => ({ label: key.label, color: key.color })),
+      ...(line ? [{ label: line.label, color: line.color, kind: "line" as const }] : [])]} />
+    <div className="chart-stage" ref={ref} data-hover={hover !== null ? "" : undefined} {...keysFor(columns.length, hover, setHover)}>
+      <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={caption}
+        onPointerLeave={event => event.pointerType === "mouse" && setHover(null)}>
+        <g className="chart-grid">{ticks.map(tick => <line key={tick} x1={pad.l} x2={width - pad.r} y1={zero - y(tick)} y2={zero - y(tick)} />)}</g>
+        <g className="chart-axis">
+          {ticks.map(tick => <text key={tick} x={pad.l - 8} y={zero - y(tick) + 4} textAnchor="end">{axis(tick, mode === "percent" ? "pct" : unit)}</text>)}
+          {line && [0, 0.5, 1].map(part => <text key={part} x={width - pad.r + 6} y={zero - part * plot + 4} textAnchor="start">{axis(part * lineMax, line.unit)}</text>)}
+          {columns.map((column, index) => (index % every === 0 && columns.length - 1 - index >= every) || index === columns.length - 1 ?
+            <text key={index} x={pad.l + slot * index + slot / 2} y={height - 6} textAnchor="middle">{column.label}</text> : null)}
+        </g>
+        {columns.map((column, index) => {
+          let top = zero;
+          const cx = pad.l + slot * index + (slot - bar) / 2;
+          return <g key={index} className={column.partial ? "chart-bar is-partial" : "chart-bar"} data-active={hover === index ? "" : undefined}
+            onPointerEnter={() => setHover(index)} onPointerDown={() => setHover(index)}>
+            <rect x={pad.l + slot * index} y={pad.t} width={slot} height={plot} fill="transparent" />
+            {shown[index].map((value, part) => {
+              const h = y(value);
+              top -= h;
+              const last = shown[index].slice(part + 1).every(rest => rest === 0);
+              return h > 0 ? <rect key={part} className="draw-bar" style={{ animationDelay: `${index * 18}ms` }} x={cx} y={top} width={bar}
+                height={Math.max(h - (last ? 0 : 1), 0.5)} rx={last ? 4 : 1.5} fill={keys[part]?.color ?? "var(--s1)"} /> : null;
+            })}
+            {mark?.index === index && hover === null && <text className="chart-last" x={cx + bar / 2} y={zero - y(mode === "percent" ? 100 : totals[index]) - 6} textAnchor="middle">{mark.text}</text>}
+          </g>;
+        })}
+        {line && segments.filter(points => points.length > 1).map((points, index) =>
+          <path key={index} className="chart-line" d={monotonePath(points)} stroke={line.color} />)}
+        {line && linePoints.map((point, index) => point && (hover === index || segments.every(s => s.length < 2)) ?
+          <circle key={index} className="chart-dot" cx={point[0]} cy={point[1]} r={4} fill={line.color} /> : null)}
+        <line className="chart-zero" x1={pad.l} x2={width - pad.r} y1={zero} y2={zero} />
+      </svg>
+      {hover !== null && <Tip x={pad.l + slot * hover + slot / 2} y={zero - y(mode === "percent" ? 100 : totals[hover])} width={width} title={columns[hover].full}
+        rows={[...keys.map((key, part) => ({ label: key.label, color: key.color,
+          value: mode === "percent" ? `${Math.round(shown[hover][part])} % · ${fmt(columns[hover].values[part], unit)}` : fmt(columns[hover].values[part], unit) })),
+          ...(keys.length > 1 && mode !== "percent" ? [{ label: "Всего", value: fmt(totals[hover], unit) }] : []),
+          ...(line && line.values[hover] !== null ? [{ label: line.label, color: line.color, value: fmt(line.values[hover]!, line.unit) }] : [])]} />}
+    </div>
+  </div>;
+}
+
+/** Теплокарта: строки × столбцы, цвет — доля от максимума. Пустая клетка (дня нет в месяце) — прозрачная. */
+export function Heat({ rows, cols, unit, caption, rowHead }: {
+  rows: { label: string; full: string; values: (number | null)[] }[]; cols: string[]; unit: Unit; caption: string; rowHead: string;
+}) {
+  const max = Math.max(1, ...rows.flatMap(row => row.values.map(value => value ?? 0)));
+  const [active, setActive] = useState<[number, number] | null>(null);
+  const value = active ? rows[active[0]].values[active[1]] : null;
+  return <figure className="heat" aria-label={caption}>
+    <div className="heat-scroll">
+      <div className="heat-grid" style={{ gridTemplateColumns: `minmax(44px, auto) repeat(${cols.length}, minmax(16px, 1fr))` }}
+        onPointerLeave={event => event.pointerType === "mouse" && setActive(null)}>
+        <span className="heat-corner" aria-hidden="true">{rowHead}</span>
+        {cols.map((col, index) => <span key={index} className="heat-col" aria-hidden="true">{index % (cols.length > 12 ? 5 : 1) === 0 || index === cols.length - 1 ? col : ""}</span>)}
+        {rows.map((row, r) => <div key={r} className="heat-row" style={{ display: "contents" }}>
+          <span className="heat-label">{row.label}</span>
+          {row.values.map((cell, c) => cell === null
+            ? <span key={c} className="heat-cell is-none" aria-hidden="true" />
+            : <button key={c} type="button" className="heat-cell" data-active={active?.[0] === r && active?.[1] === c ? "" : undefined}
+              style={{ "--heat": cell / max } as React.CSSProperties} aria-label={`${row.full}, ${cols[c]}: ${fmt(cell, unit)}`}
+              onPointerEnter={() => setActive([r, c])} onFocus={() => setActive([r, c])} onClick={() => setActive([r, c])} />)}
+        </div>)}
+      </div>
+    </div>
+    <figcaption className="heat-readout" aria-live="polite">
+      {active && value !== null ? <><b>{rows[active[0]].full}, {cols[active[1]]}</b> · {fmt(value, unit)}</> : <span>Наведите или нажмите на клетку</span>}
+      <span className="heat-scale" aria-hidden="true">меньше <i /> больше</span>
+    </figcaption>
+  </figure>;
+}

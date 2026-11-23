@@ -79,7 +79,7 @@ export function compareRange(state: Pick<PeriodState, "preset" | "from" | "to" |
     case "prev": {
       if (state.preset === "this-month" || state.preset === "last-month") return shiftMonths(range, -1);
       if (state.preset === "quarter") return shiftMonths(range, -3);
-      if (state.preset === "year") return shiftMonths(range, -12);
+      if (state.preset === "year" || state.preset === "12m") return shiftMonths(range, -12);
       const days = length(range);
       return { from: addDays(range.from, -days), to: addDays(range.from, -1) };
     }
@@ -90,12 +90,12 @@ export const defaultStep = (days: number): Step => days <= 62 ? "day" : days <= 
 export const stepAllowed = (step: Step, days: number) => step === "day" ? days <= 400 : step === "week" ? days >= 14 : days >= 45;
 
 /** Разбор адреса страницы. Ошибка — текст для пользователя, состояние тогда не строится. */
-export function readPeriod(params: Record<string, string | string[] | undefined>, today: string, first: string):
+export function readPeriod(params: Record<string, string | string[] | undefined>, today: string, first: string, fallback: PresetKey = "this-month"):
   { state: PeriodState; error: null } | { state: null; error: string; from: string; to: string } {
   const one = (key: string) => { const value = params[key]; return typeof value === "string" ? value : undefined; };
   const presetParam = one("p");
   let preset: PeriodState["preset"] = presetList.some(item => item.key === presetParam) ? presetParam as PresetKey
-    : presetParam === "custom" || one("from") || one("to") ? "custom" : "this-month";
+    : presetParam === "custom" || one("from") || one("to") ? "custom" : fallback;
   let range: Range;
   if (preset === "custom") {
     const from = one("from") ?? "", to = one("to") ?? "";
@@ -125,12 +125,13 @@ export function readPeriod(params: Record<string, string | string[] | undefined>
   return { state: { preset, ...range, compare, cfrom, cto, step, cumulative: one("cum") !== "0", metric: one("m") === "cash" ? "cash" : "revenue", client }, error: null };
 }
 
-/** Адрес страницы по состоянию; лишнее (значения по умолчанию) не пишем. */
-export function periodHref(state: PeriodState, change: Partial<PeriodState> = {}) {
+/** Адрес страницы отчёта («Финансы» или «Аналитика») по состоянию; лишнее (значения по умолчанию) не пишем. */
+export function periodHref(state: PeriodState, change: Partial<PeriodState> = {}, base = "/cabinet/finances") {
   const next = { ...state, ...change };
   const query = new URLSearchParams();
   if (next.preset === "custom") { query.set("p", "custom"); query.set("from", next.from); query.set("to", next.to); }
-  else if (next.preset !== "this-month") query.set("p", next.preset);
+  // У «Аналитики» свой период по умолчанию (12 месяцев), поэтому там готовый период пишется всегда.
+  else if (next.preset !== "this-month" || base !== "/cabinet/finances") query.set("p", next.preset);
   if (next.compare === null) query.set("cmp", "off");
   else if (next.compare !== "prev") query.set("cmp", next.compare);
   if (next.compare === "custom" && next.cfrom && next.cto) { query.set("cfrom", next.cfrom); query.set("cto", next.cto); }
@@ -140,12 +141,12 @@ export function periodHref(state: PeriodState, change: Partial<PeriodState> = {}
   if (next.client) query.set("client", next.client);
   // Пустой адрес оставлен меню: по нему страница открывает последний выбор с устройства (глава «Период и сравнение», «Запоминание»).
   const text = query.toString() || "p=this-month";
-  return "/cabinet/finances?" + text;
+  return base + "?" + text;
 }
 
 /** Сдвиг периода на его длину (стрелки ‹ ›). Месяц двигается месяцем. Будущее закрыто. */
 export function shiftPeriod(state: PeriodState, direction: -1 | 1, today: string): PeriodState | null {
-  const whole = state.from.endsWith("-01") && (state.to === monthEnd(state.to) || state.preset === "this-month");
+  const whole = state.from.endsWith("-01") && (state.to === monthEnd(state.to) || ["this-month", "quarter", "year", "12m"].includes(state.preset));
   const months = whole ? (Number(state.to.slice(0, 4)) * 12 + Number(state.to.slice(5, 7))) - (Number(state.from.slice(0, 4)) * 12 + Number(state.from.slice(5, 7))) + 1 : 0;
   let next: Range;
   if (whole) {
