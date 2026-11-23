@@ -30,6 +30,7 @@ export async function Expenses() {
         <MoneyInput name="amount" label="Сумма расхода" required />
         <Input type="date" label="Дата первого расхода" name="date" defaultValue={today} required />
         <Field label="Повтор"><Select name="cadence"><option value="once">Один раз</option><option value="monthly">Каждый месяц</option><option value="workday">За каждый рабочий день</option></Select></Field>
+        <label className="switch-row"><span>Оплачено из наличных кабинета</span><input type="checkbox" name="cash" /></label>
         <label className="switch-row"><span>Включать в цену рабочего дня</span><input type="checkbox" name="fixed" /></label>
       </MutationForm>
     </details>

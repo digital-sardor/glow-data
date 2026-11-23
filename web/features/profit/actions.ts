@@ -13,12 +13,12 @@ export async function saveExpense(_: FormState, data: FormData) {
     const key = formId(data,"key")!, fixed = cadence === "workday" || data.has("fixed");
     if (cadence === "once") {
       if (date > (await businessClock(sql)).day) throw new InputError("Укажите дату не позже сегодняшней.");
-      await sql`insert into glow.expenses(request_key,recorded_on,category,amount_sum,fixed)
-        values(${key},${date},${category},${amount},${fixed}) on conflict(cabinet_id,request_key) do nothing`;
+      await sql`insert into glow.expenses(request_key,recorded_on,category,amount_sum,fixed,cash_paid)
+        values(${key},${date},${category},${amount},${fixed},${data.has("cash")}) on conflict(cabinet_id,request_key) do nothing`;
     } else {
       if (!["monthly","workday"].includes(cadence)) throw new InputError("Выберите повтор.");
-      await sql`insert into glow.expense_rules(id,starts_on,category,amount_sum,fixed,cadence)
-        values(${key},${date},${category},${amount},${fixed},${cadence}) on conflict(cabinet_id,id) do nothing`;
+      await sql`insert into glow.expense_rules(id,starts_on,category,amount_sum,fixed,cadence,cash_paid)
+        values(${key},${date},${category},${amount},${fixed},${cadence},${data.has("cash")}) on conflict(cabinet_id,id) do nothing`;
     }
     return "/cabinet/settings#expenses";
   });

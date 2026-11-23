@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+import { simulate } from "../features/profit/scenario.ts";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdir } from "node:fs/promises";
@@ -25,10 +27,13 @@ await withTestCabinet("profit", async user => {
       values('Аренда',50000,true,'workday','2025-11-01','2025-12-01'),
       ('Связь',30000,true,'monthly','2025-10-31','2025-12-01')`;
     const [once] = await sql`insert into glow.expenses(category,amount_sum,recorded_on) values('Разовый',70000,'2025-11-01') returning id`;
-    return { entry:once.id,client:client.id,visit:visit.visit_id,appointment:app.id,service:service.id,product:product.id,batch:batch.id };
+    const [booked]=await sql`insert into glow.appointments(client_id,service_id,scheduled_on,scheduled_at)
+      values(${client.id},${service.id},glow.business_date(),'18:00') returning id`;
+    return { booked:booked.id,entry:once.id,client:client.id,visit:visit.visit_id,appointment:app.id,service:service.id,product:product.id,batch:batch.id };
   });
   const post = sql => sql`select glow.post_expenses('2025-11-01',array['2025-11-06','2025-11-20','2025-11-27']::date[],'2025-11-30')`;
   await Promise.all([user.inCabinet(post),user.inCabinet(post)]);
+  await user.inCabinet(sql=>sql`select glow.post_expenses('2025-11-01',array['2025-11-13']::date[],'2025-11-30')`);
   const cancel = sql => sql`select glow.reverse_expense(${fixture.entry},'2025-11-05') as id`;
   const reversals = await Promise.all([user.inCabinet(cancel),user.inCabinet(cancel)]);
   assert.equal(reversals[0][0].id,reversals[1][0].id);
@@ -47,6 +52,37 @@ await withTestCabinet("profit", async user => {
     await assert.rejects(other.inCabinet(cancel),{code:"P0001"});
   });
   console.log("Расходы: короткий месяц, аренда за три дня, повторные запросы, обратные записи, прибыль и изоляция прошли.");
+
+  const promiseKey=randomUUID(), receiptKey=randomUUID();
+  const promise=sql=>sql`select glow.promise_transfer(${fixture.client},300000,glow.business_date()+7,${promiseKey})`;
+  await Promise.all([user.inCabinet(promise),user.inCabinet(promise)]);
+  await user.inCabinet(async sql=>{
+    const [p]=await sql`select remaining from glow.profit_open_dues where id=${promiseKey}`;
+    assert.equal(Number(p.remaining),300000);
+    const [t]=await sql`select cash,debt from glow.finance_totals('-infinity',glow.business_date(),${fixture.client})`;
+    assert.equal(Number(t.debt),500000);
+    await sql`select glow.record_payment(${fixture.client},glow.business_date(),100000,'transfer','receipt',gen_random_uuid())`;
+  });
+  const receive=sql=>sql`select glow.collect_due(${promiseKey},${receiptKey},'transfer') as id`;
+  const payments=await Promise.all([user.inCabinet(receive),user.inCabinet(receive)]);
+  assert.equal(payments[0][0].id,payments[1][0].id);
+  await user.inCabinet(async sql=>{
+    const [p]=await sql`select remaining from glow.profit_open_dues where id=${promiseKey}`;
+    assert.equal(Number(p.remaining),0);
+    await sql`select glow.reverse_entry('payments',${payments[0][0].id},glow.business_date())`;
+    const [r]=await sql`select remaining,resolved_on from glow.profit_open_dues d join glow.agreements a on a.id=d.agreement_id where d.id=${promiseKey}`;
+    assert.equal(Number(r.remaining),200000);
+    assert.equal(r.resolved_on,null);
+    const [cash]=await sql`select * from glow.cash_day('2025-11-19')`;
+    assert.equal(Number(cash.incoming),500000);
+  });
+  const model=[{weekday:2,minutes:480,exception:false,rent:50000},{weekday:2,minutes:0,exception:true,rent:50000}];
+  const scenario={weekday:2,mode:"hours",start:600,end:1080,pricePercent:10};
+  const simulation=simulate(model,[{weekday:2,start:540,duration:60},{weekday:2,start:900,duration:60}],100000,scenario);
+  assert.deepEqual([simulation.affected,simulation.ceiling,simulation.retained],[1,880000,50]);
+  assert.equal(simulate(model,[],100000,{...scenario,mode:"remove"}).rentChange,-50000);
+  assert.equal(simulate([{...model[0],minutes:0}],[],100000,{...scenario,mode:"add"}).minuteChange,480);
+  console.log("Обещание не создало деньги; обычный перевод, двойной приём и отмена сошлись. Сценарии часов, дня, цены и аренды прошли.");
 
   const browser = await browserForTest();
   try {
@@ -74,9 +110,10 @@ await withTestCabinet("profit", async user => {
       for (const width of [375,1440]) for (const theme of ["light","dark"]) {
         await page.setViewportSize({width,height:900});
         await page.evaluate(t=>localStorage.setItem("glow-theme",t),theme);
-        for (const [path,selector] of [[monthUrl,"#profit"],["/cabinet/settings","#expenses"]]) {
+        for (const [path,selector] of [[monthUrl,"#profit"],[monthUrl,"#income-goal"],[monthUrl,"#profit-forecast"],[monthUrl,"#cash-check"],["/cabinet/clients/"+fixture.client,"#promises"],["/cabinet/settings","#expenses"]]) {
           await page.goto(path);
           const block=page.locator(selector);
+          if (!qa && !await block.count()) continue;
           await block.scrollIntoViewIfNeeded();
           assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
           if (process.env.TEST_SCREENSHOT_DIR) {
@@ -86,10 +123,37 @@ await withTestCabinet("profit", async user => {
         }
       }
     }
+    await page.goto(monthUrl);
+    if (qa || await page.locator("#profit-forecast").count()) {
+      const forecast=page.locator("#profit-forecast");
+      await page.goto("/cabinet/finances?p=this-month");
+      assert.match(await forecast.innerText(),/В незакрытых записях по прайсу и планам — 1\s*000\s*000/);
+      await page.goto(monthUrl);
+      await forecast.getByText("Что если изменить график или цены").click();
+      await forecast.getByLabel("Поднять цены на 10 %").check();
+      assert.match(await forecast.innerText(),/При полной загрузке/);
+    }
+    if (qa || await page.locator("#cash-check").count()) {
+      const cash=page.locator("#cash-check");
+      await cash.getByText("Пересчитать кассу",{exact:true}).click();
+      await cash.getByLabel("Наличные на начало дня").fill("500000");
+      await cash.getByLabel("Наличные при пересчёте").fill("500000");
+      await cash.getByRole("button",{name:"Сохранить сверку"}).click();
+      await cash.getByText("При пересчёте всё сошлось").waitFor();
+    }
+    await page.goto("/cabinet/clients/"+fixture.client+"#promises");
+    if (qa || await page.locator("#promises").count()) {
+      const panel=page.locator("#promises");
+      await panel.getByText("Обещала перевести",{exact:true}).click();
+      await panel.getByLabel("Обещанная сумма").fill("100000");
+      await panel.getByRole("button",{name:"Запомнить срок"}).click();
+      await panel.locator("li").filter({hasText:/100\s*000/}).waitFor();
+    }
     assert.deepEqual(errors,[]);
   } finally { await browser.close(); }
   if (process.env.TEST_PROFIT_LAYOUT==="1") execFileSync(process.execPath,["tests/n2-layout.mjs"],{stdio:"inherit",env:{
     ...process.env,DEMO_CABINET_EMAIL:user.email,DEMO_CABINET_PASSWORD:user.password,
-    N2_LAYOUT_PATHS:"/cabinet/settings,"+monthUrl,
+    N2_LAYOUT_PATHS:"/cabinet/settings,"+monthUrl+",/cabinet/clients/"+fixture.client,
+    N2_LAYOUT_SCOPE:"#expenses,#profit,#income-goal,#cash-check,#profit-forecast,#promises",
   }});
 });
