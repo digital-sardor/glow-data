@@ -66,7 +66,7 @@ export function workingScreens(ids, tier, enabled) {
     { name: "services", path: catalog, selector: ".price-row", expand: true },
     { name: "new-service", path: catalog + "?service=new", selector: ".service-editor", expand: true },
     { name: "passport", path: catalog + "?service=" + ids.service, selector: ".service-editor", expand: true },
-    { name: "retention", path: "/cabinet/retention", selector: pro ? '[aria-label="Причина"]' : ".pro-lock", expand: true },
+    { name: "retention", path: "/cabinet/retention", selector: pro ? '[aria-label="Причина"]' : ".pro-lock, .pro-more", expand: true },
     ...(pro ? [form("retention-message", "/cabinet/retention", 'button[aria-label^="Написать:"]')] : []),
   ].filter(screen => {
     if (["week", "month"].includes(screen.name)) return enabled.schedule;

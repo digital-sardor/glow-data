@@ -24,7 +24,9 @@
 
 /* Узкий календарь использует поля карточки; семь ячеек сохраняют ширину касания. */
 @container page (max-width: 440px) {
-  .schedule-views .ml { margin-inline: calc(-1 * var(--s-5)); }
+  /* F: было −20 px при полях карточки 18 px — сетка вылезала за рамку; −16 px и зазор 1,5 px держат ячейку от 44 px внутри карточки. */
+  .schedule-views .ml { margin-inline: -16px; }
+  .schedule-views .ml-head, .schedule-views .ml-grid { gap: 1.5px; }
 }
 
 /* Недельные интервалы остаются пропорциональными времени с запасом на перенос имени. */

@@ -25,7 +25,8 @@ await withTestCabinet("core", async user => {
     page.on("pageerror", error => failures.push(error.message));
     await authenticate(page, user, false);
     await page.goto("/cabinet#quick-appointment");
-    assert.equal(await page.getByRole("dialog").getByLabel("Время записи").inputValue(), "");
+    // Без графика — ближайшие 15 минут (F, 24.11: пустое время ломало быструю запись в кабинете без графика).
+    assert.match(await page.getByRole("dialog").getByLabel("Время записи").inputValue(), /^([01]\d|2[0-3]):(00|15|30|45)$/);
     await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Профиль и настройки" }).filter({ visible: true }).first().click();
     const sheet = page.getByRole("dialog", { name: "Профиль" });

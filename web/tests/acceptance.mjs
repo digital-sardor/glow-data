@@ -49,8 +49,10 @@ try {
   const finish = page.getByRole("region", { name: "Закрытие приёма" });
   const closing = performance.now();
   assert.equal((await finish.getByLabel("Цена, сум", { exact: true }).inputValue()).replace(/\s/g, ""), "1000000");
-  await finish.getByLabel("Партия", { exact: true }).selectOption({ label: "Препарат курса · Партия B · 5 (шприц)" });
-  assert.equal(await finish.getByLabel("Количество из партии").inputValue(), "1");
+  await finish.getByLabel("Партия", { exact: true }).selectOption({ label: "Препарат курса · Партия B · 5 шприцев" });
+  // Без нормы в паспорте услуги количество пустое (F, 24.11: «1 флакон» по умолчанию списывал лишнее) — вводим сами.
+  assert.equal(await finish.getByLabel("Количество из партии").inputValue(), "");
+  await finish.getByLabel("Количество из партии").fill("1");
   // Аванс гасит долг всегда (находка T1 № 1): форма говорит, сколько спишется, переключателя нет.
   await finish.locator(".advance-line").getByText(/Из аванса спишется\s+1\s000\s000 сум/).waitFor();
   await finish.getByLabel("Следующий этап").selectOption({ label: "Через 3–4 недели" });
