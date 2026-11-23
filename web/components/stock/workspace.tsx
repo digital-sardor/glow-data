@@ -14,16 +14,7 @@ import { useCan } from "../../features/tier/client";
 import type { StockBatch, StockMove, StockOverview, StockProduct } from "../../lib/stock";
 import { fullNumber } from "../../lib/money-format";
 
-/* Единица после числа — в нужном падеже («3 флакона», «7 ампул»). Незнакомая единица (мл, ед.) — как записана. */
-const unitForms: Record<string, [string, string, string]> = {
-  "флакон": ["флакон", "флакона", "флаконов"], "ампула": ["ампула", "ампулы", "ампул"], "шприц": ["шприц", "шприца", "шприцев"],
-  "упаковка": ["упаковка", "упаковки", "упаковок"], "баночка": ["баночка", "баночки", "баночек"], "туба": ["туба", "тубы", "туб"],
-  "штука": ["штука", "штуки", "штук"], "картридж": ["картридж", "картриджа", "картриджей"], "саше": ["саше", "саше", "саше"],
-};
-const unitOf = (count: number, unit: string) => {
-  const forms = unitForms[unit.trim().toLowerCase()];
-  return forms && Number.isInteger(count) ? plural(count, ...forms) : unit;
-};
+import { unitOf } from "../../features/stock2/quantity";
 
 /* «Препараты» как в CRM (D-038): сводка, сегменты со счётчиками, поиск, четыре вида и быстрый просмотр препарата
    с прослеживаемостью серии (кому введена партия). Только чтение и навигация: приход — формой справа,
@@ -129,14 +120,15 @@ export function StockWorkspace({ data, initial, form }: { data: StockOverview; i
   const [wide, setWide] = useState(false);
   // Форма прихода — листом по кнопке «Приход» (#receive) или по «Приход этого препарата» (?receive=…).
   const [receiving, setReceiving] = useState(false);
-  const saved = useRef(false);
   const closeReceive = () => {
     setReceiving(false);
-    const params = new URLSearchParams(window.location.search); params.delete("receive");
+    const params = new URLSearchParams(window.location.search);
+    params.delete("receive");
+    params.delete("received");
     const next = params.toString();
     window.history.replaceState(window.history.state, "", next ? `?${next}` : window.location.pathname);
   };
-  useEffect(() => { if (saved.current) { saved.current = false; closeReceive(); } }, [data]);
+  useEffect(() => { if (initial.received) closeReceive(); }, [initial.received]);
   const query = useDeferredValue(q.trim());
   const search = useRef<HTMLInputElement>(null);
 
@@ -241,7 +233,7 @@ export function StockWorkspace({ data, initial, form }: { data: StockOverview; i
   </div>;
 
   const receiveSheet = <Sheet open={receiving} onClose={closeReceive} title="Поступление препарата">
-    <div className="st-receive" onSubmitCapture={() => { saved.current = true; }}>
+    <div className="st-receive">
       <p className="muted small">Новая партия или докупка той же серии. Приход не правится — ошибку исправляет обратная запись.</p>
       {form}
     </div>
@@ -329,7 +321,7 @@ function ProductCards({ products, today, open, onOpen }: { products: ProductView
           <span>{p.daysLeft !== null ? <>Хватит на <b>{daysText(p.daysLeft)}</b></> : p.quantity > 0 ? (p.used90 > 0 ? "На сколько хватит — пока мало данных" : "За 90 дней не расходовался") : p.lastUsed ? `Последний расход ${dateText(p.lastUsed)}` : "Не расходовался"}</span>
           {p.nearest && <span>Срок до <b className={until(today, p.nearest) < 0 ? "st-bad" : until(today, p.nearest) <= SOON_DAYS ? "st-warn" : undefined}>{dateText(p.nearest.expiry)}</b></span>}
         </span>
-        <span className="st-spark-cap">Расход за 12 месяцев: {(total => `${total} ${unitOf(total, p.unit)}`)(p.monthly.reduce((a, m) => a + m.qty, 0))}</span>
+        <span className="st-spark-cap">Расход за 12 месяцев: {(total => `${qty(total)} ${unitOf(total, p.unit)}`)(p.monthly.reduce((a, m) => a + m.qty, 0))}</span>
         <span className="st-spark" aria-label={`Расход по месяцам: ${p.monthly.map(m => m.qty).join(", ")}`}>
           {p.monthly.map(m => <i key={m.month} style={{ height: `${Math.max(m.qty ? 12 : 4, (m.qty / max) * 100)}%` }} data-zero={m.qty ? undefined : ""} />)}
         </span>
@@ -466,7 +458,7 @@ function ProductPeek({ p, today, onClose, bare }: { p: ProductView; today: strin
     <dl className="cl-facts">
       <div><dt>В наличии</dt><dd>{qty(p.quantity)} {unitOf(p.quantity, p.unit)}</dd></div>
       <div><dt>Стоимость остатка</dt><dd>{p.value ? sum(p.value) : "—"}</dd></div>
-      <div><dt>Расход за 30 дней</dt><dd>{p.used30 ? `${p.used30} ${unitOf(p.used30, p.unit)}` : "—"}</dd></div>
+      <div><dt>Расход за 30 дней</dt><dd>{p.used30 ? `${qty(p.used30)} ${unitOf(p.used30, p.unit)}` : "—"}</dd></div>
       <div><dt>Хватит примерно</dt><dd>{p.daysLeft !== null ? `на ${daysText(p.daysLeft)}` : "—"}</dd></div>
     </dl>
 
@@ -502,7 +494,7 @@ function ProductPeek({ p, today, onClose, bare }: { p: ProductView; today: strin
             <ul>{b.trace.map(t => <li key={t.visitId}>
               <span className="nowrap">{dateShort(t.day)}</span>
               <Link href={`/cabinet/clients/${t.clientId}`}>{t.client}</Link>
-              <b className="num">{t.qty} {unitOf(t.qty, p.unit)}</b>
+              <b className="num">{qty(t.qty)} {unitOf(t.qty, p.unit)}</b>
             </li>)}</ul>
           </details> : <p className="small muted">Ещё никому не вводилась.</p>}
         </li>;

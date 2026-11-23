@@ -50,13 +50,15 @@ await withTestCabinet("dayplan", async (user) => {
     await sql`insert into glow.service_passports(service_id,product_id,norm_milli) values(${s.id},${product.id},300)`;
     await sql`insert into glow.retention_preferences(client_id,do_not_contact) values(${muted.id},true)`;
     const [visit] = await sql`insert into glow.appointments(client_id,service_id,scheduled_on,scheduled_at)
-      values(${debt.id},${s.id},glow.business_date(),'00:00') returning id`;
+      values(${debt.id},${s.id},glow.business_date()+3,'00:00') returning id`;
     await sql`select glow.close_appointment(${visit.id},gen_random_uuid(),glow.business_date(),${s.id},800000,0,null,0,500000,'cash',0,'')`;
     const [now] = await sql`insert into glow.appointments(client_id,service_id,scheduled_on,scheduled_at)
       values(${client.id},${s.id},glow.business_date(),date_trunc('minute',now() at time zone 'Asia/Tashkent')::time) returning id`;
     const [next] = await sql`insert into glow.appointments(client_id,service_id,scheduled_on,scheduled_at)
       values(${tomorrow.id},${s.id},glow.business_date()+1,'11:00'),(${muted.id},${s.id},glow.business_date()+1,'09:00') returning id`;
-    return { date: clock.day, now: now.id, next: next.id, tomorrow: tomorrow.id, service: s.id, debt: debt.id };
+    await sql`insert into glow.agreements(client_id,note,window_from,window_to)
+      values(${tomorrow.id},'Проверить будущий срок',glow.business_date()+3,glow.business_date()+5)`;
+    return { early: visit.id, date: clock.day, now: now.id, next: next.id, tomorrow: tomorrow.id, service: s.id, debt: debt.id };
   });
   await withTestCabinet("dayplan-other", async (other) => {
     const count = await other.inCabinet(
@@ -126,6 +128,10 @@ await withTestCabinet("dayplan", async (user) => {
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await authenticate(page, user, false);
+    assert.match(await page.locator("#day-bookings summary").innerText(), /Записи · 2 · завершено 1/);
+    assert.match(await page.getByText("Долги клиентов дня", {exact:true}).locator("..").innerText(), /300\s000/);
+    assert.match(await page.locator("#agreements").innerText(), /Сейчас писать некому · скоро 1/);
+    assert.equal(await page.locator(".nav-list").getByRole("link", {name:"Сегодня",exact:true}).locator(".count").textContent(), "2");
     const plan = page.locator("#day-plan"),
       close = page.locator("#day-close");
     // «Закрыть день» на «Сегодня» свёрнут в одну кнопку «Проверить день · N из M» (K, 24.11): раскрыть перед проверками.
@@ -284,9 +290,13 @@ await withTestCabinet("dayplan", async (user) => {
         );
       }
       await countCash(490000);
-      assert.match(await form.textContent(), /−10\s000/);
+      await page.reload();
+      await openDayClose();
+      assert.match(await form.locator("summary").innerText(), /Расхождение −10\s000/);
+      assert.equal(await close.locator(".dayplan-close-count").innerText(), "0 из 3");
       await countCash(500000);
-      assert.equal(await close.locator('.cday-check[aria-checked="true"]:enabled').count(), 0);
+      assert.equal(await close.locator(".dayplan-close-count").innerText(), "1 из 3");
+      assert.match(await form.locator("summary").innerText(), /Наличные сошлись/);
       const reminder = page.locator("#reminder-" + fixture.next);
       await openDayClose();
       if (!(await reminder.evaluate((el) => el.open))) await reminder.locator("summary").click();
@@ -319,9 +329,16 @@ await withTestCabinet("dayplan", async (user) => {
         (select count(*) from glow.cash_checks)::int as checks,(select count(*) from glow.payments)::int as payments`,
       );
       assert.deepEqual([r.reminders, r.checks, r.payments], [2, 2, 2]);
+      await page.goto("/cabinet/appointments/" + fixture.early);
+      await page.getByText(/Позже в погашение долга.*300\s000/).waitFor();
+      assert.match(await page.getByTestId("received-now").innerText(), /500\s000.*наличн/i);
+      assert.equal(await page.getByTestId("from-advance").count(), 0);
+      await page.goto("/cabinet");
     }
     const planVisible = (await plan.count()) > 0;
     await page.goto("/cabinet/analytics");
+    // «Аналитика» сама переходит на сохранённый период (?p=…): дождаться, иначе следующий goto прерывается (K, круг 8).
+    await page.waitForLoadState("networkidle");
     const pulse = page.locator("#cabinet-pulse"),
       advisor = page.locator("#day-advisor");
     if (insights) {
@@ -337,8 +354,6 @@ await withTestCabinet("dayplan", async (user) => {
           for (const theme of ["light", "dark"]) {
             await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
             await settleTheme(theme);
-    // «Аналитика» сама переходит на сохранённый период (?p=…): дождаться, иначе следующий goto прерывается (K, круг 8).
-    await page.waitForLoadState("networkidle");
             if (width === 375 && (await advisor.locator("article").count())) {
               await viewportShot(advisor.locator("article").last(), "advisor-action-mobile-" + theme);
             }

@@ -584,3 +584,9 @@ html .page > .pro-lock + .pro-lock .pro-lock-do small { display: none; }
   html .kpi-row-line > div { flex-wrap: wrap; row-gap: 2px; }
   html .kpi .kpi-note { -webkit-line-clamp: 3; line-clamp: 3; }
 }
+
+/* F (24.11): заголовок страницы на узком телефоне не рвётся посреди слова («Расписан/ие», «Назаров/а»).
+   Размер подстраивается под место рядом с кнопками шапки; перенос — только между словами. */
+@media (max-width: 440px) {
+  html .page-head h1 { overflow-wrap: break-word; font-size: clamp(1.25rem, calc((100vw - 248px) * 0.176), 1.625rem); }
+}

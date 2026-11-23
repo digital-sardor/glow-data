@@ -1,3 +1,4 @@
+import { formatQty } from "../stock2/quantity";
 import { Banner, Section } from "../../components/ui";
 import { cabinet, money } from "../../lib/practice";
 import type { SlotProps } from "../tier/slots";
@@ -59,12 +60,11 @@ export async function UsageReceipt({ visitId }: SlotProps["appointment"]) {
     where d.visit_id=${visitId} group by t.id,d.norm_milli having -sum(m.quantity_milli)>d.norm_milli`,
   );
   if (!row) return null;
-  const qty = (m: number) => (Number(m) / 1000).toLocaleString("ru-RU", { maximumFractionDigits: 3 });
   return (
     <div className="service-visit-field">
       <Banner tone="warn" icon="syringe">
-        <b>Перерасход · {row.name}.</b> Использовано {qty(row.actual)} {row.unit}, норма на момент приёма —{" "}
-        {qty(row.norm_milli)} {row.unit}.
+        <b>Перерасход · {row.name}.</b> Использовано {formatQty(row.actual, row.unit)}, норма на момент приёма —{" "}
+        {formatQty(row.norm_milli, row.unit)}.
       </Banner>
     </div>
   );

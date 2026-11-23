@@ -17,25 +17,28 @@ const sum = (value: number) => fullNumber(value) + " сум"; // минус — 
 
 /* Платёж или возврат в карточке клиента. Возврат больше аванса не запрещён (D-025), но требует подтверждения:
    видно, на сколько больше, и без флажка «Да, вернуть больше аванса» форма не отправится. */
-export function PaymentKindAmount({ advance, amount: initial, autoFocus, kind: initialKind = "receipt" }: {
-  advance: number; amount?: string; autoFocus?: boolean; kind?: "receipt" | "refund";
+export function PaymentKindAmount({ advance, refundable, amount: initial, autoFocus, kind: initialKind = "receipt" }: {
+  advance: number; refundable: number; amount?: string; autoFocus?: boolean; kind?: "receipt" | "refund";
 }) {
   const [kind, setKind] = useState(initialKind);
   const [amount, setAmount] = useState(initial ?? "");
   const value = Number(amount) || 0;
   const over = kind === "refund" && value > advance ? value - advance : 0;
+  const exceedsPaid = kind === "refund" && value > refundable;
   return <>
     <Field label="Операция"><Select name="kind" value={kind} onChange={event => setKind(event.target.value as "receipt" | "refund")}>
       <option value="receipt">Поступление</option>
       <option value="refund">Возврат</option>
     </Select></Field>
     <MoneyInput label="Сумма, сум" name="amount" min={1} required autoFocus={autoFocus} value={amount} onChange={event => setAmount(event.target.value)}
+      aria-invalid={exceedsPaid || undefined} aria-describedby={exceedsPaid ? "refund-limit" : undefined}
       hint={kind === "refund" ? (advance > 0 ? `В авансе ${sum(advance)}.` : "Аванса у клиента нет.") : undefined} />
-    {over > 0 && <div className="refund-warn" role="alert">
+    {exceedsPaid && <p id="refund-limit" className="field-error" role="alert">Сумма возврата больше оставшихся оплат клиентки. Можно вернуть до {sum(refundable)}.</p>}
+    {over > 0 && !exceedsPaid && <div className="refund-warn" role="alert">
       <Icon name="warn" />
       <div>
         <b>Возврат больше аванса на {sum(over)}</b>
-        <p>{advance > 0 ? `В авансе ${sum(advance)}, возвращаете ${sum(value)}.` : `Аванса нет, возвращаете ${sum(value)}.`} Клиент останется должен вам {sum(over)}. Если услуги не было или она записана по ошибке, сначала отмените её начисление обратной записью в «Платежах и начислениях» — тогда долга не будет.</p>
+        <p>{advance > 0 ? `В авансе ${sum(advance)}, возвращаете ${sum(value)}.` : `Аванса нет, возвращаете ${sum(value)}.`} Долг увеличится на {sum(over)}. Если услугу начислили по ошибке, отмените начисление обратной записью в «Платежах и начислениях».</p>
         <label className="check-row"><input type="checkbox" name="confirmOver" required /><span>Да, вернуть больше аванса</span></label>
       </div>
     </div>}

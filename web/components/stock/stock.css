@@ -133,6 +133,8 @@
 /* приход — листом по кнопке (O3) */
 .st-receive { display: grid; gap: 14px; }
 .st-receive > p { margin: 0; }
+:is(.st-receive, #receive) .ui-row { align-items: flex-start; }
+:is(.st-receive, #receive) .st-expired-warn { order: 1; flex-basis: 100%; }
 /* Подписи краёв мини-графика расхода (замечание критика: столбики без месяцев не читаются). */
 .st-spark-axis { display: flex; justify-content: space-between; margin-top: -6px; font-size: var(--t-xs); color: var(--ink-3); font-weight: 600; }
 /* Критик ноутбука, круг 2: одинокая последняя карточка — во всю ширину ряда, без пустой половины;

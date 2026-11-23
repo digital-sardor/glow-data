@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import { visitPayments } from "../lib/visit-payments.ts";
+import { estimatedMoney } from "../lib/money-format.ts";
 import { simulate } from "../features/profit/scenario.ts";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
@@ -9,6 +11,41 @@ import { authenticate, base, browserForTest } from "./local.mjs";
 
 const qa = process.env.TEST_PROFIT_PREVIEW === "1";
 const monthUrl = "/cabinet/finances?p=custom&from=2025-11-01&to=2025-11-30";
+assert.equal(estimatedMoney(23_165_618), "23,2 млн сум");
+const addedWeekday = simulate(Array.from({length: 5}, () => ({weekday: 1, minutes: 0, exception: false, rent: 0})),
+  [], 1_000_000, {weekday: 1, mode:"add", start:540, end:1080, pricePercent:0});
+assert.deepEqual([addedWeekday.affected, addedWeekday.delta], [5,45_000_000]);
+await withTestCabinet("profit-receipt", async user => user.inCabinet(async sql => {
+  const [customer] = await sql`insert into glow.clients(name) values ('Учебная клиентка чека') returning id`;
+  const [service] = await sql`insert into glow.services(name) values ('Учебная услуга') returning id`;
+  async function visit(advance) {
+    const [a] = await sql`insert into glow.appointments(client_id,scheduled_on,scheduled_at)
+      values(${customer.id},glow.business_date(),'10:00') returning id`;
+    const [v] = await sql`select visit_id from glow.close_appointment(${a.id},gen_random_uuid(),glow.business_date(),
+      ${service.id},800000,0,null,0,0,'cash',${advance},'')`;
+    return v.visit_id;
+  }
+  const payment = amount => sql`select glow.record_payment(${customer.id},glow.business_date(),${amount},'cash','receipt',gen_random_uuid()) as id`;
+  const summary = id => visitPayments(sql, customer.id, id);
+  const first = await visit(0);
+  const [received] = await payment(300000);
+  assert.deepEqual(await summary(first), {paid:0n, method:null, advance:0n, later:300000n, shared:0n, uncertain:false});
+  await sql`select glow.reverse_entry('payments',${received.id},glow.business_date())`;
+  assert.equal((await summary(first)).later, 0n);
+  await payment(1120000);
+  const second = await visit(320000);
+  assert.equal((await summary(first)).later, 800000n);
+  assert.equal((await summary(second)).advance, 320000n);
+  const third = await visit(0);
+  await payment(300000);
+  for (const id of [second, third]) {
+    const totals = await summary(id);
+    assert.deepEqual([totals.later,totals.shared], [0n,300000n]);
+  }
+  await payment(980000);
+  assert.equal((await summary(second)).later, 480000n);
+  assert.equal((await summary(third)).later, 800000n);
+}));
 await withTestCabinet("profit", async (user) => {
   const fixture = await user.inCabinet(async (sql) => {
     const [client] = await sql`insert into glow.clients(name) values('Учебная клиентка') returning id`;
@@ -240,6 +277,11 @@ await withTestCabinet("profit", async (user) => {
       }
     };
     await authenticate(page, user, false);
+    await navigate("/cabinet/finances");
+    await page.getByRole("link", { name:"Внести расход" }).click();
+    await page.getByLabel("Категория", {exact:true}).waitFor();
+    await page.reload();
+    await page.getByLabel("Категория", {exact:true}).waitFor();
     await navigate("/cabinet/settings#expenses");
     if (qa || (await page.locator("#expenses").count())) {
       await user.inCabinet(async (sql) => {
@@ -247,7 +289,8 @@ await withTestCabinet("profit", async (user) => {
           await sql`select count(*)::int as n from glow.expenses where recorded_on='2025-10-31' and category='Связь'`;
         assert.equal(missed.n, 1, "Расход за прошлый месяц появился при первом открытии журнала");
       });
-      await page.locator("#expenses summary").filter({ hasText: "Добавить расход" }).click();
+      if (!(await page.getByLabel("Категория", { exact: true }).isVisible()))
+        await page.locator("#expenses summary").filter({ hasText: "Добавить расход" }).click();
       await page.getByLabel("Категория", { exact: true }).fill("Учебная связь");
       await page.getByLabel("Сумма расхода").fill("10000");
       await page.getByRole("button", { name: "Сохранить расход", exact: true }).click();
@@ -277,6 +320,10 @@ await withTestCabinet("profit", async (user) => {
             for (const selector of selectors) {
               const block = page.locator(selector);
               if (!qa && !(await block.count())) continue;
+              if (!(await block.isVisible())) {
+                await navigate(path.split("#")[0] + selector);
+              }
+              await block.waitFor({state:"visible"}).catch(err => { throw new Error("Не виден " + path + selector, {cause:err}); });
               await block.scrollIntoViewIfNeeded();
               assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
               if (process.env.TEST_SCREENSHOT_DIR) {
@@ -306,7 +353,7 @@ await withTestCabinet("profit", async (user) => {
       await navigate("/cabinet/finances?p=this-month");
       assert.match(await forecast.innerText(), /В незакрытых записях по прайсу и планам — 1\s*000\s*000/);
       if (process.env.TEST_PROFIT_RETENTION === "1")
-        assert.match(await forecast.innerText(), /верхняя оценка выручки — 2\s*800\s*000/);
+        assert.match(await forecast.innerText(), /верхняя оценка выручки — 2,8 млн сум/);
       await navigate(monthUrl);
       await forecast.getByText("Что если изменить график или цены").click();
       await forecast.getByLabel("Поднять цены на 10 %").check();
@@ -314,7 +361,7 @@ await withTestCabinet("profit", async (user) => {
     }
     if (qa || (await page.locator("#cash-check").count())) {
       const cash = page.locator("#cash-check");
-      await cash.getByText("Пересчитать кассу", { exact: true }).click();
+      await cash.getByText("Сверить кассу", { exact: true }).click();
       await cash.getByLabel("Наличные на начало дня").fill("500000");
       await cash.getByLabel("Наличные при пересчёте").fill("500000");
       await cash.getByRole("button", { name: "Сохранить сверку" }).click();
@@ -379,7 +426,7 @@ await withTestCabinet("profit", async (user) => {
       await Promise.all([
         page.waitForResponse(
           (response) =>
-            new URL(response.url()).pathname === "/cabinet/settings#expenses" &&
+            new URL(response.url()).pathname === "/cabinet/settings" &&
             response.request().method() === "POST" &&
             response.ok()
         ),
@@ -398,7 +445,7 @@ await withTestCabinet("profit", async (user) => {
       await Promise.all([
         page.waitForResponse(
           (response) =>
-            new URL(response.url()).pathname === "/cabinet/settings#expenses" &&
+            new URL(response.url()).pathname === "/cabinet/settings" &&
             response.request().method() === "POST" &&
             response.ok()
         ),
@@ -410,6 +457,31 @@ await withTestCabinet("profit", async (user) => {
       );
       assert.equal(proTier?.value, "pro");
     }
+    const checkDay = "2025-11-25";
+    const lossId = await user.inCabinet(async sql => {
+      await sql`select glow.record_payment(${fixture.client},${checkDay},350050,'cash','receipt',gen_random_uuid())`;
+      const [refund] = await sql`select glow.record_payment(${fixture.client},${checkDay},200000,'cash','refund',gen_random_uuid()) as id`;
+      await sql`select glow.reverse_entry('payments',${refund.id},${checkDay})`;
+      const [loss] = await sql`select glow.stock2_post(${fixture.batch},${checkDay},-200,'loss',null,null,null,gen_random_uuid(),'Учебные потери') as id`;
+      return loss.id;
+    });
+    const selected = "/cabinet/finances?p=custom&from=" + checkDay + "&to=" + checkDay;
+    await navigate(selected);
+    const loss = page.getByTestId("stock-losses");
+    assert.match(await loss.innerText(), /100\s000 сум/);
+    assert.match(await page.locator("#profit").innerText(), /потери препаратов: 100\s000 сум/i);
+    await checkCashText(page.locator("#cash-check"));
+    await page.goto("/cabinet?day=" + checkDay + "#day-cash");
+    await checkCashText(page.locator("#day-cash"));
+    async function checkCashText(panel) {
+      await panel.getByText(/Наличными получено 350\s050 сум, выдано 0 сум, на расходы ушло 0 сум/).waitFor();
+      await panel.getByText(/Движение за день с учётом отмен · 350\s050 сум/).waitFor();
+    }
+    await navigate(selected + "&client=" + fixture.client);
+    assert.equal(await loss.count(), 0, "потери всего кабинета не отнесены к клиентке");
+    await user.inCabinet(sql => sql`select glow.reverse_entry('stock',${lossId},${checkDay})`);
+    await navigate(selected);
+    assert.equal(await loss.count(), 0, "отменённые в тот же день потери дают ноль");
     assert.deepEqual(errors, []);
   } finally {
     await browser.close();

@@ -3,7 +3,8 @@ import { ActionLink, Icon, Section } from "../../components/ui";
 import { Meter } from "../../components/ui/meters";
 import { durationText, MonthLoad, WeekGrid, type WeekDay } from "../../components/ui/week";
 import { can } from "../../lib/features";
-import { cabinet, dateShort, dateText, money, windowText } from "../../lib/practice";
+import { cabinet, dateShort, dateText, windowText } from "../../lib/practice";
+import { estimatedMoney } from "../../lib/money-format";
 import { capacity, schedulePeriod } from "./data";
 import { uzbekHoliday } from "./holidays";
 import { placeFor } from "./workplaces";
@@ -57,8 +58,19 @@ async function Week({ date }: { date: string }) {
   const from = starts.length ? Math.floor(Math.min(...starts) / 60) : 9;
   const to = ends.length ? Math.min(24, Math.ceil(Math.max(...ends) / 60)) : 18;
   const caption = windowText(monday, sunday);
-  // Очень короткая запись или длинная подпись идут списком, где помещаются все строки и остаётся ссылка на приём.
-  const list = days.some(day => day.appointments.some(item => item.minutes < 30 || item.client.length > 48 || (item.service?.length ?? 0) > 64));
+  // Записи упорядочены по началу. Если дорожки слишком тесны для имён, включаем список.
+  const list = days.some(day => {
+    let active: { end: number; longName: boolean }[] = [];
+    for (const item of day.appointments) {
+      if (item.minutes < 30 || item.client.length > 48 || (item.service?.length ?? 0) > 64) return true;
+      const start = minutesOf(item.time);
+      active = active.filter(other => other.end > start);
+      const longName = item.client.trim().split(/\s+/)[0].length > 8;
+      if (active.length >= 2 || (active.length === 1 && (longName || active[0].longName))) return true;
+      active.push({ end: start + item.minutes, longName });
+    }
+    return false;
+  });
   const weekDays: WeekDay[] = days.map((day, index) => ({
     key: day.date, weekday: weekdays[index], date: dateShort(day.date),
     today: day.date === clock.day, href: viewLink(day.date, "day"), off: day.appointments.length ? undefined : day.off,
@@ -67,10 +79,12 @@ async function Week({ date }: { date: string }) {
     items: day.appointments.map(item => ({
       id: item.id, start: item.time, minutes: item.minutes, title: item.client,
       sub: item.service ?? undefined, href: `/cabinet/appointments/${item.id}`,
-      state: item.done ? "done" : "planned", note: !item.done && item.confirmed ? "Подтвердила" : undefined,
+      state: item.done ? "done" : "planned",
+      note: <>{!item.done && item.confirmed && <span>Подтвердила</span>}
+        <span className="schedule-first-name" aria-hidden="true">{item.client.trim().split(/\s+/)[0]}</span></>,
     })),
   }));
-  return <Section title={caption} className={list ? "schedule-week-list" : undefined} action={<PeriodNav previous={addDays(monday, -7)} next={addDays(monday, 7)} view="week" />}>
+  return <Section title={caption} className={list ? "schedule-week schedule-week-list" : "schedule-week"} action={<PeriodNav previous={addDays(monday, -7)} next={addDays(monday, 7)} view="week" />}>
     <WeekGrid days={weekDays} from={from} to={to} caption={caption} />
     <HolidayList holidays={holidays} />
   </Section>;
@@ -133,7 +147,7 @@ export async function CapacityCard({ date, view }: { date: string; view?: Schedu
         <ActionLink href="/cabinet/settings#schedule-work" size="sm">К графику</ActionLink></div>}
     {estimate.minutes > 0 && <div className="ui-stack schedule-estimate">
       <p>Свободно до конца месяца: <b>{durationText(estimate.minutes)}</b>
-        {estimate.value !== null && <> · около <b>{money(estimate.value)}</b></>}
+        {estimate.value !== null && <> · около <b>{estimatedMoney(Number(estimate.value))}</b></>}
       </p>
       <p className="small muted">{estimate.value === null
         ? "Чтобы оценить сумму, нужны закрытые приёмы с начислениями."

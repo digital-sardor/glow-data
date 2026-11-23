@@ -24,6 +24,9 @@ await withTestCabinet("core", async user => {
     const failures = [];
     page.on("pageerror", error => failures.push(error.message));
     await authenticate(page, user, false);
+    await page.goto("/cabinet#quick-appointment");
+    assert.equal(await page.getByRole("dialog").getByLabel("Время записи").inputValue(), "");
+    await page.keyboard.press("Escape");
     await page.getByRole("button", { name: "Профиль и настройки" }).filter({ visible: true }).first().click();
     const sheet = page.getByRole("dialog", { name: "Профиль" });
     await sheet.locator('button[value="pro"][aria-checked="true"]').waitFor();
@@ -32,6 +35,7 @@ await withTestCabinet("core", async user => {
     await sheet.getByRole("link", { name: "Настройки", exact: true }).click();
     await page.waitForURL("**/cabinet/settings");
     await page.getByRole("navigation", { name: "Группы настроек" }).waitFor();
+    assert.equal(await page.getByRole("link", { name: /^Расходы/ }).count(), 0);
     for (const width of [375, 1440]) {
       await page.setViewportSize({ width, height: width === 375 ? 812 : 900 });
       for (const theme of ["light", "dark"]) {
@@ -56,7 +60,8 @@ await withTestCabinet("core", async user => {
     await page.goto("/cabinet/analytics");
     await page.getByText("Приёмов в кабинете", { exact: false }).waitFor();
     const lock = page.getByRole("region", { name: "Аналитика — в Pro" });
-    assert.equal(await lock.locator(".pro-lock-figure").innerText(), "0");
+    assert.equal(await page.locator(".pro-lock-figure").count(), 0);
+    await page.getByText(/появятся после первых приёмов/).waitFor();
     await page.getByRole("link", { name: "Открыть в Pro" }).click();
     await page.getByRole("radio", { name: /^Pro/ }).click();
     await page.locator('form[aria-busy="false"] button[value="pro"][aria-checked="true"]').waitFor();

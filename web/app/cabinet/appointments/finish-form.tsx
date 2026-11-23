@@ -10,14 +10,15 @@ import layout from "./visit-layout.module.css";
 import { PhotoOptions } from "./photo-options";
 import { Term } from "../../../components/ui/term";
 import { OnceHint } from "../../../components/ui/once-hint";
+import { draftMilli, formatQty, unitOf } from "../../../features/stock2/quantity";
 import { FractionalUse } from "../../../features/stock2/fractional-use";
 import { useCan } from "../../../features/tier/client";
 import { VisitEditorContext, type VisitPreset } from "../../../features/services/visit-context";
 import { fullNumber } from "../../../lib/money-format";
 
-export type BatchChoice = { id: string; name: string; series: string; quantity: string; unit: string; cost: string };
+export type BatchChoice = { productId: string; id: string; name: string; series: string; quantity: string; unit: string; cost: string };
 
-const units = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 3 });
+
 const number = (value: string) => {
   const parsed = Number(value);
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 0;
@@ -30,6 +31,7 @@ const windows = [["2", "через 2 недели"], ["3-4", "через 3–4 �
    оплата с переключателем аванса, следующий этап чипами, итог и «Завершить» у нижнего края. */
 const draftKey = (id: string) => `glow-close-draft:${id}`;
 type CloseDraft = {
+  quantityVersion?: 2;
   serviceName: string; amounts: { price: string; discount: string; received: string }; batch: string; quantity: string;
   nextWindow: string; useAdvance: boolean; agreement: string; notes: string; from: string; to: string; freeOk: boolean;
 };
@@ -40,13 +42,16 @@ export function ClearCloseDraft({ appointmentId }: { appointmentId: string }) {
   return null;
 }
 
-export function FinishForm({ save, appointmentId, requestKey, service, price, batches, photos, advance, advanceValue, aside, fields, sideTools, photoTools, initialPreset, back, early }: {
+export function FinishForm({ save, appointmentId, requestKey, service, price, pricedServices, batches, photos, advance, advanceValue, aside, fields, discountField, sideTools, photoTools, initialPreset, norms, back, early }: {
   save: (state: FormState, data: FormData) => Promise<FormState>;
+  norms: Record<string, { product: string; milli: number }>;
+  pricedServices: string[];
   appointmentId: string; requestKey: string; service: string; price: string; batches: BatchChoice[];
   photos: Photo[]; advance: string; advanceValue: string;
   /** Справа на ноутбуке под итогом (прошлый визит, заметки); на телефоне — после формы. */
   aside?: React.ReactNode;
   fields?: React.ReactNode;
+  discountField?: React.ReactNode;
   sideTools?: React.ReactNode;
   photoTools?: React.ReactNode;
   initialPreset?: VisitPreset | null;
@@ -61,10 +66,10 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
   const initialService = initialPreset?.service ?? service;
   const initialPrice = initialPreset?.price ?? price;
   const initialBatch = initialPreset?.batch ?? "";
-  const initialQuantity = initialPreset?.quantity ?? "1";
+  const initialQuantity = initialPreset?.quantity ?? "";
   const [serviceName, setServiceName] = useState(initialService);
   // Раскрыто сразу, только если цену или услугу надо ввести; дальше открытием управляет пользователь.
-  const [editOpen] = useState(() => !number(initialPrice) || !initialService);
+  const [editOpen, setEditOpen] = useState(() => !number(initialPrice) || !initialService);
   const [batch, setBatch] = useState(initialBatch);
   const [quantity, setQuantity] = useState(initialQuantity);
   const [nextWindow, setNextWindow] = useState("");
@@ -77,13 +82,23 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
   const [restored, setRestored] = useState(false);
   const loaded = useRef(false);
 
+  function normFor(service: string, batchId: string) {
+    const norm = Object.hasOwn(norms, service) ? norms[service] : undefined;
+    return norm && batches.find(item => item.id === batchId)?.productId === norm.product &&
+      (fractional || norm.milli % 1000 === 0) ? norm.milli : undefined;
+  }
+  function defaultQuantity(service: string, batchId: string) {
+    const norm = normFor(service, batchId);
+    return norm ? formatQty(norm).replace(/\s/g, "") : "";
+  }
   // Черновик (находка U № 8): всё введённое живёт в браузере, пока приём не закрыт, — звонок или перезагрузка не стирают форму.
   useEffect(() => {
     try {
       const raw = localStorage.getItem(draftKey(appointmentId));
       if (raw) {
         const d = JSON.parse(raw) as CloseDraft;
-        setServiceName(d.serviceName); setAmounts(d.amounts); setQuantity(d.quantity); setNextWindow(d.nextWindow);
+        if (!d.amounts.price.trim()) setEditOpen(true);
+        setServiceName(d.serviceName); setAmounts(d.amounts); setQuantity(!d.quantityVersion && d.quantity === "1" ? defaultQuantity(d.serviceName, d.batch) : d.quantity.replace(".", ",")); setNextWindow(d.nextWindow);
         setUseAdvance(d.useAdvance); setAgreement(d.agreement); setNotes(d.notes); setRange({ from: d.from, to: d.to }); setFreeOk(d.freeOk);
         setBatch(batches.some(item => item.id === d.batch) ? d.batch : "");
         setRestored(true);
@@ -95,7 +110,7 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
   }, [appointmentId]);
   useEffect(() => {
     if (!loaded.current) return;
-    const d: CloseDraft = { serviceName, amounts, batch, quantity, nextWindow, useAdvance, agreement, notes, from: range.from, to: range.to, freeOk };
+    const d: CloseDraft = { quantityVersion: 2, serviceName, amounts, batch, quantity, nextWindow, useAdvance, agreement, notes, from: range.from, to: range.to, freeOk };
     const touched = serviceName !== initialService || amounts.price !== initialPrice || amounts.discount || amounts.received
       || batch !== initialBatch || quantity !== initialQuantity || nextWindow
       || useAdvance || agreement || notes || range.from || range.to;
@@ -136,7 +151,7 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
     setAmounts(current => ({ ...current, [key]: event.target.value }));
   const chosen = batches.find(item => item.id === batch);
   const left = chosen ? Math.max(0, Math.floor(Number(chosen.quantity))) : 0;
-  const entered = Number(quantity.replace(",", "."));
+  const entered = (draftMilli(quantity) ?? 0) / 1000;
   const hasPayment = amounts.received.trim() !== "";
   const used = Number.isFinite(entered) && entered > 0 ? (fractional ? entered : Math.floor(entered)) : 0;
   const cost = Math.round(Number(chosen?.cost ?? 0) * used);
@@ -144,6 +159,7 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
   const step = (delta: number) => setQuantity(String(Math.min(Math.max(1, used + delta), left || 1)));
 
   const priced = number(amounts.price) > 0;
+  const needsCustomPrice = serviceName.trim() && !amounts.price.trim() && !pricedServices.includes(serviceName.trim().toLowerCase());
   // Цена 0 — не ошибка, но частая опечатка (находка U № 3): просим подтвердить, что приём бесплатный.
   const free = amounts.price.trim() !== "" && amounts.price.replace(/\s/g, "") !== "" && Number(amounts.price.replace(/\s/g, "")) === 0;
   const editor = { service: serviceName, discount: amounts.discount, batch, quantity, apply: applyPreset };
@@ -184,16 +200,18 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
           <div className="svc-sum">
             <Icon name="sparkle" />
             <div><b>{serviceName || "Услуга не указана"}</b>
-              <small>{priced ? `Цена ${sum(number(amounts.price))}` : "Цена не указана"}{number(amounts.discount) > 0 && ` · скидка ${sum(number(amounts.discount))}`}</small></div>
+              <small>{priced || free ? `Цена ${sum(number(amounts.price))}` : "Цена не указана"}{number(amounts.discount) > 0 && ` · скидка ${sum(number(amounts.discount))}`}</small></div>
           </div>
+          {needsCustomPrice && <p className="field-hint field-warn" role="status"><Icon name="warn" />Услуга не из прайса — укажите цену</p>}
           <Disclosure summary="Изменить услугу или цену" icon="edit" quiet open={editOpen}>
             <div className="svc-card">
-              <Input label="Услуга" name="service" value={serviceName} onChange={event => setServiceName(event.target.value)} maxLength={160} required />
+              <Input label="Услуга" name="service" value={serviceName} onChange={event => { setServiceName(event.target.value); setQuantity(defaultQuantity(event.target.value, batch)); }} maxLength={160} required />
               <Row>
                 <MoneyInput label="Цена, сум" name="price" required value={amounts.price} onChange={update("price")} />
                 <MoneyInput label="Скидка, сум" name="discount" value={amounts.discount} onChange={update("discount")} placeholder="0"
                   aria-invalid={discountWrong || undefined} />
               </Row>
+              <VisitEditorContext.Provider value={editor}>{discountField}</VisitEditorContext.Provider>
             </div>
           </Disclosure>
           {discountWrong && <p className="field-hint field-error" role="alert">Скидка больше цены.</p>}
@@ -215,12 +233,12 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
           {batches.length > 0 && <OnceHint id="batch">Выберите, из какой упаковки вы работали. Так нужное количество спишется со склада.</OnceHint>}
           {/* Настоящий список прозрачен поверх карточки: свой выбор (меню или лист снизу), клавиатура и тесты работают как с обычным полем. */}
           <Select wrap={chosen ? "batch-pick is-chosen" : "batch-pick"} name="batch" aria-label="Партия" value={batch}
-            onChange={event => { setBatch(event.target.value); setQuantity("1"); }} disabled={!batches.length}
+            onChange={event => { setBatch(event.target.value); setQuantity(defaultQuantity(serviceName, event.target.value)); }} disabled={!batches.length}
             face={<>
               <span className="batch-letter" aria-hidden="true">{chosen ? chosen.series.slice(0, 2) : <Icon name="syringe" />}</span>
               <span className="batch-pick-text" aria-hidden="true">
                 <b>{chosen ? `${chosen.name} · партия ${chosen.series}` : batches.length ? "Без препарата" : "Партий с остатком нет"}</b>
-                <small>{chosen ? `Осталось ${units.format(Number(chosen.quantity))} (${chosen.unit})` : batches.length ? "Выбрать партию" : "Приход — в разделе «Препараты»"}</small>
+                <small>{chosen ? `Осталось ${formatQty(Math.round(Number(chosen.quantity) * 1000), chosen.unit)}` : batches.length ? "Выбрать партию" : "Приход — в разделе «Препараты»"}</small>
               </span>
               {chosen && !fractional && <span className="cells" aria-hidden="true">
                 {Array.from({ length: Math.min(left, 10) }, (_, index) => <i key={index} className={index < used ? "used" : undefined} />)}
@@ -230,11 +248,11 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
             </>}>
             <option value="">Без препарата</option>
             {batches.map(item => <option key={item.id} value={item.id}>
-              {item.name} · Партия {item.series} · {units.format(Number(item.quantity))} ({item.unit})
+              {item.name} · Партия {item.series} · {formatQty(Math.round(Number(item.quantity) * 1000), item.unit)}
             </option>)}
           </Select>
-          {!batches.length && <p className="field-hint"><a href="/cabinet/stock">Открыть «Препараты»</a></p>}
-          {chosen && fractional && <FractionalUse batch={chosen} batches={batches} quantity={quantity} onChange={setQuantity} />}
+          {!batches.length && <p className="field-hint"><a className="btn btn-quiet" href="/cabinet/stock">Открыть «Препараты»</a></p>}
+          {chosen && fractional && <FractionalUse batch={chosen} batches={batches} quantity={quantity} onChange={setQuantity} norm={normFor(serviceName, batch)} />}
           {chosen && !fractional && <div className="stepper-row">
             <span className="stepper-label" id="used-label">Израсходовано</span>
             <div className="stepper" role="group" aria-labelledby="used-label">
@@ -243,7 +261,7 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
                 aria-label="Количество из партии" value={quantity} onChange={event => setQuantity(event.target.value)} />
               <button type="button" aria-label="Больше" onClick={() => step(1)} disabled={left > 0 && used >= left}><Icon name="plus" /></button>
             </div>
-            <span className="stepper-unit">{chosen.unit}</span>
+            <span className="stepper-unit">{quantity ? unitOf(used, chosen.unit) : chosen.unit}</span>
           </div>}
           {/* Мягкое предупреждение (P3, критик-косметолог): цена ниже стоимости препарата — чаще ошибка в цене или количестве. Не запрещает. */}
           {chosen && priced && due < cost && <p className="field-hint field-warn" role="status"><Icon name="warn" />

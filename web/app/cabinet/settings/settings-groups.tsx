@@ -19,7 +19,11 @@ export function SettingsGroups({ groups, footer }: { groups: SettingsGroup[]; fo
       ?? groups.find(item => document.getElementById(`panel-${item.id}`)?.querySelector(`[id="${CSS.escape(hash)}"]`));
     setOpen(group?.id ?? null);
     if (group?.id === hash) window.scrollTo({ top: 0 });
-    else requestAnimationFrame(() => document.getElementById(hash)?.scrollIntoView({ block: "start" }));
+    else requestAnimationFrame(() => {
+      const target = document.getElementById(hash);
+      for (let parent = target?.closest("details"); parent; parent = parent.parentElement?.closest("details")) parent.open = true;
+      target?.scrollIntoView({ block: "start" });
+    });
   }, [groups]);
 
   useEffect(() => {

@@ -286,10 +286,14 @@ end $$;
 
 create or replace function glow.cash_day(p_day date) returns table(incoming bigint, outgoing bigint, expenses bigint)
 language sql stable as $$
-  select coalesce(sum(amount_sum) filter(where kind='receipt'),0)::bigint,
-    coalesce(sum(amount_sum) filter(where kind='refund'),0)::bigint,
+  select coalesce(sum(net_amount) filter(where original_kind='receipt'),0)::bigint,
+    coalesce(sum(net_amount) filter(where original_kind='refund'),0)::bigint,
     (select coalesce(sum(amount_sum),0)::bigint from glow.expenses where recorded_on=p_day and cash_paid)
-  from glow.payments where recorded_on=p_day and method='cash'
+  from (
+    select case when reversal_of is null then kind when kind='receipt' then 'refund' else 'receipt' end as original_kind,
+      case when reversal_of is null then amount_sum else -amount_sum end as net_amount
+    from glow.payments where recorded_on=p_day and method='cash'
+  ) as cash_entries
 $$;
 
 create table if not exists glow.installment_schedules (

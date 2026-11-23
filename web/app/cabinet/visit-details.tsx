@@ -1,3 +1,4 @@
+import { formatQty } from "../../features/stock2/quantity";
 import { Icon, Money, Tag } from "../../components/ui";
 import type { Visit } from "../../lib/history";
 import type { Photo } from "../../lib/photo-metadata";
@@ -22,7 +23,7 @@ export function VisitDetails({ visit, back, showDate = true }: { visit: Visit; b
       </li>)}
       {visit.stock.map(item => <li key={item.id} className={item.reversed ? "reversed" : undefined}>
         <Icon name="syringe" />
-        <span>{item.name} · <span className="nowrap">Партия {item.series}</span> · {item.quantity.toLocaleString("ru-RU", { maximumFractionDigits: 3 })} {item.unit}{item.reversed && " · Списание отменено"}</span>
+        <span>{item.name} · <span className="nowrap">Партия {item.series}</span> · {formatQty(Math.round(item.quantity * 1000), item.unit)}{item.reversed && " · Списание отменено"}</span>
       </li>)}
     </ul>}
     {visit.notes && <p className="small muted">{visit.notes}</p>}

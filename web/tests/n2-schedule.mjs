@@ -8,6 +8,7 @@ import { join, resolve } from "node:path";
 import ts from "typescript";
 import { withTestCabinet } from "./helpers/n2-cabinet.mjs";
 import { authenticate, base, browserForTest } from "./local.mjs";
+import { audit } from "./n2-layout.mjs";
 
 // Загружаем серверные функции Next.js для проверки в scoped-транзакции без HTTP.
 const require = createRequire(import.meta.url);
@@ -394,10 +395,52 @@ async function uiChecks(user, fixture) {
     await page.getByRole("button", { name: "Подтвердить" }).click();
     await page.getByRole("button", { name: "Снять отметку" }).waitFor();
     await page.getByText("Перенести запись", { exact: true }).click();
+    const past = addDays(fixture.today, -1);
+    await user.inCabinet(async sql => {
+      const [long] = await sql`insert into glow.services(name,minutes) values ('Приём · 75 минут',75) returning id`;
+      await sql`insert into glow.appointments(client_id,service_id,scheduled_on,scheduled_at)
+        values(${fixture.client}, ${long.id}, ${past}, '14:00'), (${fixture.client}, ${fixture.service}, ${past}, '16:00')`;
+    });
+    const movePage = `**/cabinet/appointments/${fixture.appointment}`;
+    const submitMove = page.getByRole("button", { name: "Перенести", exact: true });
+    const release = Promise.withResolvers();
+    const lookup = request => request.method() === "POST" && request.headers()["next-action"] && new URL(request.url()).pathname.endsWith(fixture.appointment);
+    await page.route(movePage, async route => {
+      if (lookup(route.request())) await release.promise;
+      await route.continue();
+    });
+    await Promise.all([page.waitForRequest(lookup), page.getByLabel("Новая дата").fill(fixture.today)]);
+    await page.getByLabel("Новая дата").fill(fixture.thu);
+    await page.getByLabel("Новая дата").fill(past);
+    await page.getByText("Дата уже прошла.").waitFor();
+    const conflict = page.getByText("В это время уже есть запись. Перенести можно и так.");
+    await page.getByLabel("Новое время").fill("14:30");
+    assert.equal(await submitMove.isDisabled(), true);
+    await submitMove.evaluate(button => button.click());
+    assert.equal(new URL(page.url()).pathname, "/cabinet/appointments/" + fixture.appointment, "Занятость ещё не загружена, перенос не отправляется");
+    release.resolve();
+    await conflict.waitFor();
+    await page.unroute(movePage);
+    await page.getByLabel("Новое время").fill("15:15");
+    await conflict.waitFor({ state: "hidden" });
+    await page.getByLabel("Длительность, мин").fill("46");
+    await conflict.waitFor();
+    await page.getByLabel("Длительность, мин").fill("45");
+    await conflict.waitFor({ state: "hidden" });
+    await page.getByLabel("Новое время").fill("16:00");
+    await conflict.waitFor();
+    await page.getByRole("button", { name: "Перенести", exact: true }).click();
+    await page.waitForURL(`**/cabinet?day=${past}`);
+    await page.goto(`/cabinet/appointments/${fixture.appointment}`);
+    await page.getByText("Перенести запись", { exact: true }).click();
+    await page.getByLabel("Новая дата").fill(fixture.tue);
     await page.getByLabel("Новое время").fill("13:30");
     await page.getByRole("button", { name: "Перенести", exact: true }).click();
     await page.waitForURL(`**/cabinet?day=${fixture.tue}`);
     const moved = page.locator(`a[href="/cabinet/appointments/${fixture.appointment}"]`).filter({ hasText: "13:30" });
+    await moved.first().waitFor({state: "attached"});
+    const bookedList = page.locator("#day-bookings details:not([open]) > summary").first();
+    if (await bookedList.count()) await bookedList.click();
     await moved.first().click();
     await page.getByText(/13:30–14:15/).waitFor();
     await page.getByRole("button", { name: "Подтвердить" }).waitFor();
@@ -405,12 +448,20 @@ async function uiChecks(user, fixture) {
     await page.goto(`/cabinet?day=${fixture.wed}#quick-appointment`);
     const booking = page.getByRole("dialog", { name: "Записать клиента" });
     await booking.waitFor();
+    const [next] = await user.inCabinet(sql => freeSlots(fixture.wed, addDays(fixture.wed, 7), 60, sql));
+    assert.equal(await booking.getByLabel("Дата записи").inputValue(), next.date);
+    assert.equal(await booking.getByLabel("Время записи").inputValue(), next.time);
+    assert.equal(await booking.getByText(/выходит за рабочие часы|Нерабочий день/).count(), 0);
+    await booking.getByLabel("Дата записи").fill(fixture.wed);
     await booking.getByText("Нерабочий день. Запись можно сохранить.").waitFor();
     await booking.getByLabel("Клиент", { exact: true }).fill("Вымышленная клиентка · график");
     await booking.getByLabel("Время записи").fill("11:20");
     await booking.getByLabel("Длительность, мин").fill("30");
     await booking.getByRole("button", { name: "Записать", exact: true }).click();
-    await page.getByRole("link", { name: /Вымышленная клиентка · график/ }).waitFor();
+    const newBooking = page.locator("#day-bookings .appt").filter({hasText: "Вымышленная клиентка · график"});
+    await newBooking.waitFor({state:"attached"});
+    if (!(await newBooking.isVisible())) await page.locator("#day-bookings details:not([open]) > summary").click();
+    await newBooking.waitFor();
     assert.equal(await user.inCabinet(async sql => (await sql`select a.duration_minutes from glow.appointments a
       join glow.clients c on c.id = a.client_id where c.name = 'Вымышленная клиентка · график'`)[0]?.duration_minutes), 30);
 
@@ -430,11 +481,17 @@ async function uiChecks(user, fixture) {
     await page.goto(`/cabinet?day=${shortDay}&view=week`);
     await page.locator(`.schedule-week-list .wk a[href="/cabinet/appointments/${short}"]`).waitFor();
 
+    await user.inCabinet(async sql => {
+      const [client] = await sql`insert into glow.clients(name) values ('Нилуфар Юсупова') returning id`;
+      await sql`insert into glow.appointments (client_id, service_id, scheduled_on, scheduled_at, duration_minutes)
+        values (${client.id}, ${fixture.service}, ${fixture.tue}, '13:30', 45)`;
+    });
     const captureDirectory = process.env.N2_SCHEDULE_CAPTURE;
     if (captureDirectory) await mkdir(captureDirectory, { recursive: true });
     const visualPages = [
       ["settings", "/cabinet/settings#settings-schedule", /^График работы$/],
       ["week", `/cabinet?day=${fixture.tue}&view=week`, /[0-9]+.*–.*[0-9]+/],
+      ["day", `/cabinet?day=${fixture.tue}`, /^Расписание$/],
       ["month", `/cabinet?day=${fixture.tue}&view=month`, /Загрузка месяца/],
       ["appointment", `/cabinet/appointments/${fixture.appointment}`, /Подтверждение записи/],
       ...(advanced ? [
@@ -462,10 +519,41 @@ async function uiChecks(user, fixture) {
               }
             } else if (name === "appointment") {
               await screen.getByRole("group", { name: "Подтверждение записи" }).waitFor();
+              await screen.getByText("Перенести запись", { exact: true }).click();
+              await screen.getByLabel("Новая дата").fill(past);
+              await screen.getByLabel("Новое время").fill("14:30");
+              await screen.getByText("В это время уже есть запись. Перенести можно и так.").waitFor();
             } else {
               await screen.getByRole("heading", { name: heading }).first().waitFor();
             }
             await screen.waitForFunction(value => document.documentElement.dataset.theme === value, theme);
+            if (name === "appointment") {
+              const moveForm = screen.locator("form:has(.schedule-move-status)");
+              await moveForm.scrollIntoViewIfNeeded();
+              assert.deepEqual(await screen.evaluate(audit, {touch, scope: "form:has(.schedule-move-status)", viewportWidth: width}), [], "Вёрстка открытой формы переноса");
+              if (captureDirectory) await moveForm.screenshot({ path: join(captureDirectory, `move-warning-${width}-${theme}.png`) });
+            }
+            if (name === "week") {
+              await screen.evaluate(() => document.fonts.ready);
+              assert.ok(await screen.locator(".schedule-week").evaluate(card =>
+                Math.abs(card.getBoundingClientRect().width - document.querySelector(".page").getBoundingClientRect().width) <= 1), "Карточка недели занимает всю ширину страницы");
+              assert.ok(await screen.locator(".wk-day-sum").evaluateAll(labels => labels.every(label => {
+                const box = label.getBoundingClientRect(), head = label.closest("header").getBoundingClientRect();
+                return box.right <= head.right + 1 && box.bottom <= head.bottom + 1;
+              })), "Сводка каждого дня помещается в заголовок своей колонки");
+              if (width === 1440) {
+                const firstName = screen.locator(".wk-slot[data-lanes] .schedule-first-name").filter({ hasText: "Нилуфар" });
+                await firstName.waitFor();
+                assert.ok(await firstName.evaluate(el => el.scrollWidth <= el.clientWidth + 1), "Имя входит в узкую дорожку целиком");
+              }
+            }
+            if (name === "day") {
+              const clash = screen.locator(".appt-clash").first();
+              await clash.waitFor({ state: "attached" });
+              if (!await clash.isVisible()) await screen.locator("#day-bookings details:not([open]) > summary").click();
+              assert.ok(await clash.evaluate(el => getComputedStyle(el).whiteSpace === "normal" && el.scrollWidth <= el.clientWidth + 1),
+                "Предупреждение о пересечении переносится в пределах строки");
+            }
             const size = await screen.evaluate(() => ({ viewport: innerWidth, content: document.documentElement.scrollWidth }));
             assert.ok(size.viewport === width && size.content <= width + 1, `${name} ${width} ${theme}: ширина ${size.content}`);
             if (captureDirectory) await screen.screenshot({ path: join(captureDirectory, `${name}-${width}-${theme}.png`), fullPage: true });

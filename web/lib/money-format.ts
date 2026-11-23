@@ -59,3 +59,10 @@ export function roundedMoney(value: number, unit: MoneyUnit = unitFor(value)) {
   const number = (value < 0 ? "−" : "") + (Math.abs(value) / DIV[unit]).toLocaleString("ru-RU", { maximumFractionDigits: unit === "сум" ? 0 : 1 });
   return { number, unit };
 }
+
+/** Оценки выручки показываем с точностью до 0,1 млн или до тысячи сумов. */
+export function estimatedMoney(value: number) {
+  if (Math.abs(value) >= 1_000_000) return roundedMoney(value, "млн").number + " млн сум";
+  if (Math.abs(value) >= 1_000) return fullNumber(Math.sign(value) * Math.round(Math.abs(value) / 1_000)) + " тыс сум";
+  return fullNumber(value) + " сум";
+}

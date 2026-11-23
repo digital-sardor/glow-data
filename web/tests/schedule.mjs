@@ -12,6 +12,7 @@ try {
   const started = performance.now();
   await page.getByRole("link", { name: "Записать клиента" }).click();
   await page.getByLabel("Клиент", { exact: true }).fill(name);
+  await page.getByLabel("Время записи").fill("10:00");
   await page.getByRole("button", { name: "Записать", exact: true }).click();
   const appointment = page.getByRole("link", { name: new RegExp(name) });
   await appointment.waitFor();
@@ -37,7 +38,8 @@ try {
   await page.getByText(/Написать после процедуры/).waitFor();
   await checkMobile(page, "client-440");
   await page.getByRole("link", { name: "Сегодня", exact: true }).click();
-  const followups = page.locator("#agreements");
+  await page.waitForURL(url => url.pathname === "/cabinet");
+  const followups = page.getByRole("region", { name: "Кому написать" });
   await followups.waitFor();
   const closed = followups.locator(":scope > details:not([open]) > summary");
   if (await closed.count()) await closed.click();

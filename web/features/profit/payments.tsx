@@ -7,14 +7,18 @@ import type { SlotProps } from "../tier/slots";
 import { cashDay } from "./cash";
 import { collectDue, promiseTransfer, reconcileCash } from "./payment-actions";
 
+export function CashMovement({ cash }: { cash: Awaited<ReturnType<typeof cashDay>> }) {
+  return <div>
+    <p>Наличными получено {money(cash.incoming)}, выдано {money(cash.outgoing)}, на расходы ушло {money(cash.expenses)}.</p>
+    <p>Движение за день с учётом отмен · <b>{money(cash.movement)}</b></p>
+  </div>;
+}
+
 export async function CashCheck({ day }: { day: string }) {
   const c = await cabinet((sql) => cashDay(sql, day));
   return (
     <Section id="cash-check" title="Сверка наличных" description={dateText(day)}>
-      {Boolean(c.incoming || c.outgoing || c.expenses) && <p>
-        Поступило {money(c.incoming)}, выдано клиентам {money(c.outgoing)}, оплачено расходов{" "}
-        {money(c.expenses)}.
-      </p>}
+      <CashMovement cash={c} />
       {c.last && (
         <p>
           <b>
@@ -22,12 +26,13 @@ export async function CashCheck({ day }: { day: string }) {
               ? "При пересчёте всё сошлось"
               : `Расхождение при пересчёте: ${money(c.last.counted - c.last.expected)}`}
           </b>
+          {c.changed && " После сверки были операции. Сверьте кассу повторно."}
           <br />
           По учёту на момент сверки {money(c.last.expected)}, пересчитано {money(c.last.counted)}.
         </p>
       )}
       <details className="profit-fold">
-        <summary>Пересчитать кассу</summary>
+        <summary>Сверить кассу</summary>
         <MutationForm save={reconcileCash} submit="Сохранить сверку" done="Сверка сохранена">
           <input type="hidden" name="day" value={day} />
           <input type="hidden" name="key" value={randomUUID()} />

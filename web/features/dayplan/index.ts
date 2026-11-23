@@ -133,7 +133,8 @@ export function bookingPreview({ date }: { date: string }) {
     if (date !== (await businessClock(sql)).day) return null;
     const [r] = await sql<
       { count: number }[]
-    >`select count(*)::int as count from glow.appointments where scheduled_on=${date} and status='booked'`;
+    >`select count(*)::int as count from glow.appointments a left join glow.visits v on v.appointment_id=a.id
+      where coalesce(v.visited_on,a.scheduled_on)=${date} and a.status='booked'`;
     return { value: r.count, label: "Записей в расписании на сегодня" };
   });
 }

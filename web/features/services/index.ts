@@ -1,6 +1,13 @@
 import { features } from "../../lib/features";
 import type { TransactionSql } from "postgres";
 import { cabinet } from "../../lib/practice";
+import type { BookingService } from "./booking-match";
+
+export function bookingCatalog(sql: TransactionSql, day?: string) {
+  return sql<BookingService[]>`select s.id, s.name, s.minutes,
+    ${features.plannedPrices.ready ? sql`glow.service_price_on(s.id,coalesce(${day ?? null}::date,glow.business_date()))` : sql`s.price_sum`} is not null as priced
+    from glow.services s order by s.name`;
+}
 
 export type Passport = {
   id: string;

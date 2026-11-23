@@ -27,6 +27,7 @@ try {
   await page.getByRole("link", { name: "Записать клиента" }).click();
   await page.getByLabel("Клиент", { exact: true }).fill("Вымышленная клиентка");
   await page.getByLabel("Услуга", { exact: true }).fill("Процедура курса");
+  await page.getByLabel("Время записи", { exact: true }).fill("10:00");
   await page.getByRole("button", { name: "Записать", exact: true }).click();
   await page.getByRole("link", { name: /Вымышленная клиентка/ }).click();
 
@@ -62,7 +63,8 @@ try {
   await page.getByText("Изменить услугу или цену", { exact: true }).waitFor();
   if (!(await page.getByLabel("Цена, сум", { exact: true }).isVisible())) await page.getByText("Изменить услугу или цену", { exact: true }).click();
   await page.getByLabel("Цена, сум", { exact: true }).fill("800000");
-  await page.getByLabel("Партия", { exact: true }).selectOption({ label: "Препарат курса · Партия B · 5 (шприц)" });
+  await page.getByLabel("Партия", { exact: true }).selectOption({ label: "Препарат курса · Партия B · 5 шприцев" });
+  await page.getByLabel("Количество из партии", { exact: true }).fill("1");
   await page.getByLabel("Получено сейчас, сум").fill("500000");
   await checkMobile(page, "close-440");
   await doubleSubmit(page, page.getByRole("button", { name: "Завершить", exact: true }));

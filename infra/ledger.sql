@@ -59,6 +59,13 @@ create or replace view glow.batch_balances with (security_invoker = true) as
 
 grant select on glow.batch_balances to glow_app;
 
+-- Обратные записи уже имеют противоположный вид платежа. Учитываем все даты и способы оплаты.
+create or replace function glow.refundable_sum(p_client uuid) returns numeric
+language sql stable as $$
+  select greatest(0, coalesce(sum(case kind when 'receipt' then amount_sum else -amount_sum end), 0))
+    from glow.payments where client_id = p_client
+$$;
+
 create or replace function glow.record_payment(
   p_client uuid, p_date date, p_amount bigint, p_method text, p_kind text, p_key uuid,
   p_visit uuid default null, p_note text default ''
@@ -67,6 +74,7 @@ language plpgsql as $$
 declare
   previous glow.payments%rowtype;
   payment_id uuid;
+  refundable numeric;
 begin
   perform glow.lock_cabinet();
   if p_key is null or p_amount is null or p_amount <= 0 then
@@ -79,6 +87,13 @@ begin
       raise exception 'Этот платёж уже сохранён. Откройте форму заново.' using errcode = 'P0001';
     end if;
     return previous.id;
+  end if;
+  if p_kind = 'refund' then
+    refundable := glow.refundable_sum(p_client);
+    if p_amount > refundable then
+      raise exception 'Сумма возврата больше оставшихся оплат клиентки. Можно вернуть до % сум.',
+        replace(to_char(refundable, 'FM999,999,999,999,999,999,990'), ',', ' ') using errcode = 'P0001';
+    end if;
   end if;
   insert into glow.payments (client_id, recorded_on, amount_sum, method, kind, request_key, visit_id, note)
     values (p_client, p_date, p_amount, p_method, p_kind, p_key, p_visit, p_note)

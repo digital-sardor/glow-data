@@ -11,6 +11,7 @@ import { ActionLink, Avatar, Banner, FitMoney, Button, Disclosure, Empty, Field,
 import { commonUnit, compactMoney, inUnit } from "../../../lib/money-format";
 import { CompareBars, Donut, LineChart, Sparkline, StackedBars } from "../../../components/ui/charts";
 import { totalsFor, type Totals } from "../../../lib/balances";
+import { stockLosses } from "../../../features/profit/data";
 import { ClientFilter, PeriodPicker, RememberPeriod } from "./period-picker";
 import { Suspense } from "react";
 import { Skeleton } from "../../../components/ui/skeleton";
@@ -116,8 +117,10 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
   const head = await cabinet(async sql => {
     const { day } = await businessClock(sql);
     const [{ first, blank }] = await sql<{ first: string; blank: boolean }[]>`select coalesce(least(
-      (select min(recorded_on) from glow.payments), (select min(recorded_on) from glow.charges)), glow.business_date())::text as first,
-      not exists(select 1 from glow.payments) and not exists(select 1 from glow.charges) as blank`;
+      (select min(recorded_on) from glow.payments), (select min(recorded_on) from glow.charges),
+      (select min(recorded_on) from glow.stock2_movements where kind='loss')), glow.business_date())::text as first,
+      not exists(select 1 from glow.payments) and not exists(select 1 from glow.charges)
+      and not exists(select 1 from glow.stock2_movements where kind='loss') as blank`;
     const clients = await sql<{ id: string; name: string }[]>`select id, name from glow.clients order by name, id`;
     const read = readPeriod(params, day, first, "this-month", await can("flexibleComparison", sql));
     const client = read.state?.client ?? (typeof params.client === "string" ? params.client : null) ?? null;
@@ -177,14 +180,15 @@ async function FinanceBody({ page, state, cmp, client, blank, today }: { page: n
     return path + "?" + params.toString() + "#operations";
   };
   const data = await cabinet(async sql => {
-    const [totals, previous, months, nowDays, cmpDays] = await Promise.all([
+    const [totals, previous, months, nowDays, cmpDays, losses] = await Promise.all([
       totalsFor(sql, client, state.from, state.to),
       cmp ? totalsFor(sql, client, cmp.from, cmp.to) : null,
       monthly(sql, client, state.to, state.to),
       dailyFor(sql, client, state),
       cmp ? dailyFor(sql, client, cmp) : null,
+      client ? 0 : stockLosses(sql, state.from, state.to),
     ]);
-    return { blank, totals, previous, months, nowDays, cmpDays,
+    return { blank, totals, previous, months, nowDays, cmpDays, losses,
       cmpServices: cmp ? await sql<{ name: string; amount: string }[]>`
         select coalesce(s.name, 'Без услуги') as name, sum(c.amount_sum)::text as amount
         from glow.charges c left join glow.services s on s.id = c.service_id
@@ -225,7 +229,7 @@ async function FinanceBody({ page, state, cmp, client, blank, today }: { page: n
   const nowLength = length(state);
   const cmpLength = cmp ? length(cmp) : 0;
   const unequal = cmp !== null && cmpLength !== nowLength;
-  const empty = [totals.receipts, totals.refunds, totals.revenue, totals.costs].every(value => value === "0");
+  const empty = data.losses === 0 && [totals.receipts, totals.refunds, totals.revenue, totals.costs].every(value => value === "0");
   const noCompare = previous !== null && (["receipts", "refunds", "revenue", "costs", "advance", "debt"] as const).every(key => previous[key] === "0");
   const kpis: { label: string; id: string; key: keyof Totals; series: number[]; good: "up" | "down" | null; color: string; note: string; flow: boolean }[] = [
     { label: "Касса", id: "cash", key: "cash", series: months.map(item => Number(item.totals.cash)), good: "up", color: "var(--s1)", note: totals.refunds === "0" ? "Возвратов не было" : "Поступления минус возвраты", flow: true },
@@ -294,7 +298,8 @@ async function FinanceBody({ page, state, cmp, client, blank, today }: { page: n
               <p className="kpi-value"><FitMoney value={value} unit={tileUnit} rounded /></p>
               <p className="kpi-exact" data-testid={kpi.id} data-fit="">{money(totals[kpi.key])}</p>
               <p className={kpi.id === "after-costs" ? `kpi-note ${styles.costNote}` : "kpi-note"}>{kpi.id === "after-costs" ?
-                <>Себестоимость препаратов · <span data-testid="costs">{money(totals.costs)}</span></> : kpi.note}</p>
+                <>Себестоимость препаратов · <span data-testid="costs">{money(totals.costs)}</span>
+                  {data.losses !== 0 && <><br />Потери препаратов: <span data-testid="stock-losses">{money(data.losses)}</span>. Учтены в чистой прибыли.</>}</> : kpi.note}</p>
               {previous && !noCompare && <p className="kpi-delta" data-good={good === undefined ? undefined : String(good)} data-testid={`${kpi.id}-delta`}>
                 {delta === null ? "нет базы" : <><Icon name={delta > 0 ? "arrow-up-right" : delta < 0 ? "arrow-down-right" : "arrow-right"} />
                   {delta > 0 ? "+" : delta < 0 ? "−" : ""}{Math.abs(delta)} %{perDay && <span className="kpi-delta-unit"> в день</span>}

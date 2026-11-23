@@ -22,6 +22,7 @@ export default async function SettingsPage() {
   const tier = await currentTier();
   const share = accessFor("growthShare", tier) === "open";
   const groups: SettingsGroup[] = GROUPS
+    .filter(group => group.slot !== "settingsExpenses" || accessFor("expenses", tier) === "open")
     .filter(group => hasVisibleSlot(group.slot, tier) || (group.slot === "settingsServices" && share))
     .map(group => ({ id: group.id, label: group.label, hint: group.hint, icon: group.icon, content: <>
       {group.slot === "settingsTemplates" && accessFor("templates", tier) === "open" && accessFor("followup", tier) === "open" ?

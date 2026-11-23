@@ -31,7 +31,9 @@ export async function BasicAnalytics() {
   const average = s.year_visits ? Math.round(Number(s.revenue) / s.year_visits) : 0;
   const best = s.best_month ? `${MONTHS[Number(s.best_month.slice(5, 7)) - 1]} ${s.best_month.slice(0, 4)}` : null;
   return <div className={styles.previews}>
-    <Section title="За последние 12 месяцев" description="Считается по приёмам и начислениям кабинета.">
+    <Section title="За последние 12 месяцев" description={s.visits
+      ? "Считается по приёмам и начислениям кабинета."
+      : "Приёмов в кабинете пока нет. Графики по месяцам, ценам, дням и часам появятся после первых приёмов."}>
       <dl className={styles.metrics}>
         <div className={styles.lead}><dt>Выручка за процедуры</dt><dd><Money value={s.revenue} /></dd></div>
         <div><dt>Клиенты с двумя и более визитами</dt><dd>{s.repeat.toLocaleString("ru-RU")}</dd></div>
@@ -41,8 +43,8 @@ export async function BasicAnalytics() {
         {best && <div><dt>Лучший месяц</dt><dd className={styles.text}>{best}<small><Money value={s.best_sum ?? 0} /></small></dd></div>}
       </dl>
     </Section>
-    <ProMore items={[{ feature: "analytics", metric: s.visits > 0
-      ? { label: "Приёмов в кабинете хватит, чтобы Pro показал графики по месяцам, ценам, дням и часам", value: s.visits, unit: "за всё время" }
-      : { label: "Приёмов в кабинете пока нет — графики по месяцам, ценам, дням и часам появятся после первых", value: s.visits } }]} />
+    <ProMore items={[{ feature: "analytics", title: "графики по месяцам, дням и услугам" /* K, круг 9: «Ещё в Pro: Аналитика» на экране «Аналитика» читалось странно */, metric: s.visits > 0 ? {
+      label: "Приёмов в кабинете хватит, чтобы Pro показал графики по месяцам, ценам, дням и часам", value: s.visits, unit: "за всё время",
+    } : undefined }]} />
   </div>;
 }

@@ -105,6 +105,7 @@ await withTestCabinet("medical", async (user) => {
       await health.getByLabel("Противопоказания по анкете").fill("Отметка специалиста");
       await health.getByRole("button", { name: "Сохранить анкету" }).click();
       await page.waitForURL((url) => url.hash === "#medical-health");
+      await page.getByText("Аллергии. Тестовая запись об аллергии").waitFor();
       await page.goto(appointment);
       await page.getByText("Аллергии · Тестовая запись об аллергии").waitFor();
       await page.getByText("Отметка специалиста", { exact: false }).first().waitFor();
@@ -136,7 +137,7 @@ await withTestCabinet("medical", async (user) => {
       await page.waitForURL((url) => url.hash === "#medical-face");
       await page.goto(appointment);
       let face = await panel(page, "medical-face");
-      await face.getByText("Прошлый раз · 0,3 шприц").waitFor();
+      await face.getByText("Прошлый раз · 0,3 шприца").waitFor();
       await face.getByLabel("Правая щека", { exact: true }).fill("0,125");
       await face.getByRole("button", { name: "Сохранить карту" }).click();
       await page.waitForURL((url) => url.hash === "#medical-face");

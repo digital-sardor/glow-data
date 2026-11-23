@@ -1,0 +1,13 @@
+.suggestions:global(.combo-list) {
+  position: static;
+}
+
+.duplicate {
+  display: grid;
+  justify-items: start;
+  gap: var(--s-2);
+}
+
+.duplicate > button {
+  min-block-size: var(--h-touch);
+}

@@ -7,8 +7,15 @@ import { formatQty, toMilli } from "../features/stock2/quantity.ts";
 assert.equal(toMilli("0,001"), 1);
 assert.equal(toMilli(".3"), 300);
 assert.equal(toMilli(20), 20000);
+for (const space of [" ", "\u00a0", "\u202f"]) assert.equal(toMilli(`1${space}000,5`), 1_000_500);
 assert.equal(formatQty(-300, "мл"), "−0,3 мл");
-for (const invalid of ["0.0001", "-1", "2e1", "", "1 2", "Infinity"]) assert.throws(() => toMilli(invalid));
+for (const [quantity, expected] of [[300,"0,3 флакона"],[1700,"1,7 флакона"],[2000,"2 флакона"],[5000,"5 флаконов"],[11000,"11 флаконов"],[21000,"21 флакон"]]) {
+  assert.equal(formatQty(quantity, "флакон"), expected);
+}
+for (const [unit, expected] of [["шприц","шприца"],["ампула","ампулы"],["шт.","шт."],["ед.","ед."],["мл","мл"]]) {
+  assert.equal(formatQty(300, unit), "0,3 " + expected);
+}
+for (const invalid of ["0.0001", "-1", "2e1", "", "1 2", "1,00 5", "1 0000", "Infinity"]) assert.throws(() => toMilli(invalid));
 
 // Существующий пример создаёт новый кабинет внутри BEGIN с ROLLBACK.
 execFileSync("sh", ["tests/domain.sh"], { stdio: "inherit" });
@@ -77,13 +84,20 @@ await withTestCabinet("stock2-browser", async user => {
     await authenticate(page,user,false);
     await page.goto("/cabinet/appointments/" + seed.appointment);
     await page.locator('select[name=batch]').selectOption(seed.batch);
+    assert.equal(await page.locator('input[name=quantity]').inputValue(), "");
+    assert.equal(await page.locator('input[name=quantity]').evaluate(el => el.validity.valueMissing), true);
     const chips = page.getByRole("group",{ name:"Быстрый выбор расхода" });
     if (!(await chips.count()) && !process.env.STOCK2_EXPECT_OPEN) {
       assert.equal(await page.locator('input[name=quantity]').getAttribute("step"),null);
       console.log("Обычный кабинет: активен прежний целочисленный ввод. Флажок дробного расхода выключен.");
       return;
     }
+    const range = page.getByText(/Введите от 0,001 до/);
+    assert.equal(await range.count(), 0);
+    await page.getByLabel("Количество из партии").fill("5,001");
+    await range.waitFor();
     await chips.getByRole("button",{name:"0,3",exact:true}).click();
+    assert.equal(await range.count(), 0);
     assert.equal(await page.locator('input[name=quantity]').inputValue(),"0,3");
     await page.getByText(/Сначала берите партию A/).waitFor();
     await page.reload();
@@ -116,7 +130,7 @@ await withTestCabinet("stock2-browser", async user => {
       await open.locator(":scope > summary").click();
       await open.getByText("Отметить вскрытие",{exact:true}).click();
       await open.getByLabel("Партия",{exact:true}).selectOption(seed.batch);
-      await open.getByLabel("Количество во флаконе").fill("1,5");
+      await open.getByLabel("Сколько вскрываете из партии").fill("1,5");
       await open.getByLabel("Срок после вскрытия, дней").fill("7");
       await open.getByRole("button",{name:"Сохранить вскрытие"}).click();
       await open.locator(":scope > summary").filter({hasText:"· 1"}).waitFor();
@@ -127,8 +141,24 @@ await withTestCabinet("stock2-browser", async user => {
       if (!await open.evaluate(e=>e.open)) await open.locator(":scope > summary").click();
       await expand(open,"Списать потери");
       await open.getByLabel("Флакон",{exact:true}).selectOption({ index:1 });
-      await open.getByLabel("Количество потерь").fill("0,3");
+      await open.getByLabel("Количество потерь").fill("0");
       await open.getByLabel("Причина потерь").fill("Учебная потеря");
+      const lossButton = open.getByRole("button",{name:"Записать потери"});
+      const lossError = open.getByRole("alert").filter({hasText:"Укажите количество больше нуля"});
+      for (const width of [375,1440]) for (const theme of ["light","dark"]) {
+        await page.setViewportSize({width,height:width===375?812:900});
+        await page.evaluate(t => document.documentElement.dataset.theme = t,theme);
+        await lossButton.click();
+        await lossError.waitFor();
+        const error = await lossError.boundingBox(), button = await lossButton.boundingBox();
+        assert.ok(error.y + error.height <= button.y + 1,"Ошибка потерь должна находиться над кнопкой");
+        if (width===375) {
+          const nav = await page.getByRole("navigation",{name:"Кабинет",exact:true}).boundingBox();
+          assert.ok(error.y >= 0 && error.y + error.height <= nav.y,`Ошибка ${error.y}…${error.y+error.height}, верх меню ${nav.y}`);
+        }
+        if (directory) await page.locator("#stock2-loss").screenshot({animations:"disabled",path:join(directory,`loss-${width}-${theme}.png`)});
+      }
+      await open.getByLabel("Количество потерь").fill("0,3");
       await open.getByRole("button",{name:"Записать потери"}).click();
       await open.getByText(/1,2 мл · годен/).waitFor({state:"attached"});
       if (!await open.evaluate(e=>e.open)) await open.locator(":scope > summary").click();
@@ -217,12 +247,25 @@ await withTestCabinet("stock2-browser", async user => {
         await sheet.getByLabel("Серия партии").fill("МЛ");
         const [clock] = await user.inCabinet(sql=>sql`select (glow.business_date()+60)::text as expiry`);
         await sheet.getByLabel("Годен до").fill(clock.expiry);
-        await sheet.getByLabel("Количество",{exact:true}).fill("1,5");
+        await sheet.getByLabel("Количество",{exact:true}).fill("0");
         await sheet.getByLabel("Себестоимость единицы, сум").fill("101");
+        await sheet.getByRole("button",{name:"Записать приход"}).click();
+        await sheet.getByRole("alert").filter({hasText:"Укажите количество больше нуля."}).waitFor();
+        for (const width of [375,1440]) for (const theme of ["light","dark"]) {
+          await page.setViewportSize({width,height:width===375?812:900});
+          await page.evaluate(t => document.documentElement.dataset.theme = t,theme);
+          const [dateTop, quantityTop] = await sheet.evaluate(el => ["expiry", "quantity"].map(name =>
+            el.querySelector(`[name="${name}"]`).getBoundingClientRect().top));
+          assert.ok(Math.abs(dateTop - quantityTop) <= 1,`Поля прихода на ${width}: дата ${dateTop}, количество ${quantityTop}`);
+          assert.equal(await sheet.getByLabel("Единица",{exact:true}).getAttribute("placeholder"),"шприц");
+          if (directory) await sheet.screenshot({animations:"disabled",path:join(directory,`receipt-${width}-${theme}.png`)});
+        }
+        await sheet.getByLabel("Количество",{exact:true}).fill("1 000,5");
         await doubleSubmit(page,sheet.getByRole("button",{name:"Записать приход"}));
+        await sheet.waitFor({state:"hidden"});
         const [result] = await user.inCabinet(sql=>sql`select quantity_milli,value_sum from glow.stock2_balances where name='Учебный гель'`);
-        assert.deepEqual([Number(result?.quantity_milli),Number(result?.value_sum)],[1500,152]);
-        console.log("Приход через форму: 1,5 мл, 152 сум, двойной POST принят один раз.");
+        assert.deepEqual([Number(result?.quantity_milli),Number(result?.value_sum)],[1_000_500,101_051]);
+        console.log("Приход через форму: 1 000,5 мл, 101 051 сум, двойной POST принят один раз.");
       } else if (process.env.STOCK2_EXPECT_OPEN) assert.fail("Не подключено поле дробного прихода");
       if (process.env.STOCK2_LAYOUT) {
         execFileSync(process.execPath,["tests/n2-layout.mjs"],{stdio:"inherit",env:{...process.env,

@@ -5,7 +5,8 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { withTestCabinet } from "./helpers/n2-cabinet.mjs";
 import { authenticate, base, browserForTest } from "./local.mjs";
-import { messageLink, renderTemplate } from "../features/retention/messages.ts";
+import { uzbekTemplates } from "../features/retention/uzbek.ts";
+import { defaultTemplates, messageLink, renderTemplate } from "../features/retention/messages.ts";
 import { summarizeQueue } from "../features/retention/queue.ts";
 
 const phone = "+998 (90) 000-00-00";
@@ -18,6 +19,13 @@ assert.equal(telegram.searchParams.get("text"), "Дилноза, сумма: 400
 assert.equal(new URL(messageLink({ ...messenger, channel: "whatsapp" }, "repeat")).pathname, "/998900000000");
 assert.equal(messageLink({ ...messenger, phone: "123abc" }, "repeat"), null);
 assert.equal(renderTemplate("{имя}: {окна}", { name: "Дилноза", windows: "четверг в 15:00" }), "Дилноза: четверг в 15:00");
+for (const [language, windows, sentence, original] of [
+  ["ru", "24 ноября в 15:15 или 25 ноября в 10:40", "Есть время: {окна}. Подберём?", defaultTemplates.repeat],
+  ["uz", "24-noyabr soat 15:15 yoki 25-noyabr soat 10:40", "Bo‘sh vaqt: {окна}. Qulaymi?", uzbekTemplates.repeat],
+]) {
+  assert.equal(renderTemplate(sentence, {name:"Лола", language, windows}), sentence.replace("{окна}", windows));
+  assert.doesNotMatch(renderTemplate(original, {name:"Лола", language}), /Есть время|Bo‘sh vaqt|\.\./);
+}
 assert.deepEqual(summarizeQueue([
   { clientId: "a", kind: "course", amount: 1200000 }, { clientId: "a", kind: "long", amount: 1000000 },
   { clientId: "a", kind: "debt", amount: 400000 }, { clientId: "b", kind: "birthday", amount: null },
@@ -129,11 +137,15 @@ async function checkBrowser(user, id) {
         await page.evaluate(value => localStorage.setItem("glow-theme", value), theme);
         await page.reload();
         await page.locator(`html[data-theme="${theme}"]`).waitFor();
+        await page.waitForLoadState("networkidle");
         await page.getByRole("heading", { name: "Вернуть", exact: true }).waitFor();
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width} ${theme}`);
         await screenshot(page, "queue", width, theme);
         await page.getByRole("button", { name: "Написать: Гулнора Сейчас" }).click();
         const sheet = page.getByRole("dialog", { name: "Написать: Гулнора Сейчас" });
+        await sheet.waitFor({timeout:10000}).catch(async err => {
+          throw new Error("Черновик после нажатия: " + await page.locator('[role="dialog"]').allTextContents(), {cause:err});
+        });
         assert.match(await sheet.getByRole("textbox", { name: "Текст сообщения" }).inputValue(), /^Гулнора, локальный шаблон$/);
         assert.match(await sheet.getByRole("link", { name: "Открыть Telegram" }).getAttribute("href"), /^https:\/\/t\.me\/\+998900000000\?text=/);
         assert.ok(await sheet.evaluate(el => el.getBoundingClientRect().right <= innerWidth));
@@ -244,6 +256,9 @@ async function seedGrowth(sql) {
     await sql`insert into glow.charges (client_id, visit_id, service_id, recorded_on, amount_sum)
       values (${visit.client_id}, ${visit.id}, ${service.id}, ${visit.visited_on}, 1000000)`;
   }
+  await sql`insert into glow.retention_templates(key,body) values
+    ('care_repeat','{имя}, есть время: {окна}. Подберём?'),
+    ('care_repeat_uz','{имя}, bo‘sh vaqt: {окна}. Qulaymi?')`;
   const appointments = await sql`insert into glow.appointments (client_id, service_id, scheduled_on, scheduled_at, created_at)
     values (${care.id}, ${service.id}, glow.business_date() + 1, '10:00', now() - interval '1 hour')
     returning id`;
@@ -301,7 +316,10 @@ async function checkGrowthBrowser(user, data) {
     await care.getByText(data.recent.name, { exact: true }).waitFor();
     await care.getByText(data.recent.name, { exact: true }).locator("..").locator("..").getByRole("button", { name: "Написать" }).click();
     const sheet = page.getByRole("dialog");
-    assert.match(await sheet.getByRole("textbox", { name: "Текст сообщения" }).inputValue(), /Есть время .* в (?:10|11):00/);
+    const message = sheet.getByRole("textbox", { name: "Текст сообщения" });
+    assert.match(await message.inputValue(), /^Малика, есть время: \d+[^.]+ в \d{2}:\d{2} или \d+[^.]+ в \d{2}:\d{2}\. Подберём\?$/);
+    await sheet.getByRole("button", {name:"O‘zbekcha"}).click();
+    assert.match(await message.inputValue(), /^Малика, bo‘sh vaqt: \d+-\S+ soat \d{2}:\d{2} yoki \d+-\S+ soat \d{2}:\d{2}\. Qulaymi\?$/);
     await page.keyboard.press("Escape");
     await sheet.waitFor({ state: "hidden" });
     await page.locator("#retention-campaigns").getByText("Создать кампанию", { exact: true }).click();

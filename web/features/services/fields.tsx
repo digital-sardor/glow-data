@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button, Field, Select } from "../../components/ui";
+import { draftMilli, formatQty } from "../stock2/quantity";
 import { QtyInput } from "../../components/ui/quantity";
 import type { PassportChoice } from "./presets";
 import type { Passport } from "./index";
@@ -85,13 +86,13 @@ export function PassportPicker({
   const choice = items.find((c) => c.preset.service === editor.service);
   const delta =
     choice?.norm && productsByBatch[editor.batch] === choice.product
-      ? Math.round(Number(editor.quantity.replace(",", ".")) * 1000) - choice.norm
+      ? (draftMilli(editor.quantity) ?? 0) - choice.norm
       : 0;
   return (
     <div className="form-group service-visit-field">
-      <Field label="Выбрать услугу из паспорта">
       {/* Выбор из паспорта — начало группы «Что сделали» (круг 8, K): ниже форма показывает только цену и правку. */}
       <h3>Что сделали</h3>
+      <Field label="Выбрать услугу из паспорта">
         <Select
           value={choice?.preset.service ?? ""}
           onChange={(e) => {
@@ -116,7 +117,7 @@ export function PassportPicker({
       )}
       {delta > 0 && (
         <p className="field-hint field-warn" role="status">
-          Больше нормы на {(delta / 1000).toLocaleString("ru-RU")} {choice?.unit}.
+          Больше нормы на {formatQty(delta, choice?.unit ?? undefined)}.
         </p>
       )}
       {choice?.from && choice.to && (

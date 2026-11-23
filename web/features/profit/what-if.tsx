@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Field, Input, Select } from "../../components/ui";
-import { fullNumber } from "../../lib/money-format";
+import { estimatedMoney } from "../../lib/money-format";
 import { minutesOf, weekdays } from "../schedule/time";
 import { simulate, type Sample, type ScenarioDay, type Scenario } from "./scenario";
 
@@ -26,7 +26,7 @@ export function WhatIf({ days, samples, rate }: { days: ScenarioDay[]; samples: 
         <Field label="Изменение графика">
           <Select value={mode} onChange={(e) => setMode(e.target.value as Scenario["mode"])}>
             <option value="price">Сохранить текущий график</option>
-            <option value="add">Добавить рабочий день</option>
+            <option value="add">Добавить рабочий день каждую неделю</option>
             <option value="remove">Убрать рабочий день</option>
             <option value="hours">Сдвинуть часы</option>
           </Select>
@@ -55,12 +55,12 @@ export function WhatIf({ days, samples, rate }: { days: ScenarioDay[]; samples: 
         <div aria-live="polite">
           {result && Number.isFinite(result.ceiling) ? (
             <>
-              <b>При полной загрузке — {fullNumber(result.ceiling)} сум</b>
+              <b>При полной загрузке — около {estimatedMoney(result.ceiling)} за месяц</b>
               <p>
-                Изменение выручки при полной загрузке: {fullNumber(result.delta)} сум. Изменение расходов по
-                дням: {fullNumber(result.rentChange)} сум.
+                Если все рабочие часы заняты по средней выручке за час, изменение выручки за месяц составит {estimatedMoney(result.delta)}.
+                Изменение расходов за месяц — {estimatedMoney(result.rentChange)}.
               </p>
-              <p>Дней с изменением графика: {result.affected}. Исключения календаря сохранены.</p>
+              <p>Дней с изменением графика в этом месяце: {result.affected}. Исключения календаря сохранены.</p>
               {mode === "hours" && (
                 <p>
                   {result.retained === null

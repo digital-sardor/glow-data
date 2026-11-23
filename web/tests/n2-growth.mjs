@@ -81,7 +81,15 @@ async function verifyTools(page, owner) {
   const record = `/cabinet/clients/${id}`;
   await page.goto(record);
   await page.locator(".growth-archive-menu:not([open]) > summary").click();
+  const reminder = page.locator(".growth-archive-menu").getByText(/У клиентки есть запись на .+ в 10:00\./);
+  for (const width of [375,1440]) for (const theme of ["light","dark"]) {
+    await page.setViewportSize({width,height:width===375?812:900});
+    await page.evaluate(t => document.documentElement.dataset.theme = t, theme);
+    await reminder.waitFor();
+    await layout(page, "archive-confirmation", width, theme, ".growth-archive-control");
+  }
   await page.getByRole("button", { name: "В архив", exact: true }).click();
+  await page.getByRole("status").filter({hasText:/Клиент в архиве\. У клиентки есть запись на .+ в 10:00\./}).waitFor();
   await page.getByRole("button", { name: "Отменить архивирование" }).click();
   await page.getByText("Действие отменено.").waitFor();
   await page.locator(".growth-archive-menu:not([open]) > summary").click();

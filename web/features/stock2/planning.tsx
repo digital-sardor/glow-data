@@ -31,11 +31,11 @@ export async function OpenVials() {
       {!!batches.length && <Disclosure summary="Отметить вскрытие" quiet>
         <MutationForm save={openVial} submit="Сохранить вскрытие" done="Вскрытие сохранено">
           <RequestKey /><ChoiceField label="Партия" name="batch" options={batches.map(b => ({ id:b.id,label:`${b.name} · ${b.series} · невскрыто ${formatQty(b.milli,b.unit)}` }))} />
-          <QuantityField label="Количество во флаконе" />
+          <QuantityField label="Сколько вскрываете из партии" hint="Если партия учтена во флаконах, для одного флакона введите 1. Для других единиц укажите вскрываемое количество в единице выбранной партии." />
           <Row><Input label="Дата вскрытия" type="date" name="day" max={day} defaultValue={day} required />
           <Input label="Срок после вскрытия, дней" name="days" type="number" min={1} max={3650} required hint="По маркировке препарата. День вскрытия входит в срок." /></Row>
         </MutationForm></Disclosure>}
-      {!!vials.length && <Disclosure summary="Списать потери" quiet><MutationForm save={recordLoss} submit="Записать потери" done="Потери записаны">
+      {!!vials.length && <Disclosure id="stock2-loss" summary="Списать потери" quiet><MutationForm save={recordLoss} submit="Записать потери" done="Потери записаны">
         <RequestKey /><ChoiceField name="vial" label="Флакон" options={vials.map(v => ({id:v.id,label:`${vialName(v)} · ${formatQty(v.remaining,v.unit)}`}))}/>
         <QuantityField label="Количество потерь" /><Input name="note" label="Причина потерь" maxLength={500} required />
       </MutationForm></Disclosure>}

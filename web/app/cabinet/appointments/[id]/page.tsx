@@ -4,17 +4,19 @@ import { can, features } from "../../../../lib/features";
 import { BookingDateFields } from "../../booking-date-fields";
 import { workHours } from "../../../../features/schedule";
 import { endTime } from "../../../../features/schedule/time";
-import { getAppointmentPreset } from "../../../../features/services/presets";
+import { passportChoices } from "../../../../features/services/presets";
+import { bookingCatalog } from "../../../../features/services";
 import { FeatureSlot } from "../../../../features/tier/outlet";
 import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
 import { ActionLink, Banner, Disclosure, Icon, PageHeader, Section, Tag } from "../../../../components/ui";
 import { MutationForm } from "../../../../components/ui/mutation-form";
+import { visitPayments } from "../../../../lib/visit-payments";
 import { clientBalance } from "../../../../lib/balances";
 import { visitHistory } from "../../../../lib/history";
 import type { Photo } from "../../../../lib/photo-metadata";
 import { cabinet, dateText, money, paymentMethods, requireId, windowText } from "../../../../lib/practice";
-import { reschedule, setAppointmentStatus } from "../../actions";
+import { setAppointmentStatus } from "../../actions";
 import { closeVisit } from "../../visit-actions";
 import { VisitDetails } from "../../visit-details";
 import { ClearCloseDraft, FinishForm, type BatchChoice } from "../finish-form";
@@ -48,23 +50,25 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
       where appointment_id = ${id} and uploaded_at is not null order by created_at, id`;
     const balance = await clientBalance(sql, appointment.client_id);
     const visitDay = appointment.day < appointment.today ? appointment.day : appointment.today;
+    const pricedServices = !current && appointment.status === "booked"
+      ? (await bookingCatalog(sql, visitDay)).filter(item => item.priced).map(item => item.name.toLowerCase()) : [];
     const batches = current ? [] : await can("stock2", sql) ? await listUsableBatches(sql, visitDay) : await sql<BatchChoice[]>`
-      select id, name, series, quantity, unit, unit_cost_sum::text as cost from glow.batch_balances
+      select id, product_id as "productId", name, series, quantity, unit, unit_cost_sum::text as cost from glow.batch_balances
       where quantity > 0 and expires_on >= glow.business_date() order by expires_on, name, series`;
     const [agreement] = current ? await sql<{ note: string; from: string | null; to: string | null }[]>`
       select note, window_from::text as "from", window_to::text as "to" from glow.agreements
       where visit_id = ${current.id} order by id limit 1` : [];
-    // Чек: сколько получено на самом приёме и каким способом (только чтение — записи платежей не меняются).
-    const [paid] = current ? await sql<{ amount: string; method: keyof typeof paymentMethods | null }[]>`
-      select sum(p.amount_sum)::text as amount, min(p.method::text) as method from glow.payments p
-      where p.visit_id = ${current.id} and p.kind = 'receipt' and p.reversal_of is null
-        and not exists (select from glow.payments r where r.reversal_of = p.id)` : [];
-    const preset = !current && appointment.status === "booked" ? await getAppointmentPreset(sql, id) : undefined;
+    const receipt = current ? await visitPayments(sql, appointment.client_id, current.id) : null;
+    const passports = !current && appointment.status === "booked" && await can("servicePassport", sql)
+      ? (await passportChoices(sql, id)).items : [];
+    const preset = passports.find(item => item.preset.service === appointment.service)?.preset;
+    const norms = Object.fromEntries(passports.flatMap(item => item.product && item.norm && item.preset.service
+      ? [[item.preset.service, { product: item.product, milli: item.norm }]] : []));
     const rules = !current && scheduleOn ? await workHours(undefined, undefined, sql) : null;
-    const busy = !current && scheduleOn && appointment.status === "booked" ? await bookingTimes(sql, appointment.day) : [];
-    return { appointment, last, current, photos, balance, batches, agreement, paid, preset, rules, busy };
+    const busy = !current && appointment.status === "booked" ? await bookingTimes(sql, appointment.day) : [];
+    return { appointment, last, current, photos, balance, batches, agreement, receipt, preset, norms, rules, busy, pricedServices };
   });
-  const { appointment, last, current, balance } = data;
+  const { appointment, last, current, balance, receipt } = data;
   const slotContext = { date: appointment.day, appointmentId: id, clientId: appointment.client_id,
     visitId: appointment.visit, status: appointment.status };
   const advancedCamera = await can("coursePhotos");
@@ -88,19 +92,18 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
           <div className="receipt-hero">
             <span className="ok" aria-hidden="true"><Icon name="check" /></span>
           <p className="receipt-paid" data-testid="received-now">
-            {data.paid?.amount ? <>Получено сейчас <b>{money(data.paid.amount)}</b>{data.paid.method && data.paid.method !== "unspecified" && ` · ${paymentMethods[data.paid.method].toLowerCase()}`}</>
-              : "На приёме оплата не принималась"}
+            {receipt && receipt.paid > ZERO ? <>Получено на приёме <b>{money(receipt.paid)}</b>{receipt.method && receipt.method !== "unspecified" && ` · ${paymentMethods[receipt.method].toLowerCase()}`}</>
+              : receipt && receipt.advance > ZERO ? <>Из аванса <b data-testid="from-advance">{money(receipt.advance)}</b></>
+              : "Новых платежей на приёме не было"}
           </p>
           </div>
           <VisitDetails visit={current} />
-          {/* Сколько ушло из аванса (находка T3-08): аванс до приёма = нынешний баланс − оплата + стоимость. */}
-          {(() => {
-            const charge = current.services.filter(line => !line.reversed).reduce((all, line) => all + BigInt(line.amount), ZERO);
-            const paid = BigInt(data.paid?.amount ?? 0);
-            const before = BigInt(balance.advance) - BigInt(balance.debt) - paid + charge;
-            const used = before > ZERO && charge > paid ? (before < charge - paid ? before : charge - paid) : ZERO;
-            return used > ZERO ? <p className="receipt-paid" data-testid="from-advance">Из аванса <b>{money(used.toString())}</b></p> : null;
-          })()}
+          {receipt && receipt.advance > ZERO && receipt.paid > ZERO &&
+            <p className="receipt-paid" data-testid="from-advance">Из аванса <b>{money(receipt.advance)}</b></p>}
+          {receipt && receipt.later > ZERO && <p className="receipt-paid">Позже в погашение долга <b>{money(receipt.later)}</b></p>}
+          {receipt?.uncertain && <p>В старых записях за этот день порядок операций не указан.
+            {receipt.shared > ZERO && <> Поступления без привязки к визиту — {money(receipt.shared)}.</>}</p>}
+          {receipt && !receipt.uncertain && receipt.shared > ZERO && <p>Позже в погашение общего долга клиента — {money(receipt.shared)}. У платежа нет разбивки по визитам.</p>}
           <dl className="ledger-sum">
             <div className={advance > ZERO ? "is-advance is-key" : "is-zero is-key"}><dt>Аванс</dt><dd data-testid="remaining-advance">{money(balance.advance)}</dd></div>
             <div className={debt > ZERO ? "is-debt is-key" : "is-zero is-key"}><dt>Долг</dt><dd data-testid="remaining-debt">{money(balance.debt)}</dd></div>
@@ -130,9 +133,10 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
       </div>
     </Section> : <>
       {/* Открытый приём: форма на всю ширину; на ноутбуке итог с кнопкой — карточкой справа, под ним прошлый визит. */}
-      <FinishForm initialPreset={data.preset} photoTools={photoTools}
+      <FinishForm initialPreset={data.preset} norms={data.norms} pricedServices={data.pricedServices} photoTools={photoTools}
         sideTools={<FeatureSlot name="appointmentFields" where={key => key === "repeatVisit" || key === "timers"} context={slotContext} />}
-        fields={<FeatureSlot name="appointmentFields" where={key => !["coursePhotos", "repeatVisit", "timers"].includes(key)} context={slotContext} />} appointmentId={id} requestKey={randomUUID()} save={closeVisit.bind(null, id)}
+        discountField={<FeatureSlot name="appointmentFields" where={key => key === "discounts"} context={slotContext} />}
+        fields={<FeatureSlot name="appointmentFields" where={key => !["coursePhotos", "repeatVisit", "timers", "discounts"].includes(key)} context={slotContext} />} appointmentId={id} requestKey={randomUUID()} save={closeVisit.bind(null, id)}
         service={appointment.service ?? ""} price={appointment.price ?? ""} batches={[...data.batches]}
         photos={[...data.photos]} advance={money(balance.advance)} advanceValue={balance.advance} back={`/cabinet?day=${appointment.day}`}
         early={appointment.day > appointment.today ? dateText(appointment.day) : undefined}
@@ -141,10 +145,8 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
           {appointment.notes && <Section title="Заметки о клиенте" icon="edit"><p className="small">{appointment.notes}</p></Section>}
         </> : undefined} />
       <Disclosure summary="Перенести запись" icon="clock">
-        <MutationForm save={reschedule.bind(null, id)} submit="Перенести">
-          <BookingDateFields date={appointment.day} start={appointment.time} rules={data.rules}
-            minutes={appointment.minutes ?? undefined} move={{ id, busy: data.busy }} />
-        </MutationForm>
+        <BookingDateFields date={appointment.day} start={appointment.time} rules={data.rules}
+          minutes={appointment.minutes ?? undefined} move={{ id, today: appointment.today, busy: data.busy }} />
       </Disclosure>
       {/* Отменить или отметить неявку (находки T1 № 8, T3-02): запись остаётся в истории со статусом. */}
       <Disclosure summary="Отменить запись" icon="close" quiet>

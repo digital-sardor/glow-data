@@ -28,7 +28,7 @@ export function ClientPlans({ clientId, plans, clock, rules }: {
 }) {
   const create = <Disclosure summary="Создать план" icon="course">
       <MutationForm save={createPlan.bind(null, clientId)} submit="Добавить план" variant="primary">
-        <Input label="Название плана" name="name" maxLength={160} required placeholder="Например, курс биоревитализации" />
+        <Input label="Название плана" name="name" maxLength={160} required placeholder="Например, курс RF" />
       </MutationForm>
     </Disclosure>;
   return <Section title="План процедур" id="plans" icon="plan" count={plans.length || undefined}
@@ -41,7 +41,7 @@ export function ClientPlans({ clientId, plans, clock, rules }: {
           <h3>{plan.name} · {planLabels[plan.status]}</h3>
           <Tag tone={planTone[plan.status]}>{done} из {plan.steps.length}</Tag>
         </div>
-        {plan.steps.length > 0 && <div className="plan-rail" aria-hidden="true">{plan.steps.map(step => <i key={step.id} data-status={step.status} />)}</div>}
+        {plan.steps.length > 0 && <div className="plan-rail" aria-hidden="true">{plan.steps.map(step => <i key={step.id} data-status={step.status === "done" ? "done" : undefined} />)}</div>}
         {plan.steps.length > 0 && <ol className="steps">{plan.steps.map(step => <li key={step.id} value={step.position} className="step" data-status={step.status}>
           <span className="step-n" aria-hidden="true">{step.position}</span>
           <div className="step-body">

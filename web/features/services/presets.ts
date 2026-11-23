@@ -36,10 +36,10 @@ function availablePreset(row: Source, stock: { batches: StockChoice[]; fractiona
     service: row.service,
     price: row.price ?? "",
     batch: batch?.id ?? "",
-    quantity: batch ? String(milli / 1000) : "1",
+    quantity: batch ? String(milli / 1000).replace(".", ",") : "",
   };
 }
-async function choices(sql: TransactionSql, appointmentId: string, onlyScheduled: boolean) {
+export async function passportChoices(sql: TransactionSql, appointmentId: string) {
   const rows = await sql<(Source & { unit: string | null; from: string | null; to: string | null })[]>`
     select s.name as service, coalesce(case when ps.service_id=s.id then ps.estimate_sum end,
       ${features.plannedPrices.ready ? sql`glow.service_price_on(s.id,least(a.scheduled_on,glow.business_date()))` : sql`s.price_sum`})::text as price,
@@ -49,7 +49,7 @@ async function choices(sql: TransactionSql, appointmentId: string, onlyScheduled
     from glow.appointments a left join glow.plan_steps ps on ps.id=a.plan_step_id
     cross join glow.service_passports p join glow.services s on s.id=p.service_id
     left join glow.products t on t.id=p.product_id
-    where a.id=${appointmentId} ${onlyScheduled ? sql`and s.id=coalesce(a.service_id,ps.service_id)` : sql``} order by s.name`;
+    where a.id=${appointmentId} order by s.name`;
   if (!rows.length) return { items: [], productsByBatch: {} };
   const stock = await availableStock(sql, appointmentId);
   const items = rows.map((r) => ({
@@ -64,14 +64,6 @@ async function choices(sql: TransactionSql, appointmentId: string, onlyScheduled
     items,
     productsByBatch: Object.fromEntries(stock.batches.map((b) => [b.id, b.productId])) as Record<string, string>,
   };
-}
-export const passportChoices = (sql: TransactionSql, id: string) => choices(sql, id, false);
-export async function getAppointmentPreset(
-  sql: TransactionSql,
-  appointmentId: string,
-): Promise<VisitPreset | undefined> {
-  if (!(await can("servicePassport", sql))) return;
-  return (await choices(sql, appointmentId, true)).items[0]?.preset;
 }
 export async function previousPreset(sql: TransactionSql, appointmentId: string) {
   const [row] = await sql<Source[]>`select s.name as service,(c.amount_sum+c.discount_sum)::text as price,

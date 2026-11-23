@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { withTestCabinet } from "./helpers/n2-cabinet.mjs";
+import { checkBookingCatalog } from "./helpers/n2-services-booking.mjs";
 import { authenticate, base, browserForTest, doubleSubmit, query } from "./local.mjs";
 
 const path = "/cabinet/settings/services";
@@ -80,6 +81,7 @@ await withTestCabinet("services", async (user) => {
     const errors = [];
     page.on("pageerror", (e) => errors.push(e.message));
     await authenticate(page, user, false);
+    await checkBookingCatalog(page, user);
     await openPage(page, "/cabinet/settings#settings-services");
     const link = page.getByRole("link", { name: "Открыть прайс" });
     if (!(await link.count())) {
@@ -101,7 +103,7 @@ await withTestCabinet("services", async (user) => {
     await layouts(page, "passport");
     if (preview || (await page.locator("[name=passport]").count())) {
       await page.getByLabel("Процедур в курсе").fill("4");
-      await page.getByLabel("Интервал в курсе, дней").fill("28");
+      await page.getByLabel("Интервал в курсе, дней").fill("3");
       await page.getByLabel("Цена одной процедуры в курсе").fill("1000000");
       await page.getByLabel("Перед процедурой", { exact: true }).fill("Взять карту.");
       await page.getByRole("button", { name: "Сохранить услугу" }).click();
@@ -178,8 +180,15 @@ await withTestCabinet("services", async (user) => {
     }
     if (runCourse) {
       const clientPath = "/cabinet/clients/" + fixture.c;
+      await user.inCabinet(async sql => {
+        await sql`insert into glow.schedule_week (weekday, starts_at, ends_at)
+          select i, '09:00', '17:00' from generate_series(0,4) i`;
+        await sql`insert into glow.schedule_exceptions (starts_on, ends_on, kind) values
+          ('2027-02-05','2027-02-08','vacation'), ('2027-02-12','2027-02-12','off')`;
+      });
       await openPage(page, clientPath);
       await page.getByText("Начать курс", { exact: true }).click();
+      await page.getByLabel("Дата первой процедуры").fill("2027-02-05");
       await page.getByLabel("Предоплата за курс", { exact: true }).fill("4000000");
       await doubleSubmit(page, page.getByRole("button", { name: "Создать курс", exact: true }));
       await page.locator("#service-course").getByText("0 из 4", { exact: true }).waitFor();
@@ -193,8 +202,11 @@ await withTestCabinet("services", async (user) => {
         const [payment] = await sql`select amount_sum from glow.payments where id=${course.payment_id}`;
         assert.equal(Number(payment.amount_sum), 4000000);
         assert.equal((await sql`select id from glow.payments where client_id=${fixture.c}`).length, 1);
-        const steps = await sql`select id from glow.plan_steps where plan_id=${course.plan_id} order by position`;
-        assert.equal(steps.length, 4);
+        const steps = await sql`select id,window_from::text as start,window_to::text as end_date
+          from glow.plan_steps where plan_id=${course.plan_id} order by position`;
+        const expectedDates = ["2027-02-09", "2027-02-15", "2027-02-18", "2027-02-22"];
+        assert.deepEqual(steps.map(row => row.start), expectedDates);
+        assert.deepEqual(steps.map(row => row.end_date), expectedDates);
         await sql`update glow.appointments set plan_step_id=${steps[0].id} where id=${fixture.apt}`;
         const [next] =
           await sql`insert into glow.appointments(client_id,service_id,plan_step_id,scheduled_on,scheduled_at)
@@ -272,7 +284,7 @@ await withTestCabinet("services", async (user) => {
       assert.equal(await page.locator("input[name=price]").inputValue(), "1300000");
       // Когда включён дробный склад, подставляются ровно три десятых.
       if (await page.locator(".stock2-qty").count()) {
-        assert.equal(await page.locator("input[name=quantity]").inputValue(), "0.3");
+        assert.equal(await page.locator("input[name=quantity]").inputValue(), "0,3");
         assert.equal(await page.locator("select[name=batch]").inputValue(), fixture.batch);
       }
       await openPage(page, path);

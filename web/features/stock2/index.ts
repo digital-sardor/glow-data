@@ -6,7 +6,8 @@ export { toMilli, formatQty } from "./quantity";
 export function readUseMilli(data: FormData) {
   try {
     const milli = toMilli(String(data.get("quantity") ?? ""));
-    if (!milli || milli > 100_000_000) throw new RangeError("Укажите расход больше нуля и не больше 100 000 единиц.");
+    if (!milli) throw new RangeError("Укажите количество больше нуля.");
+    if (milli > 100_000_000) throw new RangeError("Укажите не больше 100 000 единиц.");
     return milli;
   } catch (error) { throw new InputError((error as Error).message); }
 }

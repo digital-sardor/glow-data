@@ -10,8 +10,8 @@ export function ChoiceField({ name, label, options }: { name: string; label: str
   </Select></Field>;
 }
 
-export function QuantityField({ label }: { label: string }) {
-  return <Input label={label} name="qty" inputMode="decimal" maxLength={20} required hint="В единицах препарата, до трёх знаков после запятой." />;
+export function QuantityField({ label, hint = "В единицах препарата, до трёх знаков после запятой." }: { label: string; hint?: string }) {
+  return <Input label={label} name="qty" inputMode="decimal" maxLength={20} required hint={hint} />;
 }
 
 export function RequestKey() { return <input type="hidden" name="key" value={randomUUID()} />; }

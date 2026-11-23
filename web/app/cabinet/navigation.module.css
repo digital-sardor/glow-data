@@ -18,3 +18,4 @@ a > .sidebarCount:global(.count) { display: none; }
 }
 
 .dayAmounts dd :global(.unit) { white-space: normal; }
+:global(.appt-who) .clash { white-space: normal; overflow-wrap: break-word; color: var(--warn); }

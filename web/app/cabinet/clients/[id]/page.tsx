@@ -1,3 +1,4 @@
+import { readHealth } from "../../../../features/medical/health-data";
 import styles from "./client-tools.module.css";
 import { ClientArchive } from "../../../../features/growth/archive-control";
 import { currentTier } from "../../../../features/tier/data";
@@ -65,11 +66,12 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
     const [summary] = await clientSummaries(sql, clock.day, id);
     if (!summary) notFound();
     return {
-      clock, summary, rules: await can("schedule", sql) ? await workHours(undefined, undefined, sql) : null,
+      clock, summary, allergies: await can("healthForm", sql) ? (await readHealth(sql, id))?.allergies : null, rules: await can("schedule", sql) ? await workHours(undefined, undefined, sql) : null,
       tags: await cabinetTags(sql),
       notes: await clientNotes(sql, id),
       plans: await plansFor(sql, id),
       balance: await clientBalance(sql, id),
+      refundable: Number((await sql`select glow.refundable_sum(${id}) as amount`)[0].amount),
       entries: await clientEntries(sql, id),
       history: await visitHistory(sql, id),
       unlinkedPhotos: await sql<(Photo & { day: string })[]>`
@@ -174,8 +176,9 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   ];
 
   const archive = await can("growthTools");
+  const nextForArchive = upcoming.find(appointment => appointment.day > today || appointment.time >= data.clock.time);
   const tools = (archive || hasVisibleSlot("client", await currentTier())) ? <div className={`${styles.tools} list`}>
-    {archive && <ClientArchive clientId={id} />}
+    {archive && <ClientArchive clientId={id} nextVisit={nextForArchive ? `${dateText(nextForArchive.day)} в ${nextForArchive.time}` : null} />}
     <FeatureSlot name="client" where={key => key !== "referrals"} context={{ date: data.clock.day, clientId: id }} />
   </div> : undefined;
   return <div className="page cl-card">
@@ -193,7 +196,10 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
         {c.tags.map(tag => <Link key={tag} className="cl-tag" href={`/cabinet/clients?tag=${encodeURIComponent(tag)}`}><Icon name="tag" />{tag}</Link>)}
       </div>
     </PageHeader>
-    {c.contraindications && <Banner tone="warn" icon="shield"><strong>Противопоказания.</strong> {c.contraindications}</Banner>}
+    {(c.contraindications || data.allergies) && <Banner tone="warn" icon="shield">
+      {c.contraindications && <div><strong>Противопоказания.</strong> {c.contraindications}</div>}
+      {data.allergies && <div><strong>Аллергии.</strong> {data.allergies}</div>}
+    </Banner>}
 
     <dl className="cl-numbers" aria-label="Главные числа клиента">
       {numbers.map(item => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd>{item.note && <small>{item.note}</small>}</div>)}
@@ -364,7 +370,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
 
       {/* ---------- Расчёты ---------- */}
       <div className="stack">
-        <ClientBalance clientId={id} totals={data.balance} entries={[...data.entries]} pay={pay} />
+        <ClientBalance clientId={id} totals={data.balance} refundable={data.refundable} entries={[...data.entries]} pay={pay} />
       </div>
     </Tabs>
   </div>;

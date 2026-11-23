@@ -4,12 +4,13 @@ import { useEffect, useState, useTransition } from "react";
 import { Icon, Button, Notice } from "../../components/ui";
 import { cancelArchive, saveArchive } from "./tools-actions";
 
-export function ArchiveToggle({ clientId, archived }: { clientId: string; archived: boolean }) {
+export function ArchiveToggle({ clientId, archived, nextVisit }: { clientId: string; archived: boolean; nextVisit: string | null }) {
   const [change, setChange] = useState<{ token: string; until: number; archived: boolean } | null>(null);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [busy, run] = useTransition();
   const [interactive, setInteractive] = useState(false);
+  const bookingNotice = nextVisit ? `У клиентки есть запись на ${nextVisit}.` : "";
   useEffect(() => { setInteractive(true); }, []);
 
   useEffect(() => {
@@ -26,7 +27,7 @@ export function ArchiveToggle({ clientId, archived }: { clientId: string; archiv
       try {
         const answer = await saveArchive(clientId, archived ? "restore" : "archive");
         if ("error" in answer) { setError(answer.error); return; }
-        setNotice(answer.archived ? "Клиент в архиве." : "Клиент возвращён в список.");
+        setNotice(answer.archived ? ["Клиент в архиве.", bookingNotice].filter(Boolean).join(" ") : "Клиент возвращён в список.");
         if (started + answer.undoMs > performance.now()) {
           setChange({ token: answer.token, until: started + answer.undoMs, archived: answer.archived });
         }
@@ -59,6 +60,7 @@ export function ArchiveToggle({ clientId, archived }: { clientId: string; archiv
     <div className="growth-actions">
       {archived ? action : <details className="growth-archive-menu">
         <summary className="icon-btn" aria-label="Действия с клиентом" title="Действия с клиентом"><Icon name="more" /></summary>
+        {bookingNotice && <p className="field-hint">{bookingNotice}</p>}
         {action}
       </details>}
       {change && <Button type="button" onClick={undo} disabled={busy}

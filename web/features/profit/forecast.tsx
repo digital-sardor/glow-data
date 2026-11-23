@@ -1,6 +1,7 @@
 import { Section } from "../../components/ui";
 import { KpiTile } from "../../components/ui/cards";
 import { ValueBars } from "../../components/ui/charts";
+import { estimatedMoney } from "../../lib/money-format";
 import { money } from "../../lib/practice";
 import { weekdays } from "../schedule/time";
 import type { SlotProps } from "../tier/slots";
@@ -18,14 +19,15 @@ export async function Forecast({ to, clientId }: SlotProps["finances"]) {
       <dl className={o.ceiling !== null && o.days.some((d) => d.minutes) ? "kpis kpis-2" : "kpis kpis-1"}>
         <KpiTile
           label={ended ? "Выручка месяца" : "Прогноз выручки"}
-          money={o.projected}
+          money={ended ? o.projected : undefined}
+          value={ended ? undefined : estimatedMoney(o.projected)}
           note={ended ? "По начислениям" : "Выручка и записи"}
         />
         {o.ceiling !== null && o.days.some((d) => d.minutes) ? (
           <KpiTile
             label="При полной загрузке"
-            money={o.ceiling}
-            note="По выручке за час за последние 90 дней"
+            value={estimatedMoney(o.ceiling)}
+            note="Если все рабочие часы месяца заняты по средней выручке за час за последние 90 дней"
           />
         ) : null}
       </dl>
@@ -35,7 +37,7 @@ export async function Forecast({ to, clientId }: SlotProps["finances"]) {
       {o.possible !== null && (
         <p>
           Если вернутся все клиентки из списка «Вернуть» с известной ценой, верхняя оценка выручки —{" "}
-          {money(o.projected + o.possible)}.
+          {estimatedMoney(o.projected + o.possible)}.
         </p>
       )}
       {o.weekdays.some((w) => w.average !== null) && <details className="profit-fold">

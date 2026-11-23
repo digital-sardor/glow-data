@@ -79,10 +79,12 @@ export async function clientPayment(id: string, _: FormState, data: FormData) {
     if (kind !== "receipt" && kind !== "refund") throw new InputError("Выберите платёж или возврат.");
     // Возврат больше аванса не запрещён (D-025), но только с подтверждением. Повтор того же ключа — без проверки, это тот же платёж.
     if (kind === "refund" && data.get("confirmOver") !== "on") {
-      const [{ advance, repeat }] = await sql<{ advance: string; repeat: boolean }[]>`
+      const [{ advance, refundable, repeat }] = await sql<{ advance: string; refundable: string; repeat: boolean }[]>`
         select (select advance from glow.finance_totals('-infinity'::date, glow.business_date(), ${id}))::text as advance,
+          glow.refundable_sum(${id})::text as refundable,
           exists(select 1 from glow.payments where request_key = ${key}) as repeat`;
-      if (!repeat && amount > Number(advance)) throw new InputError(
+      // Сверх оплаченного — ошибка самого record_payment, независимо от подтверждения.
+      if (!repeat && amount <= Number(refundable) && amount > Number(advance)) throw new InputError(
         `Возврат больше аванса на ${(amount - Number(advance)).toLocaleString("ru-RU")} сум. Отметьте «Да, вернуть больше аванса», если это верно.`);
     }
     await sql`select glow.record_payment(${id}, glow.business_date(), ${amount}, ${method}, ${kind}, ${key}, null, ${note})`;
@@ -118,11 +120,9 @@ export async function receiveBatch(_: FormState, data: FormData) {
       [batch] = await sql<typeof batch[]>`insert into glow.batches (product_id, series, expires_on, unit_cost_sum)
         values (${product.id}, ${series}, ${expiry}, ${cost}) returning id, expires_on::text as expiry, unit_cost_sum as cost`;
     }
-    if (stockKey) {
-      await sql`select glow.stock2_post(${batch.id}, glow.business_date(), ${quantity}, 'receipt', null, null, null, ${stockKey}, '')`;
-    } else {
-      await sql`select glow.move_stock(${batch.id}, glow.business_date(), ${quantity})`;
-    }
-    return "/cabinet/stock";
+    const [receipt] = stockKey
+      ? await sql<{ id: string }[]>`select glow.stock2_post(${batch.id}, glow.business_date(), ${quantity}, 'receipt', null, null, null, ${stockKey}, '') as id`
+      : await sql<{ id: string }[]>`select glow.move_stock(${batch.id}, glow.business_date(), ${quantity}) as id`;
+    return `/cabinet/stock?received=${receipt.id}`;
   });
 }

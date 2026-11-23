@@ -32,7 +32,7 @@ function EntryItem({ entry, clientId }: { entry: ClientEntry; clientId: string }
   </li>;
 }
 
-export function ClientBalance({ clientId, totals, entries, pay = false }: { clientId: string; totals: Totals; entries: ClientEntry[]; pay?: boolean }) {
+export function ClientBalance({ clientId, totals, refundable, entries, pay = false }: { clientId: string; totals: Totals; refundable: number; entries: ClientEntry[]; pay?: boolean }) {
   return <Section title="Деньги клиента" id="finances" icon="advance" description="Аванс — обязательство перед клиентом, а не доход.">
     <BalanceBar totals={totals} />
     <FinanceValues totals={totals} />
@@ -40,7 +40,7 @@ export function ClientBalance({ clientId, totals, entries, pay = false }: { clie
       <Disclosure summary="Платёж или возврат" icon="cash" open={pay} id="payment">
         <MutationForm save={clientPayment.bind(null, clientId)} submit="Сохранить платёж" variant="primary" icon="check" done="Платёж сохранён">
           <input type="hidden" name="key" value={randomUUID()} />
-          <PaymentKindAmount key={pay ? "pay" : "form"} advance={Number(totals.advance)} autoFocus={pay} amount={pay && totals.debt !== "0" ? totals.debt : undefined} />
+          <PaymentKindAmount key={pay ? "pay" : "form"} advance={Number(totals.advance)} refundable={refundable} autoFocus={pay} amount={pay && totals.debt !== "0" ? totals.debt : undefined} />
           <PaymentMethod />
           <Input label="Примечание" name="note" maxLength={1000} />
         </MutationForm>

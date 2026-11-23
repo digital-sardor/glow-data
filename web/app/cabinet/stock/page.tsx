@@ -25,7 +25,7 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
       <datalist id="stock-products">{data.productNames.map(product => <option key={product.name} value={product.name}>{product.unit}</option>)}</datalist>
       {fractional && <datalist id="stock-units">{["шт.", "мл", "ед."].map(unit => <option key={unit} value={unit} />)}</datalist>}
       <Row>
-        <Input list={fractional ? "stock-units" : undefined} label="Единица" name="unit" maxLength={40} required placeholder="например, шприц" defaultValue={known?.unit} />
+        <Input list={fractional ? "stock-units" : undefined} label="Единица" name="unit" maxLength={40} required placeholder="шприц" defaultValue={known?.unit} />
         <Input label="Серия партии" name="series" maxLength={80} required />
       </Row>
       <Row>

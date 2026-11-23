@@ -11,7 +11,7 @@ export function ScheduleBookingFields({ rules, day, time, defaultMinutes = defau
   const parsed = Number(value);
   const minutes = value && parsed > 0 && parsed <= 1440 ? parsed : defaultMinutes;
   const hasTime = /^([01]\d|2[0-3]):[0-5]\d$/.test(time);
-  const warning = /^\d{4}-\d{2}-\d{2}$/.test(day) ? bookingWarning(day, time, minutes, rules) : "";
+  const warning = hasTime && /^\d{4}-\d{2}-\d{2}$/.test(day) ? bookingWarning(day, time, minutes, rules) : "";
   return <>
     <Input label="Длительность, мин" name="durationMinutes" type="number" min={1} max={1440} step={1}
       value={value} placeholder={String(defaultMinutes)} onChange={event => setValue(event.target.value)}

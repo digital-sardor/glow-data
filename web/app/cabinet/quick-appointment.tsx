@@ -7,6 +7,8 @@ import { Sheet } from "../../components/ui/pickers";
 import { MutationForm } from "../../components/ui/mutation-form";
 import type { ScheduleRules } from "../../features/schedule/time";
 import { ScheduleBookingFields } from "../../features/schedule/booking-fields";
+import { matchBookingService, type BookingService } from "../../features/services/booking-match";
+import styles from "./booking-client.module.css";
 import { nameMatches } from "../../lib/translit";
 import type { FormState } from "../../lib/practice";
 
@@ -23,7 +25,7 @@ const longDay = (day: string) => `${Number(day.slice(8))} ${monthsGen[Number(day
    Пересечение по времени и прошлая дата — предупреждения, не запрет (№ 5, № 6). */
 export function QuickAppointment({ save, clients, services, day, time, client, stamp, busy, today, rules, suggestedMinutes }: {
   save: (state: FormState, data: FormData) => Promise<FormState>;
-  clients: { id: string; name: string }[]; services: { name: string; minutes: number | null }[]; rules: ScheduleRules | null; suggestedMinutes?: number;
+  clients: { id: string; name: string }[]; services: BookingService[]; rules: ScheduleRules | null; suggestedMinutes?: number;
   day: string; time: string; client?: string;
   /** Меняется после новой записи (день и число записей): лист закрывается сам. */
   stamp: string;
@@ -57,7 +59,7 @@ export function QuickAppointment({ save, clients, services, day, time, client, s
 }
 
 function QuickForm({ save, clients, services, day: initialDay, time: initialTime, client, busy, today, rules, suggestedMinutes }: {
-  save: (state: FormState, data: FormData) => Promise<FormState>; clients: { id: string; name: string }[]; services: { name: string; minutes: number | null }[]; rules: ScheduleRules | null; suggestedMinutes?: number;
+  save: (state: FormState, data: FormData) => Promise<FormState>; clients: { id: string; name: string }[]; services: BookingService[]; rules: ScheduleRules | null; suggestedMinutes?: number;
   day: string; time: string; client?: string; busy: Busy[]; today: string;
 }) {
   const preset = clients.find(item => item.id === client) ?? null;
@@ -67,7 +69,7 @@ function QuickForm({ save, clients, services, day: initialDay, time: initialTime
   const [listOpen, setListOpen] = useState(false);
   const [service, setService] = useState("");
   const [duration, setDuration] = useState(suggestedMinutes?.toString() ?? "");
-  const serviceMinutes = services.find(item => item.name.toLowerCase() === service.trim().toLowerCase())?.minutes ?? 60;
+  const serviceMinutes = matchBookingService(services, service)?.minutes ?? 60;
   const newMinutes = rules ? Number(duration) || serviceMinutes : 60;
   const [day, setDay] = useState(initialDay);
   const [time, setTime] = useState(initialTime);
@@ -105,18 +107,20 @@ function QuickForm({ save, clients, services, day: initialDay, time: initialTime
           aria-activedescendant={showList ? `${listId}-${active}` : undefined}
           onChange={event => { setText(event.target.value); setActive(0); setListOpen(true); }} onKeyDown={keys}
           onFocus={() => setListOpen(true)} onBlur={() => window.setTimeout(() => setListOpen(false), 150)} />
-        {showList && <ul className="combo-list" role="listbox" id={listId} aria-label="Похожие клиенты">
+        {showList && <ul className={`combo-list ${styles.suggestions}`} role="listbox" id={listId} aria-label="Похожие клиенты">
           {matches.map((item, index) => <li key={item.id} id={`${listId}-${index}`} role="option" aria-selected={index === active}
             onPointerDown={event => event.preventDefault()} onClick={() => choose(item)}>
             <Icon name="clients" /><span>{item.name}</span><small>выбрать</small>
           </li>)}
         </ul>}
-        <p className={exact ? "field-hint field-warn" : "field-hint"}>
-          {exact ? <>Клиент «{exact.name}» уже есть. <button type="button" className="link-btn" onClick={() => choose(exact)}>Выбрать его</button>, чтобы не создавать второго.
-            <label className="check-row"><input type="checkbox" name="confirmNew" required />Нет, это другой человек — создать нового</label></>
-            : matches.length ? "Выберите из списка или продолжайте ввод — новый клиент создастся вместе с записью."
+        {exact ? <div className={styles.duplicate}>
+          <p className="field-hint field-warn">Клиент «{exact.name}» уже есть.</p>
+          <button type="button" className="btn" onClick={() => choose(exact)}>Выбрать его</button>
+          <label className="check-row"><input type="checkbox" name="confirmNew" required /><span>Это другой человек — создать нового</span></label>
+        </div> : <p className="field-hint">
+          {matches.length ? "Выберите из списка или продолжайте ввод — новый клиент создастся вместе с записью."
             : text.trim().length >= 2 ? "Такого клиента нет — новый создастся вместе с записью." : "Начните вводить — покажем похожих клиентов."}
-        </p>
+        </p>}
       </>}
     </div>
     <Row>

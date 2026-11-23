@@ -34,14 +34,31 @@ try {
   await amount.fill("1000000000");
   assert.equal((await amount.inputValue()).replace(/\s/g, ""), "1000000000");
 
-  // Аванс 100 000, затем возврат 150 000: предупреждение «на 50 000 больше», без флажка не отправится.
-  await amount.fill("100000");
+  // Оплачено 200 000, из них начислено 100 000: доступный возврат больше аванса.
+  await amount.fill("200000");
   await page.getByRole("button", { name: "Сохранить платёж" }).click();
+  await checkAmounts(page, { "client-advance": 200000 });
+  await page.getByText("Корректировка начисления", { exact: true }).click();
+  await page.getByLabel("Сумма корректировки, сум").fill("100000");
+  await page.getByLabel("Причина корректировки").fill("Учебное начисление");
+  await page.getByRole("button", { name: "Записать корректировку" }).click();
   await checkAmounts(page, { "client-advance": 100000 });
   await page.goto(clientUrl);
   await page.getByRole("tab", { name: "Расчёты" }).click();
   await page.getByText("Платёж или возврат", { exact: true }).click();
   await page.getByLabel("Операция", { exact: true }).selectOption("refund");
+  await page.getByLabel("Сумма, сум", { exact: true }).fill("999999999");
+  await page.locator("#refund-limit").filter({ hasText: /Можно вернуть до 200\s000 сум/ }).waitFor();
+  assert.equal(await page.getByRole("checkbox", { name: "Да, вернуть больше аванса" }).count(), 0);
+  // Даже при подставленном подтверждении серверная форма возвращает ошибку; журнал сохраняет только поступление.
+  await page.locator("#payment form").evaluate(form => {
+    const confirm = document.createElement("input");
+    Object.assign(confirm, { name: "confirmOver", value: "on", type: "hidden" });
+    form.append(confirm);
+  });
+  await page.getByRole("button", { name: "Сохранить платёж" }).click();
+  await page.locator("#payment .form-actions").getByText(/Можно вернуть до 200\s000 сум/).waitFor();
+  await page.locator("#payment input[type=hidden][name=confirmOver]").evaluate(node => node.remove());
   await page.getByLabel("Сумма, сум", { exact: true }).fill("150000");
   await page.getByRole("alert").filter({ hasText: "Возврат больше аванса на 50 000 сум" }).waitFor();
   await page.getByRole("button", { name: "Сохранить платёж" }).click();
@@ -59,6 +76,7 @@ try {
   await sheet.getByLabel("Клиент", { exact: true }).fill("клиентка возв");
   await sheet.getByRole("option", { name: /Вымышленная клиентка возврата/ }).click();
   await sheet.getByText("Выбран существующий клиент").waitFor();
+  await sheet.getByLabel("Время записи").fill("10:00");
   await sheet.getByRole("button", { name: "Записать", exact: true }).click();
   await page.getByRole("link", { name: /Вымышленная клиентка возврата/ }).first().waitFor();
   assert.equal(query(`select count(*) from glow.clients

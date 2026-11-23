@@ -1,6 +1,8 @@
 "use server";
 
 import { readBookingDetails } from "../../features/schedule/booking";
+import { bookingCatalog } from "../../features/services";
+import { matchBookingService } from "../../features/services/booking-match";
 import { can } from "../../lib/features";
 import { bookingTimes, insertAppointment } from "../../lib/book-appointment";
 
@@ -29,7 +31,8 @@ export async function quickAppointment(_: FormState, data: FormData) {
       const [created] = await sql<{ id: string }[]>`insert into glow.clients (name) values (${name}) returning id`;
       clientId = created.id;
     }
-    const service = await serviceByName(sql, serviceName);
+    const matched = serviceName && matchBookingService(await bookingCatalog(sql), serviceName);
+    const service = matched ? matched.id : await serviceByName(sql, serviceName);
     await insertAppointment(sql, data, { clientId: clientId!, serviceId: service, day: day!, time });
     return `/cabinet?day=${day}`;
   });
@@ -122,5 +125,5 @@ export async function resolveAgreement(id: string, day: string) {
 
 export async function moveTimes(day: string) {
   if (!validDay(day)) return [];
-  return cabinet(async sql => await can("schedule", sql) ? bookingTimes(sql, day) : []);
+  return cabinet(sql => bookingTimes(sql, day));
 }

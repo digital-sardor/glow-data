@@ -49,7 +49,7 @@ export async function notices(sql: TransactionSql) {
         title: "Проверить наличные",
         detail: `Разница с последним пересчётом ${money(cash.difference)}`,
         href: dayUrl(day, "day-cash"),
-        label: "К сверке",
+        label: "Сверить кассу",
       });
   }
   if (await can("weekSummary", sql)) {

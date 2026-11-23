@@ -38,6 +38,12 @@ export async function serviceRates(sql: TransactionSql, first: string, last: str
     group by s.id order by round(sum(amount-cost)*60/sum(c.minutes)) desc,s.name`;
 }
 
+export async function stockLosses(sql: TransactionSql, from: string, to: string) {
+  const [row] = await sql`select coalesce(sum(-amount_delta_sum),0) as amount from glow.stock2_movements
+    where kind='loss' and recorded_on between ${from} and ${to}`;
+  return Number(row.amount);
+}
+
 async function report(sql: TransactionSql, month: string, clock: { day: string; time: string }) {
   const today = clock.day;
   const { first, last } = bounds(month);
@@ -56,14 +62,12 @@ async function report(sql: TransactionSql, month: string, clock: { day: string; 
     select (select count(*)::int from cases) as n,
       (select coalesce(sum(amount_sum),0) from glow.charges where visit_id in(select id from cases) and recorded_on<=${asOf})+
       (select coalesce(sum(amount_delta_sum),0) from glow.stock_movements where visit_id in(select id from cases) and recorded_on<=${asOf}) as contribution`;
-  const [loss] = await sql`select coalesce(sum(-amount_delta_sum),0) as amount from glow.stock2_movements
-    where kind='loss' and recorded_on between ${first} and ${asOf}`;
+  const losses = await stockLosses(sql, first, asOf);
   const [goal] = await sql`select target_sum from glow.profit_goals where month=${first}`;
   const rates = await serviceRates(sql, first, asOf);
   const revenue = Number(summary.revenue),
     costs = Number(summary.costs),
     expenses = Number(op.total);
-  const losses = Number(loss.amount);
   const gross = revenue - costs,
     budget = expenses + losses + Number(plan.total);
   const dayCost = calendar.length ? Math.ceil((Number(op.fixed) + Number(plan.fixed)) / calendar.length) : null;

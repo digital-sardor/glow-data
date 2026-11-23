@@ -41,7 +41,7 @@ export async function messageWindows(sql: TransactionSql, names: (string | null)
         const days = [...firstPerDay];
         const ru = days.map(([date, time]) => `${dateText(date)} в ${time}`).join(" или ");
         const uz = days.map(([date, time]) => uzbekWindow(date, time)).join(" yoki ");
-        return { ru: ru ? `Есть время ${ru}.` : "", uz: uz ? `Bo‘sh vaqt: ${uz}.` : "" };
+        return { ru, uz };
       });
       durations.set(minutes, text);
     }

@@ -56,6 +56,38 @@ test("параллельное закрытие приёма, платёж и о
   });
 });
 
+test("возврат ограничен оставшимися оплатами этой клиентки, в том числе при одновременной отправке", async () => {
+  await withTestCabinet("refund-cap", async ({ inCabinet }) => {
+    const f = await inCabinet(seed);
+    const post = (kind, amount, key = randomUUID(), day = f.day, method = "cash") =>
+      inCabinet(async sql => (await sql`select glow.record_payment(${f.client},${day},${amount},${method},${kind},${key}) as id`)[0].id);
+    const reverse = id => inCabinet(sql => sql`select glow.reverse_entry('payments',${id},${f.day})`);
+    const cash = day => inCabinet(async sql => (await sql`select incoming::int, outgoing::int, expenses::int from glow.cash_day(${day})`)[0]);
+    await assert.rejects(post("refund", 1), /Можно вернуть до 0 сум/);
+    await post("receipt", 350050, randomUUID(), f.before, "card");
+    const cancelledReceipt = await post("receipt", 250000, randomUUID(), f.before);
+    await reverse(cancelledReceipt);
+    await assert.rejects(post("refund", 350051), /Можно вернуть до 350 050 сум/);
+    const races = await Promise.allSettled([post("refund", 250000), post("refund", 250000)]);
+    const saved = races.filter(result => result.status === "fulfilled");
+    assert.equal(saved.length, 1);
+    assert.match(races.find(result => result.status === "rejected").reason.message, /Можно вернуть до 100 050 сум/);
+    const key = randomUUID();
+    const final = await post("refund", 100050, key);
+    assert.equal(await post("refund", 100050, key), final);
+    await assert.rejects(post("refund", 1), /Можно вернуть до 0 сум/);
+    await reverse(saved[0].value);
+    await post("refund", 250000);
+    assert.deepEqual(await cash(f.before), { incoming: 250000, outgoing: 0, expenses: 0 });
+    assert.deepEqual(await cash(f.day), { incoming: -250000, outgoing: 350050, expenses: 0 });
+    await inCabinet(async sql => {
+      const [other] = await sql`insert into glow.clients(name) values ('Другая учебная клиентка') returning id`;
+      await sql`select glow.record_payment(${other.id},${f.day},999999999,'cash','receipt',gen_random_uuid())`;
+    });
+    await assert.rejects(post("refund", 1), /Можно вернуть до 0 сум/);
+  });
+});
+
 test("списание потерь до нуля, параллельные повторы и точное восстановление", async () => {
   await withTestCabinet("break-loss", async ({ inCabinet }) => {
     const f = await inCabinet(seed);

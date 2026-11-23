@@ -1,6 +1,8 @@
 "use server";
 
 import { can, features } from "../../lib/features";
+import { workHours } from "../schedule/data";
+import { addDays, scheduleFor } from "../schedule/time";
 import {
   dayField,
   field,
@@ -8,6 +10,7 @@ import {
   InputError,
   mutate,
   paymentMethod,
+  validDay,
   whole,
   type FormState,
 } from "../../lib/practice";
@@ -35,10 +38,21 @@ export async function startCourse(_: FormState, data: FormData) {
     const active = await sql`select 1 from glow.service_courses c join glow.plans p on p.id=c.plan_id
       where c.client_id=${client} and c.service_id=${service} and p.status='active'`;
     if (active.length) throw new InputError("У клиентки уже есть активный курс этой услуги.");
+    const rules = await workHours(start, undefined, sql);
+    let day = start;
+    const steps = [];
+    for (let position = 1; position <= p.course_count; position++) {
+      if (position > 1) day = addDays(day, p.interval_days);
+      while (validDay(day) && scheduleFor(day, rules).off) {
+        const exception = rules.exceptions.find(row => row.start <= day && day <= row.end);
+        day = addDays(exception?.end ?? day, 1);
+      }
+      if (!validDay(day)) throw new InputError("Даты курса выходят за допустимый период.");
+      steps.push({ client_id: client, plan_id: key, service_id: service, position, window_from: day,
+        window_to: day, estimate_sum: p.price, status: "agreed" });
+    }
     await sql`insert into glow.plans (id,client_id,name) values(${key},${client},left(${"Курс · " + p.name},160))`;
-    await sql`insert into glow.plan_steps(client_id,plan_id,service_id,position,window_from,window_to,estimate_sum,status)
-      select ${client},${key},${service},i,${start}::date+(i-1)*${p.interval_days}::int,
-        ${start}::date+(i-1)*${p.interval_days}::int,${p.price},'agreed' from generate_series(1,${p.course_count}::int) i`;
+    await sql`insert into glow.plan_steps ${sql(steps)}`;
     let payment: string | null = null;
     if (amount) {
       const [paid] =
