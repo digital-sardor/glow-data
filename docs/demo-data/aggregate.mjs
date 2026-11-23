@@ -84,11 +84,11 @@ export function aggregate(cab) {
   for (const v of visits) { const wd = (new Date(v.date + 'T00:00:00Z').getUTCDay() + 6) % 7; const si = slots.indexOf(v.time); if (wd < 6 && si >= 0) heat[wd][si]++; }
 
   // ---- склад ----
-  const left = (bid, upTo = '9') => sum(stockMoves.filter((m) => m.batchId === bid && m.date <= upTo), (m) => (m.type === 'in' ? m.qty : -m.qty));
+  const left = (bid, upTo = '9') => sum(stockMoves.filter((m) => m.batchId === bid && m.date <= upTo), (m) => Math.round(m.qty * 1000) * (m.type === 'in' ? 1 : -1)) / 1000;
   const batchRows = batches.map((b) => {
     const outs = stockMoves.filter((m) => m.batchId === b.id && m.type === 'out').sort((a, b2) => a.date.localeCompare(b2.date));
-    let l = b.qty; const timeline = [{ date: b.received, left: b.qty }];
-    for (const m of outs) { l -= m.qty; timeline.push({ date: m.date, left: l, client: cl[visits.find((v) => v.id === m.visitId)?.clientId]?.firstName ?? '' }); }
+    let milli = b.qty * 1000; const timeline = [{ date: b.received, left: b.qty }];
+    for (const m of outs) { milli -= Math.round(m.qty * 1000); timeline.push({ date: m.date, left: milli / 1000, client: cl[visits.find((v) => v.id === m.visitId)?.clientId]?.firstName ?? '' }); }
     return {
       id: b.id, prepId: b.prepId, prep: pr[b.prepId].name, unit: pr[b.prepId].unit, label: b.label, series: b.series, received: b.received, expires: b.expires,
       qty: b.qty, left: left(b.id), total: b.total, unitCost: b.unitCost, written: sum(outs, (m) => m.amount), leftAmount: left(b.id) * b.unitCost, timeline,

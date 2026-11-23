@@ -1,0 +1,101 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import { query } from "./local-db.mjs";
+
+export const root = new URL("../../", import.meta.url);
+export const data = JSON.parse(await readFile(new URL("docs/demo-data/demo-cabinet.json", root), "utf8"));
+const summary = JSON.parse(await readFile(new URL("docs/demo-data/demo-summary.json", root), "utf8"));
+
+export const q = value => value == null ? "null" : "'" + String(value).replace(/'/g, "''") + "'";
+
+export function demoEmail() {
+  const email = (process.env.DEMO_CABINET_EMAIL || "demo@example.test").toLowerCase();
+  assert.ok(/^[a-z\d._+-]+@example\.test$/.test(email), "Демо-кабинет живёт только на вымышленной почте в example.test.");
+  return email;
+}
+
+export function requireDemoSchema() {
+  const missing = query(`select string_agg(name, ', ' order by name)
+    from unnest(array['service_passports', 'schedule_week', 'schedule_exceptions', 'stock2_movements',
+      'stock2_balances', 'expenses', 'expense_rules', 'profit_goals', 'retention_touches', 'retention_outcomes']) as name
+    where to_regclass('glow.' || name) is null;`);
+  assert.equal(missing, "", "Не хватает локальных миграций (" + missing + "). Запустите npm run migrate:local.");
+}
+
+export function checkDemoCabinet(email) {
+  requireDemoSchema();
+  const cabinetId = query(`select cabinet_id from glow.accounts where email = ${q(email)};`);
+  assert.match(cabinetId, /^[0-9a-f-]{36}$/, "Демо-кабинета нет. Запустите npm run demo:cabinet.");
+  const fromTo = [summary.year, ...summary.months].map((row, i) => `(${i}, ${q(row.from)}::date, ${q(row.to)}::date)`).join(", ");
+  const expectedMoney = [summary.year, ...summary.months].map(row => [
+    row.cashIn, row.refunds, row.cash, row.revenue, row.cogs, row.margin, row.advancesEnd, row.debtsEnd,
+  ]);
+  const { servicePassports, workingWeek, exceptions, expenses, rentRule, goal, contacts } = data.night2;
+  const serviceName = id => data.services.find(service => service.id === id)?.name ?? null;
+  const productName = id => data.preparations.find(product => product.id === id)?.name ?? null;
+  const { series, label } = data.batches.find(batch => batch.id === "b-0047");
+  const sampleSeries = `${label} · ${series}`;
+  const checks = [
+    ["Деньги за год и месяцы", expectedMoney, `select jsonb_build_array(receipts, refunds, cash, revenue, costs, after_costs, advance, debt)
+      from (values ${fromTo}) p(i, start_on, end_on) cross join lateral glow.finance_totals(p.start_on, p.end_on, null) order by p.i`],
+    ["Паспорта", servicePassports.map(p => [serviceName(p.serviceId), productName(p.productId), p.norm ?? null,
+      p.repeat?.[0] ?? null, p.repeat?.[1] ?? null, p.course?.[0] ?? null, p.course?.[1] ?? null,
+      p.buffer, p.control ?? null, p.before ?? "", p.after, p.coursePrice]),
+    `select jsonb_build_array(s.name, product.name, norm_milli, repeat_from_days, repeat_to_days, course_count, interval_days,
+      buffer_minutes, control_days, before_note, after_note, course_price_sum)
+      from glow.service_passports p join glow.services s on s.id = p.service_id
+      left join glow.products product on product.id = p.product_id`],
+    ["Рабочая неделя", workingWeek.map(w => [w.weekday, w.start, w.end]),
+      `select jsonb_build_array(weekday, to_char(starts_at,'HH24:MI'), to_char(ends_at,'HH24:MI')) from glow.schedule_week`],
+    ["Исключения графика", exceptions.map(e => [e.date, e.date, e.kind, e.start, e.end]),
+      `select jsonb_build_array(starts_on, ends_on, kind, to_char(starts_at,'HH24:MI'), to_char(ends_at,'HH24:MI'))
+      from glow.schedule_exceptions`],
+    ["Длительность будущих записей", data.appointments.map(a => [a.date, a.time, data.services.find(s => s.id === a.serviceId).minutes]),
+      `select jsonb_build_array(scheduled_on, to_char(scheduled_at,'HH24:MI'), duration_minutes) from glow.appointments
+      where scheduled_on > ${q(data.meta.today)}`],
+    ["Дробный расход", data.stockMoves.filter(m => !Number.isInteger(m.qty)).map(m => [m.date, -Math.round(m.qty * 1000), -m.amount]),
+      `select jsonb_build_array(recorded_on, quantity_milli, amount_delta_sum)
+      from glow.stock2_movements m join glow.batches b on m.batch_id = b.id
+      where b.series = ${q(sampleSeries)} and m.quantity_milli % 1000 <> 0`],
+    ["Остатки и стоимость всех партий", summary.batches.map(b => [`${b.label} · ${b.series}`, Math.round(b.left * 1000), b.leftAmount]),
+      "select jsonb_build_array(series, quantity_milli, value_sum) from glow.stock2_balances"],
+    ["Расходы за двенадцать месяцев", expenses.map(e => [e.date, e.category, e.amount, e.fixed, e.fixed]),
+      "select jsonb_build_array(recorded_on, category, amount_sum, fixed, rule_id is not null) from glow.expenses"],
+    ["Правило аренды", [[rentRule.category, rentRule.amount, rentRule.fixed, rentRule.cadence, rentRule.starts]],
+      "select jsonb_build_array(category, amount_sum, fixed, cadence, starts_on) from glow.expense_rules"],
+    ["Цель месяца", [[goal.month + "-01", goal.amount]], "select jsonb_build_array(month, target_sum) from glow.profit_goals"],
+    ["Касания и результаты", contacts.map(c => [data.clients.find(client => client.id === c.clientId).name,
+      c.date, c.reason, c.channel, c.outcome, c.appointmentDate ?? null, Boolean(c.appointmentId),
+      c.outcome === "visited" ? data.visits.find(v => v.id === c.appointmentId).amount : 0]),
+      `select jsonb_build_array(c.name, (t.sent_at at time zone 'Asia/Tashkent')::date, t.template_key, t.channel,
+        case when r.visit_id is not null then 'visited' when r.appointment_id is not null then 'booked' else 'contacted' end,
+        a.scheduled_on, r.answered, r.revenue)
+      from glow.retention_touch_results(${q(data.meta.today)}) r join glow.retention_touches t on t.id = r.touch_id
+      join glow.clients c on c.id = r.client_id
+      left join glow.appointments a on a.id = r.appointment_id`],
+  ];
+  const selects = checks.map(([, , select], i) =>
+    `select ${i} as n, coalesce(jsonb_agg(item), '[]'::jsonb) as rows from (${select}) actual(item)`);
+  const actual = JSON.parse(query(`begin;
+    select set_config('glow.cabinet_id', ${q(cabinetId)}, true) \\g /dev/null
+    set local role glow_app;
+    select jsonb_agg(rows order by n) from (${selects.join("\nunion all\n")}) checks;
+    commit;`));
+
+  const failed = [];
+  let checked = 0;
+  for (const [i, [name, expected]] of checks.entries()) {
+    const sortRows = rows => rows.map(row => JSON.stringify(row)).sort();
+    // Отдельная сверка каждого значения финансов, для прочих данных — всей строки.
+    const want = i === 0 ? expected.flat() : sortRows(expected);
+    const got = i === 0 ? actual[i].flat() : sortRows(actual[i]);
+    checked += want.length;
+    if (JSON.stringify(got) !== JSON.stringify(want)) {
+      const different = want.findIndex((value, index) => value !== got[index]);
+      failed.push(`${name}: ожидалось ${want.length} значений, в базе ${got.length}` +
+        (different < 0 ? "" : `, первое расхождение: в базе ${got[different]}, у генератора ${want[different]}`));
+    }
+  }
+  assert.equal(failed.length, 0, failed.join("\n"));
+  console.log(`Сошлись все ${checked} проверок: ${checks.map(([name]) => name.toLowerCase()).join(", ")}.`);
+}

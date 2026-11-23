@@ -1,10 +1,11 @@
 // Демонстрационный кабинет Glow Data. Все люди, телефоны и суммы вымышлены.
 // Запуск: node docs/demo-data/generate.mjs
 // Зерно фиксировано: повторный запуск даёт тот же файл demo-cabinet.json.
-import { writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { aggregate } from './aggregate.mjs';
+import { addNight2Data } from './night2-data.mjs';
 
 const SEED = 20261123;
 const START = '2025-12-01';
@@ -429,6 +430,8 @@ const cabinet = {
   );
 }
 
+cabinet.night2 = addNight2Data(cabinet);
+
 // ================= 8. Проверки обрезанной выгрузки =================
 {
   const c = cabinet;
@@ -449,7 +452,7 @@ const cabinet = {
   for (const p of preparations) {
     const pbs = c.batches.filter((b) => b.prepId === p.id);
     for (const b of pbs) {
-      const left = sum(c.stockMoves.filter((m) => m.batchId === b.id), (m) => (m.type === 'in' ? m.qty : -m.qty));
+      const left = sum(c.stockMoves.filter((m) => m.batchId === b.id), (m) => Math.round(m.qty * 1000) * (m.type === 'in' ? 1 : -1));
       if (left < 0) fails.push(`Обрезка: партия ${b.series} ушла в минус`);
     }
   }
@@ -458,9 +461,20 @@ const cabinet = {
 const fmt = (n) => n.toLocaleString('ru-RU').replace(/ /g, ' ');
 const here = dirname(fileURLToPath(import.meta.url));
 if (fails.length) { console.error('ПРОВЕРКИ НЕ ПРОШЛИ:\n' + fails.join('\n')); process.exit(1); }
-writeFileSync(join(here, 'demo-cabinet.json'), JSON.stringify(cabinet, null, 1));
 const agg = aggregate(cabinet);
-writeFileSync(join(here, 'demo-summary.json'), JSON.stringify(agg, null, 1));
+const outputs = [['demo-cabinet.json', cabinet], ['demo-summary.json', agg]];
+for (const [name, value] of outputs) {
+  const path = join(here, name);
+  const content = JSON.stringify(value, null, 1);
+  if (process.argv.includes('--check')) {
+    if (readFileSync(path, 'utf8') !== content) {
+      console.error(`${name} отличается от генератора. Запустите node docs/demo-data/generate.mjs.`);
+      process.exit(1);
+    }
+  } else {
+    writeFileSync(path, content);
+  }
+}
 console.log('Все проверки по docs/domain.md пройдены на полном сценарии; обрезка по ' + CUT + ' проверена.');
 console.log(`Полный сценарий: клиентов ${clients.length}, визитов ${visits.length}, платежей ${payments.length}`);
 console.log(`Выгрузка: клиентов ${cabinet.clients.length}, заметок ${cabinet.clientNotes.length}, визитов ${cabinet.visits.length}, записей впереди ${cabinet.appointments.length}, платежей ${cabinet.payments.length}, партий ${cabinet.batches.length}, договорённостей ${cabinet.agreements.length}, планов ${cabinet.plans.length}`);
