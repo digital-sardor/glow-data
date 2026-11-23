@@ -37,8 +37,12 @@ try {
   await page.getByText(/Написать после процедуры/).waitFor();
   await checkMobile(page, "client-440");
   await page.getByRole("link", { name: "Сегодня", exact: true }).click();
-  await page.getByText(/Написать после процедуры/).waitFor();
-  await page.getByRole("button", { name: "Отметить выполненным" }).click();
+  const followups = page.locator("#agreements");
+  await followups.waitFor();
+  const closed = followups.locator(":scope > details:not([open]) > summary");
+  if (await closed.count()) await closed.click();
+  await followups.getByText(/Написать после процедуры/).waitFor();
+  await followups.getByRole("button", { name: "Отметить выполненным" }).click();
   await page.getByText("Открытых договорённостей пока нет.").waitFor();
   assert.deepEqual(errors, []);
   console.log(`PASS: запись и новый клиент за ${elapsed.toFixed(2)} с, перенос, карточка и договорённость на 440 px.`);

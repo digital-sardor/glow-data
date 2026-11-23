@@ -18,7 +18,12 @@ async function book(page, name, day, time) {
   await page.getByLabel("Время записи").fill(time);
   await page.getByRole("button", { name: "Записать", exact: true }).click();
   await page.waitForURL(url => url.searchParams.get("day") === day);
-  await page.getByRole("link", { name: new RegExp(name) }).first().click();
+  const appointments = page.locator("#day-bookings");
+  const row = appointments.locator("a.appt").filter({ hasText: name }).first();
+  await row.waitFor({ state: "attached" });
+  const closed = appointments.locator(":scope > details:not([open]) > summary");
+  if (await closed.count()) await closed.click();
+  await row.click();
   await page.getByRole("region", { name: "Закрытие приёма" }).waitFor();
 }
 
