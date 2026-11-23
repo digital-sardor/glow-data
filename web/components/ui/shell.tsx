@@ -5,12 +5,12 @@ import { usePathname } from "next/navigation";
 import { Icon, type IconName } from ".";
 import { ProfileButton } from "./profile-menu";
 
-const sections: { href: string; label: string; icon: IconName }[] = [
+const sections: { href: string; label: string; icon: IconName; prefetch?: false }[] = [
   { href: "/cabinet", label: "Сегодня", icon: "today" },
   { href: "/cabinet/clients", label: "Клиенты", icon: "clients" },
   { href: "/cabinet/stock", label: "Препараты", icon: "stock" },
-  { href: "/cabinet/finances", label: "Финансы", icon: "finance" },
-  { href: "/cabinet/analytics", label: "Аналитика", icon: "bars" },
+  { href: "/cabinet/finances", label: "Финансы", icon: "finance", prefetch: false },
+  { href: "/cabinet/analytics", label: "Аналитика", icon: "bars", prefetch: false },
 ];
 
 function current(pathname: string, href: string) {
@@ -35,7 +35,7 @@ export function CabinetNav() {
     </Link>
     <ul className="nav-list">
       {sections.map(section => <li key={section.href}>
-        <Link className="nav-link" href={section.href} aria-current={current(pathname, section.href) ? "page" : undefined}>
+        <Link className="nav-link" href={section.href} prefetch={section.prefetch} aria-current={current(pathname, section.href) ? "page" : undefined}>
           <Icon name={section.icon} /><span>{section.label}</span><Pending />
         </Link>
       </li>)}

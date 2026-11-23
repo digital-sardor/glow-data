@@ -299,12 +299,12 @@ async function FinanceBody({ state, cmp, client, blank, today }: { state: Period
           description={cmp && !noCompare ? `${nowText} · пунктир — ${cmpText}${unequal ? " · выровнено по " + { day: "дню", week: "неделе", month: "месяцу" }[state.step] + " отрезка" : ""} · млн сум` : `${nowText} · млн сум`}>
           <div className="chart-controls">
             <nav className="seg" aria-label="Что на графике">
-              {(["revenue", "cash"] as const).map(key => <Link key={key} href={chartHref({ metric: key })} aria-current={metric === key ? "true" : undefined} scroll={false}>{key === "cash" ? "Касса" : "Выручка"}</Link>)}
+              {(["revenue", "cash"] as const).map(key => <Link key={key} prefetch={false} href={chartHref({ metric: key })} aria-current={metric === key ? "true" : undefined} scroll={false}>{key === "cash" ? "Касса" : "Выручка"}</Link>)}
             </nav>
             <nav className="seg" aria-label="Шаг графика">
-              {stepList.filter(item => stepAllowed(item.key, nowLength)).map(item => <Link key={item.key} href={chartHref({ step: item.key })} aria-current={state.step === item.key ? "true" : undefined} scroll={false}>{item.label}</Link>)}
+              {stepList.filter(item => stepAllowed(item.key, nowLength)).map(item => <Link key={item.key} prefetch={false} href={chartHref({ step: item.key })} aria-current={state.step === item.key ? "true" : undefined} scroll={false}>{item.label}</Link>)}
             </nav>
-            <Link className={state.cumulative ? "chip is-on" : "chip"} href={chartHref({ cumulative: !state.cumulative })} aria-pressed={state.cumulative} scroll={false}>
+            <Link className={state.cumulative ? "chip is-on" : "chip"} prefetch={false} href={chartHref({ cumulative: !state.cumulative })} aria-pressed={state.cumulative} scroll={false}>
               <Icon name={state.cumulative ? "check" : "line"} />Нарастающим итогом</Link>
           </div>
           {nowSeries.length >= 3 && !empty ? <LineChart partialLast={partialLast && count === nowSeries.length} caption={`${metricName} за ${nowText}${cmp && !noCompare ? `, пунктир — ${cmpText}` : ""}`}

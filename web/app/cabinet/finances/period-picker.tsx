@@ -155,7 +155,7 @@ export function PeriodPicker({ today, first, state, compare, client, prev, next,
 
   return <>
     <div className="period-trigger-row">
-      {prev ? <Link className="icon-btn period-step" href={prev} aria-label="Предыдущий период" scroll={false}><Icon name="chevron-left" /></Link>
+      {prev ? <Link prefetch={false} className="icon-btn period-step" href={prev} aria-label="Предыдущий период" scroll={false}><Icon name="chevron-left" /></Link>
         : <span className="icon-btn period-step is-off" aria-hidden="true" title="Раньше данных нет"><Icon name="chevron-left" /></span>}
       <button type="button" className="period-trigger" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}
         aria-label={`Период: ${label}. ${sub}. Изменить период и сравнение`}>
@@ -167,7 +167,7 @@ export function PeriodPicker({ today, first, state, compare, client, prev, next,
         </span>
         <Icon name="chevron-down" className="period-trigger-chev" />
       </button>
-      {next ? <Link className="icon-btn period-step" href={next} aria-label="Следующий период" scroll={false}><Icon name="chevron-right" /></Link>
+      {next ? <Link prefetch={false} className="icon-btn period-step" href={next} aria-label="Следующий период" scroll={false}><Icon name="chevron-right" /></Link>
         : <span className="icon-btn period-step is-off" aria-hidden="true" title="Будущее ещё не наступило"><Icon name="chevron-right" /></span>}
     </div>
 
