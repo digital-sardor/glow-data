@@ -3,11 +3,12 @@
 import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from ".";
+import styles from "../../app/cabinet/navigation.module.css";
 import { ProfileButton } from "./profile-menu";
 
-const sections: { href: string; label: string; icon: IconName; prefetch?: false }[] = [
-  { href: "/cabinet", label: "Сегодня", icon: "today" },
-  { href: "/cabinet/clients", label: "Клиенты", icon: "clients" },
+const sections: { href: string; label: string; icon: IconName; count?: "today" | "clients"; prefetch?: false }[] = [
+  { href: "/cabinet", label: "Сегодня", icon: "today", count: "today" },
+  { href: "/cabinet/clients", label: "Клиенты", icon: "clients", count: "clients" },
   { href: "/cabinet/stock", label: "Препараты", icon: "stock" },
   { href: "/cabinet/finances", label: "Финансы", icon: "finance", prefetch: false },
   { href: "/cabinet/analytics", label: "Аналитика", icon: "bars", prefetch: false },
@@ -25,7 +26,7 @@ function Pending() {
   return pending ? <span className="nav-pending" role="progressbar" aria-label="Раздел загружается" /> : null;
 }
 
-export function CabinetNav() {
+export function CabinetNav({ counts }: { counts: { today: number; clients: number } }) {
   const pathname = usePathname();
   // Экраны-задачи на телефоне идут без нижней панели: промах мимо главной кнопки не уводит с экрана.
   const task = pathname.startsWith("/cabinet/appointments/");
@@ -35,8 +36,11 @@ export function CabinetNav() {
     </Link>
     <ul className="nav-list">
       {sections.map(section => <li key={section.href}>
-        <Link className="nav-link" href={section.href} prefetch={section.prefetch} aria-current={current(pathname, section.href) ? "page" : undefined}>
-          <Icon name={section.icon} /><span>{section.label}</span><Pending />
+        <Link className="nav-link" href={section.href} prefetch={section.prefetch} aria-label={section.label}
+          aria-description={section.count && `${section.count === "today" ? "Записей сегодня" : "Клиентов в кабинете"}: ${counts[section.count]}`} aria-current={current(pathname, section.href) ? "page" : undefined}>
+          <Icon name={section.icon} /><span>{section.label}</span>
+          {section.count && <span className={`count ${styles.sidebarCount}`} aria-hidden="true">{counts[section.count].toLocaleString("ru-RU")}</span>}
+          <Pending />
         </Link>
       </li>)}
     </ul>

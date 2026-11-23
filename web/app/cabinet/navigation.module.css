@@ -1,0 +1,9 @@
+a > .sidebarCount:global(.count) { display: none; }
+
+@media (min-width: 1200px) {
+  a > .sidebarCount:global(.count) {
+    display: inline-flex;
+    margin-inline-start: auto;
+    font-variant-numeric: tabular-nums;
+  }
+}

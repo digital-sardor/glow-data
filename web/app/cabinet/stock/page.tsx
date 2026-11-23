@@ -1,3 +1,5 @@
+import { can } from "../../../lib/features";
+import { ReceiptQuantity } from "../../../features/stock2/receipt-quantity";
 import { FeatureSlot } from "../../../features/tier/outlet";
 import { ActionLink, Input, MoneyInput, PageHeader, Row } from "../../../components/ui";
 import { ProfileButton } from "../../../components/ui/profile-menu";
@@ -17,16 +19,19 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
   const receive = typeof initial.receive === "string" ? initial.receive.slice(0, 160) : "";
   const known = data.productNames.find(product => product.name === receive);
 
+  const fractional = await can("stock2");
   const form = <MutationForm save={receiveBatch} done="Приход записан" submit="Записать приход" variant="primary" icon="check">
       <Input label="Препарат" name="product" list="stock-products" maxLength={160} required autoComplete="off" defaultValue={receive} />
       <datalist id="stock-products">{data.productNames.map(product => <option key={product.name} value={product.name}>{product.unit}</option>)}</datalist>
+      {fractional && <datalist id="stock-units">{["шт.", "мл", "ед."].map(unit => <option key={unit} value={unit} />)}</datalist>}
       <Row>
-        <Input label="Единица" name="unit" maxLength={40} required placeholder="например, шприц" defaultValue={known?.unit} />
+        <Input list={fractional ? "stock-units" : undefined} label="Единица" name="unit" maxLength={40} required placeholder="например, шприц" defaultValue={known?.unit} />
         <Input label="Серия партии" name="series" maxLength={80} required />
       </Row>
       <Row>
         <ExpiryField today={data.today} />
-        <Input label="Количество" type="number" name="quantity" min={1} max={100000} required inputMode="numeric" />
+        {fractional ? <ReceiptQuantity /> :
+          <Input label="Количество" type="number" name="quantity" min={1} max={100000} required inputMode="numeric" />}
       </Row>
       <MoneyInput label="Себестоимость единицы, сум" name="cost" max={999999999} required />
     </MutationForm>;

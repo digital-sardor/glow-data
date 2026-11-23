@@ -39,6 +39,11 @@ await withTestCabinet("core", async user => {
         await page.locator(`html[data-theme="${theme}"] button[value="basic"][aria-checked="true"]`).waitFor();
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         assert.equal(await page.locator(".nav-list li").count(), 5);
+        for (const name of ["Сегодня", "Клиенты"]) {
+          const count = page.getByRole("navigation", { name: "Кабинет" }).getByRole("link", { name, exact: true }).locator(".count");
+          assert.equal(await count.isVisible(), width >= 1200);
+          assert.equal(await count.textContent(), "0");
+        }
         const shots = process.env.TEST_SCREENSHOT_DIR;
         if (shots) {
           await mkdir(shots, { recursive: true });
@@ -68,6 +73,7 @@ await withTestCabinet("core", async user => {
     await page.locator('form[aria-busy="false"] button[value="basic"][aria-checked="true"]').waitFor();
     await page.goto("/cabinet/analytics");
     assert.equal(await lock.locator(".pro-lock-figure").innerText(), "1");
+    assert.equal(await page.locator(".nav-list").getByRole("link", { name: "Клиенты", exact: true }).locator(".count").textContent(), "1");
     assert.deepEqual(failures, []);
     console.log("Ядро: версия сохраняется, профиль и настройки согласованы, данные Pro закрываются; 375 и 1440, обе темы.");
   } finally {
