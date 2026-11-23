@@ -296,3 +296,17 @@ html .an-answer .an-big .fit-money .unit { font-size: var(--t-sm); font-weight: 
   html .kpi-row-line .kpi-row-short { display: none; }
   html .kpi-row-line .kpi-row-exact { position: static; width: auto; height: auto; margin: 0; clip: auto; overflow: visible; display: inline; }
 }
+
+/* 12. Шрифт и счётчики в кнопках (замечание владельца 23.11: «кнопки не в нашем шрифте, циферка мелкая»).
+   Кнопки браузер рисует системным шрифтом, если не сказать иначе: всё управление — шрифтом приложения. */
+button, input, select, textarea, optgroup { font-family: inherit; letter-spacing: inherit; }
+html .chip { font-family: inherit; letter-spacing: -0.006em; }
+html .chip .count {
+  min-width: 22px; height: 20px; padding: 0 6px; margin-right: -4px;
+  border-radius: var(--r-pill); background: var(--surface-2); color: var(--ink-2);
+  font-size: 0.75rem; font-weight: 700; line-height: 1; overflow: visible;
+}
+html .chip[aria-pressed="true"] .count, html .chip[aria-current] .count { background: var(--surface); color: var(--accent-ink); }
+/* --font из книги называет «Manrope» по имени, а Next подключает шрифт под своим именем (--font-manrope).
+   Без этой строки всё, что берёт var(--font) (виды списка, подсказка «/»), рисовалось запасным системным шрифтом. */
+html:root, html[data-theme] { --font: var(--font-manrope), Manrope, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
