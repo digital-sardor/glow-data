@@ -7,6 +7,7 @@ import { dirname, join } from 'node:path';
 import { aggregate } from '../../demo-data/aggregate.mjs';
 import * as lib from './lib.mjs';
 import { icons, sprite } from './icons.mjs';
+import { extra } from './extra.mjs';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const version = Number(process.argv[2] ?? 4);
@@ -15,6 +16,7 @@ const list = (dir, ext) => readdirSync(join(here, dir)).filter((f) => f.endsWith
 
 const cabinet = JSON.parse(readFileSync(join(here, '../../demo-data/demo-cabinet.json'), 'utf8'));
 const d = aggregate(cabinet);
+const x = extra(cabinet, d);
 
 // ---- токены: читаем значения обеих тем, чтобы считать контраст из тех же чисел ----
 const tokensCss = read('css/01-tokens.css');
@@ -35,7 +37,7 @@ for (const f of list('sections', '.mjs')) {
   const mod = (await import(pathToFileURL(join(here, 'sections', f)).href + `?v=${Date.now()}`)).default;
   sections.push(...(Array.isArray(mod) ? mod : [mod]));
 }
-const ctx = { d, lib, icons, tokens, assets, version, sections, cabinet };
+const ctx = { d, x, lib, icons, tokens, assets, version, sections, cabinet };
 const groups = [...new Set(sections.map((s) => s.group))];
 sections.forEach((s, i) => { s.n = String(i + 1).padStart(2, '0'); });
 
@@ -63,6 +65,15 @@ body = body.replace(/<img([^>]*?)src="(data:image\/webp[^"]+)"([^>]*)>/g, (all, 
   const name = src === assets.before ? 'before' : 'after';
   return `<span class="ph ${cls}" ${alt ? `role="img" aria-label="${alt}"` : 'aria-hidden="true"'} style="background-image:var(--img-${name})"></span>`;
 });
+// таблицы правил на узкой ширине становятся списком «термин — значение»: каждой клетке — подпись столбца
+body = body.replace(/(.{0,40})<div class="spec"><div class="spec-scroll"><table([^>]*)>([\s\S]*?)<\/table>/g, (all, pre, attrs, inner) => {
+  if (/class=/.test(attrs)) return all;
+  if (pre.includes('cc-table')) return all;
+  const heads = [...(inner.match(/<thead>([\s\S]*?)<\/thead>/) || [, ''])[1].matchAll(/<th[^>]*>([\s\S]*?)<\/th>/g)].map((m) => m[1].replace(/<[^>]+>/g, '').replace(/"/g, ''));
+  if (!heads.length) return all;
+  const body2 = inner.replace(/<tr>([\s\S]*?)<\/tr>/g, (tr, cells) => { let k = 0; return '<tr>' + cells.replace(/<td(?=[\s>])/g, () => `<td data-l="${heads[k++] || ''}"`) + '</tr>'; });
+  return `${pre}<div class="spec"><div class="spec-scroll"><table class="stk"${attrs}>${body2}</table>`;
+});
 body = body.replace(/<div class="spec-scroll"/g, '<div class="spec-scroll" tabindex="0" role="region" aria-label="Таблица. Прокручивается вбок"');
 const imgCss = `:root{--img-before:url(${assets.before});--img-after:url(${assets.after})}`;
 
@@ -70,6 +81,7 @@ const imgCss = `:root{--img-before:url(${assets.before});--img-after:url(${asset
 const clientData = {
   months: d.months, year: d.year, cur: d.cur, prev: d.prev, services: d.services, heat: d.heat, stock: d.stock,
   batches: d.batches, clients: d.clients, ops: d.ops, dilnoza: d.dilnoza, today: d.today, debtors: d.debtors, advances: d.advances,
+  x, period: d.meta.period, servicesYear: d.services.year,
 };
 
 const favicon = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#2347A8"/><path d="M21.5 12.2A6.6 6.6 0 1 0 22.6 17H16.4" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>')}`;

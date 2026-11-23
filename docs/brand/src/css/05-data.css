@@ -146,8 +146,8 @@
 .plan-win.off { background: var(--surface-3); box-shadow: none; }
 .plan-win.off::after { content: ""; position: absolute; left: 6px; right: 6px; top: 50%; border-top: 1.5px solid var(--ink-4); }
 .plan-dot { position: absolute; top: 50%; left: calc(var(--x) * 1%); width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px var(--surface); pointer-events: none; transition: transform 500ms var(--e-out), opacity 300ms var(--e-out); transition-delay: calc(var(--i) * 90ms + 300ms); }
-.plan-today { position: absolute; top: -24px; bottom: 0; left: calc(var(--x) * 1%); width: 0; border-left: 1.5px solid var(--bad); pointer-events: none; z-index: 2; }
-.plan-today::before { content: attr(data-l); position: absolute; top: 2px; left: 5px; font-size: var(--t-micro); font-weight: 700; color: var(--bad); white-space: nowrap; background: var(--surface); padding: 0 3px; }
+.plan-today { position: absolute; top: -24px; bottom: 0; left: calc(var(--x) * 1%); width: 0; border-left: 1.5px solid var(--accent-ink); pointer-events: none; z-index: 2; }
+.plan-today::before { content: attr(data-l); position: absolute; top: 2px; left: 5px; font-size: var(--t-micro); font-weight: 700; color: var(--accent-ink); white-space: nowrap; background: var(--surface); padding: 0 3px; }
 .js .plan:not(.in) .plan-win { transform: scaleX(0.2); opacity: 0; }
 .js .plan:not(.in) .plan-dot { transform: scale(0.3); opacity: 0; }
 .can-hover .plan-win:hover, .plan-win:focus-visible { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3.5px var(--accent); }
@@ -188,7 +188,7 @@
 .tbl-filters .chip { height: 30px; font-size: var(--t-xs); flex: none; }
 .tbl-scroll { overflow: auto; max-height: 540px; overscroll-behavior: contain; position: relative; }
 .tbl table { font-size: var(--t-sm); border-collapse: separate; border-spacing: 0; min-width: 760px; }
-.tbl th { position: sticky; top: 0; z-index: 2; background: var(--surface-2); text-align: left; font-size: var(--t-micro); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); padding: 0 var(--padx); height: 36px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tbl th { position: sticky; top: 0; z-index: 2; background: var(--surface); text-align: left; font-size: var(--t-micro); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); padding: 0 var(--padx); height: 36px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .tbl th.num, .tbl td.num { text-align: right; }
 .tbl th button { display: inline-flex; align-items: center; gap: 4px; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; height: 28px; margin: 0 -6px; padding: 0 6px; border-radius: 6px; transition: background-color var(--d-fast) var(--e-out), color var(--d-fast) var(--e-out); }
 .tbl th button .i { width: 12px; height: 12px; stroke-width: 2.2; opacity: 0; transition: opacity var(--d-fast) var(--e-out), transform var(--d-base) var(--e-out); }

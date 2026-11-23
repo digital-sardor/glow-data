@@ -13,20 +13,46 @@
   --t-body: 0.9375rem;
   --t-sm: 0.8125rem;
   --t-xs: 0.75rem;
-  --t-micro: 0.75rem;
+  --t-micro: 0.6875rem; /* 11 px — только прописные подписи с разрядкой 0,06em */
   --t-num-xl: clamp(2.25rem, 5vw, 3.25rem);
   --t-num-lg: 1.75rem;
   --t-num-md: 1.25rem;
 
+  /* межстрочные */
+  --lh-tight: 1.1;   /* числа, заголовки от 22 px */
+  --lh-snug: 1.3;    /* заголовки 15–20 px, строки списков */
+  --lh-ui: 1.4;      /* подписи 12–13 px */
+  --lh-body: 1.55;   /* текст */
+
   /* шаг 4 px */
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px;
   --s-8: 32px; --s-10: 40px; --s-12: 48px; --s-16: 64px; --s-20: 80px; --s-24: 96px;
+
+  /* смысловые отступы (издание 7) */
+  --pad-screen: 16px;  /* поле экрана на телефоне; 28 px от 700, 32 px от 1200 */
+  --pad-card: 16px;    /* внутри карточки на телефоне; 20 px на ноутбуке */
+  --gap-section: 24px; /* между блоками экрана */
+  --gap-card: 12px;    /* между карточками */
+  --gap-stack: 8px;    /* между строками одной группы */
+  --gap-label: 6px;    /* подпись → поле, поле → подсказка */
 
   /* радиусы: метка → элемент управления → карточка → лист */
   --r-xs: 6px; --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 22px; --r-pill: 999px;
 
   /* размеры касания и управления */
   --h-sm: 32px; --h-md: 40px; --h-lg: 48px; --h-touch: 44px;
+  --h-xs: 28px; --h-row: 56px; --h-header: 56px; --h-tabbar: 56px;
+  --h-row-table: 48px; --h-row-roomy: 56px; --h-row-dense: 38px;
+  --w-side: 220px; --w-side-collapsed: 64px; --w-dialog: 400px; --w-menu: 260px; --w-toast: 420px; --w-tip: 280px; --w-sheet-max: 560px; --w-content-max: 1320px;
+
+  /* пиктограммы и кольца */
+  --i-xs: 14px; --i-sm: 16px; --i-md: 18px; --i-lg: 20px; --i-xl: 24px; --i-stroke: 1.75;
+  --ring-focus: 2px; --ring-offset: 2px; --ring-field: 3px;
+  --o-disabled: 0.45; --o-muted: 0.55;
+
+  /* графики */
+  --chart-h: 280px; --chart-h-phone: 230px; --bar-max: 34px; --bar-radius: 4px; --bar-gap: 2px;
+  --line-w: 2.25px; --line-w-prev: 1.5px; --dot-r: 4.5px; --axis-size: 11px;
 
   /* движение */
   --d-press: 110ms;   /* отклик на нажатие */
@@ -41,7 +67,7 @@
   --stagger: 45ms;
 
   /* слои */
-  --z-sticky: 10; --z-rail: 30; --z-sheet: 40; --z-tip: 60; --z-toast: 70;
+  --z-base: 0; --z-sticky: 10; --z-header: 20; --z-dock: 25; --z-rail: 30; --z-tabbar: 30; --z-dropdown: 35; --z-scrim: 39; --z-sheet: 40; --z-dialog: 50; --z-tip: 60; --z-toast: 70;
 }
 
 /* theme:light */
@@ -78,13 +104,14 @@
   --bad-soft: #FBE9EC;
   --bad-line: #F0C3CB;
   --today: #6F8FE8;
-  --s1: #2F56C8;
-  --s2: #C28412;
-  --s3: #009FD6;
-  --s4: #A84811;
-  --s5: #7652AC;
-  --s6: #399D57;
+  --s1: #3E60AA;
+  --s2: #B38A50;
+  --s3: #438D99;
+  --s4: #965447;
+  --s5: #5B4360;
+  --s6: #608565;
   --s-other: #9AA3B0;
+  /* палитра рядов (D-024): OKLCH, приглушённая; s1 — navy бренда. Различимость проверена для дейтеранопии, протанопии и тританопии */
   --seq-1: #EEF2FC;
   --seq-2: #C9D6F6;
   --seq-3: #95AEEC;
@@ -98,9 +125,11 @@
   --shadow-1: 0 1px 2px rgba(18, 24, 38, 0.05);
   --shadow-2: 0 1px 2px rgba(18, 24, 38, 0.05), 0 10px 28px -6px rgba(18, 24, 38, 0.10);
   --shadow-3: 0 2px 6px rgba(18, 24, 38, 0.06), 0 28px 64px -12px rgba(18, 24, 38, 0.22);
+  --edge-hi: inset 0 0 0 0 transparent;
   --tip-bg: #121826;
   --tip-ink: #F4F5F7;
   --tip-ink-2: #AEB6C2;
+  --tip-line: rgba(255, 255, 255, 0.06);
 }
 /* end */
 
@@ -138,12 +167,12 @@
   --bad-soft: #382127;
   --bad-line: #5E343E;
   --today: #A9BEFF;
-  --s1: #6F8FF0;
-  --s2: #9B690B;
-  --s3: #2F9ECF;
-  --s4: #AD5B33;
-  --s5: #8062B0;
-  --s6: #56A76A;
+  --s1: #7D9CE6;
+  --s2: #E1BF84;
+  --s3: #74B7C3;
+  --s4: #BC7868;
+  --s5: #8B6E94;
+  --s6: #84A98B;
   --s-other: #6B6B69;
   --seq-1: #1D2540;
   --seq-2: #26356A;
@@ -156,10 +185,13 @@
   --scrim: rgba(0, 0, 0, 0.6);
   --grid: rgba(255, 255, 255, 0.075);
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3);
-  --shadow-2: 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 30px -8px rgba(0, 0, 0, 0.5);
-  --shadow-3: 0 2px 6px rgba(0, 0, 0, 0.35), 0 30px 70px -14px rgba(0, 0, 0, 0.7);
-  --tip-bg: #F2F1ED;
-  --tip-ink: #161616;
-  --tip-ink-2: #5E5E5B;
+  --shadow-2: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 30px -8px rgba(0, 0, 0, 0.5);
+  --shadow-3: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 2px 6px rgba(0, 0, 0, 0.35), 0 30px 70px -14px rgba(0, 0, 0, 0.7);
+  --edge-hi: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  /* подсказка графика в тёмной теме — тёмная с рамкой (D-025) */
+  --tip-bg: #26262A;
+  --tip-ink: #F2F1ED;
+  --tip-ink-2: #A9A8A4;
+  --tip-line: #3C3C41;
 }
 /* end */

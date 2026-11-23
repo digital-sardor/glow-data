@@ -216,7 +216,10 @@
 .donut-leg { max-width: 560px; }
 .op-t { margin-left: 6px; }
 .tbl-scroll { max-height: 660px; }
-.avatar.t2, .avatar.t3 { background: var(--surface-3); color: var(--ink-2); }
+/* четыре тона аватара (издание 7): navy и три приглушённых ряда, текст того же оттенка */
+.avatar.t2 { background: color-mix(in oklab, var(--s2) 22%, var(--surface)); color: color-mix(in oklab, var(--s2) 62%, var(--ink)); }
+.avatar.t3 { background: color-mix(in oklab, var(--s3) 20%, var(--surface)); color: color-mix(in oklab, var(--s3) 62%, var(--ink)); }
+.avatar.t4 { background: color-mix(in oklab, var(--s5) 20%, var(--surface)); color: color-mix(in oklab, var(--s5) 62%, var(--ink)); }
 .meta .i { width: 15px; height: 15px; stroke-width: 1.7; }
 .frames, .frames[data-dev] { display: block; }
 .frames[data-dev="phone"] .slot-laptop, .frames[data-dev="laptop"] .slot-phone { display: none; }

@@ -29,7 +29,7 @@
 .btn-ghost:active:not(:disabled), .btn-ghost.is-press { --_bg: var(--wash-press); }
 .btn.is-focus, .icon-btn.is-focus, .chip.is-focus { outline: 2px solid var(--focus); outline-offset: 2px; }
 .btn:disabled, .btn.is-disabled { --_bg: var(--surface-2); --_fg: var(--ink-4); --_bd: var(--line); box-shadow: none; }
-.btn-primary:disabled, .btn-primary.is-disabled { --_bg: var(--surface-3); --_bd: var(--surface-3); --_fg: var(--ink-3); }
+.btn-primary:disabled, .btn-primary.is-disabled { --_bg: var(--accent-soft); --_bd: var(--accent-soft-2); --_fg: color-mix(in oklab, var(--accent-ink) 55%, var(--surface)); }
 .btn-ghost:disabled { --_bg: transparent; --_bd: transparent; }
 .btn[aria-busy="true"] { cursor: progress; }
 .btn[aria-busy="true"] > .i:first-child { display: none; }
@@ -72,7 +72,7 @@
 .tabs button[aria-selected="true"] { color: var(--ink); }
 .can-hover .tabs button:hover { color: var(--ink); }
 .tabs::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: var(--w, 0); transform: translateX(var(--x, 0)); background: var(--accent); border-radius: 2px 2px 0 0; transition: transform var(--d-base) var(--e-out), width var(--d-base) var(--e-out); }
-.count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--r-pill); background: var(--surface-3); color: var(--ink-2); font-size: var(--t-micro); font-weight: 700; }
+.count { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: var(--r-pill); background: none; color: var(--ink-3); font-size: var(--t-micro); font-weight: 650; font-variant-numeric: tabular-nums; }
 .count-accent { background: var(--accent-soft-2); color: var(--accent-ink); }
 .tab-panel { animation: panel-in var(--d-base) var(--e-out); }
 @keyframes panel-in { from { opacity: 0; transform: translateY(6px); } }
@@ -85,7 +85,7 @@
   display: flex; align-items: center; gap: 8px; height: var(--h-touch); padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--surface);
   transition: border-color var(--d-fast) var(--e-out), box-shadow var(--d-fast) var(--e-out), background-color var(--d-fast) var(--e-out);
 }
-.input input, .input select, .input textarea { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: 0; font-size: var(--t-body); font-weight: 550; padding: 0; }
+.input input, .input select, .input textarea { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: 0; font-size: max(16px, var(--t-body)); font-weight: 550; padding: 0; } /* 16 px: iOS не увеличивает страницу при фокусе */
 .input input::placeholder { color: var(--ink-4); font-weight: 500; }
 .input .i { color: var(--ink-3); width: 18px; height: 18px; }
 .input .unit { font-size: var(--t-sm); color: var(--ink-3); font-weight: 600; }
@@ -139,14 +139,14 @@ input:checked + .track::after { transform: translateX(16px); }
 .stepper small { font-size: var(--t-xs); color: var(--ink-3); padding-right: 4px; font-weight: 550; }
 
 /* ---- метки, статусы, мелкие детали ---- */
-.tag { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: var(--r-pill); font-size: var(--t-xs); font-weight: 650; background: var(--surface-3); color: var(--ink-2); white-space: nowrap; }
+.tag { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: var(--r-pill); font-size: var(--t-xs); font-weight: 650; background: transparent; box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-2); white-space: nowrap; }
 .tag::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
 .tag-plain::before, .tag:has(.i)::before { display: none; }
 .tag .i { width: 14px; height: 14px; }
-.tag-accent { background: var(--accent-soft); color: var(--accent-ink); }
-.tag-good { background: var(--good-soft); color: var(--good); }
-.tag-warn { background: var(--warn-soft); color: var(--warn); }
-.tag-bad { background: var(--bad-soft); color: var(--bad); }
+.tag-accent { background: var(--accent-soft); color: var(--accent-ink); box-shadow: none; }
+.tag-good { background: var(--good-soft); color: var(--good); box-shadow: none; }
+.tag-warn { background: var(--warn-soft); color: var(--warn); box-shadow: none; }
+.tag-bad { background: var(--bad-soft); color: var(--bad); box-shadow: none; }
 .tag-line { background: transparent; box-shadow: inset 0 0 0 1px var(--line-strong); }
 .tag-live::before { animation: pulse-dot 1.6s var(--e-inout) infinite; }
 .chip { display: inline-flex; align-items: center; gap: 6px; height: 34px; padding: 0 12px; border-radius: var(--r-pill); border: 1px solid var(--line); background: var(--surface); font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); white-space: nowrap; transition: background-color var(--d-fast) var(--e-out), border-color var(--d-fast) var(--e-out), color var(--d-fast) var(--e-out), transform var(--d-press) var(--e-out); }
@@ -222,7 +222,7 @@ button.lrow:active, a.lrow:active, .lrow.is-press { background: var(--wash-press
 .state-bad .state-ico { background: var(--bad-soft); border-color: var(--bad-line); color: var(--bad); }
 
 /* подсказка — единственная перевёрнутая поверхность */
-.tip { position: fixed; z-index: var(--z-tip); left: 0; top: 0; pointer-events: none; max-width: 280px; padding: 8px 10px; border-radius: 10px; background: var(--tip-bg); color: var(--tip-ink); font-size: var(--t-xs); line-height: 1.4; box-shadow: var(--shadow-2); opacity: 0; transform: translate3d(var(--tx, 0), var(--ty, 0), 0) scale(0.97); transition: opacity 120ms var(--e-out), transform 120ms var(--e-out); will-change: transform; }
+.tip { position: fixed; z-index: var(--z-tip); left: 0; top: 0; pointer-events: none; max-width: 280px; padding: 8px 10px; border-radius: 10px; background: var(--tip-bg); color: var(--tip-ink); border: 1px solid var(--tip-line, transparent); font-size: var(--t-xs); line-height: 1.4; box-shadow: var(--shadow-2); opacity: 0; transform: translate3d(var(--tx, 0), var(--ty, 0), 0) scale(0.97); transition: opacity 120ms var(--e-out), transform 120ms var(--e-out); will-change: transform; }
 .tip.on { opacity: 1; transform: translate3d(var(--tx, 0), var(--ty, 0), 0) scale(1); }
 .tip.follow { transition: opacity 120ms var(--e-out); }
 .tip b { font-weight: 700; }

@@ -105,7 +105,7 @@
       return path.getPointAtLength((lo + hi) / 2).y;
     } catch (e) { return fallback; }
   }
-  const R = {};
+  const R = (GDK.R = {});
 
   /* 1. Столбцы с накоплением: поступления по способам оплаты, возвраты — вниз от нуля */
   R.stack = (host) => {
@@ -373,6 +373,8 @@
   }
   const play = (host) => { host.classList.remove('drawn'); void host.offsetWidth; GDK.soon(() => host.classList.add('drawn')); };
   GDK.chart = { render, play };
+  GDK.ch = { el, mln, sum, mono, niceStep, scaleY, frame, grid, rows, money, pointer, at, yOn };
+  GDK.chartInit = () => {
   const ro = new ResizeObserver((entries) => GDK.soon(() => {
     for (const en of entries) {
       const host = en.target, w = Math.round(en.contentRect.width);
@@ -395,6 +397,7 @@
     host.classList.add('chart'); spark(host, host.dataset.spark.split(',').map(Number));
     host.addEventListener('gd:in', () => host.classList.add('drawn'), { once: true }); GDK.observe(host);
   });
+  };
   // переключатели состояния и вида у карточки графика
   document.addEventListener('gd:seg', (e) => {
     const seg = e.target;

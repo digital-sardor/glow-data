@@ -1,4 +1,5 @@
 // Бренд: обложка, характер, правила, словесный знак, голос.
+import { phrasebook } from '../parts/reference.mjs';
 export default [
   {
     id: 'cover', group: 'Бренд', title: 'Обложка', bare: true,
@@ -131,4 +132,5 @@ export default [
   <div class="card card-pad">${ico('tag', 'i-24')}<h4 class="c-h">Один предмет — одно слово</h4><p class="c-p">Аванс, долг, партия, приём, договорённость, шаг плана. Синонимов нет.</p></div>
 </div>`,
   },
+  phrasebook,
 ];
