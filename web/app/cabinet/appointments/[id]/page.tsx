@@ -38,7 +38,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
       where appointment_id = ${id} and uploaded_at is not null order by created_at, id`;
     const balance = await clientBalance(sql, appointment.client_id);
     const batches = current ? [] : await sql<BatchChoice[]>`
-      select id, name, series, quantity, unit from glow.batch_balances
+      select id, name, series, quantity, unit, unit_cost_sum::text as cost from glow.batch_balances
       where quantity > 0 and expires_on >= glow.business_date() order by expires_on, name, series`;
     const [agreement] = current ? await sql<{ note: string; from: string | null; to: string | null }[]>`
       select note, window_from::text as "from", window_to::text as "to" from glow.agreements

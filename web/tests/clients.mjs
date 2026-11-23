@@ -166,7 +166,7 @@ try {
   await page.getByRole("link", { name: "Новый клиент" }).click();
   await page.getByLabel("Имя клиента").fill("Севара Вымышленная");
   await page.getByLabel("Телефон", { exact: true }).fill("+998 90 555-77-01");
-  await page.getByText("Ещё о клиенте: день рождения, метки, заметки").click();
+  await page.getByText("Ещё о клиенте: противопоказания, день рождения, метки, заметки").click();
   await page.getByLabel("День рождения").fill("1990-12-01");
   await page.getByLabel("Как удобнее связаться").selectOption("whatsapp");
   await page.getByRole("combobox", { name: "Метки" }).fill("VIP");

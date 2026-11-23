@@ -11,7 +11,7 @@ import { Term } from "../../../components/ui/term";
 import { OnceHint } from "../../../components/ui/once-hint";
 import { fullNumber } from "../../../lib/money-format";
 
-export type BatchChoice = { id: string; name: string; series: string; quantity: string; unit: string };
+export type BatchChoice = { id: string; name: string; series: string; quantity: string; unit: string; cost: string };
 
 const number = (value: string) => {
   const parsed = Number(value);
@@ -211,6 +211,9 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
             </div>
             <span className="stepper-unit">{chosen.unit}</span>
           </div>}
+          {/* Мягкое предупреждение (P3, критик-косметолог): цена ниже стоимости препарата — чаще ошибка в цене или количестве. Не запрещает. */}
+          {chosen && priced && due < Number(chosen.cost) * used && <p className="field-hint field-warn" role="status"><Icon name="warn" />
+            Цена {sum(due)} ниже стоимости препарата {sum(Number(chosen.cost) * used)}. Проверьте цену и количество.</p>}
         </div>
 
         <div className="form-group">

@@ -71,6 +71,6 @@ export function ClientProfileFields({ client, tags, compact = false }: { client?
         placeholder={`${sourceIdeas.slice(0, 2).join(", ")}…`} />
     </Row>
     <datalist id={sourceList}>{sourceIdeas.map(source => <option key={source} value={source} />)}</datalist>
-    {compact ? <Disclosure summary="Ещё о клиенте: день рождения, метки, заметки" icon="plus" quiet>{more}</Disclosure> : more}
+    {compact ? <Disclosure summary="Ещё о клиенте: противопоказания, день рождения, метки, заметки" icon="plus" quiet>{more}</Disclosure> : more}
   </>;
 }
