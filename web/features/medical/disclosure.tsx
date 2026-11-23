@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type ComponentProps } from "react";
+import "./medical.css";
 import { Disclosure } from "../../components/ui";
 
 export function MedicalDisclosure(props: ComponentProps<typeof Disclosure>) {

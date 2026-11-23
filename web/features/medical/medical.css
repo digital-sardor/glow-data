@@ -12,3 +12,19 @@
 @media(max-width: 1023px) {
   [data-medical] .btn, [data-medical] summary, [data-medical] select, [data-medical] input:not([type="hidden"]) {min-height:var(--s-12)}
 }
+.medical-tags, .medical-tools {display:flex;gap:var(--s-2);flex-wrap:wrap}
+.medical-camera {position:relative;max-width:100%;background:var(--surface-3);border-radius:var(--r-md);overflow:hidden}
+.medical-camera video {display:block;width:100%;height:auto}
+.medical-camera img {position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.medical-timeline {list-style:none;margin:0;padding:0;display:grid;gap:var(--s-5)}
+.medical-timeline li > p {margin:var(--s-1) 0}
+.medical-show {min-height:100dvh;background:var(--surface);color:var(--ink);padding:var(--pad-screen);display:flex;flex-direction:column;gap:var(--s-4)}
+.medical-show header {display:flex;align-items:center;justify-content:space-between;gap:var(--s-3);flex-wrap:wrap}
+.medical-show h1 {margin:0;font-size:var(--t-h2)}
+.medical-pair {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,calc(var(--s-24) * 4)),1fr));gap:var(--s-4)}
+.medical-pair figure {margin:0;min-width:0;display:grid;gap:var(--s-2);align-content:start}
+.medical-pair img {display:block;width:100%;height:clamp(calc(var(--s-24) * 2),56dvh,75dvh);object-fit:contain;background:var(--surface-2);border-radius:var(--r-md)}
+@media(max-width: 699px) {
+  .medical-pair img {height:26dvh}
+}
+[data-medical] :is(input[type="range"], input[type="file"]) {width:100%;min-height:var(--h-touch)}

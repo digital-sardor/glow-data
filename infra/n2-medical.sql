@@ -40,3 +40,19 @@ do $$ begin
 end $$;
 grant select, insert, update, delete on glow.medical_face_maps to glow_app;
 commit;
+
+begin;
+create table if not exists glow.medical_service_angles (
+  cabinet_id uuid not null default glow.current_cabinet(), service_id uuid not null,
+  angles text[] not null check(cardinality(angles)<=8 and array_position(angles,null) is null),
+  primary key(cabinet_id,service_id),
+  foreign key(cabinet_id,service_id) references glow.services(cabinet_id,id)
+);
+alter table glow.medical_service_angles enable row level security;
+do $$ begin
+  if not exists (select from pg_policies where schemaname='glow' and tablename='medical_service_angles' and policyname='cabinet_access') then
+    create policy cabinet_access on glow.medical_service_angles to glow_app using (cabinet_id=glow.current_cabinet());
+  end if;
+end $$;
+grant select,insert,update on glow.medical_service_angles to glow_app;
+commit;

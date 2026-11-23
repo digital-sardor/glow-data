@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
+import { checkPhotos } from "./helpers/n2-medical-photos.mjs";
 import { audit } from "./n2-layout.mjs";
 import { authenticate, base, browserForTest } from "./local.mjs";
 import { withTestCabinet } from "./helpers/n2-cabinet.mjs";
@@ -42,8 +43,12 @@ async function fixture(sql) {
   await sql`select glow.move_stock(${b.id},glow.business_date()-3,5,null,null)`;
   const [prior,a] = await sql`insert into glow.appointments(client_id,service_id,scheduled_on,scheduled_at)
     values(${c.id},${s.id},glow.business_date()-1,'09:00'),(${c.id},${s.id},glow.business_date(),'10:00') returning id`;
+  const [plan]=await sql`insert into glow.plans(client_id,name) values(${c.id},'Тестовый курс') returning id`;
+  const steps=await sql`insert into glow.plan_steps(client_id,plan_id,service_id,position,status)
+    values(${c.id},${plan.id},${s.id},1,'booked'),(${c.id},${plan.id},${s.id},2,'booked') returning id,position`;
+  for(const step of steps) await sql`update glow.appointments set plan_step_id=${step.id} where id=${step.position===1?prior.id:a.id}`;
   await sql`select * from glow.close_appointment(${prior.id},gen_random_uuid(),glow.business_date()-1,${s.id},1000000,0,${b.id},1,0,'cash',0,'')`;
-  return {client:c.id, apt:a.id, prior:prior.id, product:p.id, service:s.id};
+  return {client:c.id, apt:a.id, prior:prior.id, product:p.id, service:s.id,plan:plan.id};
 }
 await withTestCabinet("medical", async user => {
   const f = await user.inCabinet(fixture);
@@ -106,6 +111,7 @@ await withTestCabinet("medical", async user => {
       assert.deepEqual(map.amounts,[0,125,0,0,0,0]);
       console.log("Карта: дробные количества, лимит фактического расхода и предыдущая карта проверены.");
     } else assert.ok(!preview,"Карта должна быть доступна в проверочной копии");
+    await checkPhotos({page,user,f,layouts,panel,preview});
     console.log("Анкета, предупреждение и наблюдение по фактическому списанию проверены.");
   } finally { await browser.close(); }
 });
