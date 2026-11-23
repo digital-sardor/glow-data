@@ -18,6 +18,11 @@ export async function consume(sql: TransactionSql, use: { batchId: string; milli
 
 export async function listUsableBatches(sql: TransactionSql, day: string) {
   return sql<{ id: string; productId: string; name: string; series: string; quantity: string; unit: string; cost: string; expiry: string }[]>`
-    select id, product_id as "productId", name, series, quantity::text, unit, unit_cost_sum::text as cost, expires_on::text as expiry
-    from glow.stock2_balances where quantity_milli>0 and expires_on >= ${day}::date order by expires_on, name, series, id`;
+    select b.id, b.product_id as "productId", b.name,b.series,trim_scale(sum(p.milli)/1000.0)::text as quantity,
+      b.unit,b.unit_cost_sum::text as cost,min(p.expiry)::text as expiry
+    from glow.stock2_balances b join glow.stock2_portions p on p.batch_id=b.id
+    where p.milli>0 and p.expiry>=${day}::date and (p.opened_on is null or p.opened_on<=${day}::date)
+    group by b.id,b.product_id,b.name,b.series,b.unit,b.unit_cost_sum order by min(p.expiry),b.name,b.series,b.id`;
 }
+
+export { shoppingList } from "./forecast";

@@ -36,9 +36,134 @@ create or replace view glow.batch_balances with (security_invoker=true) as
   select id, product_id, series, expires_on, unit_cost_sum, name, unit,
     (quantity_milli / 1000)::bigint as quantity, value_sum from glow.stock2_balances;
 
-create or replace function glow.stock2_post(p_batch uuid, p_day date, p_delta bigint, p_kind text,
+create table if not exists glow.stock2_vials (
+  cabinet_id uuid not null default glow.current_cabinet(),
+  id uuid not null default gen_random_uuid(),
+  batch_id uuid not null,
+  opened_on date not null,
+  use_through date not null check(use_through>=opened_on),
+  initial_milli bigint not null check(initial_milli between 1 and 2147483647),
+  primary key(cabinet_id,id), unique(cabinet_id,batch_id,id),
+  foreign key(cabinet_id,batch_id) references glow.batches(cabinet_id,id)
+);
+create table if not exists glow.stock2_draws (
+  cabinet_id uuid not null default glow.current_cabinet(),
+  batch_id uuid not null,
+  vial_id uuid not null,
+  movement_id uuid not null,
+  delta_milli bigint not null check(delta_milli<>0),
+  primary key(cabinet_id,movement_id,vial_id),
+  foreign key(cabinet_id,batch_id,vial_id) references glow.stock2_vials(cabinet_id,batch_id,id),
+  foreign key(cabinet_id,batch_id,movement_id) references glow.stock_movements(cabinet_id,batch_id,id)
+);
+create index if not exists stock2_draws_vial on glow.stock2_draws(cabinet_id,vial_id);
+alter table glow.stock_movements add column if not exists loss_vial_id uuid;
+create table if not exists glow.stock2_minimums (
+  cabinet_id uuid not null default glow.current_cabinet(),
+  product_id uuid not null,
+  min_milli bigint not null check(min_milli between 0 and 2147483647),
+  primary key(cabinet_id,product_id),
+  foreign key(cabinet_id,product_id) references glow.products(cabinet_id,id)
+);
+
+do $$ declare t text; begin
+  foreach t in array array['stock2_vials','stock2_draws','stock2_minimums'] loop
+    execute format('alter table glow.%I enable row level security',t);
+    if not exists(select from pg_policies where schemaname='glow' and tablename=t and policyname='cabinet_access') then
+      execute format('create policy cabinet_access on glow.%I to glow_app using(cabinet_id=glow.current_cabinet())',t);
+    end if;
+    execute format('grant select, insert on glow.%I to glow_app',t);
+  end loop;
+end $$;
+grant update(min_milli) on glow.stock2_minimums to glow_app;
+create or replace trigger stock2_immutable_draw before update or delete on glow.stock2_draws
+for each row execute function glow.reject_ledger_edit();
+
+create or replace view glow.stock2_vial_balances with (security_invoker=true) as
+  select v.cabinet_id,v.id,v.batch_id,v.opened_on,v.use_through,v.initial_milli,
+    (v.initial_milli+coalesce(sum(d.delta_milli),0))::bigint as remaining
+  from glow.stock2_vials v left join glow.stock2_draws d on (d.cabinet_id,d.vial_id)=(v.cabinet_id,v.id)
+  group by v.cabinet_id,v.id;
+grant select on glow.stock2_vial_balances to glow_app;
+
+create or replace view glow.stock2_portions with (security_invoker=true) as
+  select b.id as batch_id,b.product_id,b.expires_on as expiry,
+    (b.quantity_milli-coalesce(v.reserved,0))::bigint as milli, null::date as opened_on
+  from glow.stock2_balances b left join (
+    select batch_id,sum(remaining) as reserved from glow.stock2_vial_balances group by batch_id
+  ) v on v.batch_id=b.id
+  union all
+  select v.batch_id,b.product_id,v.use_through,v.remaining,v.opened_on
+  from glow.stock2_vial_balances v join glow.batches b on b.id=v.batch_id;
+grant select on glow.stock2_portions to glow_app;
+
+-- Отдельные порции одной партии могут иметь разные сроки. Вскрытие само по себе
+-- не списывает препарат и не создаёт себестоимость.
+create or replace function glow.stock2_open(p_batch uuid,p_day date,p_days integer,p_milli bigint,p_key uuid)
+returns uuid language plpgsql as $$
+declare b record; previous glow.stock2_vials%rowtype; held bigint;
+begin
+  perform glow.lock_cabinet();
+  select * into b from glow.stock2_balances where id=p_batch;
+  if not found then raise exception 'Партия не найдена.'; end if;
+  if p_key is null or p_milli is null or p_milli<=0 or p_days is null or p_days not between 1 and 3650
+    or p_day is null or p_day>glow.business_date() or p_day>b.expires_on then
+    raise exception 'Проверьте дату вскрытия, объём и срок с упаковки.'; end if;
+  select * into previous from glow.stock2_vials where id=p_key;
+  if found then
+    if (previous.batch_id,previous.opened_on,previous.initial_milli,previous.use_through)
+       is distinct from (p_batch,p_day,p_milli,least(b.expires_on,p_day+p_days-1)) then
+      raise exception 'Обновите форму вскрытия.'; end if;
+    return previous.id;
+  end if;
+  select coalesce(sum(remaining),0) into held from glow.stock2_vial_balances where batch_id=p_batch;
+  if p_milli>b.quantity_milli-held then raise exception 'Недостаточно невскрытого препарата.'; end if;
+  insert into glow.stock2_vials(id,batch_id,opened_on,use_through,initial_milli)
+    values(p_key,p_batch,p_day,least(b.expires_on,p_day+p_days-1),p_milli);
+  return p_key;
+end $$;
+
+-- Применяется и при старом целочисленном закрытии. Все операции кабинета
+-- последовательно проходят через glow.lock_cabinet().
+create or replace function glow.stock2_allocate() returns trigger language plpgsql as $$
+declare v record; need bigint; drawn bigint; total bigint; reserved bigint;
+begin
+  if not exists(select from glow.stock2_vials where batch_id=new.batch_id) then
+    if new.loss_vial_id is not null then raise exception 'Вскрытый флакон не найден.'; end if;
+    return null;
+  end if;
+  if new.reversal_of is not null then
+    insert into glow.stock2_draws(batch_id,vial_id,movement_id,delta_milli)
+      select batch_id,vial_id,new.id,-delta_milli from glow.stock2_draws where movement_id=new.reversal_of;
+  elsif new.loss_vial_id is not null then
+    select * into v from glow.stock2_vial_balances where id=new.loss_vial_id and batch_id=new.batch_id;
+    if not found or new.recorded_on<v.opened_on or new.quantity_milli>=0 or -new.quantity_milli>v.remaining then
+      raise exception 'Проверьте остаток выбранного флакона.'; end if;
+    insert into glow.stock2_draws(batch_id,vial_id,movement_id,delta_milli)
+      values(new.batch_id,v.id,new.id,new.quantity_milli);
+  elsif new.quantity_milli<0 then
+    need := -new.quantity_milli;
+    for v in select * from glow.stock2_vial_balances where batch_id=new.batch_id and remaining>0
+      and opened_on<=new.recorded_on and (new.stock_reason='count' or use_through>=new.recorded_on)
+      order by use_through,opened_on,id loop
+      drawn := least(v.remaining,need);
+      insert into glow.stock2_draws(batch_id,vial_id,movement_id,delta_milli) values(new.batch_id,v.id,new.id,-drawn);
+      need := need-drawn;
+      exit when need=0;
+    end loop;
+  end if;
+  if exists(select from glow.stock2_vial_balances where batch_id=new.batch_id and remaining not between 0 and initial_milli)
+    then raise exception 'Сначала исправьте связанные списания флакона.'; end if;
+  select quantity_milli into total from glow.stock2_balances where id=new.batch_id;
+  select sum(remaining) into reserved from glow.stock2_vial_balances where batch_id=new.batch_id;
+  if total<reserved then raise exception 'Недостаточно пригодного препарата с учётом вскрытых флаконов.'; end if;
+  return null;
+end $$;
+create or replace trigger stock2_allocate after insert on glow.stock_movements for each row execute function glow.stock2_allocate();
+
+create or replace function glow.stock2_write(p_batch uuid, p_day date, p_delta bigint, p_kind text,
   p_client uuid default null, p_visit uuid default null, p_reverse uuid default null,
-  p_key uuid default null, p_note text default '') returns uuid language plpgsql as $$
+  p_key uuid default null, p_note text default '', p_vial uuid default null) returns uuid language plpgsql as $$
 declare
   b record;
   original glow.stock_movements%rowtype;
@@ -50,7 +175,7 @@ begin
   if p_key is not null then
     select id into found_id from glow.stock_movements where stock_key=p_key and batch_id=p_batch
       and quantity_milli=p_delta and stock_reason=p_kind and stock_note=p_note
-      and client_id is not distinct from p_client and visit_id is not distinct from p_visit;
+      and loss_vial_id is not distinct from p_vial and client_id is not distinct from p_client and visit_id is not distinct from p_visit;
     if found then return found_id; end if;
   end if;
   if p_reverse is not null then
@@ -64,7 +189,7 @@ begin
   end if;
   select * into b from glow.stock2_balances where id=p_batch;
   if not found then raise exception 'Партия не найдена.'; end if;
-  if p_day is null or p_delta is null or p_delta=0 or abs(p_delta)>2147483647
+  if p_day is null or p_delta is null or p_delta=0 or abs((case when p_delta%1000=0 then p_delta/1000 else p_delta end)::numeric)>2147483647
      or p_kind is null or p_kind not in ('visit','loss','count','receipt')
      or (p_kind='visit') <> (p_visit is not null) or (p_client is null) <> (p_visit is null) then
     raise exception 'Проверьте количество препарата.'; end if;
@@ -74,6 +199,9 @@ begin
   if b.quantity_milli+p_delta<0 then raise exception 'В партии недостаточно препарата.'; end if;
   if p_reverse is not null then
     amount := -original.amount_delta_sum;
+    if b.value_sum+amount<0 or (b.quantity_milli+p_delta=0 and b.value_sum+amount<>0) then
+      raise exception 'Сначала отмените последующие движения партии, чтобы восстановить её точную стоимость.';
+    end if;
   elsif p_delta<0 then
     -- Распределяем оставшуюся стоимость в целых сумах. Последняя доля
     -- забирает остаток округления, обратная запись возвращает исходную сумму.
@@ -83,16 +211,50 @@ begin
   end if;
   fractional := p_delta % 1000 <> 0;
   insert into glow.stock_movements(batch_id, client_id, visit_id, recorded_on,
-    quantity_delta, in_thousandths, unit_cost_sum, posted_sum, reversal_of, stock_reason, stock_note, stock_key)
+    quantity_delta, in_thousandths, unit_cost_sum, posted_sum, reversal_of, stock_reason, stock_note, stock_key, loss_vial_id)
     values (p_batch,p_client,p_visit,p_day,case when fractional then p_delta else p_delta/1000 end,
-      fractional,b.unit_cost_sum,amount,p_reverse,p_kind,p_note,p_key) returning id into found_id;
+      fractional,b.unit_cost_sum,amount,p_reverse,p_kind,p_note,p_key,p_vial) returning id into found_id;
   return found_id;
+end $$;
+
+create or replace function glow.stock2_post(p_batch uuid,p_day date,p_delta bigint,p_kind text,
+  p_client uuid default null,p_visit uuid default null,p_reverse uuid default null,p_key uuid default null,p_note text default '')
+returns uuid language sql as $$
+  select glow.stock2_write(p_batch,p_day,p_delta,p_kind,p_client,p_visit,p_reverse,p_key,p_note)
+$$;
+
+create or replace function glow.stock2_loss(p_vial uuid,p_milli bigint,p_note text,p_key uuid)
+returns uuid language plpgsql as $$
+declare batch uuid;
+begin
+  perform glow.lock_cabinet();
+  select batch_id into batch from glow.stock2_vials where id=p_vial;
+  if not found then raise exception 'Вскрытый флакон не найден.'; end if;
+  if p_milli<=0 or p_key is null or nullif(btrim(p_note),'') is null then raise exception 'Укажите потери и причину.'; end if;
+  return glow.stock2_write(batch,glow.business_date(),-p_milli,'loss',null,null,null,p_key,p_note,p_vial);
 end $$;
 
 create or replace function glow.stock2_consume(p_batch uuid,p_day date,p_milli bigint,p_client uuid,p_visit uuid)
 returns uuid language sql as $$
   select glow.stock2_post(p_batch,p_day,-p_milli,'visit',p_client,p_visit)
 $$;
+
+-- Прежний вход по-прежнему принимает целые единицы и пишет в тот же журнал.
+-- Если до него уже тратили дробно, он должен распределить реальную стоимость остатка.
+create or replace function glow.move_stock(
+  p_batch uuid, p_date date, p_quantity integer, p_client uuid default null, p_visit uuid default null
+) returns uuid language plpgsql as $$
+declare b record;
+begin
+  perform glow.lock_cabinet();
+  select * into b from glow.stock2_balances where id=p_batch;
+  if not found then raise exception 'Партия не найдена.'; end if;
+  if p_quantity is null or p_quantity=0 or (p_quantity<0)<>(p_visit is not null) then
+    raise exception 'Проверьте количество препарата.'; end if;
+  if p_quantity<0 and (b.quantity_milli < -p_quantity::bigint*1000 or b.expires_on<p_date) then
+    raise exception 'В партии недостаточно препарата или истёк срок годности.'; end if;
+  return glow.stock2_post(p_batch,p_date,p_quantity::bigint*1000,case when p_visit is null then 'receipt' else 'visit' end,p_client,p_visit);
+end $$;
 
 create or replace function glow.finance_totals(
   p_from date, p_to date, p_client uuid default null
