@@ -35,7 +35,13 @@ export async function TodayPlan({ date, view }: { date: string; view?: string })
   const plan = await dayPlan(date);
   if (!plan) return null;
   const retention = await can("retention");
-  const { current, balance, last, clock, actions } = plan;
+  const { current, balance, last, clock } = plan;
+  // Ближайшая запись уже стоит карточкой «Сейчас» — в плане её строку «Подготовить» не повторяем (круг 6–7: одна
+  // клиентка трижды). Что подготовить по паспорту услуги — переносим фактом в карточку.
+  const currentHref = current && balance ? appointmentUrl(current.id) : null;
+  const currentPrep = plan.actions.find((row) => row.kind === "prepare" && row.href === currentHref);
+  const prepText = currentPrep?.reason.split(" · ").find((part) => part.startsWith("Подготовить ") && part !== "Подготовить приём");
+  const actions = currentPrep ? plan.actions.filter((row) => row !== currentPrep) : plan.actions;
   const wait = current ? minutesOf(current.time) - minutesOf(clock.time) - (current.date < date ? 1440 : 0) : 0;
   const kinds: DayAction["kind"][] = ["prepare", "debt", "return", "remind", "buy"];
   const groups = kinds.map((kind) => actions.filter((row) => row.kind === kind));
@@ -55,6 +61,7 @@ export async function TodayPlan({ date, view }: { date: string; view?: string })
                 ? [{ icon: "shield" as const, tone: "warn" as const, text: current.contraindications }]
                 : []),
               ...(plan.visitNotes && current.note ? [{ icon: "agreement" as const, text: current.note }] : []),
+              ...(prepText ? [{ icon: "syringe" as const, text: prepText }] : []),
               ...(Number(balance.debt)
                 ? [{ icon: "debt" as const, tone: "bad" as const, text: `Долг ${money(balance.debt)}` }]
                 : [

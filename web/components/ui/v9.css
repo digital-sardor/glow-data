@@ -285,6 +285,13 @@
 .action-done { display: inline-flex; align-items: center; gap: 6px; color: var(--good); font-size: var(--t-sm); font-weight: 650; }
 .action-item[data-done] .action-mark { background: var(--good-soft); color: var(--good); }
 .action-item[data-done] :is(.action-title, .action-sum .money) { color: var(--ink-3); }
+/* Средняя ширина (карточка плана в колонке ноутбука): сумма и кнопка справа одна над другой, строка вдвое ниже (круг 8). */
+@container acts (min-width: 440px) and (max-width: 639px) {
+  .action-item { grid-template-areas: "mark body sum" "mark body do"; align-items: center; row-gap: 6px; }
+  .action-item:not(:has(.action-sum)) { grid-template-areas: "mark body do" "mark body do"; }
+  .action-do { justify-content: flex-end; }
+  .action-mark { align-self: center; }
+}
 @container acts (min-width: 640px) {
   .action-item { grid-template-columns: 40px minmax(0, 1fr) auto auto; grid-template-areas: "mark body sum do"; align-items: center; gap: 0 16px; }
   .action-do { justify-content: flex-end; flex-wrap: nowrap; }

@@ -1777,3 +1777,21 @@ html body .hbars-head .hbars-note { white-space: normal; }
 
 /* Подсказка клавиши «/» в поиске — только при мыши на широком экране; на телефоне клавиатурных подсказок нет. */
 @media (pointer: coarse), (max-width: 1023px) { html body :is(.cl-kbd, .search .kbd) { display: none; } }
+
+/* «Сегодня» с «Планом дня» на ноутбуке (круг 8, K): две колонки на всю страницу. Слева — «Сейчас», выручка дня,
+   свёрнутые «Записи» и «Кому написать», «Закрыть день»; справа — «План дня» во всю высоту. Раньше под выручкой
+   и перед «Закрыть день» оставались провалы. */
+@container page (min-width: 1000px) {
+  html body .page:has(> #day-plan.cols) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row dense; column-gap: var(--gap-section, 20px); align-items: start; }
+  html body .page:has(> #day-plan.cols) > * { grid-column: 1 / -1; }
+  html body .page:has(> #day-plan.cols) > #day-plan.cols { display: contents; }
+  html body .page:has(> #day-plan.cols) > #day-plan > .col { grid-column: 1; }
+  html body .page:has(> #day-plan.cols) > #day-plan > section { grid-column: 2; grid-row: span 4; }
+  html body .page:has(> #day-plan.cols) > .cols-flow { grid-column: 1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto; gap: 12px; }
+  html body .page:has(> #day-plan.cols) > .cols-flow > .col { display: contents; }
+  /* Свёрнутые «Записи» и «Кому написать» — рядом одной строкой; раскрытые — каждая на всю ширину колонки. */
+  html body .page:has(> #day-plan.cols) > .cols-flow > .col > * { grid-column: auto; grid-row: auto; }
+  html body .page:has(> #day-plan.cols) > .cols-flow:has(#agreements) > .col-sticky > #agreements { grid-column: auto; grid-row: auto; }
+  html body .page:has(> #day-plan.cols) > .cols-flow > .col > :is(:has(> details[open]), :not(:has(> details))) { grid-column: 1 / -1; }
+  html body .page:has(> #day-plan.cols) > #day-close { grid-column: 1; }
+}
