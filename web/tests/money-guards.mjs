@@ -68,7 +68,8 @@ try {
   // Закрытие приёма: черновик переживает перезагрузку (U № 8), цена 0 — только с подтверждением (U № 3).
   await page.getByRole("link", { name: /Вымышленная клиентка возврата/ }).first().click();
   await page.waitForURL(/\/cabinet\/appointments\//);
-  const appointmentUrl = page.url();
+  const appointmentId = new URL(page.url()).pathname.split("/").at(-1);
+  assert.match(appointmentId, /^[a-f0-9-]{36}$/);
   if (!(await page.getByLabel("Цена, сум", { exact: true }).isVisible())) await page.getByText("Изменить услугу или цену", { exact: true }).click();
   await page.getByLabel("Услуга", { exact: true }).fill("Вымышленная консультация");
   await page.getByLabel("Цена, сум", { exact: true }).fill("0");
@@ -84,12 +85,15 @@ try {
     where c.cabinet_id = '${cabinetId}' and c.name = 'Вымышленная клиентка возврата';`), "0");
   await free.check();
   await page.getByRole("button", { name: "Завершить", exact: true }).click();
-  await page.getByText("Всё сохранено").waitFor();
   // Итог уже на экране («Приём завершён»), поэтому всплывающего сообщения нет (D-043).
   await page.getByRole("region", { name: "Приём завершён" }).waitFor();
+  const result = query(`select count(v.id) || '|' || coalesce(sum(ch.amount_sum), 0)
+    from glow.visits v join glow.charges ch on ch.visit_id = v.id
+    where v.cabinet_id = '${cabinetId}' and v.appointment_id = '${appointmentId}';`);
+  assert.equal(result, "1|0", "бесплатный приём закрыт один раз с нулевой суммой");
   await page.waitForTimeout(600);
   assert.equal(await page.locator(".toast").filter({ hasText: "Приём завершён" }).count(), 0, "сообщение не повторяет итог");
-  assert.equal(await page.evaluate(url => localStorage.getItem("glow-close-draft:" + url.split("/").at(-1)), appointmentUrl), null, "черновик стёрт");
+  assert.equal(await page.evaluate(key => localStorage.getItem(key), `glow-close-draft:${appointmentId}`), null, "черновик стёрт");
   await page.goto("/cabinet");
   assert.match(await steps.locator(".first-steps-count").innerText(), /3 из 5/, "клиент, приём и договорённость отмечены сами");
   // «Скрыть ленту» — вместо блока строка «Первые шаги 3 из 5», по ней лента раскрывается снова.

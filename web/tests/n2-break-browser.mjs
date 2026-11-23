@@ -21,15 +21,13 @@ async function sameSubmission(first, second) {
   await second.locator('input[name="key"]').evaluate((input, value) => { input.value = value; }, key);
 }
 
-async function saveInBothTabs(tabs, forms, button, path) {
-  await Promise.all(tabs.map(async (tab, index) => {
-    const [response] = await Promise.all([
-      tab.waitForResponse(result => result.request().method() === "POST" && new URL(result.url()).pathname === path),
-      forms[index].getByRole("button", { name: button }).click(),
-    ]);
-    assert.equal(response.status(), 200);
-    await response.finished();
-  }));
+async function submitForm(page, form, button, path) {
+  const [response] = await Promise.all([
+    page.waitForResponse(result => result.request().method() === "POST" && new URL(result.url()).pathname === path),
+    form.getByRole("button", { name: button }).click(),
+  ]);
+  assert.equal(response.status(), 200);
+  await response.finished();
 }
 
 test("две вкладки одновременно сохраняют один расход и одну сверку закрытия дня", async () => {
@@ -67,7 +65,7 @@ test("две вкладки одновременно сохраняют один
         return form;
       }));
       await sameSubmission(...expenses);
-      await saveInBothTabs(tabs, expenses, "Сохранить расход", "/cabinet/settings");
+      await Promise.all(tabs.map((tab, index) => submitForm(tab, expenses[index], "Сохранить расход", "/cabinet/settings")));
       const [expense] = await user.inCabinet(sql => sql`select count(*)::int as records,
         sum(amount_sum)::int as amount from glow.expenses`);
       assert.deepEqual(expense, { records: 1, amount: 1700 });
@@ -88,7 +86,7 @@ test("две вкладки одновременно сохраняют один
         return form;
       }));
       await sameSubmission(...cash);
-      await saveInBothTabs(tabs, cash, "Сохранить сверку", "/cabinet");
+      await Promise.all(tabs.map((tab, index) => submitForm(tab, cash[index], "Сохранить сверку", "/cabinet")));
       const checks = await user.inCabinet(sql => sql`select checked_on::text as day,
         opening_sum::int as opening,expected_sum::int as expected,counted_sum::int as counted from glow.cash_checks`);
       assert.deepEqual([...checks], [{ day: clock.day, opening: 2000, expected: 300, counted: 300 }]);
@@ -182,8 +180,7 @@ test("смена графика сохраняет записи, перенос 
       const week = page.locator("#schedule-work");
       await week.getByRole("button", { name: days[weekday(f.day)], exact: true }).click();
       await week.getByRole("button", { name: days[newDay], exact: true }).click();
-      await week.getByRole("button", { name: "Сохранить график" }).click();
-      await page.getByText("График сохранён", { exact: true }).waitFor();
+      await submitForm(page, week, "Сохранить график", "/cabinet/settings");
       const [movedWeek] = await user.inCabinet(sql => sql`select weekday as day from glow.schedule_week`);
       assert.equal(movedWeek.day, newDay);
       assert.deepEqual(await bookings(), before, "Рабочие дни меняются без редактирования записей");
