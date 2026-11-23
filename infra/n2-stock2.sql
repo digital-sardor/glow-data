@@ -58,6 +58,12 @@ create table if not exists glow.stock2_draws (
 );
 create index if not exists stock2_draws_vial on glow.stock2_draws(cabinet_id,vial_id);
 alter table glow.stock_movements add column if not exists loss_vial_id uuid;
+do $$ begin
+  if not exists(select from pg_constraint where conrelid='glow.stock_movements'::regclass and conname='stock2_loss_vial_fk') then
+    alter table glow.stock_movements add constraint stock2_loss_vial_fk foreign key(cabinet_id,batch_id,loss_vial_id)
+      references glow.stock2_vials(cabinet_id,batch_id,id);
+  end if;
+end $$;
 create table if not exists glow.stock2_minimums (
   cabinet_id uuid not null default glow.current_cabinet(),
   product_id uuid not null,
@@ -161,9 +167,8 @@ begin
 end $$;
 create or replace trigger stock2_allocate after insert on glow.stock_movements for each row execute function glow.stock2_allocate();
 
-create or replace function glow.stock2_write(p_batch uuid, p_day date, p_delta bigint, p_kind text,
-  p_client uuid default null, p_visit uuid default null, p_reverse uuid default null,
-  p_key uuid default null, p_note text default '', p_vial uuid default null) returns uuid language plpgsql as $$
+create or replace function glow.stock2_write_value(p_batch uuid, p_day date, p_delta bigint, p_kind text,
+  p_client uuid, p_visit uuid, p_reverse uuid, p_key uuid, p_note text, p_vial uuid, p_value bigint) returns uuid language plpgsql as $$
 declare
   b record;
   original glow.stock_movements%rowtype;
@@ -173,10 +178,13 @@ declare
 begin
   perform glow.lock_cabinet();
   if p_key is not null then
-    select id into found_id from glow.stock_movements where stock_key=p_key and batch_id=p_batch
+    select id into found_id from glow.stock_movements where stock_key=p_key and batch_id=p_batch and recorded_on=p_day
       and quantity_milli=p_delta and stock_reason=p_kind and stock_note=p_note
-      and loss_vial_id is not distinct from p_vial and client_id is not distinct from p_client and visit_id is not distinct from p_visit;
+      and (p_value is null or amount_delta_sum=p_value) and loss_vial_id is not distinct from p_vial and client_id is not distinct from p_client and visit_id is not distinct from p_visit;
     if found then return found_id; end if;
+    if exists(select from glow.stock_movements where stock_key=p_key) then
+      raise exception 'По этому ключу уже сохранено другое движение. Обновите форму.';
+    end if;
   end if;
   if p_reverse is not null then
     select * into original from glow.stock_movements where id=p_reverse and batch_id=p_batch
@@ -197,7 +205,10 @@ begin
     or (p_kind='receipt' and p_delta<0) or (p_kind='loss' and p_delta>0)) then
     raise exception 'Проверьте количество и срок годности партии.'; end if;
   if b.quantity_milli+p_delta<0 then raise exception 'В партии недостаточно препарата.'; end if;
-  if p_reverse is not null then
+  if p_value is not null then
+    if p_kind<>'receipt' or p_reverse is not null or p_value<0 or p_delta<=0 then raise exception 'Проверьте сумму прихода.'; end if;
+    amount := p_value;
+  elsif p_reverse is not null then
     amount := -original.amount_delta_sum;
     if b.value_sum+amount<0 or (b.quantity_milli+p_delta=0 and b.value_sum+amount<>0) then
       raise exception 'Сначала отмените последующие движения партии, чтобы восстановить её точную стоимость.';
@@ -215,6 +226,20 @@ begin
     values (p_batch,p_client,p_visit,p_day,case when fractional then p_delta else p_delta/1000 end,
       fractional,b.unit_cost_sum,amount,p_reverse,p_kind,p_note,p_key,p_vial) returning id into found_id;
   return found_id;
+end $$;
+
+create or replace function glow.stock2_write(p_batch uuid, p_day date, p_delta bigint, p_kind text,
+  p_client uuid default null, p_visit uuid default null, p_reverse uuid default null,
+  p_key uuid default null, p_note text default '', p_vial uuid default null)
+returns uuid language sql as $$
+  select glow.stock2_write_value(p_batch,p_day,p_delta,p_kind,p_client,p_visit,p_reverse,p_key,p_note,p_vial,null)
+$$;
+
+create or replace function glow.stock2_receive_valued(p_batch uuid,p_day date,p_milli bigint,p_sum bigint,p_key uuid,p_note text default '')
+returns uuid language plpgsql as $$
+begin
+  if p_key is null or p_sum is null or p_sum<0 then raise exception 'Укажите сумму и ключ прихода.'; end if;
+  return glow.stock2_write_value(p_batch,p_day,p_milli,'receipt',null,null,null,p_key,p_note,null,p_sum);
 end $$;
 
 create or replace function glow.stock2_post(p_batch uuid,p_day date,p_delta bigint,p_kind text,
@@ -342,5 +367,117 @@ begin
   return reversal;
 end;
 $$;
+
+-- Пересчёт хранит снимок и фактически найденное количество, в том числе при нулевой разнице.
+create table if not exists glow.stock2_counts (
+  cabinet_id uuid not null default glow.current_cabinet(),
+  id uuid not null,
+  batch_id uuid not null,
+  expected_milli bigint not null,
+  counted_milli bigint not null check(counted_milli>=0),
+  movement_id uuid,
+  note text not null,
+  recorded_on date not null default glow.business_date(),
+  primary key(cabinet_id,id),
+  foreign key(cabinet_id,batch_id) references glow.batches(cabinet_id,id),
+  foreign key(cabinet_id,batch_id,movement_id) references glow.stock_movements(cabinet_id,batch_id,id)
+);
+create table if not exists glow.stock2_suppliers (
+  cabinet_id uuid not null default glow.current_cabinet() references glow.cabinets,
+  id uuid not null default gen_random_uuid(),
+  name text not null check(length(btrim(name)) between 1 and 160),
+  contact text not null default '' check(length(contact)<=160),
+  primary key(cabinet_id,id)
+);
+create unique index if not exists stock2_supplier_name on glow.stock2_suppliers(cabinet_id,lower(btrim(name)));
+create table if not exists glow.stock2_sources (
+  cabinet_id uuid not null default glow.current_cabinet(),
+  batch_id uuid not null,
+  movement_id uuid not null,
+  supplier_id uuid not null,
+  primary key(cabinet_id,movement_id),
+  foreign key(cabinet_id,batch_id,movement_id) references glow.stock_movements(cabinet_id,batch_id,id),
+  foreign key(cabinet_id,supplier_id) references glow.stock2_suppliers(cabinet_id,id)
+);
+create table if not exists glow.stock2_reactions (
+  cabinet_id uuid not null default glow.current_cabinet(),
+  id uuid not null,
+  batch_id uuid not null,
+  movement_id uuid not null,
+  observed_on date not null,
+  note text not null check(length(btrim(note)) between 1 and 1000),
+  primary key(cabinet_id,id),
+  foreign key(cabinet_id,batch_id,movement_id) references glow.stock_movements(cabinet_id,batch_id,id)
+);
+create index if not exists stock2_reaction_batch on glow.stock2_reactions(cabinet_id,batch_id,observed_on);
+
+do $$ declare t text; begin
+  foreach t in array array['stock2_counts','stock2_suppliers','stock2_sources','stock2_reactions'] loop
+    execute format('alter table glow.%I enable row level security',t);
+    if not exists(select from pg_policies where schemaname='glow' and tablename=t and policyname='cabinet_access') then
+      execute format('create policy cabinet_access on glow.%I to glow_app using(cabinet_id=glow.current_cabinet())',t);
+    end if;
+    execute format('grant select, insert on glow.%I to glow_app',t);
+  end loop;
+end $$;
+
+create or replace function glow.stock2_count(p_batch uuid,p_expected bigint,p_counted bigint,p_note text,p_key uuid)
+returns uuid language plpgsql as $$
+declare current_qty bigint; movement uuid; previous glow.stock2_counts%rowtype;
+begin
+  perform glow.lock_cabinet();
+  select * into previous from glow.stock2_counts where id=p_key;
+  if found then
+    if (previous.batch_id,previous.expected_milli,previous.counted_milli,previous.note)
+      is distinct from (p_batch,p_expected,p_counted,p_note) then raise exception 'Обновите форму пересчёта.'; end if;
+    return previous.movement_id;
+  end if;
+  if p_key is null or p_counted is null or p_counted not between 0 and 2147483647 or nullif(btrim(p_note),'') is null then
+    raise exception 'Укажите фактический остаток и причину.'; end if;
+  select quantity_milli into current_qty from glow.stock2_balances where id=p_batch;
+  if not found then raise exception 'Партия не найдена.'; end if;
+  if current_qty is distinct from p_expected then raise exception 'Остаток уже изменился. Обновите страницу и пересчитайте партию.'; end if;
+  if p_counted<>current_qty then
+    movement := glow.stock2_post(p_batch,glow.business_date(),p_counted-current_qty,'count',null,null,null,p_key,p_note);
+  end if;
+  insert into glow.stock2_counts(id,batch_id,expected_milli,counted_milli,movement_id,note)
+    values(p_key,p_batch,p_expected,p_counted,movement,p_note);
+  return movement;
+end $$;
+
+create or replace function glow.stock2_link_supplier(p_move uuid,p_supplier uuid) returns void language plpgsql as $$
+declare batch uuid; existing uuid;
+begin
+  perform glow.lock_cabinet();
+  select m.batch_id into batch from glow.stock2_movements m where m.id=p_move and m.kind='receipt'
+    and m.reversal_of is null and not exists(select from glow.stock_movements r where r.reversal_of=m.id);
+  if not found then raise exception 'Действующий приход не найден.'; end if;
+  if not exists(select from glow.stock2_suppliers where id=p_supplier) then raise exception 'Поставщик не найден.'; end if;
+  select supplier_id into existing from glow.stock2_sources where movement_id=p_move;
+  if found then
+    if existing<>p_supplier then raise exception 'У прихода уже указан поставщик.'; end if;
+    return;
+  end if;
+  insert into glow.stock2_sources(batch_id,movement_id,supplier_id) values(batch,p_move,p_supplier);
+end $$;
+
+create or replace function glow.stock2_react(p_move uuid,p_day date,p_note text,p_key uuid) returns uuid language plpgsql as $$
+declare m record; previous glow.stock2_reactions%rowtype;
+begin
+  perform glow.lock_cabinet();
+  select * into previous from glow.stock2_reactions where id=p_key;
+  if found then
+    if (previous.movement_id,previous.observed_on,previous.note) is distinct from (p_move,p_day,p_note)
+      then raise exception 'Обновите форму наблюдения.'; end if;
+    return p_key;
+  end if;
+  select s.batch_id,s.recorded_on into m from glow.stock2_movements s where s.id=p_move and s.kind='visit'
+    and s.quantity_milli<0 and s.reversal_of is null and not exists(select from glow.stock_movements r where r.reversal_of=s.id);
+  if not found then raise exception 'Списание на приёме не найдено или отменено.'; end if;
+  if p_key is null or p_day is null or p_day not between m.recorded_on and glow.business_date() or nullif(btrim(p_note),'') is null
+    then raise exception 'Укажите наблюдение и дату между приёмом и сегодняшним днём.'; end if;
+  insert into glow.stock2_reactions(id,batch_id,movement_id,observed_on,note) values(p_key,m.batch_id,p_move,p_day,p_note);
+  return p_key;
+end $$;
 
 commit;

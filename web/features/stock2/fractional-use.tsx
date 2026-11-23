@@ -34,6 +34,6 @@ export function FractionalUse({ batch, batches, quantity, onChange, norm }: {
     </div>
     <p className="qty-note" id={id + "-hint"} aria-live="polite">{!milli || milli > limit
       ? `Введите от 0,001 до ${formatQty(limit, batch.unit)}.`
-      : first && batches.some(item => item.id !== first.id && item.name === batch.name) && `Сначала берите партию ${first.series}: её срок истекает раньше остальных партий этого препарата.`}</p>
+      : first && batches.some(item => item.id !== first.id && item.name === batch.name) && `Сначала берите партию ${first.series}: у неё ближайший срок годности.`}</p>
   </div>;
 }
