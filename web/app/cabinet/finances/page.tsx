@@ -77,7 +77,7 @@ function MoneyList({ items, kind }: { items: { id: string; name: string; balance
   const amount = (item: { balance: string }) => kind === "debt" ? -BigInt(item.balance) : BigInt(item.balance);
   const total = items.reduce((all, item) => all + (kind === "debt" ? -BigInt(item.balance) : BigInt(item.balance)), BigInt(0));
   const row = (item: { id: string; name: string; balance: string }) => <li key={item.id}>
-    <Link className="lrow" href={`/cabinet/clients/${item.id}#finances`} aria-label={`${item.name}, ${kind === "debt" ? "долг" : "аванс"} ${money(amount(item))}`}>
+    <Link prefetch={false} className="lrow" href={`/cabinet/clients/${item.id}#finances`} aria-label={`${item.name}, ${kind === "debt" ? "долг" : "аванс"} ${money(amount(item))}`}>
       <Avatar name={item.name} size="sm" />
       <span className="lrow-main"><span className="lrow-title">{item.name}</span></span>
       <span className="lrow-end"><b className={kind === "debt" ? "money-neg num" : "num"} style={kind === "advance" ? { color: "var(--accent-ink)" } : undefined}>{money(amount(item))}</b><Icon name="chevron-right" className="lrow-chev" /></span>
@@ -400,7 +400,7 @@ async function FinanceBody({ page, state, cmp, client, blank, today }: { page: n
               <tbody>{operations.flatMap((item, index, all) => [
                 ...(index === 0 || all[index - 1].day !== item.day ? [<tr key={`day-${item.day}`} className="tbl-day"><th colSpan={3} scope="rowgroup">{dateText(item.day)}<small>{weekdayText(item.day)}</small></th></tr>] : []),
                 <tr key={item.id}>
-                <td><Link href={`/cabinet/clients/${item.client_id}#finances`}>{item.name}</Link></td>
+                <td><Link prefetch={false} href={`/cabinet/clients/${item.client_id}#finances`}>{item.name}</Link></td>
                 <td>{item.reversal ? <Tag tone="outline">Отмена ошибки</Tag> : item.kind === "refund" ? <Tag tone="bad">Возврат</Tag> : <span className="pay-tag" data-method={item.method}><Tag>{paymentMethods[item.method]}</Tag></span>}</td>
                 <td className="r"><b className={item.kind === "refund" ? "money-neg" : undefined}>{money(item.kind === "refund" ? -BigInt(item.amount) : item.amount)}</b></td>
               </tr>])}</tbody>

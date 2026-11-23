@@ -179,7 +179,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       const state = index === nextIndex ? "next" : states[index];
       const balance = BigInt(appointment.balance);
       return <li key={appointment.id}>
-        <Link className="appt" data-state={state} href={`/cabinet/appointments/${appointment.id}`}
+        <Link prefetch={false} className="appt" data-state={state} href={`/cabinet/appointments/${appointment.id}`}
           aria-label={`${appointment.time} · ${appointment.name}`}>
           <span className="appt-time"><b>{appointment.time}</b>{appointment.minutes && <small>{data.rules ? `до ${endTime(appointment.time, appointment.minutes)}` : `${appointment.minutes} мин`}</small>}</span>
           <span className="appt-who"><b>{appointment.name}</b><small>{appointment.service ?? "Услуга не указана"}{appointment.confirmed && !appointment.visit_id && " · подтвердила"}{overlapping[index] && <span className="appt-clash"> · пересекается по времени</span>}</small></span>
@@ -220,7 +220,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         {weekdays.map((label, index) => {
           const date = addDays(data.monday, index);
           const count = counts.get(date) ?? 0;
-          return <Link key={date} href={date === clock.day ? "/cabinet" : `/cabinet?day=${date}`}
+          return <Link prefetch={false} key={date} href={date === clock.day ? "/cabinet" : `/cabinet?day=${date}`}
             aria-current={date === day ? "date" : undefined} data-today={date === clock.day ? "" : undefined}
             aria-label={`${dateText(date)}, записей: ${count}`}>
             <small>{label}</small><b>{Number(date.slice(8))}</b>
@@ -229,10 +229,10 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         })}
       </nav>
       <div className={`week-nav ${navStyles.weekNav} ${data.rules ? navStyles.alternateDate : ""}`}>
-        <Link className="icon-btn" href={`/cabinet?day=${addDays(data.monday, -7)}`} aria-label="Прошлая неделя"><Icon name="chevron-left" /></Link>
-        <Link className="icon-btn" href={`/cabinet?day=${addDays(data.monday, 7)}`} aria-label="Следующая неделя"><Icon name="chevron-right" /></Link>
+        <Link prefetch={false} className="icon-btn" href={`/cabinet?day=${addDays(data.monday, -7)}`} aria-label="Прошлая неделя"><Icon name="chevron-left" /></Link>
+        <Link prefetch={false} className="icon-btn" href={`/cabinet?day=${addDays(data.monday, 7)}`} aria-label="Следующая неделя"><Icon name="chevron-right" /></Link>
         <DayJump day={day} />
-        {!isToday && <Link className="link-quiet" href="/cabinet">К сегодняшнему дню</Link>}
+        {!isToday && <Link prefetch={false} className="link-quiet" href="/cabinet">К сегодняшнему дню</Link>}
       </div></>}
     </PageHeader>
     <FeatureSlot name="today" context={{ date: day, view }} />
@@ -247,7 +247,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           description={data.appointments.length ? `Завершено ${done} из ${data.appointments.length}${compactDay ? " · долгов нет" : ""}` : undefined}>
           {appointments}
           {dropped.length > 0 && <ul className="list appts-dropped" aria-label="Отменённые записи">{dropped.map(item => <li key={item.id}>
-            <Link className="lrow" href={`/cabinet/appointments/${item.id}`}>
+            <Link prefetch={false} className="lrow" href={`/cabinet/appointments/${item.id}`}>
               <span className="lrow-main"><span className="lrow-title">{item.time} · {item.name}</span><span className="lrow-sub">{item.service ?? "Услуга не указана"}</span></span>
               <span className="lrow-end"><Tag tone="outline">{item.status === "cancelled" ? "Отменена" : "Не пришла"}</Tag><Icon name="chevron-right" className="lrow-chev" /></span>
             </Link></li>)}</ul>}
