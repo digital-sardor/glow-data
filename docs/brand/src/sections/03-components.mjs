@@ -69,7 +69,7 @@ export default [
 <div class="stage stage-plain col" style="gap:20px">
   <div><span class="stage-label">Статус: точка, слово, иногда знак</span><div class="row" style="margin-top:10px;gap:8px"><span class="tag tag-accent tag-live">Сейчас</span><span class="tag">Записан</span><span class="tag tag-good">Оплачено</span><span class="tag tag-warn">Ждёт ответа</span><span class="tag tag-bad">Долг 300 000</span><span class="tag tag-line tag-plain">${I('window')}10–17 декабря</span></div></div>
   <div><span class="stage-label">Шаг плана: шесть статусов</span><div class="row" style="margin-top:10px;gap:8px"><span class="tag tag-line">Предложено</span><span class="tag tag-accent">Согласовано</span><span class="tag tag-accent tag-plain">${I('today')}Записано</span><span class="tag tag-good tag-plain">${I('check')}Сделано</span><span class="tag tag-warn">Отложено</span><span class="tag tag-bad tag-plain">${I('close')}Отказ</span></div></div>
-  <div><span class="stage-label">Счётчики у заголовков</span><div class="row" style="margin-top:10px;gap:20px"><h4 style="font-size:var(--t-h3);display:flex;gap:8px;align-items:center">Записи <span class="count">${d.today.visits.length}</span></h4><h4 style="font-size:var(--t-h3);display:flex;gap:8px;align-items:center">Обещали написать <span class="count count-accent">${d.today.agreements.length}</span></h4></div></div>
+  <div><span class="stage-label">Счётчики у заголовков</span><div class="row" style="margin-top:10px;gap:20px"><h4 style="font-size:var(--t-h3);display:flex;gap:8px;align-items:center">Записи <span class="count">${d.scene.visits.length}</span></h4><h4 style="font-size:var(--t-h3);display:flex;gap:8px;align-items:center">Обещали написать <span class="count count-accent">${d.scene.agreements.length}</span></h4></div></div>
   <div><span class="stage-label">Подсказки клавиш — только на ноутбуке</span><div class="row" style="margin-top:10px;gap:14px;font-size:var(--t-sm);color:var(--ink-2)"><span><kbd>/</kbd> поиск</span><span><kbd>N</kbd> новая запись</span><span><kbd>↑</kbd> <kbd>↓</kbd> по строкам</span><span><kbd>Esc</kbd> закрыть</span></div></div>
 </div>
 <div class="stage stage-plain col" style="gap:18px">
@@ -106,7 +106,7 @@ export default [
   <div class="stage"><span class="stage-label">Ноутбук: боковая панель</span>
     <div style="display:grid;grid-template-columns:220px 1fr;margin-top:14px;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--surface);min-height:300px">
       <nav class="side" aria-label="Разделы"><div class="side-brand">Glow Data</div>
-        <a href="#navigation" aria-current="page">${I('today')}Сегодня<span class="count">${d.today.visits.length}</span></a><a href="#navigation">${I('clients')}Клиенты<span class="count">${d.clients.length}</span></a><a href="#navigation">${I('finance')}Финансы</a><a href="#navigation">${I('stock')}Препараты<span class="count">${d.batches.filter((b) => b.left > 0).length}</span></a>
+        <a href="#navigation" aria-current="page">${I('today')}Сегодня<span class="count">${d.scene.visits.length}</span></a><a href="#navigation">${I('clients')}Клиенты<span class="count">${d.clients.length}</span></a><a href="#navigation">${I('finance')}Финансы</a><a href="#navigation">${I('stock')}Препараты<span class="count">${d.batches.filter((b) => b.left > 0).length}</span></a>
         <div class="side-foot"><a href="#navigation">${I('settings')}Настройки</a></div></nav>
       <div style="display:grid;place-items:center;color:var(--ink-4);font-size:var(--t-xs)">содержание</div>
     </div>
@@ -184,7 +184,7 @@ export default [
     id: 'domain', group: 'Компоненты', title: 'Карточки приёма',
     lead: 'Главные предметы продукта: запись, договорённость, партия, шаг плана. Каждая карточка отвечает на один вопрос и читается за секунду.',
     html: ({ d, lib: { money, num, dm, range, initials } }) => {
-      const vs = d.today.visits;
+      const vs = d.scene.visits;
       const bs = d.batches.filter((b) => b.left > 0).slice(0, 3);
       const p = d.dilnoza.plan;
       return `<div class="g2" style="align-items:start">
@@ -193,7 +193,7 @@ export default [
 </div>
 <div class="col" style="gap:16px">
   <div class="stage stage-plain"><span class="stage-label">Договорённости: кому обещали написать</span>
-    <div style="margin-top:6px">${d.today.agreements.slice(-3).reverse().map((a, i) => `<div class="agree ${i === 2 ? 'is-done' : ''}"><label class="check"><input type="checkbox" ${i === 2 ? 'checked' : ''} aria-label="Отметить сделанным"><span class="box">${I('check')}</span></label><div style="flex:1;min-width:0"><div class="agree-t">${a.client}</div><div class="agree-s">${a.text} · ${range(a.from, a.to)}</div></div>${a.overdue && i !== 2 ? '<span class="tag tag-warn">Срок прошёл</span>' : i === 2 ? '' : '<span class="tag tag-accent">Сегодня</span>'}</div>`).join('')}</div></div>
+    <div style="margin-top:6px">${d.scene.agreements.slice(-3).reverse().map((a, i) => `<div class="agree ${i === 2 ? 'is-done' : ''}"><label class="check"><input type="checkbox" ${i === 2 ? 'checked' : ''} aria-label="Отметить сделанным"><span class="box">${I('check')}</span></label><div style="flex:1;min-width:0"><div class="agree-t">${a.client}</div><div class="agree-s">${a.text} · ${range(a.from, a.to)}</div></div>${a.overdue && i !== 2 ? '<span class="tag tag-warn">Срок прошёл</span>' : i === 2 ? '' : '<span class="tag tag-accent">Сегодня</span>'}</div>`).join('')}</div></div>
   <div class="stage stage-plain"><span class="stage-label">Партия: буква, срок, остаток</span>
     <div class="col" style="gap:8px;margin-top:12px">${bs.map((b, i) => `<button type="button" class="batch" aria-pressed="${i === 0}"><span class="batch-letter">${b.label}</span><span style="min-width:0"><span class="appt-name">${b.prep}</span><span class="appt-sub" style="display:block">серия ${b.series} · до ${dm(b.expires)} ${b.expires.slice(0, 4)}</span></span>${b.qty > 6 ? `<span class="tag tag-accent">${b.left} из ${b.qty}</span>` : `<span class="cells" data-tip="Осталось ${b.left} из ${b.qty}">${Array.from({ length: b.qty }, (_, k) => `<i class="${k < b.qty - b.left ? 'u' : ''}"></i>`).join('')}</span>`}</button>`).join('')}</div></div>
 </div></div>

@@ -101,14 +101,14 @@
     if (cr) { const m = len(cr[0], cr[1]); sum += ` <span class="pp-vs">к</span> <b>${nice(cr[0], cr[1])}</b> · ${m} ${plural(m, 'день', 'дня', 'дней')}${m !== n ? ' <span class="tag tag-warn pp-neq">≠ длина</span>' : ''}`; }
     else if (draft.cmp) sum += ' <span class="pp-vs">— выберите отрезок для сравнения</span>';
     $('[data-pp-sum]', root).innerHTML = sum;
-    const err = $('[data-pp-err]', root); err.hidden = true;
+    const err = $('[data-pp-err]', root); err.hidden = true; $('[data-pp-apply]', root).removeAttribute('aria-disabled');
     drawCal();
     const url = `?p=${draft.p}${draft.p === 'custom' ? `&from=${draft.a}&to=${draft.b}` : ''}${draft.cmp ? `&cmp=${draft.mode}${draft.mode === 'custom' && draft.ca ? `&cfrom=${draft.ca}&cto=${draft.cb}` : ''}` : ''}`;
     $('[data-pp-url]', root).textContent = url;
     root.dataset.ppState = pick ? 'first' : 'range';
     $('[data-pp-statelabel]', root).textContent = pick ? 'Выбран первый край — нажмите второй' : 'Отрезок выбран';
   }
-  function error(text) { const e = $('[data-pp-err]', root); e.hidden = false; $('span', e).textContent = text; root.dataset.ppState = 'error'; $('[data-pp-statelabel]', root).textContent = 'Ошибка ввода'; }
+  function error(text) { const e = $('[data-pp-err]', root); e.hidden = false; $('[data-pp-apply]', root).setAttribute('aria-disabled', 'true'); $('span', e).textContent = text; root.dataset.ppState = 'error'; $('[data-pp-statelabel]', root).textContent = 'Ошибка ввода'; }
 
   /* ---------- результат: кнопка, плитки, линия ---------- */
   function drawResult() {
@@ -128,7 +128,7 @@
           const p = B[k] ? Math.round(((v - B[k]) / Math.abs(B[k])) * 100) : 0;
           const ad = v / A.n, bd = B[k] / B.n, pd = bd ? Math.round(((ad - bd) / Math.abs(bd)) * 100) : 0;
           const dl = (x) => `<span class="delta delta-${x > 0 ? 'good' : x < 0 ? 'bad' : 'flat'}">${x > 0 ? '+' : x < 0 ? '−' : ''}${Math.abs(x)}${NB}%</span>`;
-          const per = (x) => (isM ? `${mln(x, 2)}${NB}млн` : x.toFixed(1).replace('.', ','));
+          const per = (x) => (isM ? `${mln(x, 2)}${NB}млн` : x.toFixed(2).replace('.', ','));
           cmpHtml = `<div class="pp-k-cmp"><span>${diffLen ? '<i class="pp-neq-i" data-tip="Отрезки разной длины. Сравнивайте среднее за день">≠</i>' : ''}Сумма ${dl(p)} <small>было ${f(B[k])}</small></span><span>В день ${per(ad)} ${dl(pd)} <small>было ${per(bd)}</small></span></div>`;
         }
       }
@@ -187,6 +187,7 @@
     const tg = t.closest('[data-pp-target]');
     if (tg) { target = tg.dataset.ppTarget; pick = null; drawWin(); return; }
     if (t.closest('[data-pp-apply]')) {
+      if (t.closest('[data-pp-apply]').getAttribute('aria-disabled') === 'true') return;
       if (draft.cmp && draft.mode === 'custom' && !(draft.ca && draft.cb)) { error('Выберите отрезок для сравнения или другой вид сравнения'); return; }
       applied = { ...draft }; pick = null;
       const res = $('.pp-result', root); res.dataset.busy = 'true';

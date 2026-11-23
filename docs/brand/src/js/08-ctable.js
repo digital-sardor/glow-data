@@ -84,9 +84,9 @@
   document.addEventListener('click', (e) => { if (menu && !e.target.closest('.t2-menu')) closeMenu(); });
   document.addEventListener('keydown', (e) => {
     if (!menu) return;
-    if (e.key === 'Escape') { const b = menu._for; closeMenu(); b.focus(); }
+    if (e.key === 'Escape') { e.stopPropagation(); const b = menu._for; closeMenu(); b.focus(); return; }
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const bs = $$('button', menu), i = bs.indexOf(document.activeElement); bs[(i + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length].focus(); }
-  });
+  }, true);
   const scrollClose = () => { if (menu && performance.now() - menu._t > 300) closeMenu(); };
   addEventListener('scroll', scrollClose, { passive: true });
   root.addEventListener('change', (e) => {

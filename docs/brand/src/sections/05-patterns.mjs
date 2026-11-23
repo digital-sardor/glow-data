@@ -9,6 +9,7 @@ const spec = (head, rows) => `<div class="spec"><div class="spec-scroll"><table>
 const phone = (inner, label, cls = '') => `<div class="mini-phone ${cls}" role="img" aria-label="${label}"><div class="mp-notch"></div>${inner}</div>`;
 const MG = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
 
+const M = (v) => (v / 1e6).toFixed(2).replace('.', ',');
 export default [
   /* ---------------- 1. Период и сравнение ---------------- */
   {
@@ -99,7 +100,7 @@ export default [
       ['Календарь', 'Один месяц, листается вертикально, клетка 44 px', 'Два месяца рядом, клетка 36 px'],
       ['Сравнение', 'Вкладка «Сравнение» в том же листе', 'Выключатель и чипы под календарём'],
       ['Подвал', 'Закреплён: сводка и «Показать» 48 px', 'Сводка слева, «Отмена» и «Применить» справа'],
-      ['Кнопка периода', '«1–19 ноя ▾», вторая строка мелко «к 1–19 окт»', 'Полная запись и сдвиг ‹ › по бокам'],
+      ['Кнопка периода', '«1–23 ноя ▾», вторая строка мелко «к 1–23 окт»', 'Полная запись и сдвиг ‹ › по бокам'],
     ])}
   </div>
 </div>
@@ -161,6 +162,7 @@ ${spec(['Правило', 'Как'], [
 </div>
 
 <div class="sub"><h3>Экран «Настройки»</h3></div>
+<p style="margin:-4px 0 12px"><span class="reserve">${I('info', 'i-16')}Вид в запасе · в приложении пока нет: в базе нет имени и названия кабинета, тема живёт в меню профиля</span></p>
 <div class="stage stage-flush"><div class="st-wrap">
   <nav class="st-nav" aria-label="Разделы настроек"><button type="button" aria-current="page">${I('clients')}Профиль</button><button type="button">${I('today')}Кабинет</button><button type="button">${I('sun')}Вид</button></nav>
   <div class="st-body">
@@ -308,11 +310,11 @@ ${spec(['Правило', 'Как'], [
   {
     id: 'loading', group: G, title: 'Загрузка и каркасы',
     lead: 'Ожидание держит форму будущего содержимого. Каркас появляется только если ответа нет дольше 300 мс и держится не меньше 500 мс — без мигания. Повторная загрузка приглушает старые данные, а не стирает их.',
-    html: () => `
+    html: ({ d }) => `
 <div class="stage-bar"><span class="stage-label">Сравнить</span>${seg('skel', [['sk', 'Каркас'], ['data', 'Данные']], 'Каркас или данные', 'seg-sm')}</div>
 <div class="sk-cat" data-skel="sk">
   <div class="skc"><span class="skc-l">Запись дня</span><div class="skc-v"><div class="sk-appt"><span class="sk" style="width:44px;height:14px"></span><div style="flex:1"><span class="sk sk-line" style="width:62%"></span><span class="sk sk-line" style="width:40%;margin-top:6px;height:10px"></span></div><span class="sk" style="width:64px;height:22px;border-radius:99px"></span></div></div><div class="skc-d"><div class="appt" style="pointer-events:none"><span class="appt-time">11:30</span><span><span class="appt-name">Дилноза Юсупова</span><span class="appt-sub">Биоревитализация · 60 мин</span></span><span class="tag tag-accent">аванс</span></div></div></div>
-  <div class="skc"><span class="skc-l">Плитка показателя</span><div class="skc-v"><span class="sk sk-line" style="width:40%;height:10px"></span><span class="sk sk-num" style="margin-top:10px"></span><span class="sk" style="height:28px;margin-top:12px;border-radius:6px"></span></div><div class="skc-d"><div class="kpi-l">Выручка</div><div class="kpi-v" style="font-size:1.5rem">40,25 <i style="font-style:normal;font-size:.9rem;color:var(--ink-3)">млн</i></div><div data-spark="19.4,18.85,25.2,25.4,27.3,30.3,25.05,31.05,36.7,39.7,48,40.25" style="height:28px;margin-top:8px"></div></div></div>
+  <div class="skc"><span class="skc-l">Плитка показателя</span><div class="skc-v"><span class="sk sk-line" style="width:40%;height:10px"></span><span class="sk sk-num" style="margin-top:10px"></span><span class="sk" style="height:28px;margin-top:12px;border-radius:6px"></span></div><div class="skc-d"><div class="kpi-l">Выручка</div><div class="kpi-v" style="font-size:1.5rem">${M(d.months.at(-1).revenue)} <i style="font-style:normal;font-size:.9rem;color:var(--ink-3)">млн</i></div><div data-spark="${d.months.map((m) => m.revenue / 1e6).join(',')}" style="height:28px;margin-top:8px"></div></div></div>
   <div class="skc"><span class="skc-l">Строка списка</span><div class="skc-v"><div class="sk-appt"><span class="sk" style="width:36px;height:36px;border-radius:50%"></span><div style="flex:1"><span class="sk sk-line" style="width:55%"></span><span class="sk sk-line" style="width:35%;margin-top:6px;height:10px"></span></div></div></div><div class="skc-d"><div class="sk-appt"><span class="avatar">ДЮ</span><div style="flex:1"><b style="font-size:var(--t-sm)">Дилноза Юсупова</b><div style="font-size:var(--t-xs);color:var(--ink-3)">3 визита · аванс 1 000 000</div></div></div></div></div>
   <div class="skc"><span class="skc-l">График: столбики</span><div class="skc-v"><div class="sk-bars" style="height:90px;padding-left:0">${[42, 58, 50, 66, 74, 88, 70, 62].map((h) => `<i class="sk" style="--h:${h}%"></i>`).join('')}</div></div><div class="skc-d"><div class="sk-bars real" style="height:90px;padding-left:0">${[42, 58, 50, 66, 74, 88, 70, 62].map((h, i) => `<i style="--h:${h}%;background:${i === 7 ? 'var(--s1)' : 'var(--seq-3)'}"></i>`).join('')}</div></div></div>
   <div class="skc"><span class="skc-l">График: кольцо</span><div class="skc-v"><div class="sk-ring"></div></div><div class="skc-d"><div class="sk-ring real"></div></div></div>
@@ -331,7 +333,7 @@ ${spec(['Правило', 'Как'], [
     ['Уменьшить движение', 'Блик каркаса выключен, остаётся ровная заливка'],
   ])}
   <div class="stage stage-plain"><span class="stage-label">Повторная загрузка: старое приглушено</span>
-    <div class="refetch" data-refetch><div class="rf-bar"><i></i></div><div class="kpi-l">Касса · ноябрь</div><div class="kpi-v" style="font-size:1.75rem">35,80 <i style="font-style:normal;font-size:1rem;color:var(--ink-3)">млн</i></div><div data-spark="22,19,24,26,28,29,27,31,35,39,45,35.8" style="height:34px;margin-top:8px"></div></div>
+    <div class="refetch" data-refetch><div class="rf-bar"><i></i></div><div class="kpi-l">Касса · ноябрь</div><div class="kpi-v" style="font-size:1.75rem">${M(d.months.at(-1).cash)} <i style="font-style:normal;font-size:1rem;color:var(--ink-3)">млн</i></div><div data-spark="${d.months.map((m) => m.cash / 1e6).join(',')}" style="height:34px;margin-top:8px"></div></div>
     <div class="row" style="gap:8px;margin-top:12px"><button type="button" class="btn btn-sm" data-refetch-run>${I('refresh')}Сменить период</button><button type="button" class="btn btn-sm btn-primary" data-busy-demo><span class="btn-label">Завершить приём</span></button></div>
   </div>
 </div>`,

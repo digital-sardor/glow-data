@@ -87,7 +87,7 @@ main { padding: 0 clamp(16px, 4vw, 56px); }
 /* таблицы правил и спецификаций книги */
 .spec { border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; background: var(--surface); }
 .spec-scroll { overflow-x: auto; }
-.spec table { min-width: 560px; }
+.spec table { min-width: min(560px, 100%); }
 .spec th { text-align: left; padding: 10px 16px; font-size: var(--t-micro); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); background: var(--surface); border-bottom: 1px solid var(--line); white-space: nowrap; }
 .spec td { padding: 11px 16px; border-bottom: 1px solid var(--line-soft); font-size: var(--t-sm); vertical-align: top; color: var(--ink-2); }
 .spec tr:last-child td { border-bottom: 0; }

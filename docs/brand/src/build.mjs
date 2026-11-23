@@ -16,6 +16,9 @@ const list = (dir, ext) => readdirSync(join(here, dir)).filter((f) => f.endsWith
 
 const cabinet = JSON.parse(readFileSync(join(here, '../../demo-data/demo-cabinet.json'), 'utf8'));
 const d = aggregate(cabinet);
+// День сценария (контрольный пример: приём Дилнозы) — экраны «Сегодня», обложка, карточки приёма.
+// «Сегодня» кабинета (meta.today) — периоды, финансы, склад.
+d.scene = aggregate({ ...cabinet, meta: { ...cabinet.meta, today: cabinet.meta.scenarioDay || cabinet.meta.today } }).today;
 const x = extra(cabinet, d);
 
 // ---- токены: читаем значения обеих тем, чтобы считать контраст из тех же чисел ----

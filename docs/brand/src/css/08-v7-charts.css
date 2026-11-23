@@ -61,7 +61,7 @@
 .goal-seg.todo { stroke: var(--accent-soft-2); }
 .goal-mid { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
 .goal-mid b { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; line-height: 1; }
-.goal-mid b span { color: var(--ink-4); font-weight: 600; font-size: 1.125rem; }
+.goal-mid b span { color: var(--ink-3); font-weight: 600; font-size: 1.125rem; }
 .goal-mid small { font-size: var(--t-micro); color: var(--ink-3); margin-top: 4px; }
 
 /* шкалы прогресса */

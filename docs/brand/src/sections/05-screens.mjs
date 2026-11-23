@@ -4,7 +4,7 @@ const seg = (role, opts, label) => `<div class="seg seg-sm" data-role="${role}" 
 
 const shell = (ctx, active, inner, task = false) => {
   const { d } = ctx;
-  const nav = [['today', 'Сегодня', d.today.visits.length], ['clients', 'Клиенты', d.clients.length], ['finance', 'Финансы', '']];
+  const nav = [['today', 'Сегодня', d.scene.visits.length], ['clients', 'Клиенты', d.clients.length], ['finance', 'Финансы', '']];
   return `<div class="app">
 <div class="app-chrome"><i></i><i></i><i></i><span>${I('lock')}glowdata.app</span></div>
 <div class="app-status"><span>9:41</span><span><i></i></span></div>
@@ -29,13 +29,13 @@ const tagFor = (v, lib) => (v.balanceBefore < 0 ? `<span class="tag tag-bad">Д�
 /* ---------- 1. Сегодня ---------- */
 const today = (ctx, state) => {
   const { d, lib } = ctx, { num, dm, range, wd } = lib;
-  const vs = d.today.visits, ags = d.today.agreements;
+  const vs = d.scene.visits, ags = d.scene.agreements;
   const now = vs.findIndex((v) => v.firstName === 'Дилноза');
   const expected = vs.reduce((n, v) => n + v.amount, 0);
-  const week = `<div class="wk">${d.today.week.map((w) => `<button type="button" ${w.date === d.today.date ? 'aria-current="date"' : ''} aria-label="${dm(w.date)}, записей: ${w.visits}">${wd(w.date)}<b>${Number(w.date.slice(8))}</b><em>${Array.from({ length: Math.min(4, Math.ceil(w.visits / 2)) }, () => '<i></i>').join('')}</em></button>`).join('')}</div>`;
+  const week = `<div class="wk">${d.scene.week.map((w) => `<button type="button" ${w.date === d.scene.date ? 'aria-current="date"' : ''} aria-label="${dm(w.date)}, записей: ${w.visits}">${wd(w.date)}<b>${Number(w.date.slice(8))}</b><em>${Array.from({ length: Math.min(4, Math.ceil(w.visits / 2)) }, () => '<i></i>').join('')}</em></button>`).join('')}</div>`;
   const appts = vs.map((v, i) => `<button type="button" class="appt ${i < now ? 'is-done' : ''} ${i === now ? 'is-now' : ''}"><div class="appt-time">${v.time}<small>${v.minutes} мин</small></div><div style="min-width:0"><div class="appt-name">${v.client}</div><div class="appt-sub">${v.service}${i === now ? ' · 3 из 4' : ''}</div></div><div class="appt-end">${i < now ? `<span class="tag tag-good tag-plain">${I('check')}Закрыт</span>` : i === now ? '<span class="tag tag-accent tag-live">Сейчас</span>' : tagFor(v, lib) || `<span class="tag">${v.visitsBefore ? 'Записан' : 'Первый визит'}</span>`}</div></button>`).join('');
   const agree = ags.slice(-4).reverse().map((a) => `<div class="agree"><label class="check"><input type="checkbox" aria-label="Отметить сделанным: ${a.client}"><span class="box">${I('check')}</span></label><div style="flex:1;min-width:0"><div class="agree-t">${a.client}</div><div class="agree-s">${a.text} · ${range(a.from, a.to)}</div></div>${a.overdue ? '<span class="tag tag-warn">Срок прошёл</span>' : '<span class="tag tag-accent">Сегодня</span>'}</div>`).join('');
-  const top = `<header class="app-top"><div><h3>Сегодня</h3><p class="app-sub">Четверг, ${dm(d.today.date)}</p></div><button class="icon-btn icon-btn-line" type="button" aria-label="Поиск">${I('search')}</button><button class="btn btn-primary only-wide" type="button">${I('plus')}Записать<kbd style="background:transparent;border-color:rgba(255,255,255,.35);color:inherit">N</kbd></button></header>`;
+  const top = `<header class="app-top"><div><h3>Сегодня</h3><p class="app-sub">Четверг, ${dm(d.scene.date)}</p></div><button class="icon-btn icon-btn-line" type="button" aria-label="Поиск">${I('search')}</button><button class="btn btn-primary only-wide" type="button">${I('plus')}Записать<kbd style="background:transparent;border-color:rgba(255,255,255,.35);color:inherit">N</kbd></button></header>`;
   let body;
   if (state === 'empty') body = `<div class="app-col span-all">${week}<div class="card"><div class="state"><div class="state-ico">${I('today', 'i-24')}</div><h5>На сегодня записей нет</h5><p>Запишите клиента — это 10 секунд. Договорённости появятся здесь, когда придёт их срок.</p><button class="btn btn-primary" type="button">${I('plus')}Записать клиента</button></div></div></div>`;
   else body = `${state === 'error' ? errBanner('Показано расписание на 08:40. Новые записи появятся после обновления.') : ''}

@@ -5,7 +5,7 @@ export default [
     id: 'cover', group: 'Бренд', title: 'Обложка', bare: true,
     html: ({ d, lib, version, assets }) => {
       const { money, ico, dm, num } = lib;
-      const dil = d.today.visits.find((v) => v.firstName === 'Дилноза');
+      const dil = d.scene.visits.find((v) => v.firstName === 'Дилноза');
       const m = d.months.at(-1), p = d.months.at(-2);
       const bB = d.batches.find((b) => b.prepId === 'p-ha' && b.label === 'B');
       return `<div class="cover">
@@ -19,7 +19,7 @@ export default [
   <p class="cover-lead">Кабинет косметолога, в котором видно три вещи: что делали в прошлый раз, что происходит на приёме сейчас и какой шаг следующий. Деньги и препараты сходятся до сума.</p>
   <div class="cover-collage">
     <div class="cv cv-1 card card-raised rv" style="--i:1">
-      <div class="cv-cap">Сегодня · ${dm(d.today.date)}</div>
+      <div class="cv-cap">Сегодня · ${dm(d.scene.date)}</div>
       <div class="appt is-now"><div class="appt-time">${dil.time}<small>${dil.minutes} мин</small></div><div><div class="appt-name">${dil.client}</div><div class="appt-sub">${dil.service} · 3 из 4</div></div><div class="appt-end"><span class="tag tag-accent">Сейчас</span></div></div>
       <div class="meta" style="margin-top:12px"><span>${ico('batch')}Партия ${dil.batch.label}</span><span>${ico('advance')}Аванс ${num(dil.balanceBefore)}</span><span>${ico('camera')}Фото «до»</span></div>
     </div>

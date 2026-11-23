@@ -29,7 +29,7 @@ export function extra(cab, d) {
 
   // 3. Каждый день периода: выручка, касса, визиты — для календаря и выбора периода
   const days = [];
-  for (let dt = meta.period.from; dt <= meta.period.to; dt = addDays(dt, 1)) {
+  for (let dt = meta.period.from; dt <= (meta.today || meta.period.to); dt = addDays(dt, 1)) {
     days.push({
       date: dt,
       revenue: sum(accruals.filter((a) => a.date === dt), (a) => a.amount),

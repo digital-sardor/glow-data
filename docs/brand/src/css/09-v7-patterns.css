@@ -27,7 +27,7 @@
 .pp-presets button { height: 36px; padding: 0 10px; border-radius: 8px; text-align: left; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); transition: background var(--d-fast) var(--e-out), color var(--d-fast) var(--e-out); }
 .can-hover .pp-presets button:hover { background: var(--wash-hover); color: var(--ink); }
 .pp-presets button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); font-weight: 700; }
-.pp-presets .pp-custom { margin-top: auto; pointer-events: none; color: var(--ink-4); }
+.pp-presets .pp-custom { margin-top: auto; pointer-events: none; color: var(--ink-3); }
 .pp-presets .pp-custom[aria-pressed="true"] { color: var(--accent-ink); background: var(--accent-soft); }
 .pp-presets button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .pp-main { padding: 14px 16px 0; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
