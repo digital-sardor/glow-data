@@ -590,3 +590,31 @@
   .cl-contact-out { display: block; }
   .cl-profile .cl-contact { display: none; }
 }
+
+/* Поток E, ноутбук (ночь 23→24.11): фото клиента в колонки, а не по одному визиту на строку во всю ширину. */
+@container page (min-width: 700px) {
+  .cl-photo-days { grid-template-columns: repeat(auto-fill, minmax(216px, 1fr)); gap: 20px 16px; align-items: start; }
+}
+/* Вкладка «Фото» на ноутбуке: сравнение слева (липкое), все фото справа. */
+@container page (min-width: 1000px) {
+  .stack:has(> .ui-section .cl-ba):has(.cl-photo-days) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 24px; align-items: start; }
+  .stack:has(> .ui-section .cl-ba):has(.cl-photo-days) > .ui-section:has(.cl-ba) { position: sticky; top: 24px; }
+  /* «Обзор»: шторка не выше экрана — рядом колонка заметок и договорённостей. */
+  .cl-overview .cl-ba-stage { width: min(100%, 380px); }
+}
+/* «Обзор» на ноутбуке: левая колонка (важно, деньги, до и после) и правая (заметки, договорённости, о клиенте) —
+   одной высоты; «Последние приёмы» ниже во всю ширину, три визита в ряд. Гибкая строка забирает лишнюю высоту
+   правой колонки (строка «До и после»), чтобы между левыми блоками не появлялись дыры. */
+@container page (min-width: 1000px) {
+  .cl-overview { grid-template-rows: auto auto 1fr auto; }
+  .cl-overview > .col:first-child { display: contents; }
+  .cl-overview > .col:first-child > * { grid-column: 1; align-self: start; }
+  .cl-overview > .col:first-child > .cl-focus { grid-row: 1; }
+  .cl-overview > .col:first-child > .client-summary { grid-row: 2; }
+  .cl-overview > .col:first-child > :has(.cl-ba) { grid-row: 3; }
+  .cl-overview > .col:last-child { grid-column: 2; grid-row: 1 / span 3; }
+  .cl-overview > .col:first-child > .cl-recent { grid-column: 1 / -1; grid-row: 4; }
+  .cl-overview .cl-recent .cl-tl { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
+  .cl-overview .cl-recent .cl-tl-item { padding-bottom: 0; }
+  .cl-overview .cl-recent .cl-tl-item::before { display: none; }
+}

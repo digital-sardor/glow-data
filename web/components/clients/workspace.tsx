@@ -12,6 +12,7 @@ import { dateShort, dateText } from "../../lib/dates";
 import { statusHints, statusLabels, statusOrder, type ClientPulse, type ClientStatus, type ClientSummary } from "../../lib/clients";
 import { agoText, clientsText, compactAvg, compactSum, daysText, fullSum, inText, phoneDigits, rhythmText, telegramHref, telHref, visitsText, whatsappHref } from "./format";
 import { tagClients } from "../../app/cabinet/clients/actions";
+import { useCan } from "../../features/tier/client";
 
 /* ---------- модель вида ---------- */
 const views = [
@@ -344,9 +345,15 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
     return [...map.values()].sort((a, b) => a.key.localeCompare(b.key, "ru"));
   }, [shown, state.group]);
 
-  const openClient = open ? clients.find(c => c.id === open) ?? null : null;
+  // Базовая версия: «Таблица» и «Доска» — Pro (реестр функций). Сохранённый вид не теряется, просто показываем «Карточки».
+  const canViews = useCan("clientViews");
+  const view: View = !canViews && (state.view === "table" || state.view === "board") ? "list" : state.view;
+  const shownViews = canViews ? views : views.filter(item => item.id !== "table" && item.id !== "board");
   // На ноутбуке: у карточек — колонка справа, у таблицы — выезжающая панель поверх, чтобы колонкам хватало места.
-  const peekMode = !wide ? null : state.view === "list" ? "side" : state.view === "table" ? "drawer" : null;
+  const peekMode = !wide ? null : view === "list" ? "side" : view === "table" ? "drawer" : null;
+  // Список слева — карточка справа (книга v8, гл. 40): у карточек колонка справа не пустует, сразу открыт первый клиент.
+  const shownId = open ?? (peekMode === "side" ? shown[0]?.id ?? null : null);
+  const openClient = shownId ? clients.find(c => c.id === shownId) ?? null : null;
   const peekable = peekMode !== null;
   const nFilters = filterCount(state.f);
   const due = counts.due;
@@ -355,7 +362,7 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
     if (selecting) { event.preventDefault(); toggle(id); return; }
     // На ноутбуке первое нажатие показывает клиента справа, второе — открывает карточку.
-    if (peekable && open !== id) { event.preventDefault(); setOpen(id); }
+    if (peekable && shownId !== id) { event.preventDefault(); setOpen(id); }
   }
   function toggle(id: string) {
     setPicked(current => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next; });
@@ -410,9 +417,9 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
         <kbd className="cl-kbd" aria-hidden="true">/</kbd>
       </div>
       <div className="cl-views" role="group" aria-label="Вид списка">
-        {views.map(view => <button key={view.id} type="button" className="cl-view" aria-pressed={state.view === view.id}
-          onClick={() => patch({ view: view.id })} title={view.label}>
-          <Icon name={view.icon} /><span>{view.label}</span>
+        {shownViews.map(item => <button key={item.id} type="button" className="cl-view" aria-pressed={view === item.id}
+          onClick={() => patch({ view: item.id })} title={item.label}>
+          <Icon name={item.icon} /><span>{item.label}</span>
         </button>)}
       </div>
       <div className="cl-tools">
@@ -453,12 +460,12 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
     </div>}
 
     <div className="cl-body" data-peek={(peekMode === "side" && openClient) || undefined}>
-      <section className="cl-main" aria-label="Все клиенты" data-view={state.view}>
+      <section className="cl-main" aria-label="Все клиенты" data-view={view}>
         {shown.length === 0 ? <Empty icon="search" title={clients.length ? "Никого не нашли." : "Пока никого."}
           action={clients.length ? <button type="button" className="btn btn-sm" onClick={reset}>Сбросить отбор</button> : undefined}>
           {clients.length ? "Проверьте написание или ослабьте фильтры." : "Запишите клиента на «Сегодня» — карточка создастся сама. Или нажмите «Новый клиент» вверху."}
         </Empty>
-          : state.view === "table" ? <>
+          : view === "table" ? <>
             <ClientTable rows={grouped} state={state} sort={sort} open={open} selecting={selecting} picked={picked}
               onSort={id => patch(sort === id && state.sort ? { desc: !state.desc } : { sort: id, desc: false })}
               onPick={toggle} onPickAll={ids => setPicked(current => ids.every(id => current.has(id)) ? new Set() : new Set(ids))}
@@ -466,12 +473,12 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
             {/* Таблица уже 620 px превращается в карточки (DESIGN.md). */}
             <div className="cl-table-fallback"><ClientCards groups={grouped} seg={state.seg} open={open} selecting={selecting} picked={picked} onRow={rowClick} /></div>
           </>
-          : state.view === "board" ? <ClientBoard clients={shown} />
-          : state.view === "gallery" ? <ClientGallery clients={shown} />
-          : <ClientCards groups={grouped} seg={state.seg} open={open} selecting={selecting} picked={picked} onRow={rowClick} />}
+          : view === "board" ? <ClientBoard clients={shown} />
+          : view === "gallery" ? <ClientGallery clients={shown} />
+          : <ClientCards groups={grouped} seg={state.seg} open={shownId} selecting={selecting} picked={picked} onRow={rowClick} />}
       </section>
       {peekMode === "side" && openClient && <aside className="cl-aside" aria-label={`Клиент: ${openClient.name}`}>
-        <ClientPeek c={openClient} onClose={() => setOpen(null)} />
+        <ClientPeek c={openClient} />
       </aside>}
     </div>
     {peekMode === "drawer" && openClient && <aside className="cl-drawer" aria-label={`Клиент: ${openClient.name}`}>
@@ -542,7 +549,7 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
     </Sheet>
 
     {/* Подсказка про статусы — внизу, тихо. Для новичка. */}
-    {state.view !== "board" && due > 0 && state.seg === "all" && !query && !nFilters && <p className="cl-foot-hint">
+    {view !== "board" && due > 0 && state.seg === "all" && !query && !nFilters && <p className="cl-foot-hint">
       <Icon name="bell" />{clientsText(due)} {due === 1 ? "ждёт" : "ждут"} сообщения: прошло больше их обычного интервала.{" "}
       <button type="button" className="cl-link" onClick={() => patch({ seg: "due" })}>Показать</button>
     </p>}
@@ -730,7 +737,7 @@ export function ContactLinks({ phone, channel }: { phone: string; channel: strin
 }
 
 /* ---------- быстрый просмотр справа ---------- */
-function ClientPeek({ c, onClose }: { c: ClientSummary; onClose: () => void }) {
+function ClientPeek({ c, onClose }: { c: ClientSummary; onClose?: () => void }) {
   const balance = Number(c.balance);
   return <div className="card cl-peek" key={c.id}>
     <div className="cl-peek-head">
@@ -739,7 +746,7 @@ function ClientPeek({ c, onClose }: { c: ClientSummary; onClose: () => void }) {
         <h2>{c.name}</h2>
         <p><StatusPill status={c.status} />{c.phone && <span className="cl-muted">{c.phone}</span>}</p>
       </div>
-      <button type="button" className="btn btn-sm btn-ghost cl-peek-close" onClick={onClose} aria-label="Закрыть просмотр"><Icon name="close" /></button>
+      {onClose && <button type="button" className="btn btn-sm btn-ghost cl-peek-close" onClick={onClose} aria-label="Закрыть просмотр"><Icon name="close" /></button>}
     </div>
     {c.contraindications && <p className="cl-warn"><Icon name="shield" /><span><b>Противопоказания.</b> {c.contraindications}</span></p>}
     <div className="cl-peek-actions">

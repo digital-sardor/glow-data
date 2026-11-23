@@ -498,3 +498,32 @@ html .st-spark i[data-zero] { min-height: 2px; }
 html .cl-lane-head small { -webkit-line-clamp: unset; line-clamp: none; display: block; overflow: visible; }
 /* Сумма в центре кольца на узком телефоне не касается кольца. */
 @container page (max-width: 420px) { html .donut-total { font-size: 12.5px; } }
+
+/* ===== Поток E, ночь 23→24.11: ноутбук до уровня телефона ===== */
+/* «Сегодня» на ноутбуке без пустой колонки (книга v8, гл. 44): слева записи и под ними «День в цифрах»,
+   справа «Кому написать» во всю высоту. Колонки разворачиваются в одну сетку; длинный правый блок растягивает
+   только последнюю гибкую строку, а не строку записей. */
+@container page (min-width: 900px) {
+  html .cols-flow:has(#agreements) { display: grid; grid-template-rows: auto auto 1fr; }
+  html .cols-flow:has(#agreements) > .col { display: contents; }
+  html .cols-flow:has(#agreements) > .col:first-child > * { grid-column: 1; grid-row: 1; }
+  html .cols-flow:has(#agreements) > .col-sticky > * { grid-column: 1; grid-row: 2; }
+  html .cols-flow:has(#agreements) > .col-sticky > #agreements { grid-column: 2; grid-row: 1 / span 3; }
+}
+/* Неделя и выбор дня на ноутбуке — одним рядом: справа от семи дней не остаётся пустого поля. */
+@container page (min-width: 1000px) {
+  html .page-head:has(> .week) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 24px; align-items: end; }
+  html .page-head:has(> .week) > .page-head-row { grid-column: 1 / -1; }
+  html .page-head:has(> .week) > .week-nav { justify-content: flex-end; padding-bottom: 6px; }
+}
+/* Телефон: «Записать клиента» не перекрывает строку списка (замечание оркестратора). Под кнопкой — сплошная подложка
+   цвета фона от нижней панели до кнопки и короткое затухание над ней: строка уходит под подложку целиком, а не
+   режется кнопкой пополам. Кнопка стоит в потоке (sticky), поэтому большой отступ снизу страницы не нужен —
+   он оставлял пустое поле под кнопкой в конце прокрутки. */
+@media (max-width: 999px) {
+  html .dock:not(.dock-task) {
+    padding-top: 28px; margin-top: -16px;
+    background: linear-gradient(to top, var(--bg) calc(100% - 22px), color-mix(in srgb, var(--bg) 0%, transparent));
+  }
+  html .page:has(> .dock:not(.dock-task)) { padding-bottom: 8px; }
+}
