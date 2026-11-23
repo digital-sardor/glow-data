@@ -185,18 +185,20 @@ begin
   end loop;
 end $$;
 
+alter table glow.payment_dues add column if not exists plan_id uuid;
+alter table glow.payment_dues add column if not exists position integer;
 create or replace view glow.profit_open_dues with(security_invoker=true) as
-  select d.*,d.due_sum-coalesce((
+  select d.id,d.cabinet_id,d.client_id,d.agreement_id,d.due_on,d.due_sum,d.kind,d.due_sum-coalesce((
     select sum(r.amount_sum) from glow.due_receipts r where r.due_id=d.id
       and not exists(select from glow.payments rev where rev.reversal_of=r.payment_id)
-  ),0)::bigint as remaining
+  ),0)::bigint as remaining,d.plan_id,d.position
   from glow.payment_dues d;
 grant select on glow.profit_open_dues to glow_app;
 
 -- Обычное поступление гасит обещания по сроку. Платёж по рассрочке явно указывает свой взнос.
 -- Отмена поступления снова открывает напоминание; суммы проводок остаются прежними.
 create or replace function glow.profit_apply_receipt() returns trigger language plpgsql as $$
-declare target text := nullif(current_setting('glow.profit_due',true),''); row_due record; left_sum bigint := new.amount_sum; take_sum bigint;
+declare target text := nullif(current_setting('glow.profit_due',true),''); row_due record; left_sum bigint := new.amount_sum; take_sum bigint; visit_plan uuid;
 begin
   if new.reversal_of is not null then
     update glow.agreements a set resolved_on=null
@@ -205,9 +207,13 @@ begin
     return new;
   end if;
   if new.kind <> 'receipt' or target='deposit' then return new; end if;
+  if new.visit_id is not null and target is null then
+    select st.plan_id into visit_plan from glow.visits v join glow.appointments a on a.id=v.appointment_id
+      join glow.plan_steps st on st.id=a.plan_step_id where v.id=new.visit_id;
+  end if;
   for row_due in select * from glow.profit_open_dues d where d.client_id=new.client_id and d.remaining>0
-      and ((target is null and d.kind='promise') or d.id::text=target)
-      order by d.due_on,d.id loop
+      and ((target is null and (d.kind='promise' or d.plan_id=visit_plan)) or d.id::text=target)
+      order by (d.plan_id=visit_plan) desc nulls last,d.due_on,d.id loop
     take_sum := least(left_sum,row_due.remaining);
     insert into glow.due_receipts(client_id,due_id,payment_id,amount_sum) values(new.client_id,row_due.id,new.id,take_sum);
     if take_sum=row_due.remaining then update glow.agreements set resolved_on=new.recorded_on where id=row_due.agreement_id; end if;
@@ -248,6 +254,9 @@ begin
   select r.payment_id into payment from glow.due_receipts r join glow.payments p on p.id=r.payment_id
     where r.due_id=p_due and p.request_key=p_key;
   if found then return payment; end if;
+  if exists(select from glow.payments where request_key=p_key) then raise exception 'Эта форма оплаты уже использована.'; end if;
+  if due.kind='installment' and exists(select from glow.plans where id=due.plan_id and status='stopped') then
+    raise exception 'Курс остановлен. Проверьте окончательный расчёт с клиенткой.'; end if;
   amount := due.remaining;
   if due.kind='promise' then
     select least(amount,t.debt) into amount from glow.finance_totals('-infinity',glow.business_date(),due.client_id) t;
@@ -267,5 +276,176 @@ language sql stable as $$
     (select coalesce(sum(amount_sum),0)::bigint from glow.expenses where recorded_on=p_day and cash_paid)
   from glow.payments where recorded_on=p_day and method='cash'
 $$;
+
+create table if not exists glow.installment_schedules (
+  id uuid primary key default gen_random_uuid(),
+  cabinet_id uuid not null default glow.current_cabinet() references glow.cabinets,
+  client_id uuid not null,
+  plan_id uuid not null,
+  starts_on date not null,
+  periods integer not null check(periods between 2 and 24),
+  interval_days integer not null check(interval_days between 1 and 365),
+  total_sum bigint not null check(total_sum>0),
+  unique(cabinet_id,plan_id),
+  foreign key(cabinet_id,client_id,plan_id) references glow.plans(cabinet_id,client_id,id)
+);
+create unique index if not exists installment_position on glow.payment_dues(cabinet_id,plan_id,position);
+do $$ begin
+  if not exists(select from pg_constraint where conname='profit_installment_plan' and conrelid='glow.payment_dues'::regclass) then
+    alter table glow.payment_dues add constraint profit_installment_plan foreign key(cabinet_id,client_id,plan_id)
+      references glow.plans(cabinet_id,client_id,id);
+  end if;
+end $$;
+
+-- Связанные с курсом платежи (первоначальный аванс и оплата на визитах) уже уменьшают сумму рассрочки.
+create or replace function glow.course_to_finance(p_plan uuid) returns bigint language plpgsql stable as $$
+declare answer bigint;
+begin
+  select greatest(0,coalesce((select sum(estimate_sum) from glow.plan_steps where plan_id=p_plan and status<>'declined'),0)-
+    coalesce((select sum(case p.kind when 'receipt' then p.amount_sum else -p.amount_sum end) from glow.payments p
+      where p.id=sc.payment_id or p.reversal_of=sc.payment_id or exists(
+        select from glow.visits v join glow.appointments a on a.id=v.appointment_id
+          join glow.plan_steps step on step.id=a.plan_step_id where v.id=p.visit_id and step.plan_id=p_plan)),0))
+    into answer from glow.plans pl left join glow.service_courses sc on sc.plan_id=pl.id
+    where pl.id=p_plan and pl.status='active'
+      and (sc.plan_id is not null or (select count(*) from glow.plan_steps where plan_id=p_plan and status<>'declined')>=2)
+      and not exists(select from glow.plan_steps where plan_id=p_plan and status<>'declined' and estimate_sum is null);
+  return answer;
+end $$;
+
+create or replace function glow.plan_installments(p_plan uuid,p_first date,p_count int,p_interval int,p_key uuid)
+returns uuid language plpgsql as $$
+declare client uuid; total bigint; each_sum bigint; part bigint; day date; agreement uuid; old glow.installment_schedules%rowtype;
+begin
+  perform glow.lock_cabinet();
+  select * into old from glow.installment_schedules where plan_id=p_plan;
+  if found then
+    if old.id=p_key and (old.starts_on,old.periods,old.interval_days)=(p_first,p_count,p_interval) then return old.id; end if;
+    raise exception 'По курсу уже есть график платежей.';
+  end if;
+  select client_id into client from glow.plans where id=p_plan;
+  total := glow.course_to_finance(p_plan);
+  if total is null or total<=0 then raise exception 'Нет активного курса с остатком к оплате.'; end if;
+  if p_count not between 2 and 24 or p_interval not between 1 and 365 or p_first<glow.business_date()
+    or total<p_count then raise exception 'Проверьте сроки и число взносов.'; end if;
+  each_sum := total/p_count;
+  insert into glow.installment_schedules(id,client_id,plan_id,starts_on,periods,interval_days,total_sum)
+    values(p_key,client,p_plan,p_first,p_count,p_interval,total);
+  for i in 1..p_count loop
+    part := case when i=p_count then total-each_sum*(p_count-1) else each_sum end;
+    if part>1000000000 then raise exception 'Разделите оплату на большее число взносов.'; end if;
+    day := p_first+(i-1)*p_interval;
+    insert into glow.agreements(client_id,note,window_from,window_to) values(client,
+      'Взнос по курсу '||i||' из '||p_count||' — '||part||' сум',day,day) returning id into agreement;
+    insert into glow.payment_dues(client_id,agreement_id,due_on,due_sum,kind,plan_id,position)
+      values(client,agreement,day,part,'installment',p_plan,i);
+  end loop;
+  return p_key;
+end $$;
+
+create or replace function glow.stop_installment_reminders() returns trigger language plpgsql as $$
+begin
+  if new.status='stopped' and old.status is distinct from new.status then
+    update glow.agreements a set resolved_on=glow.business_date() from glow.payment_dues d
+      where d.plan_id=new.id and a.id=d.agreement_id and a.resolved_on is null;
+  end if;
+  return new;
+end $$;
+create or replace trigger stop_installment_reminders after update of status on glow.plans
+  for each row execute function glow.stop_installment_reminders();
+
+create table if not exists glow.booking_deposits (
+  cabinet_id uuid not null default glow.current_cabinet() references glow.cabinets,
+  client_id uuid not null,
+  appointment_id uuid not null,
+  payment_id uuid not null,
+  primary key(cabinet_id,payment_id),
+  foreign key(cabinet_id,client_id,appointment_id) references glow.appointments(cabinet_id,client_id,id),
+  foreign key(cabinet_id,client_id,payment_id) references glow.payments(cabinet_id,client_id,id)
+);
+create index if not exists deposits_by_booking on glow.booking_deposits(cabinet_id,appointment_id);
+
+create or replace function glow.take_booking_deposit(p_booking uuid,p_amount bigint,p_method text,p_key uuid) returns uuid
+language plpgsql as $$
+declare client uuid; result uuid; old glow.payments%rowtype;
+begin
+  perform glow.lock_cabinet();
+  select p.* into old from glow.booking_deposits b join glow.payments p on p.id=b.payment_id
+    where b.appointment_id=p_booking and p.request_key=p_key;
+  if found then
+    if old.amount_sum<>p_amount or old.method<>p_method then raise exception 'Эта бронь уже оплачена. Обновите страницу.'; end if;
+    return old.id;
+  end if;
+  select a.client_id into client from glow.appointments a where id=p_booking and a.status='booked'
+    and not exists(select from glow.visits where appointment_id=p_booking);
+  if not found then raise exception 'Бронь доступна только для открытой записи.'; end if;
+  if exists(select from glow.booking_deposits b where appointment_id=p_booking
+      and not exists(select from glow.payments where reversal_of=b.payment_id)) then raise exception 'Предоплата за бронь уже внесена.'; end if;
+  if p_amount not between 1 and 1000000000 then raise exception 'Проверьте сумму предоплаты.'; end if;
+  perform set_config('glow.profit_due','deposit',true);
+  result := glow.record_payment(client,glow.business_date(),p_amount,p_method,'receipt',p_key,null,'Предоплата за бронь');
+  perform set_config('glow.profit_due','',true);
+  insert into glow.booking_deposits(client_id,appointment_id,payment_id) values(client,p_booking,result);
+  return result;
+end $$;
+create table if not exists glow.usd_purchases(
+  id uuid primary key,
+  cabinet_id uuid not null default glow.current_cabinet() references glow.cabinets,
+  batch_id uuid not null,
+  movement_id uuid not null,
+  purchased_on date not null,
+  usd_cents bigint not null check(usd_cents>0),
+  exchange_rate numeric(16,4) not null check(exchange_rate>0),
+  quantity_milli bigint not null check(quantity_milli>0),
+  total_sum bigint not null check(total_sum=round(usd_cents*exchange_rate/100) and total_sum between 1 and 1000000000),
+  unique(cabinet_id,movement_id),
+  foreign key(cabinet_id,batch_id,movement_id) references glow.stock_movements(cabinet_id,batch_id,id)
+);
+
+do $$ declare rel text;
+begin
+  foreach rel in array array['usd_purchases','installment_schedules','booking_deposits'] loop
+    execute format('alter table glow.%I enable row level security',rel);
+    execute format('drop policy if exists tenant on glow.%I',rel);
+    execute format('create policy tenant on glow.%I to glow_app using(cabinet_id=glow.current_cabinet())',rel);
+    execute format('grant select,insert on glow.%I to glow_app',rel);
+    execute format('create or replace trigger immutable before update or delete on glow.%I for each row execute function glow.reject_ledger_edit()',rel);
+  end loop;
+end $$;
+
+create or replace function glow.buy_in_usd(p_name text,p_unit text,p_series text,p_expiry date,p_day date,p_milli bigint,
+  p_cents bigint,p_rate numeric,p_key uuid) returns uuid language plpgsql as $$
+declare lot uuid; product uuid; move uuid; total bigint; unit_cost bigint; old record; base_unit text;
+begin
+  perform glow.lock_cabinet();
+  select u.*,b.series,b.expires_on,p.name,p.unit into old from glow.usd_purchases u
+    join glow.batches b on b.id=u.batch_id join glow.products p on p.id=b.product_id where u.id=p_key;
+  if found then
+    if (old.purchased_on,old.usd_cents,old.exchange_rate,old.quantity_milli,old.series,old.expires_on,lower(old.name),lower(old.unit))
+      is distinct from (p_day,p_cents,p_rate,p_milli,p_series,p_expiry,lower(p_name),lower(p_unit))
+      then raise exception 'Эта закупка уже сохранена. Откройте форму заново.'; end if;
+    return old.movement_id;
+  end if;
+  if p_rate<=0 or p_rate<>round(p_rate,4) or p_cents<=0 or p_milli not between 1 and 100000000
+    or p_day>glow.business_date() or p_expiry<p_day then raise exception 'Проверьте даты, сумму счёта, количество и курс.'; end if;
+  if round(p_cents*p_rate/100) not between 1 and 1000000000 then raise exception 'Стоимость закупки должна быть от 1 до 1 000 000 000 сум.'; end if;
+  total := round(p_cents*p_rate/100);
+  unit_cost := round(total*1000.0/p_milli);
+  select id,unit into product,base_unit from glow.products where lower(btrim(name))=lower(btrim(p_name)) order by id limit 1;
+  if product is null then
+    insert into glow.products(name,unit) values(trim(p_name),trim(p_unit)) returning id into product;
+  elsif lower(trim(base_unit))<>lower(trim(p_unit)) then raise exception 'Проверьте единицу измерения препарата.'; end if;
+  select id,expires_on,unit_cost_sum into old from glow.batches where product_id=product and series=p_series;
+  if found then
+    if old.expires_on<>p_expiry or old.unit_cost_sum<>unit_cost then raise exception 'У этой серии уже указаны другие срок или цена.'; end if;
+    lot := old.id;
+  else
+    insert into glow.batches(product_id,series,expires_on,unit_cost_sum) values(product,p_series,p_expiry,unit_cost) returning id into lot;
+  end if;
+  move := glow.stock2_receive_valued(lot,p_day,p_milli,total,p_key,'Закупка в долларах');
+  insert into glow.usd_purchases(id,batch_id,movement_id,purchased_on,usd_cents,exchange_rate,quantity_milli,total_sum)
+    values(p_key,lot,move,p_day,p_cents,p_rate,p_milli,total);
+  return move;
+end $$;
 
 commit;
