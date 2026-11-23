@@ -1,5 +1,6 @@
 "use server";
 
+import { applyWelcomeSet } from "../../features/services/starters";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { inCabinet } from "../../lib/session";
@@ -21,7 +22,11 @@ export async function saveProfile(_: ProfileResult, data: FormData): Promise<Pro
 export async function welcome(_: ProfileResult, data: FormData): Promise<ProfileResult> {
   const input = readProfile(data);
   if (typeof input === "string") return { error: input };
-  const done = await inCabinet(async sql => { await saveProfileRow(sql, input); return true; });
+  const done = await inCabinet(async sql => {
+    await saveProfileRow(sql, input);
+    await applyWelcomeSet(sql, data);
+    return true;
+  });
   if (!done) redirect("/login");
   redirect("/cabinet");
 }

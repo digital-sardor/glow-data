@@ -1,11 +1,11 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, type ReactNode } from "react";
 import { Notice } from "../../components/ui";
 import { welcome } from "../cabinet/profile-actions";
 import { russianValidity } from "../../components/ui/validity";
 
-export function WelcomeForm() {
+export function WelcomeForm({ children }: { children: ReactNode }) {
   const [state, action, pending] = useActionState(welcome, { error: "" });
   return <main className="auth">
     <div className="auth-card">
@@ -24,6 +24,7 @@ export function WelcomeForm() {
           <input id="cabinet_title" name="cabinet_title" autoComplete="organization" maxLength={60} aria-describedby="cabinet-hint" placeholder="Например, Кабинет на Чиланзаре" />
           <p className="field-hint" id="cabinet-hint">Можно оставить пустым.</p>
         </div>
+        {children}
         {state.error && <Notice error>{state.error}</Notice>}
         <button className="btn btn-primary btn-lg btn-block" disabled={pending} aria-busy={pending || undefined}>
           {pending && <span className="spinner" aria-hidden="true" />}Открыть кабинет

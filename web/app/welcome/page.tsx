@@ -9,5 +9,5 @@ export default async function WelcomePage() {
   const state = await inCabinet(async sql => ({ profile: await profileOf(sql) }));
   if (!state) redirect("/login");
   if (state.profile) redirect("/cabinet");
-  return <><WelcomeForm /><FeatureSlot name="welcome" context={{}} /></>;
+  return <WelcomeForm><FeatureSlot name="welcome" context={{}} /></WelcomeForm>;
 }
