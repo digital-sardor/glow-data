@@ -652,3 +652,14 @@
 .cl-note-actions { gap: 8px; }
 .cl-profile .cl-contact { margin-bottom: 8px; }
 @media (pointer: coarse) { .cl-card-meta a.cl-tag { height: 44px; } .cl-card-meta a.cl-tag::before { inset: 12px 0; } }
+
+/* Критик ноутбука (ночь 23→24.11): «До и после» в «Обзоре» — шторка слева, выбор визита справа сеткой,
+   без пустых полей по бокам; фото «Последних приёмов» крупнее; кнопки связи в «О клиенте» не впритык к «Услугам». */
+@container page (min-width: 1000px) {
+  .cl-overview .cl-ba:has(.cl-ba-stage) { grid-template-columns: minmax(0, 380px) minmax(0, 1fr); column-gap: 20px; row-gap: 12px; align-items: start; }
+  .cl-overview .cl-ba:has(.cl-ba-stage) > .cl-ba-bar { grid-column: 1 / -1; }
+  .cl-overview .cl-ba:has(.cl-ba-stage) > .cl-ba-stage { width: 100%; margin: 0; }
+  .cl-overview .cl-ba:has(.cl-ba-stage) > .cl-ba-pick { flex-wrap: wrap; align-content: start; gap: 12px 8px; overflow: visible; }
+  .cl-overview .cl-recent .photos { grid-template-columns: repeat(auto-fill, minmax(120px, 140px)); }
+  .cl-profile .cl-contact { margin-top: 16px; }
+}

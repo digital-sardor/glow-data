@@ -111,6 +111,11 @@ function productSegment(p: ProductView, seg: Segment) {
 /** «100 ед.», «5 мл» не отрываются от числа при переносе названия. */
 const keepUnit = (name: string) => name.replace(/(\d)\s+(?=[^\s\d])/g, "$1\u00a0");
 
+/** Количество до трёх знаков с запятой: после дробного списания не «0.2999999999999998», а «0,3». */
+const qty = (value: number) => value.toLocaleString("ru-RU", { maximumFractionDigits: 3 });
+const MONTHS_SHORT = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
+const monthShort = (month: string) => MONTHS_SHORT[Number(month.slice(5, 7)) - 1] ?? "";
+
 export function StockWorkspace({ data, initial, form }: { data: StockOverview; initial: Record<string, string | undefined>; form: ReactNode }) {
   const { today } = data;
   const [chosen, setView] = useState<View>(() => views.find(v => v.id === initial.view)?.id ?? "products");
@@ -317,7 +322,7 @@ function ProductCards({ products, today, open, onOpen }: { products: ProductView
             <span className="st-card-sub"><Tag tone={st.tone}>{st.label}</Tag><small>{p.live.length ? `${batchesText(p.live.length)} в наличии` : "все партии израсходованы"}{p.batches.length > p.live.length && p.live.length ? ` · ещё ${p.batches.length - p.live.length} израсходовано` : ""}</small></span></span>
         </span>
         <span className="st-card-nums">
-          <span><b className="num">{p.quantity}</b> <small>{unitOf(p.quantity, p.unit)}</small></span>
+          <span><b className="num">{qty(p.quantity)}</b> <small>{unitOf(p.quantity, p.unit)}</small></span>
           <span className="st-card-value num">{p.value ? sum(p.value) : "—"}</span>
         </span>
         <span className="st-card-facts">
@@ -328,6 +333,9 @@ function ProductCards({ products, today, open, onOpen }: { products: ProductView
         <span className="st-spark" aria-label={`Расход по месяцам: ${p.monthly.map(m => m.qty).join(", ")}`}>
           {p.monthly.map(m => <i key={m.month} style={{ height: `${Math.max(m.qty ? 12 : 4, (m.qty / max) * 100)}%` }} data-zero={m.qty ? undefined : ""} />)}
         </span>
+        {p.monthly.length > 1 && <span className="st-spark-axis" aria-hidden="true">
+          <span>{monthShort(p.monthly[0].month)}</span><span>{monthShort(p.monthly[p.monthly.length - 1].month)}</span>
+        </span>}
       </button>
     </li>;
   })}</ul>;
@@ -358,7 +366,7 @@ function BatchTable({ batches, today, open, onOpen }: { batches: StockBatch[]; t
               <span className="cl-name">{b.name}</span><small>Партия {series(b.series)}</small></button></th>
             <td><span className={left < 0 && b.quantity > 0 ? "st-bad" : left <= SOON_DAYS && b.quantity > 0 ? "st-warn" : undefined}>{dateShort(b.expiry)}</span>
               {b.quantity > 0 && <small>{left < 0 ? "срок истёк" : `через ${daysText(left)}`}</small>}</td>
-            <td data-num=""><b>{b.quantity}</b> <span className="cl-muted">из {b.received}</span><Meter value={b.quantity} max={b.received} /></td>
+            <td data-num=""><b>{qty(b.quantity)}</b> <span className="cl-muted">из {qty(b.received)}</span><Meter value={b.quantity} max={b.received} /></td>
             <td data-num="">{b.value ? sum(b.value) : <span className="cl-muted">—</span>}<small>по {sum(b.cost)}</small></td>
             <td data-num="">{b.trace.length ? visitsText(b.trace.length) : <span className="cl-muted">—</span>}</td>
           </tr>;
@@ -383,7 +391,7 @@ function BatchRow({ b, today, onOpen }: { b: StockBatch; today: string; onOpen: 
       <Meter value={b.quantity} max={b.received} />
     </span>
     <span className="lrow-end st-batch-end">
-      <b className="num">{b.quantity} <small>из {b.received}</small></b>
+      <b className="num">{qty(b.quantity)} <small>из {qty(b.received)}</small></b>
       {b.quantity > 0 && (left < 0 ? <Tag tone="bad">Срок истёк</Tag> : left <= SOON_DAYS ? <Tag tone="warn">{daysText(left)}</Tag> : <small className="cl-muted">{b.value ? sum(b.value) : ""}</small>)}
     </span>
   </button>;
@@ -424,14 +432,14 @@ function MovesView({ moves }: { moves: StockMove[] }) {
 }
 
 function Movement({ m }: { m: StockMove }) {
-  const kind = m.reversal ? "Обратная запись" : m.delta > 0 ? "Приход" : "Списание";
+  const kind = m.reversal ? "Обратная запись" : m.kind === "count" ? "Инвентаризация" : m.kind === "loss" ? "Потери" : m.delta > 0 ? "Приход" : "Списание";
   return <li className="entry">
     <div className="entry-row">
       <Tag tone={m.reversal ? "outline" : m.delta > 0 ? "good" : "neutral"}>{kind}</Tag>
       <span className="entry-date">{m.client && m.clientId ? <Link href={`/cabinet/clients/${m.clientId}`}>{m.client}</Link> : ""}</span>
       <b className="entry-sum">{m.amount < 0 ? "−" : ""}{sum(Math.abs(m.amount))}</b>
     </div>
-    <p className="small">{m.name} · <span className="nowrap">Партия {series(m.series)}</span> · <span className="nowrap">{m.delta > 0 ? "+" : "−"}{Math.abs(m.delta)} ({m.unit})</span></p>
+    <p className="small">{m.name} · <span className="nowrap">Партия {series(m.series)}</span> · <span className="nowrap">{m.delta > 0 ? "+" : "−"}{qty(Math.abs(m.delta))} ({m.unit})</span></p>
     {m.reversible ? <ReverseEntry ledger="stock" id={m.id} /> : !m.reversal && <p className="small muted">Исправлено обратной записью.</p>}
   </li>;
 }
@@ -456,7 +464,7 @@ function ProductPeek({ p, today, onClose, bare }: { p: ProductView; today: strin
       <a className="btn btn-sm btn-primary" href={`/cabinet/stock?receive=${encodeURIComponent(p.name)}#receive`}><Icon name="plus" />Приход этого препарата</a>
     </div>
     <dl className="cl-facts">
-      <div><dt>В наличии</dt><dd>{p.quantity} {unitOf(p.quantity, p.unit)}</dd></div>
+      <div><dt>В наличии</dt><dd>{qty(p.quantity)} {unitOf(p.quantity, p.unit)}</dd></div>
       <div><dt>Стоимость остатка</dt><dd>{p.value ? sum(p.value) : "—"}</dd></div>
       <div><dt>Расход за 30 дней</dt><dd>{p.used30 ? `${p.used30} ${unitOf(p.used30, p.unit)}` : "—"}</dd></div>
       <div><dt>Хватит примерно</dt><dd>{p.daysLeft !== null ? `на ${daysText(p.daysLeft)}` : "—"}</dd></div>
@@ -488,7 +496,7 @@ function ProductPeek({ p, today, onClose, bare }: { p: ProductView; today: strin
             {b.quantity <= 0 ? <Tag tone="outline">Израсходована</Tag> : left < 0 ? <Tag tone="bad">Срок истёк</Tag> : left <= SOON_DAYS ? <Tag tone="warn">{daysText(left)} до срока</Tag> : null}
           </div>
           <p className="small muted">До {dateText(b.expiry)} · {sum(b.cost)} за единицу{b.receivedOn ? ` · приход ${dateText(b.receivedOn)}` : ""}</p>
-          <div className="st-pb-qty"><span>Осталось <b className="num">{b.quantity}</b> из {b.received} · {p.unit}{b.received > b.quantity && <> · списано {b.received - b.quantity}</>}</span><Meter value={b.quantity} max={b.received} /></div>
+          <div className="st-pb-qty"><span>Осталось <b className="num">{qty(b.quantity)}</b> из {qty(b.received)} · {p.unit}{b.received > b.quantity && <> · списано {qty(b.received - b.quantity)}</>}</span><Meter value={b.quantity} max={b.received} /></div>
           {b.trace.length > 0 ? <details className="st-trace">
             <summary>Кому введена · {visitsText(b.trace.length)}</summary>
             <ul>{b.trace.map(t => <li key={t.visitId}>
