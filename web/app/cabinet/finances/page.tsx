@@ -259,7 +259,7 @@ async function FinanceBody({ state, cmp, client, blank, today }: { state: Period
             <dt><span className="kpi-dot" style={{ background: kpi.color }} />{kpi.label}</dt>
             <dd>
               {/* Целиком, если помещается («33 700 000 сум»); в узкой плитке — коротко, и тогда точная сумма строкой ниже. */}
-              <p className="kpi-value"><FitMoney value={value} unit={tileUnit} /></p>
+              <p className="kpi-value"><FitMoney value={value} unit={tileUnit} rounded /></p>
               <p className="kpi-exact" data-testid={kpi.id} data-fit="">{money(totals[kpi.key])}</p>
               <p className="kpi-note">{kpi.note}</p>
               {previous && !noCompare && <p className="kpi-delta" data-good={good === undefined ? undefined : String(good)} data-testid={`${kpi.id}-delta`}>

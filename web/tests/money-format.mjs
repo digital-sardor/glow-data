@@ -2,7 +2,7 @@
 // в плитках сумма целиком, если помещается. Часть 1 — правило модуля, часть 2 — экраны демо-кабинета на 375 и 1440.
 import assert from "node:assert/strict";
 import { browserForTest, base, query } from "./local.mjs";
-import { compactMoney, inUnit, fullNumber } from "../lib/money-format.ts";
+import { compactMoney, inUnit, fullNumber, roundedMoney } from "../lib/money-format.ts";
 
 /* ---------- 1. Правило ---------- */
 const cases = [
@@ -13,6 +13,9 @@ const cases = [
 for (const [value, text] of cases) assert.equal(compactMoney(value), text, `compactMoney(${value})`);
 assert.equal(inUnit(950_000, "млн"), "0,950");
 assert.equal(inUnit(900_000, "млн"), "0,9");
+assert.equal(roundedMoney(36_450_000).number, "36,5");
+assert.equal(roundedMoney(24_870_000).number, "24,9");
+assert.equal(roundedMoney(34_000_000).number, "34");
 assert.equal(fullNumber(15_750_000).replace(/\s/g, " "), "15 750 000");
 for (let i = 0; i < 2000; i++) {
   const value = Math.round(Math.random() * 2_000_000_000);

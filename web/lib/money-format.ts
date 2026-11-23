@@ -52,3 +52,10 @@ export function commonUnit(values: number[]): MoneyUnit {
 
 /** Полная сумма без единицы: 15 750 000 → «15 750 000», со знаком «−». */
 export const fullNumber = (value: number) => (value < 0 ? "−" : "") + Math.round(Math.abs(value)).toLocaleString("ru-RU");
+
+/** Округлённо до одной цифры: 36 450 000 → «36,5», 24 870 000 → «24,9», 34 000 000 → «34».
+    Только там, где точная сумма стоит рядом мелко (узкая плитка «Финансов», слово владельца 23.11). */
+export function roundedMoney(value: number, unit: MoneyUnit = unitFor(value)) {
+  const number = (value < 0 ? "−" : "") + (Math.abs(value) / DIV[unit]).toLocaleString("ru-RU", { maximumFractionDigits: unit === "сум" ? 0 : 1 });
+  return { number, unit };
+}

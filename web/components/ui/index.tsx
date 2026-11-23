@@ -5,7 +5,7 @@ import {
 } from "react";
 import { icons, type IconName } from "./icons";
 import { DateInput } from "./pickers";
-import { fullNumber, shortMoney as shortMoneyText } from "../../lib/money-format";
+import { fullNumber, roundedMoney, shortMoney as shortMoneyText } from "../../lib/money-format";
 
 export type { IconName };
 const ZERO = BigInt(0);
@@ -164,8 +164,9 @@ export { shortMoney, compactMoney } from "../../lib/money-format";
 
 /** Сумма в плитке: целиком («15 750 000 сум»), а если плитка узкая — коротко («15,750 млн сум»).
     Переключает CSS по ширине плитки (контейнер .fit-box); для диктора — всегда полная сумма. */
-export function FitMoney({ value, unit }: { value: number; unit?: "млн" | "тыс" | "сум" }) {
-  const short = shortMoneyText(value, value === 0 ? "сум" : unit);
+export function FitMoney({ value, unit, rounded }: { value: number; unit?: "млн" | "тыс" | "сум";
+  /** Точная сумма стоит рядом мелко — коротко можно округлить до одной цифры («36,5 млн»). */ rounded?: boolean }) {
+  const short = (rounded ? roundedMoney : shortMoneyText)(value, value === 0 ? "сум" : unit);
   return <span className="fit-money">
     <span className="fit-full">{fullNumber(value)}<span className="unit"> сум</span></span>
     <span className="fit-short" aria-hidden="true">{short.number}<span className="unit"> {short.unit === "сум" ? "сум" : `${short.unit} сум`}</span></span>
