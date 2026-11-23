@@ -5,6 +5,7 @@ import { MutationForm } from "../../../components/ui/mutation-form";
 import { stockEntries, type StockEntry } from "../../../lib/ledger-history";
 import { businessClock, cabinet, dateText, money } from "../../../lib/practice";
 import { ReverseEntry } from "../ledger-controls";
+import { DayGroups, operationsText } from "../../../components/ui/day-groups";
 import { receiveBatch } from "../visit-actions";
 
 type Batch = { id: string; name: string; series: string; expiry: string; unit: string; cost: string; quantity: string; value: string; received: string };
@@ -16,10 +17,10 @@ function Movement({ entry }: { entry: StockEntry }) {
   return <li className="entry">
     <div className="entry-row">
       <Tag tone={entry.reversal ? "outline" : entry.delta > 0 ? "good" : "neutral"}>{kind}</Tag>
-      <span className="entry-date">{dateText(entry.day)}{entry.client && ` · ${entry.client}`}</span>
+      <span className="entry-date">{entry.client ?? ""}</span>
       <b className="entry-sum">{money(entry.amount)}</b>
     </div>
-    <p className="small">{entry.name} · Партия {entry.series} · {entry.delta > 0 ? "+" : entry.delta < 0 ? "−" : ""}{Math.abs(entry.delta)} ({entry.unit})</p>
+    <p className="small">{entry.name} · <span className="nowrap">Партия {entry.series}</span> · <span className="nowrap">{entry.delta > 0 ? "+" : entry.delta < 0 ? "−" : ""}{Math.abs(entry.delta)} ({entry.unit})</span></p>
     {entry.reversible ? <ReverseEntry ledger="stock" id={entry.id} /> :
       !entry.reversal && <p className="small muted">Исправлено обратной записью.</p>}
   </li>;
@@ -59,7 +60,7 @@ export default async function StockPage() {
             <div className="stack-sm"><h3 className="small-head">Ближайшие сроки</h3>
               <ValueBars caption="Партии по сроку годности, ближайшие сверху" rows={bySoon.map(batch => {
                 const until = days(today, batch.expiry);
-                return { label: `${batch.name} · ${batch.series}`, value: Math.max(until, 0), text: dateText(batch.expiry),
+                return { label: `${batch.name} · ${batch.series.replace(/-/g, "\u2011")}`, value: Math.max(until, 0), text: dateText(batch.expiry),
                   tone: until < 0 ? "bad" as const : until <= 90 ? "warn" as const : undefined,
                   note: until < 0 ? "Срок истёк — не использовать" : `${until} дн. до срока · осталось ${batch.quantity}` };
               })} /></div>
@@ -80,8 +81,8 @@ export default async function StockPage() {
                 <div className="batch-head">
                   <span className="batch-letter" aria-hidden="true"><Icon name="syringe" /></span>
                   <div className="lrow-main">
-                    <strong className="lrow-title">{batch.name} · Партия {batch.series}</strong>
-                    <span className="lrow-sub">Срок до {dateText(batch.expiry)} · {money(batch.cost)} за единицу</span>
+                    <strong className="lrow-title">{batch.name} · <span className="nowrap">Партия {batch.series}</span></strong>
+                    <span className="lrow-sub">Срок до <span className="nowrap">{dateText(batch.expiry)}</span> · <span className="nowrap">{money(batch.cost)} за единицу</span></span>
                   </div>
                   {until < 0 ? <Tag tone="bad">Срок истёк</Tag> : until <= 90 ? <Tag tone="warn">{until} дн. до срока</Tag> : null}
                 </div>
@@ -104,9 +105,9 @@ export default async function StockPage() {
         <Section title="Движения по партиям" id="stock-history" icon="reverse" count={data.entries.length}
           description="Записи не удаляются: ошибка исправляется обратной записью.">
           {data.entries.length ? <>
-            <ul className="list">{recent.map(entry => <Movement key={entry.id} entry={entry} />)}</ul>
+            <DayGroups items={recent} dayLabel={dateText} countLabel={operationsText} row={entry => <Movement key={entry.id} entry={entry} />} />
             {older.length > 0 && <Disclosure summary={`Раньше: ещё ${older.length}`} icon="clock" quiet>
-              <ul className="list">{older.map(entry => <Movement key={entry.id} entry={entry} />)}</ul>
+              <DayGroups items={older} dayLabel={dateText} countLabel={operationsText} row={entry => <Movement key={entry.id} entry={entry} />} />
             </Disclosure>}
           </> : <Empty icon="reverse" title="Движений пока нет." />}
         </Section>

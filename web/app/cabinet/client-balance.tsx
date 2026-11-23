@@ -7,6 +7,7 @@ import { dateText, money, paymentMethods } from "../../lib/practice";
 import { adjustCharge } from "./finance-actions";
 import { BalanceBar, FinanceValues } from "./finance-values";
 import { ReverseEntry } from "./ledger-controls";
+import { DayGroups, operationsText } from "../../components/ui/day-groups";
 import { PaymentKindAmount, PaymentMethod } from "./payment-fields";
 import { clientPayment } from "./visit-actions";
 
@@ -22,7 +23,7 @@ function EntryItem({ entry, clientId }: { entry: ClientEntry; clientId: string }
   return <li className="entry">
     <div className="entry-row">
       <Tag tone={entry.reversal ? "outline" : entryTone[entry.kind]}>{entry.reversal ? "Обратная запись" : entryLabels[entry.kind]}</Tag>
-      <span className="entry-date">{dateText(entry.day)}{entry.method && entry.method !== "unspecified" && ` · ${paymentMethods[entry.method]}`}</span>
+      <span className="entry-date">{entry.method && entry.method !== "unspecified" ? paymentMethods[entry.method] : ""}</span>
       <b className={`entry-sum ${entry.kind === "refund" ? "money-neg" : ""}`}>{money(entry.kind === "refund" ? -BigInt(entry.amount) : entry.amount)}</b>
     </div>
     {entry.note && entry.note !== "Обратная запись" && <p className="small muted">{entry.note}</p>}
@@ -59,9 +60,9 @@ export function ClientBalance({ clientId, totals, entries, pay = false }: { clie
     <div id="client-ledger" className="stack-sm">
       <h3>Платежи и начисления</h3>
       {entries.length ? <>
-        <ul className="list">{entries.slice(0, VISIBLE).map(entry => <EntryItem key={entry.id} entry={entry} clientId={clientId} />)}</ul>
+        <DayGroups items={entries.slice(0, VISIBLE)} dayLabel={dateText} countLabel={operationsText} row={entry => <EntryItem key={entry.id} entry={entry} clientId={clientId} />} />
         {entries.length > VISIBLE && <Disclosure summary={`Ещё ${entries.length - VISIBLE} ${plural(entries.length - VISIBLE)}`} icon="clock" quiet>
-          <ul className="list">{entries.slice(VISIBLE).map(entry => <EntryItem key={entry.id} entry={entry} clientId={clientId} />)}</ul>
+          <DayGroups items={entries.slice(VISIBLE)} dayLabel={dateText} countLabel={operationsText} row={entry => <EntryItem key={entry.id} entry={entry} clientId={clientId} />} />
         </Disclosure>}
       </> : <Empty icon="cash" title="Операций пока нет.">Платёж появится после приёма или из формы выше.</Empty>}
     </div>

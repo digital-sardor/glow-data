@@ -12,7 +12,8 @@ import { Skeleton } from "../../../components/ui/skeleton";
 import { redirect } from "next/navigation";
 import { SeenFinances } from "./seen";
 import { buckets, bucketLabel, compareRange, daysText, length, periodHref, rangeText, readPeriod, shiftPeriod, stepAllowed, stepList, type PeriodState, type Range } from "../../../lib/periods";
-import { businessClock, cabinet, dateShort, dateText, identifier, money, paymentMethods } from "../../../lib/practice";
+import { businessClock, cabinet, dateText, identifier, money, paymentMethods } from "../../../lib/practice";
+import { weekdayText } from "../../../components/ui/day-groups";
 
 const monthNames = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
 const monthShort = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
@@ -263,7 +264,7 @@ async function FinanceBody({ state, cmp, client, blank, today }: { state: Period
             <dt><span className="kpi-dot" style={{ background: kpi.color }} />{kpi.label}</dt>
             <dd>
               <p className="kpi-value">{inUnit(value, tileUnit)}<span className="unit"> {tileUnit.unit}</span></p>
-              <p className="kpi-exact" data-testid={kpi.id}>{money(totals[kpi.key])}</p>
+              <p className="kpi-exact" data-testid={kpi.id} data-same={tileUnit.div === 1 ? "" : undefined}>{money(totals[kpi.key])}</p>
               <p className="kpi-note">{kpi.note}</p>
               {previous && !noCompare && <p className="kpi-delta" data-good={good === undefined ? undefined : String(good)} data-testid={`${kpi.id}-delta`}>
                 {delta === null ? "нет базы" : <><Icon name={delta > 0 ? "arrow-up-right" : delta < 0 ? "arrow-down-right" : "arrow-right"} />
@@ -320,14 +321,16 @@ async function FinanceBody({ state, cmp, client, blank, today }: { state: Period
         <Section className="order-4" title="Последние операции" icon="table" description="Точные суммы, до 12 последних платежей периода" flush>
           {data.operations && data.operations.length ? <div className="tbl-wrap" style={{ margin: 0, padding: "0 18px 12px" }}>
             <table className="tbl tbl-cards">
-              <thead><tr><th>Дата</th><th>Клиент</th><th>Операция</th><th className="r">Сумма</th></tr></thead>
-              <tbody>{data.operations.map(item => <tr key={item.id}>
-                <td style={{ fontVariantNumeric: "tabular-nums" }}>{dateShort(item.day)}</td>
+              <thead><tr><th>Клиент</th><th>Операция</th><th className="r">Сумма</th></tr></thead>
+              {/* По дням: заголовок дня отделяет группы, внутри дня строки идут ровным шагом (D-036). */}
+              <tbody>{data.operations.flatMap((item, index, all) => [
+                ...(index === 0 || all[index - 1].day !== item.day ? [<tr key={`day-${item.day}`} className="tbl-day"><th colSpan={3} scope="rowgroup">{dateText(item.day)}<small>{weekdayText(item.day)}</small></th></tr>] : []),
+                <tr key={item.id}>
                 <td><Link href={`/cabinet/clients/${item.client_id}#finances`}>{item.name}</Link></td>
                 <td>{item.kind === "refund" ? <Tag tone="bad">Возврат</Tag> : <span className="pay-tag" data-method={item.method}><Tag>{paymentMethods[item.method]}</Tag></span>}</td>
                 <td className="r"><b className={item.kind === "refund" ? "money-neg" : undefined}>{money(item.kind === "refund" ? -BigInt(item.amount) : item.amount)}</b></td>
-              </tr>)}</tbody>
-              <tfoot><tr><td colSpan={3}>Итого по {data.operations.length} {data.operations.length === 1 ? "операции" : "операциям"}</td>
+              </tr>])}</tbody>
+              <tfoot><tr><td colSpan={2}>Итого по {data.operations.length} {data.operations.length === 1 ? "операции" : "операциям"}</td>
                 <td className="r"><b>{money(data.operations.reduce((all, item) => all + (item.kind === "refund" ? -BigInt(item.amount) : BigInt(item.amount)), BigInt(0)))}</b></td></tr></tfoot>
             </table>
           </div> : <div style={{ padding: "0 18px 18px" }}><Empty icon="table" title="Платежей за период нет." /></div>}

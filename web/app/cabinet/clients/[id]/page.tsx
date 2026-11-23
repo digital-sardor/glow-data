@@ -150,7 +150,8 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   const counts = items.reduce<Partial<Record<TimelineKind, number>>>((acc, item) => ({ ...acc, [item.kind]: (acc[item.kind] ?? 0) + 1 }), {});
   const thisYear = today.slice(0, 4);
   const years = [...new Set(items.map(item => item.day.slice(0, 4)))];
-  const timelineList = (rows: Item[]) => <ol className="cl-tl">{rows.map(item => <li key={item.key} className="cl-tl-item" data-kind={item.kind}>
+  const timelineList = (rows: Item[]) => <ol className="cl-tl">{rows.map((item, i) => <li key={item.key} className="cl-tl-item" data-kind={item.kind}
+    data-day-start={i > 0 && rows[i - 1].day.slice(0, 10) !== item.day.slice(0, 10) ? "" : undefined}>
     <span className="cl-tl-dot" aria-hidden="true"><Icon name={timelineIcon(item.kind)} /></span>
     <div className="cl-tl-body">{item.node}</div>
   </li>)}</ol>;

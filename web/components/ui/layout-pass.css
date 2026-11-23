@@ -146,3 +146,91 @@ html .cl-board { contain: paint; } /* иначе на телефоне стра�
   .links-row > .btn { justify-content: center; min-height: 44px; }
   .links-row > .btn-primary { grid-column: 1 / -1; order: -1; }
 }
+
+/* Полосы с привязкой прокрутки: первая плитка встаёт по полю страницы, а не прилипает к краю экрана. */
+html .cl-pulse, html .cl-board, .pp-presets { scroll-padding-inline: 16px; }
+/* Семь чисел карточки клиента в четыре колонки: первое шире, чтобы не оставалось пустой серой клетки. */
+@container page (min-width: 600px) and (max-width: 1099px) { html .cl-numbers > div:first-child { grid-column: span 2; } }
+/* Имя на карточке доски — до двух строк, без многоточия. */
+html .cl-bcard-top b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.3; }
+
+/* «Препараты», движения: на телефоне вид операции и сумма — первой строкой, дата и клиент — второй, без сжатия в столбик. */
+@container page (max-width: 520px) {
+  .entry-row { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 4px; }
+  .entry-row > .entry-sum { grid-column: 3; grid-row: 1; }
+  .entry-row > .entry-date { grid-column: 1 / -1; grid-row: 2; white-space: normal; overflow: visible; }
+}
+.lrow-sub { text-overflow: ellipsis; }
+.hbars-head span { overflow-wrap: normal; }
+/* Касание: галочка «Закрепить сверху» и похожие строки — цель 44 px. */
+@media (pointer: coarse) { .cl-checkline { min-height: 44px; display: flex; align-items: center; gap: 10px; } }
+/* Пустая сумма в плитке «Финансов»: крупное «0 сум» уже точное — мелкая строка с той же суммой не нужна. */
+html .kpi .kpi-exact[data-same] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Стрелки периода — той же высоты, что и кнопка периода. */
+.period-trigger-row > .period-step { height: auto; min-height: 44px; align-self: stretch; }
+html .cl-lane-head small { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+
+/* 9. Списки операций — понятная логика расстояний (просьба владельца, 23.11).
+   Шкала: внутри строки 4–6 px; между операциями одного дня 14 px и тонкая линия; между днями 42 px, сильная линия и заголовок дня 17 px с днём недели.
+   Чем дальше по смыслу, тем больше воздух — глаз сразу видит, где кончается день и где кончается операция. */
+.day-groups { display: grid; gap: 0; }
+.day-group { display: grid; min-width: 0; }
+/* Новый день — сильная линия и воздух сверху; заголовок дня крупнее строки (17 px против 13–15), день недели и счёт — тише. */
+.day-group + .day-group { margin-top: 20px; padding-top: 22px; border-top: 1px solid var(--line-strong); }
+.day-head {
+  display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin: 0; padding: 0 0 6px;
+  font-size: var(--t-h3); font-weight: 700; letter-spacing: -0.015em; line-height: 1.25; color: var(--ink);
+}
+.day-head > span { white-space: nowrap; }
+.day-head small { font-size: var(--t-sm); font-weight: 550; letter-spacing: 0; color: var(--ink-3); white-space: nowrap; }
+.card-flush .day-head { padding-inline: 18px; }
+.entry { gap: 6px; padding: 14px 0; }
+.day-list > li:last-child { padding-bottom: 4px; }
+.entry-row { gap: 10px; }
+.entry-date { font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); }
+.entry > p.small { margin: 0; line-height: 1.45; }
+/* «Отменить обратной записью» — тихая ссылка в строке, а не ещё одна рамка внутри каждой операции. */
+.entry > .disclosure-quiet { border: 0; background: none; justify-self: start; }
+.entry > .disclosure-quiet > summary { min-height: 32px; padding: 0; gap: 6px; font-size: var(--t-xs); font-weight: 600; color: var(--ink-3); }
+.entry > .disclosure-quiet > summary > svg:first-child { width: 15px; height: 15px; }
+.entry > .disclosure-quiet > summary .chev { margin-left: 2px; width: 14px; height: 14px; }
+.entry > .disclosure-quiet[open] { justify-self: stretch; border: 1px solid var(--line); border-radius: var(--r-md); }
+.entry > .disclosure-quiet[open] > summary { padding: 0 12px; min-height: 40px; }
+@media (hover: hover) and (pointer: fine) { .entry > .disclosure-quiet > summary:hover { color: var(--ink); } }
+@media (pointer: coarse) { .entry > .disclosure-quiet > summary { min-height: 44px; } }
+/* Раскрытие «Раньше: ещё N» отделено от последнего дня тем же шагом, что и дни между собой. */
+.day-groups + .disclosure { margin-top: 24px; }
+.disclosure-body > .day-groups { gap: 24px; }
+
+/* Таблица операций «Финансов»: строка-заголовок дня; на телефоне дата в каждой строке не повторяется. */
+.tbl .tbl-day th {
+  position: static; padding: 22px 10px 8px; background: none; border-top: 1px solid var(--line-strong); border-bottom: 0;
+  font-size: var(--t-h3); font-weight: 700; color: var(--ink); text-transform: none; letter-spacing: -0.015em; text-align: left;
+}
+.tbl tbody .tbl-day:first-child th { padding-top: 4px; border-top: 0; }
+.tbl .tbl-day th small { margin-left: 10px; font-size: var(--t-sm); font-weight: 550; letter-spacing: 0; color: var(--ink-3); }
+@container page (max-width: 620px) {
+  .tbl-cards .tbl-day, .tbl-cards .tbl-day th { display: block; }
+  .tbl-cards .tbl-day th { padding-left: 0; }
+  html .tbl-cards:has(.tbl-day) tbody tr:not(.tbl-day) { padding: 12px 0; }
+  html .tbl-cards:has(.tbl-day) tbody td:nth-child(1) { grid-row: 1; grid-column: 1; color: var(--ink); font-size: var(--t-sm); font-weight: 650; }
+  html .tbl-cards:has(.tbl-day) tbody td:nth-child(2) { grid-row: 2; grid-column: 1; justify-self: start; }
+  html .tbl-cards:has(.tbl-day) tbody td:nth-child(3) { grid-row: 1; grid-column: 2; justify-self: end; }
+}
+/* Перед заголовком следующего дня линия у строки не нужна — день отделяет воздух и линия под датой. */
+html .tbl tbody tr:has(+ .tbl-day) td, html .tbl-cards tbody tr:has(+ .tbl-day) { border-bottom: 0; }
+html .tbl tbody .tbl-day + tr td, html .tbl-cards tbody .tbl-day + tr { border-top: 0; }
+html .tbl-cards .tbl-day { padding: 0; border: 0; }
+html .tbl .tbl-day th { border-radius: 0; }
+
+/* Лента «История» карточки клиента: события одного дня ближе друг к другу, новый день — с воздухом (D-036, просьба владельца). */
+html .cl-tl-item:has(+ .cl-tl-item:not([data-day-start])) { padding-bottom: 8px; }
+html .cl-tl-item[data-day-start] { margin-top: 14px; }
+
+/* Над днями — подпись раздела мельче даты дня, прописными: раздел → день → операция, а не два заголовка подряд. */
+html #client-ledger { margin-top: 8px; }
+html #client-ledger > h3 {
+  margin: 0 0 6px; font-size: var(--t-micro); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3);
+}
+/* Дата события в ленте «История» — 15 px, как строка-заголовок; у визита своя крупная дата. */
+html .cl-tl-text > b, html .cl-tl-link > b, html .cl-tl-money > b { font-size: var(--t-body); letter-spacing: -0.01em; }

@@ -35,7 +35,7 @@ try {
   await profile.getByText(email).waitFor();
   await profile.getByRole("radio", { name: "Тёмная" }).click();
   assert.equal(await page.evaluate(() => [document.documentElement.dataset.theme, localStorage.getItem("glow-theme")].join()), "dark,dark");
-  await profile.getByRole("radio", { name: "Как в системе" }).click();
+  await profile.getByRole("radio", { name: "Авто" }).click();
   assert.equal(await page.evaluate(() => localStorage.getItem("glow-theme")), "system");
   await profile.getByRole("radio", { name: "Светлая" }).click();
   assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), "light");

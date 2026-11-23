@@ -104,7 +104,7 @@ function ProfileSheet({ open, onClose, profile, mark }: { open: boolean; onClose
       <div className="profile-group" role="radiogroup" aria-label="Тема">
         <span className="profile-label">Тема</span>
         <div className="seg profile-theme">
-          {([["light", "sun", "Светлая"], ["dark", "moon", "Тёмная"], ["system", "laptop", "Как в системе"]] as const).map(([value, icon, label]) =>
+          {([["light", "sun", "Светлая"], ["dark", "moon", "Тёмная"], ["system", "laptop", "Авто"]] as const).map(([value, icon, label]) =>
             <button key={value} type="button" role="radio" aria-checked={theme === value} aria-pressed={theme === value}
               onClick={() => choose(value)} data-autofocus={theme === value ? "" : undefined}>
               <Icon name={icon} /><span>{label}</span>

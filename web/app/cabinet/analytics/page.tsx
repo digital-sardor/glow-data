@@ -266,7 +266,7 @@ function ClientsBlock({ data, today }: { data: Analytics; today: string }) {
       </table>} />
     <dl className="an-stats">
       <div><dt>Вернулись за {RETURN_DAYS} дней</dt><dd>{data.returns.base >= MIN_VISITS ? `${pct(data.returns.returned, data.returns.base)} %` : "мало данных"}
-        <small>после {data.returns.returned} из {visitsText(data.returns.base)} клиент пришёл снова</small></dd></div>
+        <small>{data.returns.returned} из {visitsText(data.returns.base)} с повтором</small></dd></div>
       <div><dt>Обычный перерыв между визитами</dt><dd>{data.interval !== null && data.gaps >= 10 ? plural(data.interval, "день", "дня", "дней") : "мало данных"}
         <small>посчитано по {plural(data.gaps, "перерыву", "перерывам", "перерывам")}</small></dd></div>
       <div><dt>20 % самых щедрых клиентов</dt><dd>{top.clients >= 10 ? `${pct(top.topRevenue, top.revenue)} % выручки` : "мало данных"}
