@@ -1,0 +1,2 @@
+.dayplan .now-card .now-do { gap: var(--gap-stack); }
+.dayplan { min-width: 0; overflow-wrap: anywhere; }
