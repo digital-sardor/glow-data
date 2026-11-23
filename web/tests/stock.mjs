@@ -2,7 +2,7 @@
 // Часть 1 — демо-кабинет (если загружен): счётчики и «кому введена» сверяются с базой. Только чтение.
 // Часть 2 — два свежих кабинета: пустое состояние, приход, «Приход этого препарата», движения, изоляция.
 import assert from "node:assert/strict";
-import { authenticate, base, browserForTest, checkMobile, cleanCabinet, credentials, mobileContext, query } from "./local.mjs";
+import { openTestPage, authenticate, base, browserForTest, checkMobile, cleanCabinet, credentials, mobileContext, query } from "./local.mjs";
 
 const browser = await browserForTest();
 const users = [credentials("stock-a"), credentials("stock-b")];
@@ -22,14 +22,14 @@ try {
     const context = await browser.newContext({ baseURL: base.href, viewport: { width: 1440, height: 900 }, locale: "ru-RU", timezoneId: "Asia/Tashkent" });
     const page = await context.newPage(); watch(page);
     page.setDefaultTimeout(45000);
-    await page.goto("/login");
+    await openTestPage(page, "/login");
     await page.getByLabel("Почта").fill(process.env.DEMO_CABINET_EMAIL);
     await page.getByLabel("Пароль", { exact: true }).fill(process.env.DEMO_CABINET_PASSWORD);
     await page.getByRole("button", { name: "Войти", exact: true }).click();
     await page.waitForURL("**/cabinet");
 
     // Вид «Партии»: счётчики сегментов «Все / В наличии / Израсходованные» — как в базе.
-    await page.goto("/cabinet/stock?view=batches");
+    await openTestPage(page, "/cabinet/stock?view=batches");
     const chip = id => page.locator(`.cl-segments .chip[data-seg="${id}"] .count`);
     assert.equal(Number(await chip("all").innerText()), batches.length, "все партии");
     assert.equal(Number(await chip("stock").innerText()), batches.filter(b => b.quantity > 0).length, "в наличии");
@@ -76,7 +76,7 @@ try {
   const page = await context.newPage(); watch(page);
   page.setDefaultTimeout(15000);
   await authenticate(page, users[0]);
-  await page.goto("/cabinet/stock");
+  await openTestPage(page, "/cabinet/stock");
   await page.getByText("Партий пока нет.").waitFor();
   await page.getByLabel("Препарат", { exact: true }).fill("Тестовый филлер 1 мл");
   await page.getByLabel("Единица", { exact: true }).fill("шприц");
@@ -113,18 +113,18 @@ try {
   await receive.getByRole("button", { name: "Закрыть" }).click();
   await receive.waitFor({ state: "hidden" });
   // Движения: приход виден, правки нет — только обратная запись.
-  await page.goto("/cabinet/stock?view=moves");
+  await openTestPage(page, "/cabinet/stock?view=moves");
   const move = page.locator(".entry", { hasText: "TST" }).first();
   await move.getByText("Приход", { exact: true }).waitFor();
   await move.getByText("Отменить обратной записью").waitFor();
   assert.equal(await move.getByRole("button", { name: /Изменить|Удалить/ }).count(), 0);
   await checkMobile(page, "stock-moves-440");
-  for (const view of ["batches", "expiry"]) { await page.goto(`/cabinet/stock?view=${view}`); await checkMobile(page, `stock-${view}-440`); }
+  for (const view of ["batches", "expiry"]) { await openTestPage(page, `/cabinet/stock?view=${view}`); await checkMobile(page, `stock-${view}-440`); }
 
   // Изоляция: второй кабинет не видит препарат первого ни на экране, ни поиском.
   await context.clearCookies();
   await authenticate(page, users[1]);
-  await page.goto("/cabinet/stock?q=Тестовый");
+  await openTestPage(page, "/cabinet/stock?q=Тестовый");
   await page.getByText("Партий пока нет.").waitFor();
   assert.equal(await page.getByText("Тестовый филлер 1 мл").count(), 0, "чужой препарат не виден");
   await context.close();

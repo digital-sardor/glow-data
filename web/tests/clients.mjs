@@ -2,7 +2,7 @@
 // Часть 1 — на демо-кабинете (если он загружен): счётчики сегментов и видов сверяются с базой независимым расчётом.
 // Часть 2 — на двух свежих тестовых кабинетах: новые поля, метки нескольким, заметки, чужой кабинет их не видит.
 import assert from "node:assert/strict";
-import { authenticate, base, browserForTest, checkMobile, cleanCabinet, credentials, mobileContext, query } from "./local.mjs";
+import { openTestPage, authenticate, base, browserForTest, checkMobile, cleanCabinet, credentials, mobileContext, query } from "./local.mjs";
 
 const browser = await browserForTest();
 const users = [credentials("clients-a"), credentials("clients-b")];
@@ -71,13 +71,13 @@ try {
     const context = await browser.newContext({ baseURL: base.href, viewport: { width: 1440, height: 900 }, locale: "ru-RU", timezoneId: "Asia/Tashkent" });
     const page = await context.newPage();
     page.on("pageerror", error => errors.push(error.message));
-    await page.goto("/login");
+    await openTestPage(page, "/login");
     await page.getByLabel("Почта").fill(process.env.DEMO_CABINET_EMAIL);
     await page.getByLabel("Пароль", { exact: true }).fill(process.env.DEMO_CABINET_PASSWORD);
     await page.getByRole("button", { name: "Войти", exact: true }).click();
     await page.waitForURL("**/cabinet");
     await page.evaluate(() => localStorage.removeItem("glow.clients.view"));
-    await page.goto("/cabinet/clients");
+    await openTestPage(page, "/cabinet/clients");
     const region = page.getByRole("region", { name: "Все клиенты" });
     await region.getByRole("listitem").first().waitFor();
 
@@ -131,7 +131,7 @@ try {
       assert.equal(await page.locator(`.cl-lane[data-status="${status}"] .cl-bcard`).count(), statuses.filter(s => s === status).length, `доска: ${status}`);
     await page.locator(".cl-views").getByRole("button", { name: "До и после" }).click();
     assert.equal(await page.locator(".cl-gcard").count(), rows.filter(r => r.pair === "t").length, "галерея: клиенты с парой фото");
-    await page.goto("/cabinet/clients");
+    await openTestPage(page, "/cabinet/clients");
     await page.locator(".cl-gcard").first().waitFor();
     assert.equal(await page.locator(".cl-views [aria-pressed=true]").innerText(), "До и после", "вид запомнился на устройстве");
     await page.locator(".cl-views").getByRole("button", { name: "Карточки" }).click();
@@ -183,6 +183,9 @@ try {
   assert.equal(await page.getByRole("link", { name: "WhatsApp" }).locator("visible=true").first().getAttribute("href"), "https://wa.me/998905557701");
 
   // Заметка с закреплением.
+  if (!await page.getByLabel("Текст заметки").isVisible()) {
+    await page.locator("#notes summary").filter({ hasText: /^Заметка$/ }).click();
+  }
   await page.getByLabel("Текст заметки").fill("Вымышленная заметка: любит вечернее время");
   await page.getByLabel("Закрепить сверху").check();
   await page.getByRole("button", { name: "Сохранить заметку" }).click();
@@ -215,7 +218,7 @@ try {
   await page.waitForTimeout(300);
   assert.equal(query(`select count(*) from glow.clients c join glow.accounts a on a.cabinet_id = c.cabinet_id
     where a.email = '${users[0].email}' and 'Курс весной' = any(c.tags);`), "2", "метка поставлена обоим");
-  await page.goto("/cabinet/clients?tag=" + encodeURIComponent("Курс весной"));
+  await openTestPage(page, "/cabinet/clients?tag=" + encodeURIComponent("Курс весной"));
   await region.getByRole("link", { name: "Мадина Вымышленная", exact: true }).waitFor();
   assert.equal(await region.getByRole("listitem").count(), 2, "фильтр по метке из адреса");
   await checkMobile(page, "clients-list-440");
@@ -224,9 +227,9 @@ try {
   const other = await (await mobileContext(browser)).newPage();
   other.on("pageerror", error => errors.push(error.message));
   await authenticate(other, users[1]);
-  const missing = await other.goto(`/cabinet/clients/${clientA}`);
+  const missing = await openTestPage(other, `/cabinet/clients/${clientA}`);
   assert.equal(missing.status(), 404, "чужая карточка — не найдено");
-  await other.goto("/cabinet/clients");
+  await openTestPage(other, "/cabinet/clients");
   assert.equal(await other.getByText("Севара Вымышленная").count(), 0, "чужого клиента нет в списке");
   await other.getByRole("button", { name: /Фильтры/ }).click();
   assert.equal(await other.getByRole("dialog", { name: "Фильтры" }).getByText("Курс весной").count(), 0, "чужих меток нет в фильтрах");

@@ -1,3 +1,4 @@
+import styles from "./layout.module.css";
 import { FeatureSlot } from "../../../features/tier/outlet";
 import Link from "next/link";
 import { BasicAnalytics } from "../../../features/tier/basic-analytics";
@@ -44,7 +45,7 @@ const Few = ({ have, need, what = "визитов" }: { have: number; need: numb
 export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   if (!await can("analytics")) {
     if (!features.analytics.ready) notFound();
-    return <div className="page">
+    return <div className={`page ${styles.screen}`}>
       <PageHeader title="Аналитика" actions={<ProfileButton place="head" />} />
       <BasicAnalytics />
     </div>;
@@ -71,7 +72,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
     {state && <RememberPeriod prefKey={PREF.analyticsPeriod} saved={head.saved} query={periodHref(state, {}, BASE).split("?")[1] ?? ""} />}
   </div>;
 
-  if (head.blank) return <div className="page">
+  if (head.blank) return <div className={`page ${styles.screen}`}>
     <PageHeader title="Аналитика" subtitle="Ответы о вашем кабинете по месяцам, дням и услугам" actions={<ProfileButton place="head" />} />
     <FeatureSlot name="analytics" context={{ date: today, from: head.state?.from ?? today, to: head.state?.to ?? today, clientId: null }} />
     <section className="card"><Empty icon="bars" title="Аналитика появится после первых приёмов">
@@ -79,7 +80,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
     </Empty></section>
   </div>;
 
-  if (!head.state) return <div className="page">
+  if (!head.state) return <div className={`page ${styles.screen}`}>
     <PageHeader title="Аналитика" subtitle="Ответы о вашем кабинете" actions={<ProfileButton place="head" />} />
     {picker(null, null)}
     <Notice error>{head.error ?? "Проверьте даты периода."}</Notice>
@@ -87,7 +88,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
 
   const state = head.state;
   const cmp = compareRange(state);
-  return <div className="page">
+  return <div className={`page ${styles.screen}`}>
     <PageHeader title="Аналитика" subtitle={rangeText(state, today)} actions={<ProfileButton place="head" />} />
     {picker(state, cmp)}
     <FeatureSlot name="analytics" context={{ date: today, from: state.from, to: state.to, clientId: null }} />

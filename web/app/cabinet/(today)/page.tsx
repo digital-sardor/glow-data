@@ -38,7 +38,7 @@ function AgreementRow({ agreement, day, today }: { agreement: Agreement; day: st
   // Компактно: кто и о чём одной строкой, окно — второй; действие — значком (на ноутбуке проявляется при наведении).
   return <li className="agree agree-compact" data-state={late ? "late" : due ? "due" : "wait"}>
     <div className="agree-body">
-      <p><Link href={`/cabinet/clients/${agreement.client_id}#agreements`}>{agreement.name}</Link> · {agreement.note}</p>
+      <p><Link prefetch={false} href={`/cabinet/clients/${agreement.client_id}#agreements`}>{agreement.name}</Link> · {agreement.note}</p>
       <small className="agree-window"><Icon name="window" />{windowText(agreement.from, agreement.to)}</small>
     </div>
     <form action={resolveAgreement.bind(null, agreement.id, day)} className="agree-act">

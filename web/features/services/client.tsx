@@ -28,6 +28,7 @@ export async function Courses({ clientId, date }: SlotProps["client"]) {
       from glow.services s join glow.service_passports p on p.service_id=s.id
       where p.course_count is not null and coalesce(p.course_price_sum,${features.plannedPrices.ready ? sql`glow.service_price_on(s.id,glow.business_date())` : sql`s.price_sum`}) is not null order by s.name`,
   }));
+  if (!courses.length && !options.length) return null;
   return (
     <Section title="Курсы процедур" id="service-course" icon="course">
       {courses.map((c) => (

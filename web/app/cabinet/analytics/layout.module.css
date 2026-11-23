@@ -1,0 +1,14 @@
+.screen :global(.an-pair), .screen :global(.an-sub), .screen :global(.an-switch) {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.screen :global(.an-sub) > *, .screen :global(.an-switch) > *, .screen :global(.heat-scroll) { min-width: 0; }
+@container page (min-width: 980px) {
+  .screen :global(.an-pair) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.screen :global(.heat-scroll) { overflow-x: auto; max-width: 100%; }
+.screen :global(.heat-grid) { --heat-target: var(--h-sm); gap: var(--s-2); }
+.screen :global(.heat-cell) { min-width: var(--heat-target); min-height: var(--heat-target); }
+@media (pointer: coarse) {
+  .screen :global(.heat-grid) { --heat-target: var(--h-touch); }
+}

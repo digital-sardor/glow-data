@@ -475,7 +475,7 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
           </>
           : view === "board" ? <ClientBoard clients={shown} />
           : view === "gallery" ? <ClientGallery clients={shown} />
-          : <ClientCards groups={grouped} seg={state.seg} open={shownId} selecting={selecting} picked={picked} onRow={rowClick} />}
+          : <ClientCards pageSize={wide ? 15 : undefined} groups={grouped} seg={state.seg} open={shownId} selecting={selecting} picked={picked} onRow={rowClick} />}
       </section>
       {peekMode === "side" && openClient && <aside className="cl-aside" aria-label={`Клиент: ${openClient.name}`}>
         <ClientPeek c={openClient} />
@@ -592,14 +592,24 @@ function TagForm({ ids, tags, back }: { ids: string[]; tags: string[]; back: str
 }
 
 /* ---------- вид «Карточки» ---------- */
-function ClientCards({ groups, seg, open, selecting, picked, onRow }: {
-  groups: { key: string; label: string; rows: ClientSummary[] }[]; seg: Segment; open: string | null;
+function ClientCards({ groups, seg, open, selecting, picked, onRow, pageSize }: {
+  pageSize?: number; groups: { key: string; label: string; rows: ClientSummary[] }[]; seg: Segment; open: string | null;
   selecting: boolean; picked: Set<string>; onRow: (event: MouseEvent, id: string) => void;
 }) {
-  return <div className="cl-cards">{groups.map(group => <div key={group.key} className="cl-group">
+  const [limit, setLimit] = useState(15);
+  useEffect(() => { setLimit(pageSize ?? 15); }, [groups, pageSize]);
+  const total = groups.reduce((n, group) => n + group.rows.length, 0);
+  let remaining = pageSize ? limit : total;
+  const visible = groups.flatMap(group => {
+    if (remaining <= 0) return [];
+    const rows = group.rows.slice(0, remaining);
+    remaining -= rows.length;
+    return [{ group, rows }];
+  });
+  return <div className="cl-cards">{visible.map(({ group, rows }) => <div key={group.key} className="cl-group">
     {group.label && <h3 className="cl-group-head">{group.label}<span className="count">{group.rows.length}</span></h3>}
-    <ul className="list cl-rows">{group.rows.map(c => <li key={c.id}>
-      <Link className="lrow cl-row" href={`/cabinet/clients/${c.id}`} aria-label={c.name} aria-current={open === c.id ? "true" : undefined}
+    <ul className="list cl-rows">{rows.map(c => <li key={c.id}>
+      <Link className="lrow cl-row" prefetch={false} href={`/cabinet/clients/${c.id}`} aria-label={c.name} aria-current={open === c.id ? "true" : undefined}
         data-picked={picked.has(c.id) || undefined} onClick={event => onRow(event, c.id)}>
         {selecting && <span className="cl-check" aria-hidden="true">{picked.has(c.id) && <Icon name="check" />}</span>}
         <span className="cl-avatar"><Avatar name={c.name} /><i className="cl-dot" data-status={c.status} /></span>
@@ -617,7 +627,11 @@ function ClientCards({ groups, seg, open, selecting, picked, onRow }: {
         </span>
       </Link>
     </li>)}</ul>
-  </div>)}</div>;
+  </div>)}
+    {pageSize && limit < total && <button type="button" className="btn btn-secondary" onClick={() => setLimit(limit + pageSize)}>
+      Показать ещё {Math.min(total - limit, pageSize)}
+    </button>}
+  </div>;
 }
 
 /* ---------- вид «Таблица» ---------- */
@@ -665,7 +679,7 @@ function ClientTable({ rows, state, sort, open, selecting, picked, onSort, onPic
         {group.rows.map(c => <tr key={c.id} aria-selected={open === c.id || undefined} data-picked={picked.has(c.id) || undefined}>
           {selecting && <td className="cl-td-check"><input type="checkbox" aria-label={`Выбрать: ${c.name}`} checked={picked.has(c.id)} onChange={() => onPick(c.id)} /></td>}
           <th scope="row" className="cl-td-name">
-            <Link href={`/cabinet/clients/${c.id}`} onClick={event => onRow(event, c.id)}>
+            <Link prefetch={false} href={`/cabinet/clients/${c.id}`} onClick={event => onRow(event, c.id)}>
               <span className="cl-avatar"><Avatar name={c.name} size="sm" /><i className="cl-dot" data-status={c.status} /></span>
               <span className="cl-name">{c.name}</span><Flags c={c} />
             </Link>
@@ -688,7 +702,7 @@ function ClientBoard({ clients }: { clients: ClientSummary[] }) {
           <small>{statusHints[status]}</small>
         </header>
         {rows.length ? <ul className="cl-lane-list">{rows.map(c => <li key={c.id}>
-          <Link className="cl-bcard" href={`/cabinet/clients/${c.id}`}>
+          <Link className="cl-bcard" prefetch={false} href={`/cabinet/clients/${c.id}`}>
             <span className="cl-bcard-top"><Avatar name={c.name} size="sm" /><b>{c.name}</b><Flags c={c} /></span>
             <span className="cl-bcard-line">{status === "due" || status === "lost" ? rhythmText(c.interval, c.daysSince)
               : status === "course" && c.planName ? `${c.planName}: ${c.planDone} из ${c.planTotal}`
@@ -709,7 +723,7 @@ function ClientGallery({ clients }: { clients: ClientSummary[] }) {
   if (!withPhotos.length) return <Empty icon="camera" title="Пар фото «до и после» пока нет.">Пара появится, когда на приёме снимут фото до и после.</Empty>;
   return <div className="stack">
     <ul className="cl-gallery">{withPhotos.map(c => <li key={c.id}>
-      <Link className="cl-gcard" href={`/cabinet/clients/${c.id}#photos`}>
+      <Link className="cl-gcard" prefetch={false} href={`/cabinet/clients/${c.id}#photos`}>
         <span className="cl-gpair">
           <span className="cl-gimg"><img src={`/api/records/photos/${c.photoBefore}`} alt="" loading="lazy" decoding="async" /><em>До</em></span>
           <span className="cl-gimg"><img src={`/api/records/photos/${c.photoAfter}`} alt="" loading="lazy" decoding="async" /><em>После</em></span>
@@ -750,7 +764,7 @@ function ClientPeek({ c, onClose }: { c: ClientSummary; onClose?: () => void }) 
     </div>
     {c.contraindications && <p className="cl-warn"><Icon name="shield" /><span><b>Противопоказания.</b> {c.contraindications}</span></p>}
     <div className="cl-peek-actions">
-      <Link className="btn btn-sm btn-primary" href={`/cabinet/clients/${c.id}`}><Icon name="arrow-right" />Открыть карточку</Link>
+      <Link className="btn btn-sm btn-primary" prefetch={false} href={`/cabinet/clients/${c.id}`}><Icon name="arrow-right" />Открыть карточку</Link>
       <Link className="btn btn-sm btn-quiet" href={`/cabinet?client=${c.id}#quick-appointment`}><Icon name="plus" />Записать</Link>
     </div>
     {c.phone && <ContactLinks phone={c.phone} channel={c.channel} />}

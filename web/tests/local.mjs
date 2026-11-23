@@ -39,6 +39,13 @@ export const credentials = label => ({
   password: randomBytes(24).toString("hex"),
 });
 
+// Между независимыми сценариями тест заменяет весь документ. Дожидаемся завершения запросов
+// WebKit, чтобы принудительная навигация не оборвала его фоновые загрузки и dev-инструменты.
+export async function openTestPage(page, path) {
+  if (page.context().browser()?.browserType().name() === "webkit") await page.waitForLoadState("networkidle");
+  return page.goto(path);
+}
+
 export async function authenticate(page, user, creating = true) {
   await page.goto(creating ? "/register" : "/login");
   await page.getByLabel("Почта").fill(user.email);

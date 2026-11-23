@@ -82,7 +82,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
         <Section className="order-top" title="Приём завершён" icon="success">
           <div className="receipt-hero">
             <span className="ok" aria-hidden="true"><Icon name="check" /></span>
-            <div><p className="t-date">Всё сохранено</p><p className="small muted">Визит, списание и оплата записаны один раз.</p></div>
+            <p className="t-date">Приём закрыт, всё записано</p>
           </div>
           <VisitDetails visit={current} />
           <p className="receipt-paid" data-testid="received-now">

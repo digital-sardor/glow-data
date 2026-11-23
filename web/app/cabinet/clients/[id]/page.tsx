@@ -1,7 +1,8 @@
 import { ClientArchive } from "../../../../features/growth/archive-control";
+import { currentTier } from "../../../../features/tier/data";
 import { can } from "../../../../lib/features";
 import { workHours } from "../../../../features/schedule";
-import { FeatureSlot } from "../../../../features/tier/outlet";
+import { FeatureSlot, hasVisibleSlot } from "../../../../features/tier/outlet";
 import "../../../../components/clients/clients.css";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -172,6 +173,11 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
     { label: "Обычный интервал", value: c.interval ? daysText(c.interval) : "—", note: c.interval ? "между визитами" : "нужно два визита" },
   ];
 
+  const archive = await can("growthTools");
+  const tools = (archive || hasVisibleSlot("client", await currentTier())) ? <>
+    {archive && <ClientArchive clientId={id} />}
+    <FeatureSlot name="client" context={{ date: data.clock.day, clientId: id }} />
+  </> : undefined;
   return <div className="page cl-card">
     <PageHeader title={c.name} back="/cabinet/clients" backLabel="К списку клиентов"
       subtitle={[c.phone, c.source].filter(Boolean).join(" · ") || undefined}
@@ -192,7 +198,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
       {numbers.map(item => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd>{item.note && <small>{item.note}</small>}</div>)}
     </dl>
 
-    <Tabs label="Разделы карточки клиента" tabs={[
+    <Tabs label="Разделы карточки клиента" footer={tools} collapseFooterOn="plan" tabs={[
       { id: "overview", label: "Обзор", anchors: ["notes", "agreements", "profile"] },
       { id: "history", label: "История", count: items.length, anchors: ["appointments"] },
       { id: "plan", label: "План", count: data.plans.length, anchors: ["plans"] },
@@ -211,7 +217,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
           </section>
 
           <section className="card client-summary" aria-label="Аванс и долг">
-            <div className="client-money">
+            {advance === ZERO && debt === ZERO ? <p className="small muted">Аванса и долга нет</p> : <div className="client-money">
               <div className={advance > ZERO ? "is-advance" : "is-zero"}>
                 <span><Term name="advance">Аванс</Term></span><b data-testid="card-advance">{money(data.balance.advance)}</b>
                 {advance > ZERO ? <AdvanceBar cash={data.balance.cash} revenue={data.balance.revenue} advance={data.balance.advance} />
@@ -222,8 +228,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
                 {/* Кнопка «Принять оплату» — одна, в «Сейчас важно» (находки T1 № 16, T3-12). */}
                 <small className="client-money-note">{debt > ZERO ? "За оказанные услуги" : "Клиент ничего не должен"}</small>
               </div>
-            </div>
-
+            </div>}
           </section>
 
           {pairs.length > 0 && <Section title="До и после" icon="compare" description="Последний визит с парой фото. Тяните шторку или выберите другой визит.">
@@ -248,7 +253,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
               <small>{dateText(note.at)}</small>
               <NoteActions pinned={note.pinned} pin={pinClientNote.bind(null, id, note.id, !note.pinned)} remove={deleteClientNote.bind(null, id, note.id)} />
             </li>)}</ShowMore></ul>}
-            <Disclosure summary="Новая заметка" icon="plus" open={data.notes.length === 0} quiet={data.notes.length > 0}>
+            <Disclosure summary="Заметка" icon="plus" quiet>
               <MutationForm save={addClientNote.bind(null, id)} submit="Сохранить заметку" done="Заметка сохранена">
                 <Field label="Текст заметки"><textarea name="body" maxLength={1000} required placeholder="Что важно помнить о клиенте" /></Field>
                 <label className="cl-checkline"><input type="checkbox" name="pinned" /> Закрепить сверху</label>
@@ -362,7 +367,5 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
         <ClientBalance clientId={id} totals={data.balance} entries={[...data.entries]} pay={pay} />
       </div>
     </Tabs>
-    {await can("growthTools") && <ClientArchive clientId={id} />}
-    <FeatureSlot name="client" context={{ date: data.clock.day, clientId: id }} />
   </div>;
 }

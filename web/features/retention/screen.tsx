@@ -56,6 +56,11 @@ export async function RetentionClient({ clientId }: { clientId: string }) {
     return result && { ...result, outcomes };
   });
   if (!contact) return null;
+  if (!contact.log.length && !contact.muted && !contact.snoozedUntil) {
+    return <Disclosure id="retention-contact" summary="Настройки напоминаний" icon="bell" quiet>
+      <ContactPreference clientId={clientId} choice="mute" />
+    </Disclosure>;
+  }
   return <Section title="Журнал касаний" icon="send" id="retention-contact">
     <Stack>
       {!contact.log.length ? <p>Отправленные сообщения ещё не отмечены.</p> :
