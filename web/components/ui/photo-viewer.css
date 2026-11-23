@@ -1,0 +1,59 @@
+/* Полноэкранный просмотр фото (D-043). Фон — графит обеих тем (#0F0F10, D-020): кожа на нём не искажается.
+   Поверх всего, кроме всплывающего сообщения; безопасные зоны iPhone — у шапки и подсказки. */
+.pv {
+  position: fixed; inset: 0; z-index: var(--z-dialog);
+  display: grid; grid-template-rows: auto 1fr auto;
+  background: rgb(15 15 16 / calc(var(--pv-fade, 1) * 100%)); color: #F2F1ED;
+  animation: pv-in var(--d-base) var(--e-out) both;
+  overscroll-behavior: contain;
+}
+@keyframes pv-in { from { opacity: 0; } }
+.pv-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: calc(env(safe-area-inset-top) + 8px) max(12px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left));
+  opacity: var(--pv-fade, 1);
+}
+.pv-caption { display: grid; gap: 2px; min-width: 0; margin: 0; }
+.pv-caption b { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.pv-caption small { font-size: 12px; font-weight: 600; color: #A9A8A3; font-variant-numeric: tabular-nums; }
+.pv-tools { display: flex; align-items: center; gap: 8px; flex: none; }
+.pv-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; height: 44px; padding: 0 12px;
+  border: 1px solid #3C3C41; border-radius: var(--r-pill); background: #1C1C1F; color: #F2F1ED;
+  font: inherit; font-size: 13px; font-weight: 650; cursor: pointer;
+  transition: background var(--d-fast) var(--e-out), transform var(--d-press) var(--e-out);
+}
+.pv-btn svg { width: 20px; height: 20px; flex: none; }
+.pv-btn:active { transform: scale(0.97); }
+.pv-close { padding: 0; width: 44px; }
+.pv-stage { position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; cursor: zoom-in; }
+.pv-stage[data-zoomed] { cursor: grab; }
+.pv-stage[data-zoomed][data-dragging] { cursor: grabbing; }
+.pv-slide { position: absolute; inset: 0; display: grid; place-items: center; padding: 0 max(0px, env(safe-area-inset-right)) 0 max(0px, env(safe-area-inset-left)); transition: transform var(--d-base) var(--e-out); }
+.pv-stage[data-dragging] .pv-slide { transition: none; }
+.pv-slide img {
+  max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; display: block;
+  transform-origin: center; transition: transform var(--d-base) var(--e-out); will-change: transform;
+  -webkit-user-drag: none; animation: pv-photo var(--d-base) var(--e-out) both;
+}
+.pv-stage[data-dragging] .pv-slide img { transition: none; }
+@keyframes pv-photo { from { opacity: 0; } }
+.pv-nav {
+  position: absolute; top: 50%; translate: 0 -50%; width: 48px; height: 48px; display: grid; place-items: center;
+  border: 1px solid #3C3C41; border-radius: var(--r-pill); background: rgb(28 28 31 / 0.86); color: #F2F1ED; cursor: pointer;
+  opacity: var(--pv-fade, 1); transition: background var(--d-fast) var(--e-out);
+}
+.pv-nav svg { width: 22px; height: 22px; }
+.pv-prev { left: max(16px, env(safe-area-inset-left)); }
+.pv-next { right: max(16px, env(safe-area-inset-right)); }
+/* На телефоне листают пальцем — стрелки только у точного указателя. */
+@media (pointer: coarse) { .pv-nav { display: none; } }
+@media (hover: hover) and (pointer: fine) { .pv-btn:hover, .pv-nav:hover { background: #26262A; } }
+.pv :focus-visible { outline: 2px solid #8FAAFF; outline-offset: 2px; }
+.pv-hint {
+  margin: 0; padding: 10px 16px calc(env(safe-area-inset-bottom) + 14px); text-align: center;
+  display: grid; gap: 2px; font-size: 12px; font-weight: 600; color: #A9A8A3; opacity: var(--pv-fade, 1);
+}
+.pv:focus { outline: none; }
+@media (hover: hover) and (pointer: fine) { .pv-hint span + span { display: none; } }
+@media (prefers-reduced-motion: reduce) { .pv, .pv-slide, .pv-slide img { animation: none; transition: none; } }

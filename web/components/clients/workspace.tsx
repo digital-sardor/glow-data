@@ -37,7 +37,8 @@ const segments = [
 type Segment = (typeof segments)[number]["id"];
 const inSegment: Record<Segment, (c: ClientSummary) => boolean> = {
   all: () => true,
-  new: c => c.status === "new",
+  // Сегмент «Новые» = плитка «Новые за 30 дней» (D-043): первый визит в последние 30 дней.
+  new: c => c.first !== null && c.daysFirst !== null && c.daysFirst <= 29,
   course: c => c.status === "course",
   regular: c => c.status === "regular",
   due: c => c.status === "due",
@@ -48,6 +49,7 @@ const inSegment: Record<Segment, (c: ClientSummary) => boolean> = {
   booked: c => c.nextDay !== null,
 };
 const segmentHints: Partial<Record<Segment, string>> = {
+  new: "Первый визит — в последние 30 дней. Так же считают сводка выше и «Аналитика».",
   due: "Прошло больше обычного интервала между визитами и ещё неделя, а записи нет. Сверху — кто ждёт дольше.",
   debt: "Клиент заплатил меньше стоимости услуг. Сверху — самые большие долги.",
   booked: "Есть запись впереди. Сверху — ближайшие.",
@@ -264,9 +266,9 @@ function secondLine(c: ClientSummary, seg: Segment) {
 }
 
 /* ---------- компонент ---------- */
-export function ClientsWorkspace({ clients, pulse, today, tags, initial, aside }: {
+export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
   clients: ClientSummary[]; pulse: ClientPulse; today: string; tags: string[];
-  initial: Record<string, string | undefined>; aside: ReactNode;
+  initial: Record<string, string | undefined>;
 }) {
   const [state, setState] = useState<State>(() => readState(initial));
   const [open, setOpen] = useState<string | null>(initial.open ?? null);
@@ -366,7 +368,7 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial, aside }
   const reset = () => { patch({ f: emptyFilters, q: "", seg: "all" }); };
 
   const tiles: { id: string; label: string; value: ReactNode; note: string; seg?: Segment; trend?: number | null }[] = [
-    { id: "total", label: "Всего клиентов", value: String(pulse.total), note: pulse.createdNow ? `+${pulse.createdNow} за 30 дней` : "новых за 30 дней нет" },
+    { id: "total", label: "Всего клиентов", value: String(pulse.total), note: pulse.noVisits ? `ещё не были: ${pulse.noVisits}` : "все уже приходили" },
     { id: "new", label: "Новые за 30 дней", value: String(pulse.newNow), note: `до этого ${pulse.newBefore}`, trend: pulse.newNow - pulse.newBefore },
     { id: "returned", label: "Вернулись за 30 дней", value: String(pulse.returnedNow), note: `до этого ${pulse.returnedBefore}`, trend: pulse.returnedNow - pulse.returnedBefore },
     { id: "check", label: "Средний чек, 30 дней", value: pulse.checkNow ? <FitMoney value={pulse.checkNow} /> : "—",
@@ -450,11 +452,11 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial, aside }
       </div>}
     </div>}
 
-    <div className="cl-body" data-peek={peekMode === "side" || undefined}>
+    <div className="cl-body" data-peek={(peekMode === "side" && openClient) || undefined}>
       <section className="cl-main" aria-label="Все клиенты" data-view={state.view}>
         {shown.length === 0 ? <Empty icon="search" title={clients.length ? "Никого не нашли." : "Пока никого."}
           action={clients.length ? <button type="button" className="btn btn-sm" onClick={reset}>Сбросить отбор</button> : undefined}>
-          {clients.length ? "Проверьте написание или ослабьте фильтры." : "Запишите клиента на «Сегодня» — карточка создастся сама. Или добавьте в форме «Новый клиент»."}
+          {clients.length ? "Проверьте написание или ослабьте фильтры." : "Запишите клиента на «Сегодня» — карточка создастся сама. Или нажмите «Новый клиент» вверху."}
         </Empty>
           : state.view === "table" ? <>
             <ClientTable rows={grouped} state={state} sort={sort} open={open} selecting={selecting} picked={picked}
@@ -468,11 +470,10 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial, aside }
           : state.view === "gallery" ? <ClientGallery clients={shown} />
           : <ClientCards groups={grouped} seg={state.seg} open={open} selecting={selecting} picked={picked} onRow={rowClick} />}
       </section>
-      {peekMode === "side" && <aside className="cl-aside" aria-label={openClient ? `Клиент: ${openClient.name}` : "Новый клиент"}>
-        {openClient ? <ClientPeek c={openClient} onClose={() => setOpen(null)} /> : aside}
+      {peekMode === "side" && openClient && <aside className="cl-aside" aria-label={`Клиент: ${openClient.name}`}>
+        <ClientPeek c={openClient} onClose={() => setOpen(null)} />
       </aside>}
     </div>
-    {peekMode !== "side" && <div className="cl-aside-flow">{aside}</div>}
     {peekMode === "drawer" && openClient && <aside className="cl-drawer" aria-label={`Клиент: ${openClient.name}`}>
       <ClientPeek c={openClient} onClose={() => setOpen(null)} />
     </aside>}

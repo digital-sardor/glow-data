@@ -33,6 +33,12 @@ export function plansFor(sql: TransactionSql, clientId: string) {
 export async function nextWindow(sql: TransactionSql, data: FormData) {
   const mode = field(data, "nextWindow", 16);
   switch (mode) {
+    case "2": {
+      // «Через 2 недели» (D-043): окно 14–17 дней — та же логика, что у «3–4 недель», только короче.
+      const [preset] = await sql<{ from: string; to: string }[]>`
+        select (glow.business_date() + 14)::text as "from", (glow.business_date() + 17)::text as "to"`;
+      return { ...preset, agreement: "Написать о следующей процедуре через 2 недели" };
+    }
     case "3-4": {
       const [preset] = await sql<{ from: string; to: string }[]>`
         select (glow.business_date() + 21)::text as "from", (glow.business_date() + 28)::text as "to"`;

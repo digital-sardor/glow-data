@@ -1,5 +1,6 @@
 "use client";
 
+import { savePref } from "../prefs-actions";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
@@ -273,10 +274,8 @@ export function ClientFilter({ state, clients, client }: { state: PeriodState; c
   </label>;
 }
 
-/** Последний выбор периода — на этом устройстве (кука, чтобы сервер открыл его без мигания). Клиент не запоминается. */
-export function RememberPeriod({ query }: { query: string }) {
-  useEffect(() => {
-    document.cookie = `glow-period=${encodeURIComponent(query)}; path=/cabinet; max-age=31536000; samesite=lax`;
-  }, [query]);
+/** Последний выбор периода — в кабинете (D-043): сервер откроет его на любом устройстве без мигания. Клиент не запоминается. */
+export function RememberPeriod({ prefKey, saved, query }: { prefKey: string; saved: string | null; query: string }) {
+  useEffect(() => { if (query !== saved) void savePref(prefKey, query); }, [prefKey, saved, query]);
   return null;
 }

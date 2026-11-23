@@ -7,7 +7,9 @@ import { ValueBars } from "../../../components/ui/charts";
 import { Skeleton } from "../../../components/ui/skeleton";
 import { Tabs } from "../../../components/ui/tabs";
 import { ChartSwitch, Columns, Heat } from "../../../components/analytics/charts";
-import { PeriodPicker } from "../finances/period-picker";
+import { PeriodPicker, RememberPeriod } from "../finances/period-picker";
+import { redirect } from "next/navigation";
+import { cleanPeriodQuery, PREF, readPrefs } from "../../../lib/prefs";
 import { analyticsFor, LAPSED_DAYS, MIN_HYPOTHESIS, MIN_MONTH_VISITS, MIN_VISITS, periodTotals, RETURN_DAYS, type Analytics } from "../../../lib/analytics";
 import { compareCaption, compareRange, length, periodHref, rangeText, readPeriod, shiftPeriod, type PeriodState, type Range } from "../../../lib/periods";
 import { businessClock, cabinet, dateText } from "../../../lib/practice";
@@ -37,20 +39,25 @@ const Few = ({ have, need, what = "визитов" }: { have: number; need: numb
 
 export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
+  // cabinet() принимает null за «нет сессии», поэтому возвращаем сами настройки, а не значение, которое может быть пустым.
+  const saved = (await cabinet(async sql => await readPrefs(sql))).get(PREF.analyticsPeriod);
+  // Запоминание (D-043): голый адрес из меню открывает последний выбор периода в кабинете, на любом устройстве.
+  if (Object.keys(params).length === 0 && saved && cleanPeriodQuery(saved)) redirect(BASE + "?" + cleanPeriodQuery(saved));
   const head = await cabinet(async sql => {
     const { day } = await businessClock(sql);
     const [{ first, blank }] = await sql<{ first: string; blank: boolean }[]>`select
       coalesce((select min(visited_on) from glow.visits), glow.business_date())::text as first,
       not exists(select 1 from glow.visits) as blank`;
     const read = readPeriod({ ...params, client: undefined }, day, first, "12m");
-    return { day, first, blank, state: read.state, error: read.state ? null : read.error };
+    return { day, first, blank, saved, state: read.state, error: read.state ? null : read.error };
   });
   const today = head.day;
   const picker = (state: PeriodState | null, cmp: Range | null) => <div className="period-bar">
     <PeriodPicker base={BASE} today={today} first={head.first} state={state} compare={cmp} client={null}
       prev={state ? (() => { const s = shiftPeriod(state, -1, today); return s ? periodHref(s, {}, BASE) : null; })() : null}
       next={state ? (() => { const s = shiftPeriod(state, 1, today); return s ? periodHref(s, {}, BASE) : null; })() : null} />
-    {state && <p className="period-caption" data-testid="compare-line">{compareCaption(state, cmp, today)}</p>}
+    {state && <p className="period-caption" data-testid="compare-line">{compareCaption(state, cmp, today, true)}</p>}
+    {state && <RememberPeriod prefKey={PREF.analyticsPeriod} saved={head.saved} query={periodHref(state, {}, BASE).split("?")[1] ?? ""} />}
   </div>;
 
   if (head.blank) return <div className="page">
@@ -82,12 +89,13 @@ async function AnalyticsBody({ range, cmp, today }: { range: Range; cmp: Range |
     const [data, now, before] = await Promise.all([analyticsFor(sql, range, today), periodTotals(sql, range), cmp ? periodTotals(sql, cmp) : null]);
     return { data, now, before };
   });
-  // Разная длина отрезков: «Аналитика» сравнивает суммы целиком — так и подписываем (находка T1 № 5; «Финансы» пишут «в день»).
-  const cmpText = cmp ? `к ${rangeText(cmp, today, true)}${length(cmp) !== length(range) ? ", в сумме" : ""}` : null;
+  // Один способ сравнения с «Финансами» (D-043): тот же отрезок сравнения, а при разной длине — в среднем за день.
+  const cmpText = cmp ? `к ${rangeText(cmp, today, true)}` : null;
+  const scale = cmp && length(cmp) !== length(range) ? { now: length(range), before: length(cmp) } : null;
   if (data.visits === 0) return <section className="card"><Empty icon="bars" title="За этот период приёмов нет">Выберите период длиннее или «12 месяцев».</Empty></section>;
 
   return <>
-    <Answers data={data} now={now} before={before} cmpText={cmpText} />
+    <Answers data={data} now={now} before={before} cmpText={cmpText} scale={scale} />
     <Tabs label="Разделы аналитики" tabs={[
       { id: "months", label: "Месяцы" }, { id: "prices", label: "Цены" }, { id: "month-part", label: "Часть месяца" },
       { id: "week", label: "Дни и часы" }, { id: "people", label: "Клиенты" }, { id: "services", label: "Услуги" },
@@ -103,18 +111,19 @@ async function AnalyticsBody({ range, cmp, today }: { range: Range; cmp: Range |
 }
 
 type Totals = Awaited<ReturnType<typeof periodTotals>>;
-function DeltaLine({ now, before, cmpText, empty }: { now: number | null; before: number | null; cmpText: string | null; empty?: boolean }) {
+type Scale = { now: number; before: number } | null;
+function DeltaLine({ now, before, cmpText, empty, scale }: { now: number | null; before: number | null; cmpText: string | null; empty?: boolean; scale: Scale }) {
   if (!cmpText) return null;
   // Прошлый период пуст: служебная строка «сравнить не с чем» в каждой плитке была шумом (D-036) — молчим.
   if (empty) return null;
-  const value = delta(now, before);
+  const value = scale && now !== null && before !== null ? delta(now / scale.now, before / scale.before) : delta(now, before);
   return <span className="an-delta" data-good={value === null || value === 0 ? undefined : String(value > 0)}>
-    {value === null ? `нет данных ${cmpText}` : `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value)} % ${cmpText}`}
+    {value === null ? `нет данных ${cmpText}` : `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value)} %${scale ? " в день" : ""} ${cmpText}`}
   </span>;
 }
 
 /** Первый экран: три-четыре главных ответа, остальное — во вкладках. */
-function Answers({ data, now, before, cmpText }: { data: Analytics; now: Totals; before: Totals | null; cmpText: string | null }) {
+function Answers({ data, now, before, cmpText, scale }: { data: Analytics; now: Totals; before: Totals | null; cmpText: string | null; scale: Scale }) {
   const full = data.months.filter(row => !row.partial && row.visits > 0);
   const best = full.length >= 3 ? [...full].sort((a, b) => b.revenue - a.revenue)[0] : null;
   const h = data.hypothesis;
@@ -122,11 +131,11 @@ function Answers({ data, now, before, cmpText }: { data: Analytics; now: Totals;
   return <dl className="an-answers" aria-label="Главное за период">
     <div className="an-answer"><dt>Клиентов за период</dt><dd>
       <span className="an-big num">{now.clients.toLocaleString("ru-RU")}</span>
-      <p>{visitsText(now.visits)}</p><DeltaLine now={now.clients} before={before?.clients ?? null} cmpText={cmpText} empty={before?.visits === 0} />
+      <p>{visitsText(now.visits)}</p><DeltaLine now={now.clients} before={before?.clients ?? null} cmpText={cmpText} scale={scale} empty={before?.visits === 0} />
     </dd></div>
     <div className="an-answer"><dt>Принесли</dt><dd>
       <span className="an-big num"><FitMoney value={now.revenue} /></span>
-      <p>Средний чек <span className="nowrap">{now.check !== null ? sum(now.check) : "—"}</span></p><DeltaLine now={now.revenue} before={before?.revenue ?? null} cmpText={cmpText} empty={before?.visits === 0} />
+      <p>Средний чек <span className="nowrap">{now.check !== null ? sum(now.check) : "—"}</span></p><DeltaLine now={now.revenue} before={before?.revenue ?? null} cmpText={cmpText} scale={scale} empty={before?.visits === 0} />
     </dd></div>
     <div className="an-answer" data-text=""><dt>В первой половине месяца чаще?</dt><dd>
       <span className="an-big">{verdict}</span>

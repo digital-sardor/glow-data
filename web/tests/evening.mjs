@@ -1,0 +1,151 @@
+// Вечер 23.11 (D-043): чип «через 2 недели», настройки в кабинете, одно сравнение, место сообщения, просмотр фото.
+import assert from "node:assert/strict";
+import { authenticate, base, browserForTest, cleanCabinet, credentials, mobileContext, query } from "./local.mjs";
+
+const one = credentials("evening-a"), two = credentials("evening-b");
+const browser = await browserForTest();
+const cabinetOf = email => query(`select cabinet_id from glow.accounts where email = '${email}';`);
+const asCabinet = (cabinetId, sql) => query(`begin; select set_config('glow.cabinet_id', '${cabinetId}', true) \\g /dev/null
+  set local role glow_app; ${sql} commit;`);
+const prefOf = (email, key) => query(`select coalesce((select value from glow.cabinet_prefs where cabinet_id = '${cabinetOf(email)}' and key = '${key}'), '');`);
+async function until(check, what, ms = 8000) {
+  const end = Date.now() + ms;
+  while (Date.now() < end) { if (check()) return; await new Promise(r => setTimeout(r, 150)); }
+  assert.fail(`не дождались: ${what}`);
+}
+async function login(context, user) {
+  const page = await context.newPage();
+  page.setDefaultTimeout(10000);
+  await authenticate(page, user, false);
+  return page;
+}
+
+let page;
+try {
+  const phone = await mobileContext(browser);
+  page = await phone.newPage();
+  page.setDefaultTimeout(10000);
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await authenticate(page, one);
+
+  // 7. Сообщение «Клиент записан» — над нижней панелью и кнопкой «Записать клиента», не поверх них.
+  await page.getByRole("link", { name: "Записать клиента" }).click();
+  await page.getByLabel("Клиент", { exact: true }).waitFor();
+  // Т3-18: курсор сразу в поле «Клиент» — через фокус листа.
+  assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("role")), "combobox", "фокус в поле «Клиент»");
+  await page.getByLabel("Клиент", { exact: true }).fill("Вечерняя вымышленная клиентка");
+  await page.getByRole("button", { name: "Записать", exact: true }).click();
+  const toast = page.locator(".toast");
+  await toast.waitFor();
+  const overlap = await page.evaluate(() => {
+    const t = document.querySelector(".toast").getBoundingClientRect();
+    return [...document.querySelectorAll(".nav, .dock, .form-actions-dock")].filter(el => {
+      const r = el.getBoundingClientRect();
+      return r.width && r.height && getComputedStyle(el).position.match(/fixed|sticky/) && r.top < t.bottom && r.bottom > t.top && r.left < t.right && r.right > t.left;
+    }).map(el => el.className);
+  });
+  assert.deepEqual(overlap, [], "сообщение не лежит на панели и закреплённой кнопке");
+
+  // 1. «Через 2 недели»: окно 14–17 дней в договорённости и в плане.
+  await page.getByRole("link", { name: /Вечерняя вымышленная клиентка/ }).click();
+  await page.getByRole("heading", { name: "Закрытие приёма" }).waitFor();
+  const hintShown = await page.locator(".once-hint").count();
+  assert.ok(hintShown >= 1, "одноразовая подсказка показана в первый раз");
+  if (!(await page.getByLabel("Цена, сум", { exact: true }).isVisible())) await page.getByText("Изменить услугу или цену", { exact: true }).click();
+  await page.getByLabel("Услуга", { exact: true }).fill("Вымышленный уход");
+  await page.getByLabel("Цена, сум", { exact: true }).fill("300000");
+  await page.getByLabel("Получено сейчас, сум").fill("300000");
+  await page.getByRole("radio", { name: "через 2 недели" }).click();
+  await page.getByText("Через 2 недели, примерно.").waitFor();
+  await page.getByRole("button", { name: "Завершить", exact: true }).click();
+  await page.getByRole("region", { name: "Приём завершён" }).waitFor();
+  await page.waitForTimeout(600);
+  assert.equal(await page.locator(".toast").filter({ hasText: "Приём завершён" }).count(), 0, "итог на экране — без всплывающего сообщения");
+  const cab = cabinetOf(one.email);
+  const window = query(`select (window_from - glow.business_date())::text || '-' || (window_to - glow.business_date())::text
+    from glow.agreements where cabinet_id = '${cab}' order by created_on desc, id desc limit 1;`);
+  assert.equal(window, "14-17", "окно «через 2 недели» — 14–17 дней");
+  await until(() => prefOf(one.email, "hint:window") === "1", "подсказка «Окно» отмечена в кабинете");
+
+  // 2. Настройки в кабинете: период «Финансов» и «Аналитики», скрытая лента — видны с другого устройства.
+  await page.goto("/cabinet/finances?p=7d");
+  await page.getByRole("heading", { name: "Финансы" }).waitFor();
+  await until(() => prefOf(one.email, "period:finances") === "p=7d", "период «Финансов» записан в кабинет");
+  await until(() => prefOf(one.email, "finances-seen") === "1", "шаг «Загляните в „Финансы“» записан в кабинет");
+  await page.goto("/cabinet/analytics?p=30d&cmp=custom&cfrom=2026-01-01&cto=2026-01-10");
+  await page.getByRole("heading", { name: "Аналитика" }).waitFor();
+  await until(() => prefOf(one.email, "period:analytics").includes("p=30d"), "период «Аналитики» записан в кабинет");
+  await page.goto("/cabinet");
+  await page.getByRole("button", { name: /Скрыть ленту/ }).click();
+  await page.getByTestId("first-steps-line").waitFor();
+  assert.equal(prefOf(one.email, "steps-hidden"), "1");
+
+  const laptop = await browser.newContext({ baseURL: base.href, viewport: { width: 1440, height: 900 }, locale: "ru-RU", timezoneId: "Asia/Tashkent" });
+  const other = await login(laptop, one);
+  await other.getByTestId("first-steps-line").waitFor();
+  assert.equal(await other.locator(".first-steps").count(), 0, "лента скрыта и на другом устройстве");
+  await other.goto("/cabinet/finances");
+  await other.waitForURL(url => url.searchParams.get("p") === "7d");
+  await other.goto("/cabinet/analytics");
+  await other.waitForURL(url => url.searchParams.get("p") === "30d");
+  // 4. Один способ сравнения: при разной длине «Аналитика» пишет «% в день», как «Финансы».
+  const caption = await other.getByTestId("compare-line").innerText();
+  assert.match(caption, /отрезки разной длины.*в среднем за день/);
+  const deltas = await other.locator(".an-delta").allInnerTexts();
+  assert.ok(deltas.every(text => text.includes("в день") || text.startsWith("нет данных")), `проценты «в день»: ${deltas.join(" | ")}`);
+  await other.goto("/cabinet/clients");
+  await other.getByText("Новые за 30 дней").waitFor();
+
+  // Изоляция: настройки кабинета А не видны кабинету Б и без кабинета.
+  const otherPage = await (await mobileContext(browser)).newPage();
+  await authenticate(otherPage, two);
+  await otherPage.goto("/cabinet/finances");
+  await otherPage.getByRole("heading", { name: "Финансы" }).waitFor();
+  assert.ok(!otherPage.url().includes("p=7d"), "чужой период не открывается");
+  const cabB = cabinetOf(two.email);
+  assert.equal(asCabinet(cabB, `select count(*) from glow.cabinet_prefs where key = 'period:finances' and value = 'p=7d';`), "0", "чужие настройки не видны");
+  assert.ok(Number(asCabinet(cab, "select count(*) from glow.cabinet_prefs;")) >= 4, "свои настройки видны");
+  assert.equal(query("set role glow_app; select count(*) from glow.cabinet_prefs;"), "0", "без кабинета настройки не видны");
+  assert.throws(() => asCabinet(cabB, `insert into glow.cabinet_prefs (cabinet_id, key, value) values ('${cab}', 'steps-hidden', '0');`),
+    "нельзя записать настройку в чужой кабинет");
+
+  // 8. Просмотр фото — на демо-кабинете, только смотрим: листание стрелками, подпись, Esc закрывает.
+  const demoEmail = process.env.DEMO_CABINET_EMAIL, demoPassword = process.env.DEMO_CABINET_PASSWORD;
+  const demoCab = demoEmail && query(`select coalesce((select cabinet_id::text from glow.accounts where email = '${demoEmail.replace(/'/g, "")}'), '');`);
+  if (demoCab) {
+    const client = query(`select client_id from glow.photos where cabinet_id = '${demoCab}' and uploaded_at is not null group by client_id having count(*) > 2 limit 1;`);
+    const photo = query(`select id from glow.photos where client_id = '${client}' and uploaded_at is not null order by created_at limit 1 offset 1;`);
+    const viewer = await (await browser.newContext({ baseURL: base.href, viewport: { width: 1440, height: 900 }, locale: "ru-RU", timezoneId: "Asia/Tashkent" })).newPage();
+    await authenticate(viewer, { email: demoEmail, password: demoPassword }, false);
+    await viewer.goto(`/cabinet/photos/${photo}?back=/cabinet/clients/${client}`);
+    const dialog = viewer.getByRole("dialog", { name: /^Фото: / });
+    await dialog.waitFor();
+    const first = await viewer.locator(".pv-caption b").innerText();
+    assert.match(first, /^(До|После|Контроль) · .+ · \d{1,2}\s[а-я]+/, `подпись «До · ракурс · дата»: ${first}`);
+    assert.ok(await viewer.locator(".pv-slide img").evaluate(img => img.complete && img.naturalWidth > 0), "снимок загружен через сервер");
+    await viewer.keyboard.press("ArrowRight");
+    await viewer.waitForURL(url => !url.pathname.endsWith(photo));
+    await viewer.keyboard.press("ArrowLeft");
+    await viewer.waitForURL(url => url.pathname.endsWith(photo));
+    const stage = await viewer.locator(".pv-stage").boundingBox();
+    await viewer.mouse.dblclick(stage.x + stage.width / 2, stage.y + stage.height / 2);
+    await viewer.locator(".pv-stage[data-zoomed]").waitFor();
+    await viewer.keyboard.press("0");
+    await viewer.keyboard.press("Escape");
+    await viewer.waitForURL(`**/cabinet/clients/${client}`);
+    // Чужой кабинет фото не открывает.
+    await otherPage.goto(`/cabinet/photos/${photo}`);
+    assert.equal(await otherPage.getByRole("dialog", { name: /^Фото: / }).count(), 0, "чужое фото не открывается");
+  } else console.log("Демо-кабинета нет — просмотр фото пропущен.");
+
+  assert.deepEqual(errors, []);
+  console.log("PASS: «через 2 недели», настройки в кабинете на двух устройствах и их изоляция, «% в день» в «Аналитике», место сообщения, просмотр фото.");
+} catch (error) {
+  await page?.screenshot({ path: "tmp/evening-fail.png", fullPage: true }).catch(() => {});
+  throw error;
+} finally {
+  await browser.close();
+  cleanCabinet(one.email);
+  cleanCabinet(two.email);
+}

@@ -7,11 +7,11 @@ import { commonUnit, compactMoney, inUnit } from "../../../lib/money-format";
 import { CompareBars, Donut, LineChart, Sparkline, StackedBars } from "../../../components/ui/charts";
 import { totalsFor, type Totals } from "../../../lib/balances";
 import { ClientFilter, PeriodPicker, RememberPeriod } from "./period-picker";
-import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { Skeleton } from "../../../components/ui/skeleton";
 import { redirect } from "next/navigation";
 import { SeenFinances } from "./seen";
+import { cleanPeriodQuery, PREF, readPrefs } from "../../../lib/prefs";
 import { buckets, bucketLabel, compareCaption, compareRange, daysText, length, periodHref, rangeText, readPeriod, shiftPeriod, stepAllowed, stepList, type PeriodState, type Range } from "../../../lib/periods";
 import { businessClock, cabinet, dateText, identifier, money, paymentMethods } from "../../../lib/practice";
 import { weekdayText } from "../../../components/ui/day-groups";
@@ -103,14 +103,11 @@ async function dailyFor(sql: TransactionSql, client: string | null, range: Range
 
 export default async function FinancesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
-  // Запоминание: голый адрес из меню открывает последний выбор периода на этом устройстве (без клиента).
-  if (Object.keys(params).length === 0) {
-    const saved = new URLSearchParams((await cookies()).get("glow-period")?.value ?? "");
-    const clean = new URLSearchParams();
-    for (const key of ["p", "from", "to", "cmp", "cfrom", "cto", "step", "cum", "m"]) { const value = saved.get(key); if (value && /^[\w-]{1,12}$/.test(value)) clean.set(key, value); }
-    if (clean.size) redirect("/cabinet/finances?" + clean.toString());
-  }
   // Сначала короткая проверка (клиент из адреса — свой?), и только потом поток с каркасом: чужой клиент отвечает 404, а не 200.
+  const prefs = await cabinet(async sql => await readPrefs(sql));
+  const saved = prefs.get(PREF.financesPeriod), seen = prefs.get(PREF.financesSeen) === "1";
+  // Запоминание (D-043): голый адрес из меню открывает последний выбор периода в этом кабинете, на любом устройстве (без клиента).
+  if (Object.keys(params).length === 0 && saved && cleanPeriodQuery(saved)) redirect("/cabinet/finances?" + cleanPeriodQuery(saved));
   const head = await cabinet(async sql => {
     const { day } = await businessClock(sql);
     const [{ first, blank }] = await sql<{ first: string; blank: boolean }[]>`select coalesce(least(
@@ -120,7 +117,7 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
     const read = readPeriod(params, day, first);
     const client = read.state?.client ?? (typeof params.client === "string" ? params.client : null) ?? null;
     if (client !== null && (!identifier(client) || !clients.some(item => item.id === client))) notFound();
-    return { day, first, blank, clients, client, error: read.state ? null : read.error, state: read.state };
+    return { day, first, blank, clients, client, saved, seen, error: read.state ? null : read.error, state: read.state };
   });
 
   const today = head.day;
@@ -131,11 +128,11 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
       next={state ? (() => { const s = shiftPeriod(state, 1, today); return s ? periodHref(s) : null; })() : null} />
     {state && <p className="period-caption" data-testid="compare-line">{compareCaption(state, cmp, today, true)}</p>}
     {state && <ClientFilter state={state} clients={[...head.clients]} client={head.client} />}
-    {state && <RememberPeriod query={periodHref({ ...state, client: null }).split("?")[1] ?? ""} />}
+    {state && <RememberPeriod prefKey={PREF.financesPeriod} saved={head.saved} query={periodHref({ ...state, client: null }).split("?")[1] ?? ""} />}
   </div>;
 
   if (!head.state) return <div className="page">
-    <SeenFinances />
+    <SeenFinances already={head.seen} />
     <PageHeader title="Финансы" subtitle="Деньги кабинета за выбранный период" actions={<ProfileButton place="head" />} />
     {picker(null, null)}
     <Notice error>{head.error ?? "Проверьте даты периода."}</Notice>
@@ -144,7 +141,7 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
   const state = head.state;
   const cmp = compareRange(state);
   return <div className="page">
-    <SeenFinances />
+    <SeenFinances already={head.seen} />
     <PageHeader title="Финансы" subtitle={<>{rangeText(state, today)}{clientName && <> · {clientName}</>}</>} actions={<ProfileButton place="head" />} />
     {picker(state, cmp)}
     <Suspense key={periodHref(state)} fallback={<Skeleton kind="finances" />}>

@@ -13,7 +13,7 @@ export const statusLabels = {
 export type ClientStatus = keyof typeof statusLabels;
 export const statusOrder: ClientStatus[] = ["new", "course", "regular", "due", "lost"];
 export const statusHints: Record<ClientStatus, string> = {
-  new: "Один визит за последние 60 дней или ещё ни одного.",
+  new: "Первый визит — в последние 30 дней, или клиент ещё не приходил.",
   course: "Идёт план процедур, в нём остались шаги.",
   regular: "Ходит в своём ритме или уже записан.",
   due: "Прошло больше обычного интервала между визитами и ещё неделя, записи нет.",
@@ -37,6 +37,8 @@ export type ClientRecord = {
 
 export type ClientSummary = ClientRecord & {
   status: ClientStatus;
+  /** Сколько дней прошло с первого визита (null — визитов не было). */
+  daysFirst: number | null;
   /** Через сколько дней от последнего визита клиент попадёт в «Пора написать». */
   dueAfter: number;
   /** Обычный интервал между визитами, дней (от двух визитов). */
@@ -126,14 +128,15 @@ export function summarize(record: ClientRecord, today: string): ClientSummary {
   const daysSince = record.last ? daysBetween(record.last, today) : null;
   let status: ClientStatus;
   if (record.planName && (record.planDone ?? 0) < (record.planTotal ?? 0)) status = "course";
-  else if (record.visits === 0 || (record.visits === 1 && (daysSince ?? 0) <= 60)) status = "new";
+  // «Новый» (D-043) — первый визит в последние 30 дней, как в сводке над списком и в «Аналитике».
+  else if (record.visits === 0 || (record.first !== null && daysBetween(record.first, today) <= 29)) status = "new";
   else if (record.nextDay) status = "regular";
   else if ((daysSince ?? 0) > Math.max(120, rhythm * 3)) status = "lost";
   else if ((daysSince ?? 0) >= dueAfter) status = "due";
   else status = "regular";
   const revenue = Number(record.revenue);
   return {
-    ...record, status, interval, rhythm, dueAfter, daysSince, birthdayIn: birthdayIn(record.birthday, today),
+    ...record, status, interval, rhythm, dueAfter, daysSince, daysFirst: record.first ? daysBetween(record.first, today) : null, birthdayIn: birthdayIn(record.birthday, today),
     avgCheck: record.visits ? Math.round(revenue / record.visits) : null,
   };
 }
@@ -143,7 +146,7 @@ export async function clientSummaries(sql: TransactionSql, today: string, client
 }
 
 export type ClientPulse = {
-  total: number; createdNow: number;
+  total: number; noVisits: number;
   newNow: number; newBefore: number;
   returnedNow: number; returnedBefore: number;
   checkNow: number | null; checkBefore: number | null;
@@ -159,7 +162,8 @@ export async function clientPulse(sql: TransactionSql, today: string) {
       from (values (0), (1)) as t(n))
     select
       (select count(*)::int from glow.clients) as total,
-      (select count(*)::int from firsts, win where n = 0 and coalesce(first, created_on) between start and finish) as "createdNow",
+      -- «Новый» везде значит одно (D-043): первый визит в периоде, как в «Аналитике». Дата карточки не считается.
+      (select count(*)::int from firsts where first is null) as "noVisits",
       (select count(*)::int from firsts, win where n = 0 and first between start and finish) as "newNow",
       (select count(*)::int from firsts, win where n = 1 and first between start and finish) as "newBefore",
       (select count(distinct v.client_id)::int from glow.visits v join firsts f on f.id = v.client_id, win

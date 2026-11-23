@@ -10,6 +10,7 @@ try {
   page.on("pageerror", error => errors.push(error.message));
   await authenticate(page, user);
   await page.getByRole("link", { name: "Клиенты", exact: true }).click();
+  await page.getByRole("link", { name: "Новый клиент" }).click();
   await page.getByLabel("Имя клиента").fill("Вымышленная клиентка курса");
   await page.getByRole("button", { name: "Добавить клиента" }).click();
   await page.getByRole("heading", { name: "Вымышленная клиентка курса" }).waitFor();

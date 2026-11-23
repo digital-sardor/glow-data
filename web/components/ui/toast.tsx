@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from ".";
 
 /* Короткое подтверждение после действия (находка U, раздел 5): «Записано», «Платёж сохранён», «Приём завершён», «Фото сохранено».
@@ -22,8 +22,27 @@ export function settleToast() {
   } catch { /* закрытый режим */ }
 }
 
+/* Место сообщения (D-043): над нижней панелью и над всем, что закреплено внизу экрана (кнопка «Записать клиента»,
+   кнопки формы, чек), с отступом 12 px — сообщение не садится на кнопку и сумму. */
+const BOTTOM_BARS = ".nav, .dock, .form-actions-dock, .pp-foot, .sheet-foot, [data-toast-above]";
+function liftAbove() {
+  const height = window.innerHeight;
+  let top = height;
+  for (const element of document.querySelectorAll<HTMLElement>(BOTTOM_BARS)) {
+    const box = element.getBoundingClientRect();
+    const style = getComputedStyle(element);
+    if (!box.width || !box.height || style.visibility === "hidden" || !["fixed", "sticky"].includes(style.position)) continue;
+    // Только закреплённое в нижней части видимой области (боковая панель ноутбука сюда не попадает).
+    if (box.top < height * 0.45 || box.top >= height) continue;
+    top = Math.min(top, box.top);
+  }
+  return Math.max(16, height - top + 12);
+}
+
 export function Toaster() {
   const [item, setItem] = useState<{ text: string; id: number } | null>(null);
+  const zone = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => { if (item && zone.current) zone.current.style.bottom = `${liftAbove()}px`; }, [item]);
   const pathname = usePathname();
   const search = useSearchParams();
   useEffect(() => {
@@ -38,7 +57,7 @@ export function Toaster() {
     const timer = window.setTimeout(() => setItem(null), 3200);
     return () => window.clearTimeout(timer);
   }, [item]);
-  return <div className="toast-zone" aria-live="polite" role="status">
+  return <div className="toast-zone" ref={zone} aria-live="polite" role="status">
     {item && <div className="toast" key={item.id}><Icon name="success" />{item.text}</div>}
   </div>;
 }

@@ -6,8 +6,8 @@ import { businessClock, cabinet, dateText, validDay, windowText } from "../../..
 import { quickAppointment, resolveAgreement } from "../actions";
 import { QuickAppointment } from "../quick-appointment";
 import { DayJump } from "../day-jump";
-import { cookies } from "next/headers";
-import { FINANCES_SEEN, firstSteps, STEPS_HIDDEN } from "../../../lib/first-steps";
+import { firstSteps } from "../../../lib/first-steps";
+import { PREF, readPrefs } from "../../../lib/prefs";
 import { FirstStepsCard, FirstStepsLine } from "../first-steps-card";
 
 type Appointment = {
@@ -61,10 +61,10 @@ const nextSlot = (time: string) => {
 
 export default async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: string; client?: string; steps?: string }> }) {
   const { day: requested, client: preset, steps: askSteps } = await searchParams;
-  const jar = await cookies();
-  const financesSeen = jar.get(FINANCES_SEEN)?.value === "1";
-  const stepsHidden = jar.get(STEPS_HIDDEN)?.value === "1";
   const data = await cabinet(async sql => {
+    const prefs = await readPrefs(sql);
+    const financesSeen = prefs.get(PREF.financesSeen) === "1";
+    const stepsHidden = prefs.get(PREF.stepsHidden) === "1";
     const clock = await businessClock(sql);
     const day = typeof requested === "string" && validDay(requested) ? requested : clock.day;
     const monday = addDays(day, -((new Date(day + "T00:00:00Z").getUTCDay() + 6) % 7));
@@ -73,7 +73,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       select a.id from glow.appointments a where a.status = 'booked' and not exists (select from glow.visits v where v.appointment_id = a.id)
       order by abs(a.scheduled_on - ${clock.day}::date), a.scheduled_at limit 1`;
     return {
-      clock, day, monday, steps, openAppointment: open ? `/cabinet/appointments/${open.id}` : null,
+      clock, day, monday, steps, stepsHidden, openAppointment: open ? `/cabinet/appointments/${open.id}` : null,
       clients: await sql<{ id: string; name: string }[]>`select id, name from glow.clients order by name, id`,
       services: await sql<{ name: string }[]>`select name from glow.services order by name`,
       busy: await sql<{ day: string; time: string; minutes: number; name: string }[]>`
@@ -178,7 +178,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     : <Empty icon="today" title="Тут будет ваш день.">Запишите первого клиента — он появится здесь по времени. Начать можно с кнопки «Записать клиента».</Empty>;
   // Лента видна сама, пока не пройдены шаги по данным; одна только метка «Финансов» (она живёт в браузере) ленту не возвращает.
   const workLeft = !(data.steps.stock && data.steps.client && data.steps.visit && data.steps.agreement);
-  const showSteps = (workLeft && !stepsHidden) || askSteps === "1";
+  const showSteps = (workLeft && !data.stepsHidden) || askSteps === "1";
   // Строка «Первые шаги N из 5» — только пока есть работа по данным (находка T1-24): метка «Финансов» одна её не держит.
   const stepsLine = !showSteps && workLeft;
 

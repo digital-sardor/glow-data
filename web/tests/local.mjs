@@ -17,7 +17,7 @@ export function cleanCabinet(email) {
     delete from glow.sessions where account_id in (select id from remove_cabinet);
     delete from glow.auth_attempts where email='${email}';
     ${["photos", "agreements", "stock_movements", "charges", "payments", "visits", "appointments",
-      "plan_steps", "plans", "batches", "products", "services", "client_notes", "clients", "profiles", "accounts"]
+      "plan_steps", "plans", "batches", "products", "services", "client_notes", "cabinet_prefs", "clients", "profiles", "accounts"]
       .map(table => `delete from glow.${table} where cabinet_id in (select cabinet_id from remove_cabinet);`).join("\n")}
     delete from glow.cabinets where id in (select cabinet_id from remove_cabinet);
     commit;`);

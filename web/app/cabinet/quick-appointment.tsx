@@ -91,7 +91,7 @@ function QuickForm({ save, clients, services, day: initialDay, time: initialTime
         <button type="button" className="btn btn-sm btn-quiet" onClick={() => setChosen(null)} id={listId + "-input"}>Другой</button>
         <input type="hidden" name="clientId" value={chosen.id} />
       </div> : <>
-        <input id={listId + "-input"} className="input" name="name" maxLength={160} autoComplete="off" value={text} required
+        <input id={listId + "-input"} className="input" name="name" maxLength={160} autoComplete="off" value={text} required data-autofocus=""
           placeholder="Имя или фамилия, например Севара" role="combobox" aria-expanded={showList} aria-controls={listId} aria-autocomplete="list"
           aria-activedescendant={showList ? `${listId}-${active}` : undefined}
           onChange={event => { setText(event.target.value); setActive(0); setListOpen(true); }} onKeyDown={keys}

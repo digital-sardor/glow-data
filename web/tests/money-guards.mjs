@@ -17,6 +17,7 @@ try {
   await steps.getByText("Начните за 5 шагов").waitFor();
   assert.match(await steps.locator(".first-steps-count").innerText(), /0 из 5/);
   await page.getByRole("link", { name: "Клиенты", exact: true }).click();
+  await page.getByRole("link", { name: "Новый клиент" }).click();
   await page.getByLabel("Имя клиента").fill("Вымышленная клиентка возврата");
   await page.getByRole("button", { name: "Добавить клиента" }).click();
   await page.getByRole("heading", { name: "Вымышленная клиентка возврата" }).waitFor();
@@ -80,7 +81,10 @@ try {
   await free.check();
   await page.getByRole("button", { name: "Завершить", exact: true }).click();
   await page.getByText("Всё сохранено").waitFor();
-  await page.locator(".toast").getByText("Приём завершён").waitFor();
+  // Итог уже на экране («Приём завершён»), поэтому всплывающего сообщения нет (D-043).
+  await page.getByRole("region", { name: "Приём завершён" }).waitFor();
+  await page.waitForTimeout(600);
+  assert.equal(await page.locator(".toast").filter({ hasText: "Приём завершён" }).count(), 0, "сообщение не повторяет итог");
   assert.equal(await page.evaluate(url => localStorage.getItem("glow-close-draft:" + url.split("/").at(-1)), appointmentUrl), null, "черновик стёрт");
   await page.goto("/cabinet");
   assert.match(await steps.locator(".first-steps-count").innerText(), /3 из 5/, "клиент, приём и договорённость отмечены сами");

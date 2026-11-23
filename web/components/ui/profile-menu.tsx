@@ -28,7 +28,7 @@ export function applyTheme(choice: ThemeChoice) {
   document.documentElement.dataset.theme = choice === "system" ? (systemDark() ? "dark" : "light") : choice;
 }
 
-/** Инициалы: по имени («Нигора Саидова» → «НС»), без имени — по почте («demo@…» → «DE»). */
+/** Инициалы: по имени («Ойдин Рашидова» → «ОР»), без имени — по почте («demo@…» → «DE»). */
 function letters(email: string, name: string | null) {
   if (name) { const words = name.split(/\s+/).filter(Boolean); return ((words[0]?.[0] ?? "") + (words[1]?.[0] ?? "")).toUpperCase() || "·"; }
   const local = email.split("@")[0] ?? "";

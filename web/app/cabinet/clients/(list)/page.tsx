@@ -1,5 +1,6 @@
 import { Reveal } from "../../../../components/ui/reveal";
-import { ActionLink, PageHeader, Section } from "../../../../components/ui";
+import { ActionLink, PageHeader } from "../../../../components/ui";
+import { HashSheet } from "../../../../components/ui/hash-sheet";
 import { ProfileButton } from "../../../../components/ui/profile-menu";
 import { MutationForm } from "../../../../components/ui/mutation-form";
 import { ClientsWorkspace } from "../../../../components/clients/workspace";
@@ -30,11 +31,13 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
     <Reveal />
     <PageHeader title="Клиенты" subtitle={subtitle}
       actions={<><ActionLink href="#new-client" variant="primary" size="sm" icon="plus">Новый клиент</ActionLink><ProfileButton place="head" /></>} />
-    <ClientsWorkspace clients={data.clients} pulse={data.pulse} today={data.clock.day} tags={data.tags} initial={initial}
-      aside={<Section title="Новый клиент" id="new-client" icon="plus" description="Хватит имени. Остальное можно добавить потом.">
-        <MutationForm save={saveClientProfile.bind(null, null)} submit="Добавить клиента" variant="primary" icon="check">
-          <ClientProfileFields tags={data.tags} compact />
-        </MutationForm>
-      </Section>} />
+    <ClientsWorkspace clients={data.clients} pulse={data.pulse} today={data.clock.day} tags={data.tags} initial={initial} />
+    {/* «Новый клиент» — по кнопке в шапке, листом (на ноутбуке — окном), а не формой внизу страницы. */}
+    <HashSheet hash="#new-client" title="Новый клиент">
+      <p className="sheet-lead">Хватит имени. Остальное можно добавить потом.</p>
+      <MutationForm save={saveClientProfile.bind(null, null)} submit="Добавить клиента" variant="primary" icon="check" block>
+        <ClientProfileFields tags={data.tags} compact />
+      </MutationForm>
+    </HashSheet>
   </div>;
 }

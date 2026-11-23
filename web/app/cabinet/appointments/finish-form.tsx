@@ -17,7 +17,7 @@ const number = (value: string) => {
   return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : 0;
 };
 const sum = (value: number) => value.toLocaleString("ru-RU") + " сум";
-const windows = [["3-4", "через 3–4 недели"], ["custom", "точная дата"], ["", "не планируем"]] as const;
+const windows = [["2", "через 2 недели"], ["3-4", "через 3–4 недели"], ["custom", "точная дата"], ["", "не планируем"]] as const;
 
 /* Закрытие приёма — один экран, как в книге (глава screen-close): что сделали, партия с клетками и счётчиком,
    оплата с переключателем аванса, следующий этап чипами, итог и «Завершить» у нижнего края. */
@@ -115,7 +115,7 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
   const free = amounts.price.trim() !== "" && amounts.price.replace(/\s/g, "") !== "" && Number(amounts.price.replace(/\s/g, "")) === 0;
   return <Section title="Закрытие приёма" id="finish" icon="check" className="close-card">
       <MutationForm save={save} submit="Завершить" disabled={uploading} variant="primary" icon="check" dock
-        done="Приём завершён" back={{ href: back, label: "Назад к расписанию" }}
+        back={{ href: back, label: "Назад к расписанию" }}
         before={<div className="close-total" aria-live="polite">
           <div className="close-total-main">
             <span>{rest > 0 ? "Останется долг" : rest < 0 ? "Переплата уйдёт в аванс" : "Останется аванса"}</span>
@@ -245,12 +245,13 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
           <select className="visually-hidden" name="nextWindow" aria-label="Следующий этап" tabIndex={-1} value={nextWindow}
             onChange={event => setNextWindow(event.target.value)}>
             <option value="">Без окна</option>
+            <option value="2">Через 2 недели</option>
             <option value="3-4">Через 3–4 недели</option>
             <option value="custom">Указать диапазон</option>
           </select>
-          {nextWindow === "3-4" && <div className="window-note">
+          {(nextWindow === "3-4" || nextWindow === "2") && <div className="window-note">
             <Icon name="clock" />
-            <p><b>Через 3–4 недели, примерно.</b> Договорённость появится на экране «Сегодня», когда окно откроется.</p>
+            <p><b>{nextWindow === "2" ? "Через 2 недели" : "Через 3–4 недели"}, примерно.</b> Договорённость появится на экране «Сегодня», когда окно откроется.</p>
           </div>}
           {nextWindow === "custom" && <Row>
             <Input label="Окно с" type="date" name="from" required value={range.from} onChange={event => setRange(r => ({ ...r, from: event.target.value }))} />

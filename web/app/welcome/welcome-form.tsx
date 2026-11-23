@@ -17,7 +17,7 @@ export function WelcomeForm() {
       <form action={action} className="stack" aria-busy={pending} {...russianValidity}>
         <div className="field">
           <label htmlFor="owner_name">Ваше имя</label>
-          <input id="owner_name" name="owner_name" autoComplete="name" maxLength={60} required autoFocus placeholder="Например, Нигора Саидова" />
+          <input id="owner_name" name="owner_name" autoComplete="name" maxLength={60} required autoFocus placeholder="Например, Ойдин Рашидова" />
         </div>
         <div className="field">
           <label htmlFor="cabinet_title">Название кабинета</label>

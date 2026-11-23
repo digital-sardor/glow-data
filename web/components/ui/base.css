@@ -643,7 +643,7 @@ a.lrow:active::after { background: var(--wash-press); }
 .lines { display: grid; gap: 4px; font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); }
 .lines li { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .lines li svg { width: 16px; height: 16px; color: var(--ink-3); }
-.lines .reversed { color: var(--ink-4); text-decoration: line-through; }
+.lines .reversed { color: var(--ink-3); text-decoration: line-through; }
 .steps { display: grid; gap: 8px; counter-reset: step; }
 .step {
   display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px 12px; padding: 12px;
@@ -1490,7 +1490,7 @@ h1, h2, h3 { text-wrap: balance; }
 .pp-field > span:first-child { font-size: var(--t-xs); font-weight: 650; color: var(--ink-2); }
 .pp-input { position: relative; display: block; }
 .pp-field .input { width: 100%; min-width: 0; min-height: var(--h-touch); padding: 0 36px 0 12px; font: inherit; font-size: max(16px, var(--t-body)); font-weight: 600; font-variant-numeric: tabular-nums; color: var(--ink); background: var(--surface); border: 1px solid var(--field-line); border-radius: var(--r-md); -webkit-appearance: none; appearance: none; transition: border-color var(--d-fast) var(--e-out), box-shadow var(--d-fast) var(--e-out); }
-.pp-field .input::placeholder { color: var(--ink-4); font-weight: 500; letter-spacing: 0.02em; }
+.pp-field .input::placeholder { color: var(--ink-3); font-weight: 500; letter-spacing: 0.02em; }
 .pp-field .input:focus-visible { outline: 0; border-color: var(--accent); box-shadow: 0 0 0 var(--ring-field) var(--accent-soft-2); }
 .pp-input-ico { position: absolute; right: 11px; top: 50%; width: 16px; height: 16px; margin-top: -8px; color: var(--ink-3); pointer-events: none; }
 .pp-dash { padding-bottom: 14px; color: var(--ink-3); }

@@ -19,12 +19,13 @@
     "test:analytics": "node --env-file=.env.local tests/analytics.mjs",
     "test:money": "node --env-file=.env.local tests/money-guards.mjs",
     "test:clients": "node --env-file=.env.local tests/clients.mjs",
-    "test:local": "npm run test:domain && npm run test:isolation && npm run test:schedule && npm run test:visit && npm run test:plan && npm run test:finance && npm run test:analytics && npm run test:clients && npm run test:stock && npm run test:money-format && npm run test:testers && npm run test:overlays && npm run test:money && npm run test:acceptance",
+    "test:local": "npm run test:domain && npm run test:isolation && npm run test:schedule && npm run test:visit && npm run test:plan && npm run test:finance && npm run test:analytics && npm run test:clients && npm run test:stock && npm run test:money-format && npm run test:testers && npm run test:evening && npm run test:overlays && npm run test:money && npm run test:acceptance",
     "demo:cabinet": "node --env-file=.env.local scripts/load-demo-cabinet.mjs",
     "test:money-format": "node --env-file=.env.local tests/money-format.mjs",
     "test:stock": "node --env-file=.env.local tests/stock.mjs",
     "test:testers": "node --env-file=.env.local tests/testers-g2.mjs",
-    "test:overlays": "node --env-file=.env.local tests/overlays.mjs"
+    "test:overlays": "node --env-file=.env.local tests/overlays.mjs",
+    "test:evening": "node --env-file=.env.local tests/evening.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1175.0",

@@ -141,7 +141,6 @@
 .cl-body[data-peek] { grid-template-columns: minmax(0, 1.45fr) minmax(320px, 1fr); gap: 24px; }
 .cl-main { min-width: 0; }
 .cl-aside { position: sticky; top: 24px; min-width: 0; max-height: calc(100dvh - 48px); overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; border-radius: var(--r-lg); }
-.cl-aside-flow { min-width: 0; }
 
 /* вид «Карточки» */
 .cl-cards { display: grid; gap: 14px; }
@@ -230,7 +229,7 @@
 .cl-lane-title { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.9375rem; letter-spacing: -0.015em; }
 .cl-lane-head small { font-size: var(--t-xs); color: var(--ink-3); font-weight: 550; line-height: 1.4; text-wrap: pretty; }
 .cl-lane-list { display: grid; gap: 8px; }
-.cl-lane-empty { margin: 0; padding: 16px 4px; font-size: var(--t-sm); color: var(--ink-4); text-align: center; border: 1px dashed var(--line-strong); border-radius: var(--r-md); }
+.cl-lane-empty { margin: 0; padding: 16px 4px; font-size: var(--t-sm); color: var(--ink-3); text-align: center; border: 1px dashed var(--line-strong); border-radius: var(--r-md); }
 .cl-bcard {
   display: grid; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface);
   color: inherit; text-decoration: none; transition: border-color var(--d-fast) var(--e-out), box-shadow var(--d-fast) var(--e-out), transform var(--d-press) var(--e-out);
@@ -541,3 +540,19 @@
 /* «История» (находка T2-15): день пишется один раз — у первого события дня; при отборе по виду даты снова у каждого. */
 .cl-tl-wrap[data-show="all"] .cl-tl-item[data-same-day] :is(.cl-tl-date, .t-date) { display: none; }
 .cl-tl-wrap[data-show="all"] .cl-tl-item[data-same-day] { margin-top: -6px; }
+
+/* ---------- ноутбук: одна строка управления (замечание оркестратора, P2) ----------
+   Было три ряда до первого клиента: сводка, поиск с видами и кнопками, сегменты. От 1100 px сегменты встают
+   в строку поиска: поиск — сегменты (листаются вбок, край затухает) — виды значками — инструменты. */
+@container page (min-width: 1100px) {
+  .cl-root { grid-template-columns: minmax(200px, 248px) minmax(0, 1fr) auto auto; column-gap: 10px; }
+  .cl-root > * { grid-column: 1 / -1; }
+  .cl-root > .cl-toolbar { display: contents; }
+  .cl-root .cl-search { grid-column: 1; grid-row: 2; align-self: center; }
+  .cl-root > .cl-segments { grid-column: 2; grid-row: 2; align-self: center; flex-wrap: nowrap; overflow-x: auto; margin: 0; padding: 0 2px; }
+  .cl-root .cl-views { grid-column: 3; grid-row: 2; align-self: center; grid-template-columns: repeat(4, 34px); }
+  .cl-root .cl-view { padding: 0; min-height: 30px; }
+  .cl-root .cl-view span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .cl-root .cl-tools { grid-column: 4; grid-row: 2; align-self: center; }
+  .cl-root .cl-tools .btn:not(:first-child) .cl-tool-label { display: none; }
+}

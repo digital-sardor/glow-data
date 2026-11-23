@@ -42,4 +42,19 @@ grant select, insert, delete on glow.client_notes to glow_app;
 grant update (pinned) on glow.client_notes to glow_app;
 grant update (birthday, tags, contact_channel) on glow.clients to glow_app;
 
+-- Настройки кабинета (D-043): выбранный период «Финансов» и «Аналитики», скрытая лента «Первые шаги»,
+-- показанные одноразовые подсказки. Хранятся в кабинете, а не в браузере — видны на всех устройствах.
+create table if not exists glow.cabinet_prefs (
+  cabinet_id uuid not null default glow.current_cabinet() references glow.cabinets,
+  key text not null check (key ~ '^[a-z0-9:-]{1,48}$'),
+  value text not null check (length(value) <= 400),
+  updated_at timestamptz not null default now(),
+  primary key (cabinet_id, key)
+);
+alter table glow.cabinet_prefs enable row level security;
+drop policy if exists cabinet_access on glow.cabinet_prefs;
+create policy cabinet_access on glow.cabinet_prefs to glow_app using (cabinet_id = glow.current_cabinet());
+grant select, insert on glow.cabinet_prefs to glow_app;
+grant update (value, updated_at) on glow.cabinet_prefs to glow_app;
+
 commit;

@@ -54,7 +54,7 @@ if (existing) {
     set local session_replication_role = replica;
     delete from glow.sessions where account_id in (select id from glow.accounts where cabinet_id = '${existing}');
     ${["photos", "agreements", "stock_movements", "charges", "payments", "visits", "appointments",
-      "plan_steps", "plans", "batches", "products", "services", "client_notes", "clients", "profiles", "accounts"]
+      "plan_steps", "plans", "batches", "products", "services", "client_notes", "cabinet_prefs", "clients", "profiles", "accounts"]
       .map(table => `delete from glow.${table} where cabinet_id = '${existing}';`).join("\n")}
     delete from glow.cabinets where id = '${existing}';
     commit;`);
@@ -149,7 +149,7 @@ try {
   query(`begin;
     insert into glow.cabinets default values returning id \\gset
     insert into glow.accounts (cabinet_id, email, password_hash) values (:'id', ${q(email)}, ${q(hash)});
-    insert into glow.profiles (cabinet_id, owner_name, cabinet_title) values (:'id', 'Нигора Саидова', 'Кабинет на Чиланзаре');
+    insert into glow.profiles (cabinet_id, owner_name, cabinet_title) values (:'id', 'Ойдин Рашидова', 'Кабинет на Чиланзаре');
     select set_config('glow.cabinet_id', :'id', true) as cabinet \\gset
     set local role glow_app;
     ${sql.join("\n")}

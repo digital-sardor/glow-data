@@ -16,7 +16,8 @@ function expectedStatus(row, today) {
   const rhythm = Math.max(14, interval ?? 45);
   const since = row.last ? days(row.last, today) : null;
   if (row.course === "t") return "course";
-  if (visits === 0 || (visits === 1 && since <= 60)) return "new";
+  // «Новый» (D-043): первый визит в последние 30 дней или визитов ещё не было.
+  if (visits === 0 || days(row.first, today) <= 29) return "new";
   if (row.booked === "t") return "regular";
   if (since > Math.max(120, rhythm * 3)) return "lost";
   if (since >= rhythm + Math.max(7, Math.round(rhythm / 4))) return "due";
@@ -57,7 +58,7 @@ try {
     const statuses = rows.map(row => expectedStatus(row, today));
     const expected = {
       all: rows.length,
-      new: statuses.filter(s => s === "new").length, course: statuses.filter(s => s === "course").length,
+      new: rows.filter(r => r.first && days(r.first, today) <= 29).length, course: statuses.filter(s => s === "course").length,
       regular: statuses.filter(s => s === "regular").length, due: statuses.filter(s => s === "due").length,
       lost: statuses.filter(s => s === "lost").length,
       debt: rows.filter(r => r.balance < 0).length, advance: rows.filter(r => r.balance > 0).length,
@@ -65,7 +66,7 @@ try {
       birthday: rows.filter(r => { const d = birthdayIn(r.birthday); return d !== null && d <= 14; }).length,
     };
     assert.equal(rows.length, 35, "в демо-кабинете 35 клиентов");
-    assert.equal(expected.new + expected.course + expected.regular + expected.due + expected.lost, rows.length, "каждый клиент ровно в одном статусе");
+    assert.equal(statuses.filter(s => s === "new").length + expected.course + expected.regular + expected.due + expected.lost, rows.length, "каждый клиент ровно в одном статусе");
 
     const context = await browser.newContext({ baseURL: base.href, viewport: { width: 1440, height: 900 }, locale: "ru-RU", timezoneId: "Asia/Tashkent" });
     const page = await context.newPage();
@@ -162,6 +163,7 @@ try {
   page.on("pageerror", error => errors.push(error.message));
   await authenticate(page, users[0]);
   await page.getByRole("link", { name: "Клиенты", exact: true }).click();
+  await page.getByRole("link", { name: "Новый клиент" }).click();
   await page.getByLabel("Имя клиента").fill("Севара Вымышленная");
   await page.getByLabel("Телефон", { exact: true }).fill("+998 90 555-77-01");
   await page.getByText("Ещё о клиенте: день рождения, метки, заметки").click();
@@ -192,6 +194,7 @@ try {
 
   // Второй клиент и метка обоим через «Выбрать».
   await page.getByRole("link", { name: "Клиенты", exact: true }).click();
+  await page.getByRole("link", { name: "Новый клиент" }).click();
   await page.getByLabel("Имя клиента").fill("Мадина Вымышленная");
   await page.getByRole("button", { name: "Добавить клиента" }).click();
   await page.getByRole("heading", { name: "Мадина Вымышленная", exact: true }).waitFor();
