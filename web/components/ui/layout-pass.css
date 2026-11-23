@@ -541,3 +541,14 @@ html .profile-trigger-text b { white-space: normal; overflow: visible; text-over
    «тише» передаёт сам тон --ink-3, он и так не ниже 4,5. Стрелки недели и поле дня — просвет 8 px. */
 html .appt[data-state="done"] .appt-who small, html .appt[data-state="done"] .appt-money { opacity: 1; }
 html .week-nav { gap: 8px; }
+
+/* Базовая версия (круг 2): несколько закрытых Pro-карточек подряд («Препараты»: пять штук, ~1 000 px до склада)
+   уходят под основное содержимое страницы; на ноутбуке — сеткой по две, одинокая последняя во всю ширину.
+   Подсказка «Переключить можно…» — только у первой. Одна карточка (как в «Аналитике») не меняется. */
+html .page > .pro-lock:is(:has(+ .pro-lock), .pro-lock + .pro-lock) { order: 1; }
+html .page > .pro-lock + .pro-lock .pro-lock-do small { display: none; }
+@container page (min-width: 1000px) {
+  html .page:has(> .pro-lock + .pro-lock) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  html .page:has(> .pro-lock + .pro-lock) > :not(.pro-lock) { grid-column: 1 / -1; }
+  html .page:has(> .pro-lock + .pro-lock) > .pro-lock:nth-child(odd of .pro-lock):nth-last-child(1 of .pro-lock) { grid-column: 1 / -1; }
+}

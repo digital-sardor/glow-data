@@ -663,3 +663,10 @@
   .cl-overview .cl-recent .photos { grid-template-columns: repeat(auto-fill, minmax(120px, 140px)); }
   .cl-profile .cl-contact { margin-top: 16px; }
 }
+
+/* Критик ноутбука, круг 2: шторка крупнее (440 px), выбор визита — две колонки миниатюр справа;
+   мелкие подписи (статус, метки, «До/После», даты миниатюр) на ноутбуке не меньше 12 px. */
+@container page (min-width: 1000px) {
+  .cl-overview .cl-ba:has(.cl-ba-stage) { grid-template-columns: minmax(0, 440px) 136px; justify-content: start; }
+  .cl-status, .cl-tag, .cl-ba-label, .cl-ba-thumb, .cl-gimg em { font-size: 0.75rem; }
+}

@@ -135,3 +135,11 @@
 .st-receive > p { margin: 0; }
 /* Подписи краёв мини-графика расхода (замечание критика: столбики без месяцев не читаются). */
 .st-spark-axis { display: flex; justify-content: space-between; margin-top: -6px; font-size: var(--t-xs); color: var(--ink-3); font-weight: 600; }
+/* Критик ноутбука, круг 2: одинокая последняя карточка — во всю ширину ряда, без пустой половины;
+   подписи помесячного расхода не меньше 12 px; столбики в тёмной теме ярче. */
+@container page (min-width: 700px) {
+  .cl-body:not([data-peek]) .st-cards > li:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .st-month small, .st-month b { font-size: 0.75rem; }
+}
+[data-theme="dark"] .st-spark i { background: color-mix(in oklab, var(--accent) 75%, var(--surface)); }
+[data-theme="dark"] .st-spark i:last-child { background: color-mix(in oklab, var(--accent) 80%, white); }
