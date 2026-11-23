@@ -4,6 +4,8 @@ import Link from "next/link";
 import { createContext, useActionState, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { saveProfile } from "../../app/cabinet/profile-actions";
 import { Icon, Notice } from ".";
+import { TierSwitch } from "../../features/tier/switch";
+import type { Tier } from "../../features/tier/data";
 import { Sheet } from "./pickers";
 
 /* Меню профиля (D-026, глава книги «Профиль и настройки»). «Выйти» больше не стоит в нижней панели:
@@ -11,7 +13,7 @@ import { Sheet } from "./pickers";
    На ноутбуке аватар внизу боковой панели, на телефоне — в шапке разделов. */
 
 export type ThemeChoice = "light" | "dark" | "system";
-type Profile = { email: string; name: string | null; title: string | null; logout: () => Promise<void>; steps: { done: number; total: number } };
+type Profile = { tier: Tier; email: string; name: string | null; title: string | null; logout: () => Promise<void>; steps: { done: number; total: number } };
 const ProfileContext = createContext<Profile | null>(null);
 
 export function ProfileProvider({ value, children }: { value: Profile; children: ReactNode }) {
@@ -111,6 +113,13 @@ function ProfileSheet({ open, onClose, profile, mark }: { open: boolean; onClose
             </button>)}
         </div>
       </div>
+      <div className="profile-group">
+        <span className="profile-label">Версия кабинета</span>
+        <TierSwitch tier={profile.tier} />
+      </div>
+      <Link className="profile-item" href="/cabinet/settings" onClick={onClose}>
+        <Icon name="settings" /><span>Настройки</span><Icon name="chevron-right" className="profile-item-end" />
+      </Link>
       <button type="button" className="profile-item" onClick={() => setEditing(true)}>
         <Icon name="settings" /><span>Имя и кабинет</span>
         <small>{profile.name ? "Изменить" : "Не указано"}</small>

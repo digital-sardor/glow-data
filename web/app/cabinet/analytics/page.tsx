@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { FeatureGate, type ProMetric } from "../../../features/tier/gate";
+import { can } from "../../../lib/features";
 import { Suspense } from "react";
 
 import { ProfileButton } from "../../../components/ui/profile-menu";
@@ -39,6 +41,16 @@ const Few = ({ have, need, what = "визитов" }: { have: number; need: numb
   <Finding few base={`Сейчас ${have.toLocaleString("ru-RU")}, для вывода нужно хотя бы ${need} ${what}. Выберите период длиннее.`}>Данных мало — вывод не делаем.</Finding>;
 
 export default async function AnalyticsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  if (!await can("analytics")) {
+    const preview = () => cabinet(async sql => {
+      const [row] = await sql<{ count: number }[]>`select count(*)::int as count from glow.visits`;
+      return { label: "Приёмов в кабинете", value: row.count } satisfies ProMetric;
+    });
+    return <div className="page">
+      <PageHeader title="Аналитика" actions={<ProfileButton place="head" />} />
+      <FeatureGate feature="analytics" preview={preview}>{null}</FeatureGate>
+    </div>;
+  }
   const params = await searchParams;
   // cabinet() принимает null за «нет сессии», поэтому возвращаем сами настройки, а не значение, которое может быть пустым.
   const saved = (await cabinet(async sql => await readPrefs(sql))).get(PREF.analyticsPeriod);
