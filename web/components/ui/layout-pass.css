@@ -152,7 +152,7 @@ html .cl-pulse, html .cl-board, .pp-presets { scroll-padding-inline: 16px; }
 /* Семь чисел карточки клиента в четыре колонки: первое шире, чтобы не оставалось пустой серой клетки. */
 @container page (min-width: 600px) and (max-width: 1099px) { html .cl-numbers > div:first-child { grid-column: span 2; } }
 /* Имя на карточке доски — до двух строк, без многоточия. */
-html .cl-bcard-top b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.3; }
+html .cl-bcard-top > b { flex: 1 1 8ch; display: block; white-space: normal; overflow: visible; overflow-wrap: anywhere; line-height: 1.3; }
 
 /* «Препараты», движения: на телефоне вид операции и сумма — первой строкой, дата и клиент — второй, без сжатия в столбик. */
 @container page (max-width: 520px) {
@@ -551,4 +551,19 @@ html .page > .pro-lock + .pro-lock .pro-lock-do small { display: none; }
   html .page:has(> .pro-lock + .pro-lock) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   html .page:has(> .pro-lock + .pro-lock) > :not(.pro-lock) { grid-column: 1 / -1; }
   html .page:has(> .pro-lock + .pro-lock) > .pro-lock:nth-child(odd of .pro-lock):nth-last-child(1 of .pro-lock) { grid-column: 1 / -1; }
+}
+
+@media (max-width: 1023px), (pointer: coarse) {
+  html body .cl-root .cl-table th > button,
+  html body .st-table .st-row-link,
+  html body .cl-taginput-box .cl-tag-edit button,
+  html body .field.ui-field .cl-tag-ideas .chip,
+  html body .entry > .row-menu[open] > summary { min-height: var(--h-touch); }
+  html body .cl-taginput-box .cl-tag-edit button { min-width: var(--h-touch); }
+}
+
+/* «Финансы», телефон (перестройка 23.11): «Касса» во всю ширину сверху, остальные четыре — ровно 2×2.
+   Раньше последняя нечётная плитка тоже растягивалась, и «Авансы» стояли одни с пустой половиной. */
+@container page (max-width: 640px) {
+  html .kpis:has(> :is(.kpi[data-lead], .kpi-key)) > .kpi:last-child:nth-child(odd):not([data-lead], .kpi-key) { grid-column: auto; }
 }

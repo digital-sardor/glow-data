@@ -236,7 +236,7 @@
 }
 .cl-bcard:active { transform: scale(0.98); }
 @media (hover: hover) and (pointer: fine) { .cl-bcard:hover { border-color: var(--line-strong); box-shadow: var(--shadow-2); } }
-.cl-bcard-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.cl-bcard-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .cl-bcard-top b { font-weight: 650; font-size: var(--t-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .cl-bcard-line { font-size: var(--t-xs); font-weight: 550; color: var(--ink-2); line-height: 1.45; }
 .cl-bcard-foot { display: flex; flex-wrap: wrap; gap: 4px; }
@@ -335,7 +335,7 @@
 
 /* ввод меток */
 .cl-taginput-box {
-  display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-height: 44px; padding: 6px 8px;
+  display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; min-height: 44px; padding: 6px 8px;
   border: 1px solid var(--field-line); border-radius: var(--r-md); background: var(--surface);
 }
 .cl-taginput-box:focus-within { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 24%, transparent); }
