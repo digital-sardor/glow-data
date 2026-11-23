@@ -21,5 +21,8 @@ try {
   assert.ok((await check()).some(p => p.kind === "Кнопки наезжают" && p.text.includes("«1»")), "Ячейки не могут перекрываться");
   await page.locator('[role="gridcell"] button').first().evaluate(el => { el.style.width = "20px"; });
   assert.ok((await check()).some(p => p.kind === "Мелкая цель"), "Размер ячейки остаётся обязательным");
+  await page.setContent(`<nav class="seg"><button style="width:60px;height:44px">День</button><button
+    style="width:60px;height:44px;transform:translateX(-12px)">Неделя</button></nav>`);
+  assert.ok((await check()).some(p => p.kind === "Кнопки наезжают"), "Даже в группе видимые кнопки не перекрываются");
   console.log("Геометрия стража: прокрутка, пересечение и размер целей проверены.");
 } finally { await browser.close(); }

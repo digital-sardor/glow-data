@@ -24,17 +24,23 @@ const CABINET_ROUTES = ["/cabinet", "/cabinet/clients", "/cabinet/stock", "/cabi
   "/cabinet/settings", "/cabinet/settings/services",
   "/cabinet/retention"];
 
-async function sketchPaths() {
+async function sketchPaths(allowProduction = false) {
   const response = await fetch(new URL("/ui-kit/screens", base));
+  if (allowProduction && response.status === 404) {
+    console.log("Витрина эскизов недоступна в этой сборке. Проверяю рабочий кабинет.");
+    return [];
+  }
   assert.equal(response.status, 200, "Витрина эскизов /ui-kit/screens не открылась — запущен ли npm run dev?");
   const html = await response.text();
-  return [...new Set([...html.matchAll(/href="(\/ui-kit\/screens\/[a-z0-9-]+)"/g)].map(match => match[1]))];
+  const paths = [...new Set([...html.matchAll(/href="(\/ui-kit\/screens\/[a-z0-9-]+)"/g)].map(match => match[1]))];
+  assert.ok(paths.length, "Витрина открылась без ссылок на эскизы");
+  return paths;
 }
 
 /** Проверка внутри страницы. Возвращает список нарушений. */
-export function audit({ touch, scope }) {
+export function audit({ touch, scope, viewportWidth }) {
   const out = [];
-  const vw = innerWidth;
+  const vw = viewportWidth ?? innerWidth;
   const minTarget = touch ? 44 : 32;
   const say = el => (el.getAttribute("aria-label") || el.innerText || el.value || el.getAttribute("placeholder") || el.getAttribute("title") || el.tagName)
     .trim().replace(/\s+/g, " ").slice(0, 48);
@@ -200,11 +206,12 @@ export function audit({ touch, scope }) {
       const b = sorted[j];
       if (a.pin !== b.pin || a.el.contains(b.el) || b.el.contains(a.el)) continue;
       const c = common(a.el, b.el);
-      if (!c || c.matches(GROUP) || c.closest(GROUP)) continue;
+      if (!c) continue;
       const dx = Math.max(a.r.left - b.r.right, b.r.left - a.r.right);
       const dy = Math.max(a.r.top - b.r.bottom, b.r.top - a.r.bottom);
       if (dx < -1 && dy < -1 && c.matches(ADORN)) continue; // кнопка внутри поля (календарь, глаз пароля)
       if (dx < -1 && dy < -1) { out.push({ kind: "Кнопки наезжают", text: `«${say(a.el)}» и «${say(b.el)}»`, where: where(c) }); continue; }
+      if (c.closest(GROUP)) continue; // составной переключатель может быть без просветов, но не с наездом
       const gap = dy < 0 ? dx : dx < 0 ? dy : Infinity;
       if (gap >= 7.5 || gap === Infinity) continue;
       // Соседние ячейки одного календаря образуют сетку. Выше проверены и размер, и пересечения.
@@ -265,10 +272,11 @@ export function audit({ touch, scope }) {
 }
 
 async function run({ includeCabinet = true } = {}) {
-  const browser = await browserForTest();
   const all = [];
   const paths = list(process.env.N2_LAYOUT_PATHS, null);
-  const sketches = paths ? paths.filter(path => !path.startsWith("/cabinet")) : process.env.N2_LAYOUT_SKETCHES === "0" ? [] : await sketchPaths();
+  const sketches = paths ? paths.filter(path => !path.startsWith("/cabinet")) : process.env.N2_LAYOUT_SKETCHES === "0" ? [] : await sketchPaths(!includeCabinet);
+  if (!includeCabinet && !sketches.length) return;
+  const browser = await browserForTest();
   const wantCabinet = includeCabinet && process.env.N2_LAYOUT_CABINET !== "0" && (!paths || paths.some(path => path.startsWith("/cabinet")));
   const demo = { email: process.env.DEMO_CABINET_EMAIL, password: process.env.DEMO_CABINET_PASSWORD };
   const hasDemo = Boolean(demo.email && demo.password);
@@ -374,8 +382,12 @@ if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) 
   if (process.env.N2_LAYOUT_PATHS || process.env.N2_LAYOUT_CABINET === "0" || process.env.N2_LAYOUT_SCOPE) {
     await run();
   } else {
-    if (process.env.N2_LAYOUT_SKETCHES !== "0") await run({ includeCabinet: false });
+    const failures = [];
+    if (process.env.N2_LAYOUT_SKETCHES !== "0") {
+      try { await run({ includeCabinet: false }); } catch (error) { failures.push(error); }
+    }
     const { checkWorkingLayout } = await import("./n2-layout-working.mjs");
-    await checkWorkingLayout(audit);
+    try { await checkWorkingLayout(audit); } catch (error) { failures.push(error); }
+    if (failures.length) throw new AggregateError(failures, "Страж вёрстки нашёл замечания");
   }
 }
