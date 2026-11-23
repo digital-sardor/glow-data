@@ -2,8 +2,8 @@
 //   1) нет прокрутки вбок; 2) текст не обрезан и не уходит за край; 3) соседние кнопки и ссылки не наезжают
 //   и стоят не ближе 8px; 4) цель нажатия не меньше 44px на касание (на 1440 с мышью — не меньше 32px);
 //   5) контраст текста не меньше 4,5 (крупный текст от 24px или 18,7px жирный — 3).
-// Экраны: все эскизы со страницы /ui-kit/screens и, если в .env.local есть DEMO_CABINET_EMAIL и DEMO_CABINET_PASSWORD,
-// разделы демо-кабинета (только чтение: страницы открываются, ничего не нажимается и не сохраняется).
+// Обычный запуск: эскизы и оба уровня временного кабинета с полными учебными данными.
+// Точечные вызовы N2_LAYOUT_PATHS используют переданный им аккаунт для приёмки модуля.
 // Запуск из web/ при работающем `npm run dev`: npm run test:n2:layout
 // Настройки (необязательно): N2_LAYOUT_PATHS=/ui-kit/screens/today,/cabinet — только эти адреса;
 //   N2_LAYOUT_WIDTHS=375,1440; N2_LAYOUT_THEMES=dark; N2_LAYOUT_CABINET=0 — без кабинета; N2_LAYOUT_SKETCHES=0 — без эскизов; N2_LAYOUT_SHOTS=папка — снимки;
@@ -67,6 +67,33 @@ export function audit({ touch, scope }) {
     return null;
   };
 
+  // Содержимое прокручиваемой таблицы или ленты за её видимой границей
+  // не перекрывает соседнюю карточку. Корневую страницу проверяем по всей длине.
+  const clips = new Map();
+  const visiblePart = (el, box) => {
+    let clip = clips.get(el);
+    if (!clip) {
+      clip = { left: -Infinity, right: Infinity, top: -Infinity, bottom: Infinity };
+      for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+        const s = css(p);
+        if (s.overflowX === "visible" && s.overflowY === "visible") continue;
+        const r = p.getBoundingClientRect();
+        if (s.overflowX !== "visible") {
+          clip.left = Math.max(clip.left, r.left + p.clientLeft);
+          clip.right = Math.min(clip.right, r.left + p.clientLeft + p.clientWidth);
+        }
+        if (s.overflowY !== "visible") {
+          clip.top = Math.max(clip.top, r.top + p.clientTop);
+          clip.bottom = Math.min(clip.bottom, r.top + p.clientTop + p.clientHeight);
+        }
+      }
+      clips.set(el, clip);
+    }
+    const r = { left: Math.max(box.left, clip.left), right: Math.min(box.right, clip.right),
+      top: Math.max(box.top, clip.top), bottom: Math.min(box.bottom, clip.bottom) };
+    return r.left < r.right && r.top < r.bottom ? r : null;
+  };
+
   // 1. Прокрутка вбок.
   const docWidth = document.documentElement.scrollWidth;
   if (vw !== window.outerWidth && innerWidth !== document.documentElement.clientWidth) { /* скроллбар на ноутбуке — норма */ }
@@ -80,6 +107,7 @@ export function audit({ touch, scope }) {
 
   // 2. Текст: обрезан многоточием, строкой-ограничением или краем блока / экрана.
   const texts = [];
+  const fragments = [];
   const seen = new Set();
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   const range = document.createRange();
@@ -92,6 +120,10 @@ export function audit({ touch, scope }) {
     range.selectNodeContents(node);
     const rects = [...range.getClientRects()].filter(r => r.width > 0.5 && r.height > 0.5);
     if (!rects.length) continue;
+    if (!allowed(el)) for (const rect of rects) {
+      const box = visiblePart(el, rect);
+      if (box) fragments.push({ el, box, pin: pinned(el), text: node.data.trim().slice(0, 48) });
+    }
     const box = rects.reduce((a, r) => ({ left: Math.min(a.left, r.left), top: Math.min(a.top, r.top), right: Math.max(a.right, r.right), bottom: Math.max(a.bottom, r.bottom) }),
       { left: Infinity, top: Infinity, right: -Infinity, bottom: -Infinity });
     if (!seen.has(el)) { seen.add(el); texts.push({ el, box, text: node.data.trim().replace(/\s+/g, " ").slice(0, 48) }); }
@@ -124,7 +156,7 @@ export function audit({ touch, scope }) {
   }
 
   // 3. Наезды текста на текст.
-  const boxes = texts.filter(t => !allowed(t.el)).map(t => ({ ...t, pin: pinned(t.el) })).sort((a, b) => a.box.top - b.box.top);
+  const boxes = fragments.sort((a, b) => a.box.top - b.box.top);
   for (let i = 0; i < boxes.length; i++) {
     const a = boxes[i];
     for (let j = i + 1; j < boxes.length && boxes[j].box.top < a.box.bottom; j++) {
@@ -158,7 +190,10 @@ export function audit({ touch, scope }) {
   const ADORN = ".date-field,.field-money,.password-field,.ui-field,.field";
   const LIST = "ul,ol,[role=list],.list,.price-list,table,tbody";
   const common = (a, b) => { let e = a.parentElement; while (e && !e.contains(b)) e = e.parentElement; return e; };
-  const sorted = targets.filter(t => !inlineLink(t.el)).sort((a, b) => a.r.top - b.r.top);
+  const sorted = targets.filter(t => !inlineLink(t.el)).flatMap(t => {
+    const r = visiblePart(t.el, t.r);
+    return r ? [{ ...t, r }] : [];
+  }).sort((a, b) => a.r.top - b.r.top);
   for (let i = 0; i < sorted.length; i++) {
     const a = sorted[i];
     for (let j = i + 1; j < sorted.length && sorted[j].r.top < a.r.bottom + 8; j++) {
@@ -172,6 +207,9 @@ export function audit({ touch, scope }) {
       if (dx < -1 && dy < -1) { out.push({ kind: "Кнопки наезжают", text: `«${say(a.el)}» и «${say(b.el)}»`, where: where(c) }); continue; }
       const gap = dy < 0 ? dx : dx < 0 ? dy : Infinity;
       if (gap >= 7.5 || gap === Infinity) continue;
+      // Соседние ячейки одного календаря образуют сетку. Выше проверены и размер, и пересечения.
+      if (a.el.closest('[role="gridcell"]') && b.el.closest('[role="gridcell"]')
+        && c.closest('[role="grid"]')) continue;
       if (dx < 0 && c.matches(LIST) && [...c.children].findIndex(k => k.contains(a.el)) !== [...c.children].findIndex(k => k.contains(b.el))) continue; // строки списка через линию
       const da = a.el.closest("details.disclosure"), db = b.el.closest("details.disclosure");
       if (dx < 0 && da && db && da !== db && da.parentElement === db.parentElement && (da.nextElementSibling === db || db.nextElementSibling === da)) continue; // раскрывающиеся разделы одной группой через линию
@@ -269,7 +307,7 @@ async function run({ includeCabinet = true } = {}) {
           let problems;
           try { problems = await settle(url); }
           catch (error) { problems = [{ kind: "Не открылась", text: String(error.message ?? error).split("\n")[0].slice(0, 120), where: "—" }]; }
-          if (!problems) return false;
+          if (!problems) problems = [{ kind: "Не открылась", text: "Маршрут вернул ошибку HTTP", where: "—" }];
           if (process.env.N2_LAYOUT_SHOTS) {
             await mkdir(process.env.N2_LAYOUT_SHOTS, { recursive: true });
             await page.screenshot({ path: join(process.env.N2_LAYOUT_SHOTS, `${path.replace(/\W+/g, "-").replace(/^-|-$/g, "")}-${width}-${theme}.png`), fullPage: true });
