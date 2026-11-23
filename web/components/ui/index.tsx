@@ -139,8 +139,10 @@ export function Disclosure({ summary, children, icon, open, quiet, id }: {
 }
 
 export function initials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  return ((parts[0]?.[0] ?? "") + (parts[1]?.[0] ?? "")).toUpperCase() || "·";
+  // Первая буква — целым символом, без эмодзи и знаков (находка T3-07: «😀Лола» давала «��» и расхождение сервера и браузера).
+  const letter = (word: string) => Array.from(word).find(char => /\p{L}|\p{N}/u.test(char)) ?? "";
+  const parts = name.trim().split(/\s+/).map(letter).filter(Boolean);
+  return ((parts[0] ?? "") + (parts[1] ?? "")).toUpperCase() || "·";
 }
 
 export function Avatar({ name, size }: { name: string; size?: "sm" | "lg" }) {

@@ -316,7 +316,7 @@ function ServicesBlock({ data }: { data: Analytics }) {
     {data.visits >= MIN_VISITS && top
       ? <Finding base={`${visitsText(data.visits)}. Остаток — цена визита минус препараты, списанные на этот визит.`}>
         «{top.name}» даёт {pct(top.revenue, total)} % выручки ({mln(top.revenue)}).
-        {margins[0] && <> Из услуг с препаратами больше всего остаётся у «{margins[0].name}»: {mln(margins[0].after)}, это {pct(margins[0].after, margins[0].revenue)} % цены.</>}
+        {margins[0] && <> Из услуг с препаратами больше всего остаётся у услуги «{margins[0].name}»: {mln(margins[0].after)}, это {pct(margins[0].after, margins[0].revenue)} % цены.</>}
       </Finding>
       : <Few have={data.visits} need={MIN_VISITS} />}
     <div className="an-sub">

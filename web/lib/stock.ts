@@ -11,6 +11,8 @@ export type StockBatch = {
 export type StockProduct = {
   id: string; name: string; unit: string; quantity: number; value: number;
   used30: number; used90: number; used365: number; lastUsed: string | null;
+  /** Приёмов со списанием за 90 дней и первый расход вообще — прогноз «хватит на» только при достаточной истории (T3-11). */
+  uses90: number; firstUsed: string | null;
   monthly: { month: string; qty: number }[]; services: { name: string; count: number }[];
 };
 export type StockMove = {
@@ -57,14 +59,16 @@ export async function stockOverview(sql: TransactionSql, today: string): Promise
       left join lateral (select s.name from glow.charges ch join glow.services s on s.id = ch.service_id
         where ch.visit_id = v.id and ch.reversal_of is null limit 1) sc on true
       group by 1, 2 order by count(*) desc, 2`,
-    sql<{ product_id: string; d30: string; d90: string; d365: string; c30: string; cb30: string; last: string | null }[]>`
+    sql<{ product_id: string; d30: string; d90: string; d365: string; c30: string; cb30: string; last: string | null; uses90: number; first: string | null }[]>`
       select b.product_id,
         (-coalesce(sum(m.quantity_delta) filter (where m.recorded_on > ${today}::date - 30), 0))::text as d30,
         (-coalesce(sum(m.quantity_delta) filter (where m.recorded_on > ${today}::date - 90), 0))::text as d90,
         (-coalesce(sum(m.quantity_delta) filter (where m.recorded_on > ${today}::date - 365), 0))::text as d365,
         (-coalesce(sum(m.quantity_delta::bigint * m.unit_cost_sum) filter (where m.recorded_on > ${today}::date - 30), 0))::text as c30,
         (-coalesce(sum(m.quantity_delta::bigint * m.unit_cost_sum) filter (where m.recorded_on > ${today}::date - 60 and m.recorded_on <= ${today}::date - 30), 0))::text as cb30,
-        max(m.recorded_on) filter (where m.reversal_of is null and m.quantity_delta < 0)::text as last
+        max(m.recorded_on) filter (where m.reversal_of is null and m.quantity_delta < 0)::text as last,
+        (count(distinct m.visit_id) filter (where m.reversal_of is null and m.quantity_delta < 0 and m.recorded_on > ${today}::date - 90))::int as uses90,
+        min(m.recorded_on) filter (where m.reversal_of is null and m.quantity_delta < 0)::text as first
       from glow.stock_movements m join glow.batches b on b.id = m.batch_id
       where m.visit_id is not null group by 1`,
     sql<{ id: string; product_id: string; name: string; series: string; unit: string; day: string; delta: number; amount: string; client: string | null; client_id: string | null; reversal: string | null; reversible: boolean }[]>`
@@ -99,6 +103,7 @@ export async function stockOverview(sql: TransactionSql, today: string): Promise
     const s = spendBy.get(b.productId);
     byProduct.set(b.productId, { id: b.productId, name: b.name, unit: b.unit, quantity: b.quantity, value: b.value,
       used30: n(s?.d30 ?? 0), used90: n(s?.d90 ?? 0), used365: n(s?.d365 ?? 0), lastUsed: s?.last ?? null,
+      uses90: s?.uses90 ?? 0, firstUsed: s?.first ?? null,
       monthly: months.map(month => ({ month, qty: n(monthly.find(row => row.product_id === b.productId && row.month === month)?.qty ?? 0) })),
       services: services.filter(row => row.product_id === b.productId).map(row => ({ name: row.name, count: n(row.count) })) });
   }

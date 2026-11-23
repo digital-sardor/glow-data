@@ -44,6 +44,7 @@ const segmentHints: Partial<Record<Segment, string>> = {
 const PREFS = "glow-stock-view";
 const SOON_DAYS = 90, LOW_DAYS = 30;
 const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000);
+const addDays = (day: string, days: number) => new Date(Date.parse(day) + days * 86_400_000).toISOString().slice(0, 10);
 const plural = (n: number, one: string, few: string, many: string) => {
   const a = Math.abs(n) % 100, d = a % 10;
   return a > 10 && a < 20 ? many : d === 1 ? one : d >= 2 && d <= 4 ? few : many;
@@ -166,7 +167,10 @@ export function StockWorkspace({ data, initial, form }: { data: StockOverview; i
   const products = useMemo<ProductView[]>(() => data.products.map(p => {
     const batches = data.batches.filter(b => b.productId === p.id);
     const live = batches.filter(b => b.quantity > 0).sort((a, b) => a.expiry.localeCompare(b.expiry));
-    const daysLeft = p.used90 > 0 && p.quantity > 0 ? Math.floor(p.quantity / (p.used90 / 90)) : null;
+    // Прогноз — только при истории: не меньше трёх приёмов за 90 дней и первый расход не позже, чем 14 дней назад (T3-11).
+    const history = p.uses90 >= 3 && p.firstUsed !== null && p.firstUsed <= addDays(today, -14);
+    const span = p.firstUsed && p.firstUsed > addDays(today, -90) ? Math.max(14, daysBetween(p.firstUsed, today)) : 90;
+    const daysLeft = history && p.used90 > 0 && p.quantity > 0 ? Math.floor(p.quantity / (p.used90 / span)) : null;
     const expiredLive = live.filter(b => until(today, b) < 0).length;
     const soonLive = live.filter(b => { const left = until(today, b); return left >= 0 && left <= SOON_DAYS; }).length;
     const status: ProductView["status"] = p.quantity <= 0 ? "out" : expiredLive ? "expired" : daysLeft !== null && daysLeft < LOW_DAYS ? "low" : soonLive ? "soon" : "ok";
@@ -187,13 +191,15 @@ export function StockWorkspace({ data, initial, form }: { data: StockOverview; i
   const shownMoves = data.moves.filter(m => (matches(m.name) || matches(m.series) || (m.client && matches(m.client)))
     && (seg === "all" || data.batches.some(b => shownIds.has(b.id) && b.productId === m.productId && b.series === m.series)));
 
-  const total = products.reduce((all, p) => all + p.value, 0);
+  // Просроченные партии — не запас: в «Остатке на складе» их нет, они названы отдельно (T3-06).
+  const expiredValue = data.batches.filter(b => b.quantity > 0 && until(today, b) < 0).reduce((all, b) => all + b.value, 0);
+  const total = products.reduce((all, p) => all + p.value, 0) - expiredValue;
   const liveBatches = data.batches.filter(b => b.quantity > 0);
   const low = products.filter(p => p.status === "low").length;
   const soon = liveBatches.filter(b => { const left = until(today, b); return left >= 0 && left <= SOON_DAYS; });
   const expired = liveBatches.filter(b => until(today, b) < 0);
   const tiles: { id: string; label: string; value: string; money?: number; note: string; seg?: Segment; tone?: "warn" | "bad" }[] = [
-    { id: "value", label: "Остаток на складе", value: "", money: total, note: `${productsText(products.filter(p => p.quantity > 0).length)} · ${batchesText(liveBatches.length)}` },
+    { id: "value", label: "Остаток на складе", value: "", money: total, note: `${productsText(products.filter(p => p.quantity > 0).length)} · ${batchesText(liveBatches.length)}${expiredValue ? ` · без просрочки на ${sum(expiredValue)}` : ""}` },
     { id: "low", label: "Заканчивается", value: String(low), note: low ? "хватит меньше чем на 30 дней" : "запаса хватает", seg: "low", tone: low ? "warn" : undefined },
     { id: "soon", label: "Срок скоро", value: String(soon.length), note: expired.length ? `и ${expired.length} просрочено` : soon.length ? `на ${sum(soon.reduce((a, b) => a + b.value, 0))}` : "до 90 дней — нет",
       seg: expired.length && !soon.length ? "expired" : "soon", tone: expired.length ? "bad" : soon.length ? "warn" : undefined },
@@ -298,7 +304,7 @@ function ProductCards({ products, today, open, onOpen }: { products: ProductView
           <span className="st-card-value num">{p.value ? sum(p.value) : "—"}</span>
         </span>
         <span className="st-card-facts">
-          <span>{p.daysLeft !== null ? <>Хватит примерно на <b>{daysText(p.daysLeft)}</b></> : p.quantity > 0 ? "За 90 дней не расходовался" : p.lastUsed ? `Последний расход ${dateText(p.lastUsed)}` : "Не расходовался"}</span>
+          <span>{p.daysLeft !== null ? <>Хватит примерно на <b>{daysText(p.daysLeft)}</b></> : p.quantity > 0 ? (p.used90 > 0 ? "На сколько хватит — пока мало данных" : "За 90 дней не расходовался") : p.lastUsed ? `Последний расход ${dateText(p.lastUsed)}` : "Не расходовался"}</span>
           {p.nearest && <span>Ближайший срок <b className={until(today, p.nearest) < 0 ? "st-bad" : until(today, p.nearest) <= SOON_DAYS ? "st-warn" : undefined}>{dateText(p.nearest.expiry)}</b></span>}
         </span>
         <span className="st-spark-cap">Расход за 12 месяцев: {p.monthly.reduce((a, m) => a + m.qty, 0)} · {p.unit}</span>

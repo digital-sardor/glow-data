@@ -14,6 +14,11 @@ export async function quickAppointment(_: FormState, data: FormData) {
     }
 
     let clientId = existingId;
+    // Тот же человек дважды — частая ошибка (находка T3-09): новый клиент с таким же именем — только с подтверждением.
+    if (!clientId && data.get("confirmNew") !== "on") {
+      const [same] = await sql`select 1 from glow.clients where lower(btrim(name)) = lower(btrim(${name})) limit 1`;
+      if (same) throw new InputError("Клиент с таким именем уже есть. Выберите его из списка или отметьте, что это другой человек.");
+    }
     if (!clientId) {
       const [created] = await sql<{ id: string }[]>`insert into glow.clients (name) values (${name}) returning id`;
       clientId = created.id;
@@ -29,6 +34,10 @@ export async function saveClient(clientId: string | null, _: FormState, data: Fo
   return mutate(async sql => {
     const name = field(data, "name", 160, true);
     const phone = field(data, "phone", 64);
+    // Телефон — цифры, «+», пробелы, скобки и дефисы, от 5 до 15 цифр (находка T3-15: «abc 12» принимался).
+    if (phone && (!/^[+\d\s()\-]+$/.test(phone) || phone.replace(/\D/g, "").length < 5 || phone.replace(/\D/g, "").length > 15)) {
+      throw new InputError("Телефон — только цифры, «+», пробелы и дефисы, например +998 90 123-45-67.");
+    }
     const source = field(data, "source", 160);
     const contraindications = field(data, "contraindications");
     const notes = field(data, "notes");
@@ -50,9 +59,17 @@ export async function reschedule(id: string, _: FormState, data: FormData) {
   return mutate(async sql => {
     const day = dayField(data, "day");
     const time = timeField(data, "time");
+    const [before] = await sql<{ client_id: string; day: string; time: string }[]>`
+      select client_id, scheduled_on::text as day, to_char(scheduled_at, 'HH24:MI') as time from glow.appointments where id = ${id}`;
     const [updated] = await sql`update glow.appointments a set scheduled_on = ${day}, scheduled_at = ${time}
       where a.id = ${id} and not exists (select from glow.visits where appointment_id = a.id) returning id`;
     if (!updated) throw new InputError("Можно перенести только незавершённую запись.");
+    // След переноса в истории клиента (находка T1 № 7): заметка «было → стало».
+    if (before && (before.day !== day || before.time !== time)) {
+      const word = (value: string) => new Date(value + "T00:00:00Z").toLocaleDateString("ru-RU", { day: "numeric", month: "long", timeZone: "UTC" });
+      await sql`insert into glow.client_notes (client_id, body)
+        values (${before.client_id}, ${`Запись перенесена: ${word(before.day)}, ${before.time} → ${word(day!)}, ${time}`})`;
+    }
     return `/cabinet?day=${day}`;
   });
 }

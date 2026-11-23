@@ -85,8 +85,13 @@ export async function receiveBatch(_: FormState, data: FormData) {
     const expiry = dayField(data, "expiry");
     const cost = whole(data, "cost", { max: 999_999_999, label: "Себестоимость за единицу" });
     const quantity = whole(data, "quantity", { min: 1, max: 100_000, label: "Количество" });
-    let [product] = await sql<{ id: string; unit: string }[]>`select id, unit from glow.products where name = ${name}`;
-    if (product && product.unit !== unit) throw new InputError("Укажите ту же единицу, что у существующего препарата.");
+    // «ботокс » и «Ботокс» — один препарат, «Флакон» и «флакон» — одна единица (находка T3-10).
+    let [product] = await sql<{ id: string; unit: string }[]>`
+      select id, unit from glow.products where lower(btrim(name)) = lower(btrim(${name})) order by name = ${name} desc limit 1`;
+    if (product && product.unit.trim().toLowerCase() !== unit.trim().toLowerCase()) throw new InputError(`У этого препарата единица «${product.unit}». Укажите её же.`);
+    // Срок годности в прошлом — частая опечатка в годе (T3-06): принимаем только с подтверждением.
+    const [{ late }] = await sql<{ late: boolean }[]>`select ${expiry}::date < glow.business_date() as late`;
+    if (late && data.get("confirmExpired") !== "on") throw new InputError("Срок годности уже прошёл. Проверьте год или отметьте «Да, партия просрочена».");
     if (!product) {
       [product] = await sql<typeof product[]>`insert into glow.products (name, unit) values (${name}, ${unit}) returning id, unit`;
     }

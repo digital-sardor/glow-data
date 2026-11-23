@@ -214,11 +214,11 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
               </div>
               <div className={debt > ZERO ? "is-debt" : "is-zero"}>
                 <span>Долг</span><b data-testid="card-debt">{money(data.balance.debt)}</b>
-                {debt > ZERO ? <ActionLink href={`${back}?pay=1#payment`} size="sm" variant="primary" icon="cash" className="client-pay">Принять оплату</ActionLink>
-                  : <small className="client-money-note">Клиент ничего не должен</small>}
+                {/* Кнопка «Принять оплату» — одна, в «Сейчас важно» (находки T1 № 16, T3-12). */}
+                <small className="client-money-note">{debt > ZERO ? "За оказанные услуги" : "Клиент ничего не должен"}</small>
               </div>
             </div>
-            {debt > ZERO && <OnceHint id="debt">Долг остаётся, если клиент заплатил меньше стоимости. Закрыть его можно одной кнопкой «Принять оплату».</OnceHint>}
+
           </section>
 
           {pairs.length > 0 && <Section title="До и после" icon="compare" description="Последний визит с парой фото. Тяните шторку или выберите другой визит.">

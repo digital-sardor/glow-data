@@ -2,6 +2,7 @@ import { ActionLink, Input, MoneyInput, PageHeader, Row } from "../../../compone
 import { ProfileButton } from "../../../components/ui/profile-menu";
 import { MutationForm } from "../../../components/ui/mutation-form";
 import { StockWorkspace } from "../../../components/stock/workspace";
+import { ExpiryField } from "../../../components/stock/expiry-field";
 import { stockOverview } from "../../../lib/stock";
 import { businessClock, cabinet } from "../../../lib/practice";
 import { receiveBatch } from "../visit-actions";
@@ -23,7 +24,7 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
         <Input label="Серия партии" name="series" maxLength={80} required />
       </Row>
       <Row>
-        <Input label="Годен до" type="date" name="expiry" required />
+        <ExpiryField today={data.today} />
         <Input label="Количество" type="number" name="quantity" min={1} max={100000} required inputMode="numeric" />
       </Row>
       <MoneyInput label="Себестоимость единицы, сум" name="cost" max={999999999} required />

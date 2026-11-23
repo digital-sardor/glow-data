@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useId, useMemo, useState, type KeyboardEvent } from "react";
-import { Icon, Input, Row } from "../../components/ui";
+import { Icon, initials, Input, Row } from "../../components/ui";
 import { Sheet } from "../../components/ui/pickers";
 import { MutationForm } from "../../components/ui/mutation-form";
 import { nameMatches } from "../../lib/translit";
@@ -86,7 +86,7 @@ function QuickForm({ save, clients, services, day: initialDay, time: initialTime
     <div className={chosen ? "field ui-field combo is-chosen" : "field ui-field combo"}>
       <label htmlFor={listId + "-input"}>Клиент</label>
       {chosen ? <div className="combo-chosen">
-        <span className="avatar avatar-sm" aria-hidden="true">{chosen.name.split(/\s+/).map(part => part[0]).slice(0, 2).join("").toUpperCase()}</span>
+        <span className="avatar avatar-sm" aria-hidden="true">{initials(chosen.name)}</span>
         <span className="combo-chosen-text"><b>{chosen.name}</b><small>Выбран существующий клиент</small></span>
         <button type="button" className="btn btn-sm btn-quiet" onClick={() => setChosen(null)} id={listId + "-input"}>Другой</button>
         <input type="hidden" name="clientId" value={chosen.id} />
@@ -103,7 +103,8 @@ function QuickForm({ save, clients, services, day: initialDay, time: initialTime
           </li>)}
         </ul>}
         <p className={exact ? "field-hint field-warn" : "field-hint"}>
-          {exact ? <>Клиент «{exact.name}» уже есть. <button type="button" className="link-btn" onClick={() => choose(exact)}>Выбрать его</button>, чтобы не создавать второго.</>
+          {exact ? <>Клиент «{exact.name}» уже есть. <button type="button" className="link-btn" onClick={() => choose(exact)}>Выбрать его</button>, чтобы не создавать второго.
+            <label className="check-row"><input type="checkbox" name="confirmNew" required />Нет, это другой человек — создать нового</label></>
             : matches.length ? "Выберите из списка или продолжайте ввод — новый клиент создастся вместе с записью."
             : text.trim().length >= 2 ? "Такого клиента нет — новый создастся вместе с записью." : "Начните вводить — покажем похожих клиентов."}
         </p>

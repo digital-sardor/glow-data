@@ -116,9 +116,10 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   const nowAgreements = dueAgreements.filter(item => !(item.to !== null && item.to < clock.day));
   const upcoming = data.agreements.filter(item => item.from && item.from > clock.day);
   // «Кому написать» (находка U): видны три самых срочных, остальное — под «Ещё N».
-  const urgent = [...lateAgreements, ...nowAgreements, ...upcoming];
-  const shown = new Set(urgent.slice(0, 3).map(item => item.id));
-  const rest = urgent.slice(3);
+  // Срок которых пришёл — видны все (находка T1 № 10: просроченные не прячутся под «Ещё»); будущие — до трёх строк всего.
+  const due = [...lateAgreements, ...nowAgreements];
+  const shown = new Set([...due, ...upcoming.slice(0, Math.max(0, 3 - due.length))].map(item => item.id));
+  const rest = upcoming.filter(item => !shown.has(item.id));
   // Текущая запись и следующая за ней выделяются; завершённые — тише.
   const states = data.appointments.map(item => {
     const start = minutesOf(item.time);
@@ -222,13 +223,13 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         </Section>
       </div>
       <div className="col col-sticky">
-        <Section className="order-2" title="Кому написать" id="agreements" icon="agreement" count={data.agreements.length}
-          description={data.agreements.length ? `Срок пришёл: ${dueAgreements.length}${lateAgreements.length ? `, из них просрочено ${lateAgreements.length}` : ""}` : undefined}>
+        <Section className="order-2" title="Кому написать" id="agreements" icon="agreement" count={dueAgreements.length || undefined}
+          description={data.agreements.length ? `${dueAgreements.length ? `Пора: ${dueAgreements.length}${lateAgreements.length ? `, из них просрочено ${lateAgreements.length}` : ""}` : "Сейчас писать некому"}${upcoming.length ? ` · позже ещё ${upcoming.length}` : ""}` : undefined}>
           {data.agreements.length ? <>
             <AgreementGroup title="Срок прошёл" items={lateAgreements.filter(item => shown.has(item.id))} day={day} today={clock.day} tone="warn" />
             <AgreementGroup title="Пора написать" items={nowAgreements.filter(item => shown.has(item.id))} day={day} today={clock.day} />
             <AgreementGroup title="Скоро" items={upcoming.filter(item => shown.has(item.id))} day={day} today={clock.day} tone="quiet" />
-            {rest.length > 0 && <Disclosure summary={`Ещё ${rest.length}`} icon="window" quiet>
+            {rest.length > 0 && <Disclosure summary={`Позже ещё ${rest.length}`} icon="window" quiet>
               <ul>{rest.map(agreement => <AgreementRow key={agreement.id} agreement={agreement} day={day} today={clock.day} />)}</ul>
             </Disclosure>}
           </> : <Empty icon="agreement" title="Открытых договорённостей пока нет.">Сюда попадают клиенты, которым пора напомнить о процедуре. Договорённость создаётся при закрытии приёма.</Empty>}

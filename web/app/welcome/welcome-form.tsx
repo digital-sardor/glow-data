@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { Notice } from "../../components/ui";
 import { welcome } from "../cabinet/profile-actions";
+import { russianValidity } from "../../components/ui/validity";
 
 export function WelcomeForm() {
   const [state, action, pending] = useActionState(welcome, { error: "" });
@@ -13,7 +14,7 @@ export function WelcomeForm() {
         <h1>Как вас зовут?</h1>
         <p className="small muted">Кабинет создан. Имя будет в меню профиля. Название кабинета — по желанию, его можно поменять позже.</p>
       </div>
-      <form action={action} className="stack" aria-busy={pending}>
+      <form action={action} className="stack" aria-busy={pending} {...russianValidity}>
         <div className="field">
           <label htmlFor="owner_name">Ваше имя</label>
           <input id="owner_name" name="owner_name" autoComplete="name" maxLength={60} required autoFocus placeholder="Например, Нигора Саидова" />

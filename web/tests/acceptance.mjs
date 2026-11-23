@@ -27,7 +27,7 @@ try {
   await booking.tap();
   const appointmentUrl = `/cabinet/appointments/${ids.appointment}`;
   const previous = page.getByRole("region", { name: "Прошлый визит" });
-  await previous.getByText(/Препарат курса · Партия A · 1 \(шприц\)/).waitFor();
+  await previous.getByText(/Препарат курса · Партия A · 1\s?шприц/).waitFor();
   await previous.getByRole("link", { name: "Фото после · Учебный кадр", exact: true }).tap();
   // На экране приёма теперь есть миниатюры фото, поэтому сначала ждём сам переход.
   await page.waitForURL(url => url.pathname.endsWith(ids.previousPhoto)).catch(() => {});
@@ -58,7 +58,7 @@ try {
   await doubleSubmit(page, finish.getByRole("button", { name: "Завершить", exact: true }));
 
   const receipt = page.getByRole("region", { name: "Приём завершён" });
-  await receipt.getByText(/Препарат курса · Партия B · 1 \(шприц\)/).waitFor();
+  await receipt.getByText(/Препарат курса · Партия B · 1\s?шприц/).waitFor();
   const closeSeconds = (performance.now() - closing) / 1000;
   assert.ok(closeSeconds < 45);
   await checkAmounts(page, { "remaining-advance": 1000000, "remaining-debt": 0 });

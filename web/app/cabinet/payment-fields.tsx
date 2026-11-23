@@ -33,7 +33,7 @@ export function PaymentKindAmount({ advance, amount: initial, autoFocus, kind: i
       <Icon name="warn" />
       <div>
         <b>Возврат больше аванса на {sum(over)}</b>
-        <p>{advance > 0 ? `В авансе ${sum(advance)}, возвращаете ${sum(value)}.` : `Аванса нет, возвращаете ${sum(value)}.`} Разница уйдёт клиенту в долг. Так бывает, например, при возврате за оказанную услугу.</p>
+        <p>{advance > 0 ? `В авансе ${sum(advance)}, возвращаете ${sum(value)}.` : `Аванса нет, возвращаете ${sum(value)}.`} Клиент останется должен вам {sum(over)}. Так бывает, например, при возврате за оказанную услугу.</p>
         <label className="check-row"><input type="checkbox" name="confirmOver" required /><span>Да, вернуть больше аванса</span></label>
       </div>
     </div>}

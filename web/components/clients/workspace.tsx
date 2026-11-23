@@ -536,7 +536,7 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial, aside }
       </div>
     </Sheet>
 
-    <Sheet open={sheet === "tag"} onClose={() => setSheet("")} title={`Метка для ${clientsText(picked.size)}`}>
+    <Sheet open={sheet === "tag"} onClose={() => setSheet("")} title={`Метка для ${picked.size} ${picked.size % 10 === 1 && picked.size % 100 !== 11 ? "клиента" : "клиентов"}`}>
       <TagForm ids={[...picked]} tags={tags} back={pageUrl()} />
     </Sheet>
 

@@ -343,3 +343,24 @@ html .refund-warn:has(> .check-row) { flex-direction: column; }
 html .refund-warn:has(> .check-row) > p { display: flex; gap: 10px; margin: 0; }
 html .refund-warn .check-row, html .refund-warn .check-row * { overflow-wrap: normal; word-break: normal; hyphens: manual; }
 html .refund-warn > .check-row { width: 100%; }
+/* 15. Находки тестировщиков (G2). */
+/* T2-05: на сенсорном экране область нажатия не меньше 44 px — рисунок элементов не меняется. */
+@media (pointer: coarse) {
+  html :is(.chip, .seg a, .seg button, .link-btn, .term, .cl-views button, .once-hint button) { position: relative; }
+  html :is(.chip, .seg a, .seg button, .link-btn, .term, .cl-views button, .once-hint button)::after {
+    content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%);
+  }
+  /* T2-11: настоящие поля даты и списки — 16 px, иначе iPhone увеличивает страницу при фокусе. */
+  html .date-field input, html .select-native { font-size: 16px; }
+}
+/* T2-09: «сум» в плитках не мельче 11 px. */
+html .kpi .kpi-value .unit { font-size: max(0.6875rem, 0.62em); }
+/* T2-06: в ряду плиток подписи одной высоты — числа стоят на одной линии. */
+html .kpis .kpi dt { min-height: 2.5em; align-items: flex-start; }
+/* T2-19 и T2-20: длинное имя и длинная услуга переносятся, а не вылезают и не режутся. */
+html .page-head h1 { overflow-wrap: anywhere; }
+html .svc-sum b, html .svc-sum span { white-space: normal; overflow-wrap: anywhere; }
+/* Отменённые и «не пришла» под расписанием дня. */
+html .appts-dropped { margin-top: 10px; }
+html .appts-dropped .appt { opacity: 0.8; }
+html .tfoot-note { color: var(--ink-3); font-weight: 550; }
