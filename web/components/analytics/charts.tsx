@@ -174,7 +174,7 @@ export function Heat({ rows, cols, unit, caption, rowHead }: {
       <div className="heat-grid" style={{ gridTemplateColumns: `minmax(44px, auto) repeat(${cols.length}, minmax(16px, 1fr))` }}
         onPointerLeave={event => event.pointerType === "mouse" && setActive(null)}>
         <span className="heat-corner" aria-hidden="true">{rowHead}</span>
-        {cols.map((col, index) => <span key={index} className="heat-col" aria-hidden="true">{index % (cols.length > 12 ? 5 : 1) === 0 || index === cols.length - 1 ? col : ""}</span>)}
+        {cols.map((col, index) => <span key={index} className="heat-col" aria-hidden="true">{index % (cols.length > 12 ? 5 : 1) === 0 || index === cols.length - 1 ? col.replace(/:00$/, "") : ""}</span>)}
         {rows.map((row, r) => <div key={r} className="heat-row" style={{ display: "contents" }}>
           <span className="heat-label">{row.label}</span>
           {row.values.map((cell, c) => cell === null
