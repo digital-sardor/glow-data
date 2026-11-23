@@ -58,4 +58,8 @@ async function testDemoData() {
   }
 }
 
-await testDemoData();
+if (!args.includes("--speed-only")) await testDemoData();
+if (!args.includes("--data-only")) {
+  const { benchmarkDemoCabinet } = await import("../scripts/benchmark-demo-cabinet.mjs");
+  await benchmarkDemoCabinet({ explain: args.includes("--explain"), sqlOnly: args.includes("--sql-only") });
+}
