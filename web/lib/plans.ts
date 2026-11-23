@@ -10,7 +10,7 @@ export const planLabels = { active: "Активный", completed: "Заверш
 export type StepStatus = keyof typeof stepLabels;
 export type PlanStatus = keyof typeof planLabels;
 export type PlanStep = {
-  id: string; position: number; service: string; from: string | null; to: string | null;
+  id: string; position: number; service: string; minutes: number | null; from: string | null; to: string | null;
   estimate: string | null; status: StepStatus; appointment: string | null;
 };
 export type Plan = { id: string; name: string; status: PlanStatus; steps: PlanStep[] };
@@ -21,7 +21,7 @@ export function plansFor(sql: TransactionSql, clientId: string) {
   return sql<Plan[]>`
     select p.id, p.name, p.status, coalesce(steps.rows, '[]') as steps
     from glow.plans p left join lateral (
-      select jsonb_agg(jsonb_build_object('id', s.id, 'position', s.position, 'service', service.name,
+      select jsonb_agg(jsonb_build_object('id', s.id, 'position', s.position, 'service', service.name, 'minutes', service.minutes,
         'from', s.window_from, 'to', s.window_to, 'estimate', s.estimate_sum::text,
         'status', s.status, 'appointment', a.id) order by s.position) as rows
       from glow.plan_steps s join glow.services service on service.id = s.service_id

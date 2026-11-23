@@ -1,7 +1,7 @@
 import type { TransactionSql } from "postgres";
 
 /* «Препараты» (D-038): только чтение. Все запросы идут внутри cabinet() — общее ограничение кабинетом.
-   Учёт не меняется: остатки — из glow.batch_balances, расход — из движений с приёмом (обратные записи гасят расход сами). */
+   Учёт не меняется: остатки — из glow.stock2_balances, расход — из движений с приёмом (обратные записи гасят расход сами). */
 
 export type StockBatch = {
   id: string; productId: string; name: string; series: string; expiry: string; unit: string;
@@ -30,52 +30,52 @@ export async function stockOverview(sql: TransactionSql, today: string): Promise
   const [batches, received, trace, monthly, services, spend, moves] = await Promise.all([
     sql<{ id: string; product_id: string; name: string; series: string; expiry: string; unit: string; cost: string; quantity: string; value: string }[]>`
       select id, product_id, name, series, expires_on::text as expiry, unit, unit_cost_sum::text as cost, quantity::text, value_sum::text as value
-      from glow.batch_balances order by name, expires_on, series`,
+      from glow.stock2_balances order by name, expires_on, series`,
     // Приход партии: положительные движения без приёма, за вычетом отменённых приходов.
     sql<{ batch_id: string; qty: string; first: string | null }[]>`
       select batch_id, sum(quantity_delta)::text as qty, min(recorded_on) filter (where reversal_of is null)::text as first
-      from glow.stock_movements where visit_id is null group by batch_id`,
+      from glow.stock2_movements where kind = 'receipt' group by batch_id`,
     // Прослеживаемость серии: кому и когда введено (обратные записи по приёму уже вычтены).
     sql<{ batch_id: string; visit_id: string; client_id: string; client: string; day: string; qty: string }[]>`
       select m.batch_id, m.visit_id, m.client_id, c.name as client, min(m.recorded_on)::text as day, (-sum(m.quantity_delta))::text as qty
-      from glow.stock_movements m join glow.clients c on c.id = m.client_id
+      from glow.stock2_movements m join glow.clients c on c.id = m.client_id
       where m.visit_id is not null
       group by m.batch_id, m.visit_id, m.client_id, c.name having sum(m.quantity_delta) < 0
       order by min(m.recorded_on) desc`,
     sql<{ product_id: string; month: string; qty: string }[]>`
       select b.product_id, to_char(date_trunc('month', m.recorded_on), 'YYYY-MM') as month, (-sum(m.quantity_delta))::text as qty
-      from glow.stock_movements m join glow.batches b on b.id = m.batch_id
+      from glow.stock2_movements m join glow.batches b on b.id = m.batch_id
       where m.visit_id is not null and m.recorded_on > (${today}::date - interval '12 months')
       group by 1, 2`,
     // В каких услугах расходуется: услуга записи или начисления этого приёма.
     sql<{ product_id: string; name: string; count: string }[]>`
       with used as (
-        select b.product_id, m.visit_id from glow.stock_movements m join glow.batches b on b.id = m.batch_id
+        select b.product_id, m.visit_id from glow.stock2_movements m join glow.batches b on b.id = m.batch_id
         where m.visit_id is not null group by 1, 2 having sum(m.quantity_delta) < 0
       )
       select u.product_id, coalesce(sa.name, sc.name, 'Без услуги') as name, count(*)::text as count
       from used u join glow.visits v on v.id = u.visit_id
       left join glow.appointments a on a.id = v.appointment_id left join glow.services sa on sa.id = a.service_id
       left join lateral (select s.name from glow.charges ch join glow.services s on s.id = ch.service_id
-        where ch.visit_id = v.id and ch.reversal_of is null limit 1) sc on true
+        where sa.id is null and ch.visit_id = v.id and ch.reversal_of is null limit 1) sc on true
       group by 1, 2 order by count(*) desc, 2`,
     sql<{ product_id: string; d30: string; d90: string; d365: string; c30: string; cb30: string; last: string | null; uses90: number; first: string | null }[]>`
       select b.product_id,
         (-coalesce(sum(m.quantity_delta) filter (where m.recorded_on > ${today}::date - 30), 0))::text as d30,
         (-coalesce(sum(m.quantity_delta) filter (where m.recorded_on > ${today}::date - 90), 0))::text as d90,
         (-coalesce(sum(m.quantity_delta) filter (where m.recorded_on > ${today}::date - 365), 0))::text as d365,
-        (-coalesce(sum(m.quantity_delta::bigint * m.unit_cost_sum) filter (where m.recorded_on > ${today}::date - 30), 0))::text as c30,
-        (-coalesce(sum(m.quantity_delta::bigint * m.unit_cost_sum) filter (where m.recorded_on > ${today}::date - 60 and m.recorded_on <= ${today}::date - 30), 0))::text as cb30,
+        (-coalesce(sum(m.amount_delta_sum) filter (where m.recorded_on > ${today}::date - 30), 0))::text as c30,
+        (-coalesce(sum(m.amount_delta_sum) filter (where m.recorded_on > ${today}::date - 60 and m.recorded_on <= ${today}::date - 30), 0))::text as cb30,
         max(m.recorded_on) filter (where m.reversal_of is null and m.quantity_delta < 0)::text as last,
         (count(distinct m.visit_id) filter (where m.reversal_of is null and m.quantity_delta < 0 and m.recorded_on > ${today}::date - 90))::int as uses90,
         min(m.recorded_on) filter (where m.reversal_of is null and m.quantity_delta < 0)::text as first
-      from glow.stock_movements m join glow.batches b on b.id = m.batch_id
+      from glow.stock2_movements m join glow.batches b on b.id = m.batch_id
       where m.visit_id is not null group by 1`,
     sql<{ id: string; product_id: string; name: string; series: string; unit: string; day: string; delta: number; amount: string; client: string | null; client_id: string | null; reversal: string | null; reversible: boolean }[]>`
-      select m.id, b.product_id, p.name, b.series, p.unit, m.recorded_on::text as day, m.quantity_delta as delta,
-        (m.quantity_delta::bigint * m.unit_cost_sum)::text as amount, c.name as client, c.id as client_id,
-        m.reversal_of as reversal, m.reversal_of is null and not exists (select from glow.stock_movements where reversal_of = m.id) as reversible
-      from glow.stock_movements m join glow.batches b on b.id = m.batch_id
+      select m.id, b.product_id, p.name, b.series, p.unit, m.recorded_on::text as day, m.quantity_delta::double precision as delta,
+        (m.amount_delta_sum)::text as amount, c.name as client, c.id as client_id,
+        m.reversal_of as reversal, m.reversal_of is null and not exists (select from glow.stock2_movements where reversal_of = m.id) as reversible
+      from glow.stock2_movements m join glow.batches b on b.id = m.batch_id
       join glow.products p on p.id = b.product_id left join glow.clients c on c.id = m.client_id
       order by m.recorded_on desc, m.id`,
   ]);

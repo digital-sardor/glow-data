@@ -1,5 +1,8 @@
 "use server";
 
+import { readBookingDetails } from "../../features/schedule/booking";
+import { insertAppointment } from "../../lib/book-appointment";
+
 import { dateWindow, dayField, field, formId, InputError, mutate, serviceByName, timeField, type FormState } from "../../lib/practice";
 
 export async function quickAppointment(_: FormState, data: FormData) {
@@ -24,8 +27,7 @@ export async function quickAppointment(_: FormState, data: FormData) {
       clientId = created.id;
     }
     const service = await serviceByName(sql, serviceName);
-    await sql`insert into glow.appointments (client_id, service_id, scheduled_on, scheduled_at)
-      values (${clientId}, ${service}, ${day}, ${time})`;
+    await insertAppointment(sql, data, { clientId: clientId!, serviceId: service, day: day!, time });
     return `/cabinet?day=${day}`;
   });
 }
@@ -59,13 +61,17 @@ export async function reschedule(id: string, _: FormState, data: FormData) {
   return mutate(async sql => {
     const day = dayField(data, "day");
     const time = timeField(data, "time");
-    const [before] = await sql<{ client_id: string; day: string; time: string }[]>`
-      select client_id, scheduled_on::text as day, to_char(scheduled_at, 'HH24:MI') as time from glow.appointments where id = ${id}`;
+    const [before] = await sql<{ client_id: string; service_id: string | null; day: string; time: string }[]>`
+      select client_id, service_id, scheduled_on::text as day, to_char(scheduled_at, 'HH24:MI') as time from glow.appointments where id = ${id}`;
+    if (!before) throw new InputError("Запись не найдена.");
+    const details = data.get("durationMinutes") ? await readBookingDetails(sql, data, { day: day!, time, serviceId: before.service_id }) : null;
+    const duration = details?.durationMinutes;
     const [updated] = await sql`update glow.appointments a set scheduled_on = ${day}, scheduled_at = ${time}
+      ${duration ? sql`, duration_minutes = ${duration}` : sql``}
       where a.id = ${id} and not exists (select from glow.visits where appointment_id = a.id) returning id`;
     if (!updated) throw new InputError("Можно перенести только незавершённую запись.");
     // След переноса в истории клиента (находка T1 № 7): заметка «было → стало».
-    if (before && (before.day !== day || before.time !== time)) {
+    if (before.day !== day || before.time !== time) {
       const word = (value: string) => new Date(value + "T00:00:00Z").toLocaleDateString("ru-RU", { day: "numeric", month: "long", timeZone: "UTC" });
       await sql`insert into glow.client_notes (client_id, body)
         values (${before.client_id}, ${`Запись перенесена: ${word(before.day)}, ${before.time} → ${word(day!)}, ${time}`})`;

@@ -5,6 +5,16 @@ import { withTestCabinet } from "./helpers/n2-cabinet.mjs";
 import { checkIsolation } from "./helpers/n2-isolation.mjs";
 import { authenticate, base, browserForTest } from "./local.mjs";
 
+async function compareChoices(page, count) {
+  await page.goto("/cabinet/finances?p=this-month&cmp=year");
+  await page.getByRole("button", { name: /Изменить период и сравнение/ }).click();
+  const group = page.getByRole("radiogroup", { name: "С чем сравнить" });
+  await group.waitFor();
+  assert.equal(await group.getByRole("radio").count(), count);
+  assert.match(await group.locator('[aria-checked="true"]').innerText(), count === 1 ? /предыдущ/i : /год назад/i);
+  await page.keyboard.press("Escape");
+}
+
 await checkIsolation();
 await withTestCabinet("core", async user => {
   const browser = await browserForTest();
@@ -36,6 +46,7 @@ await withTestCabinet("core", async user => {
         }
       }
     }
+    await compareChoices(page, 1);
     await page.goto("/cabinet/analytics");
     await page.getByText("Приёмов в кабинете", { exact: false }).waitFor();
     const lock = page.getByRole("region", { name: "Аналитика — в Pro" });
@@ -45,6 +56,7 @@ await withTestCabinet("core", async user => {
     await page.locator('form[aria-busy="false"] button[value="pro"][aria-checked="true"]').waitFor();
     await page.goto("/cabinet/analytics");
     await page.getByText("Аналитика появится после первых приёмов", { exact: true }).waitFor();
+    await compareChoices(page, 4);
     await user.inCabinet(async sql => {
       const [pref] = await sql`select value from glow.cabinet_prefs where key = 'cabinet-tier'`;
       assert.equal(pref.value, "pro");

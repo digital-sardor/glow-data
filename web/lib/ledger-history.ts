@@ -28,11 +28,11 @@ export type StockEntry = {
 
 export function stockEntries(sql: TransactionSql) {
   return sql<StockEntry[]>`
-    select m.id, p.name, b.series, p.unit, m.recorded_on::text as day, m.quantity_delta as delta,
-      m.quantity_delta::bigint * m.unit_cost_sum as amount, c.name as client,
+    select m.id, p.name, b.series, p.unit, m.recorded_on::text as day, m.quantity_delta::double precision as delta,
+      m.amount_delta_sum as amount, c.name as client,
       m.reversal_of as reversal, m.reversal_of is null
-        and not exists (select from glow.stock_movements where reversal_of = m.id) as reversible
-    from glow.stock_movements m join glow.batches b on b.id = m.batch_id
+        and not exists (select from glow.stock2_movements where reversal_of = m.id) as reversible
+    from glow.stock2_movements m join glow.batches b on b.id = m.batch_id
     join glow.products p on p.id = b.product_id left join glow.clients c on c.id = m.client_id
     order by m.recorded_on desc, m.id`;
 }

@@ -89,8 +89,8 @@ async function visitsIn(sql: TransactionSql, range: Range) {
         (array_agg(service_id order by amount_sum desc) filter (where reversal_of is null))[1] as service
       from glow.charges where visit_id is not null group by visit_id
     ), costs as (
-      select visit_id, sum(-quantity_delta::bigint * unit_cost_sum) as cost
-      from glow.stock_movements where visit_id is not null group by visit_id
+      select visit_id, sum(-amount_delta_sum) as cost
+      from glow.stock2_movements where visit_id is not null group by visit_id
     )
     select v.id, v.client_id as client, v.visited_on::text as day, extract(hour from a.scheduled_at)::int as hour,
       coalesce(p.price, 0)::text as price, coalesce(c.cost, 0)::text as cost, coalesce(p.service, a.service_id) as service

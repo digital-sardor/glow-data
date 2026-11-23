@@ -9,7 +9,7 @@ const config: NextConfig = {
   // The dev debug stream can break concurrent Server Action responses.
   experimental: { reactDebugChannel: false },
   logging: {
-    incomingRequests: { ignore: [/^\/api\/records\/photos\//] },
+    incomingRequests: { ignore: [/^\/api\/records\/photos\//, /^\/api\/schedule\//, /^\/(booking|review)\//] },
     serverFunctions: false,
   },
 };

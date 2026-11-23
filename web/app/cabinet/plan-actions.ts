@@ -1,5 +1,7 @@
 "use server";
 
+import { insertAppointment } from "../../lib/book-appointment";
+
 import { addPlanStep, editableSteps, planLabels, type StepStatus } from "../../lib/plans";
 import {
   dateWindow, dayField, field, InputError, mutate, serviceByName, timeField, whole, type FormState,
@@ -62,10 +64,8 @@ export async function bookPlanStep(clientId: string, stepId: string, _: FormStat
     if (step.plan_status !== "active" || !["proposed", "agreed", "postponed"].includes(step.status)) {
       throw new InputError("Выберите доступный шаг активного плана.");
     }
-    const [created] = await sql<{ id: string }[]>`
-      insert into glow.appointments (client_id, service_id, plan_step_id, scheduled_on, scheduled_at)
-      values (${clientId}, ${step.service_id}, ${stepId}, ${day}, ${time}) returning id`;
+    const id = await insertAppointment(sql, data, { clientId, serviceId: step.service_id, stepId, day: day!, time });
     await sql`update glow.plan_steps set status = 'booked' where id = ${stepId}`;
-    return `/cabinet/appointments/${created.id}`;
+    return `/cabinet/appointments/${id}`;
   });
 }

@@ -8,7 +8,7 @@ type AppointmentProps = DateProps & { appointmentId: string; clientId: string; v
 type PeriodProps = { date: string; from: string; to: string; clientId: string | null };
 
 export type SlotProps = {
-  today: DateProps;
+  today: DateProps & { view?: "day" | "week" | "month" };
   todayEnd: DateProps;
   appointment: AppointmentProps;
   appointmentFields: AppointmentProps;

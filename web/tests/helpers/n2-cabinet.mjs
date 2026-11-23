@@ -4,7 +4,7 @@ import { randomBytes, scrypt } from "node:crypto";
 import { promisify } from "node:util";
 import postgres from "postgres";
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
-import { credentials, query } from "../local.mjs";
+import { cleanCabinet, credentials, query } from "../local.mjs";
 import { localStorage } from "../../scripts/local-s3.mjs";
 
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
@@ -24,18 +24,7 @@ export async function disposeTestCabinet(email) {
       }
     } finally { storage.destroy(); }
   }
-  // Для очистки тестовой базы отключены триггеры неизменяемых проводок, только до COMMIT.
-  query(`begin;
-    set local session_replication_role = replica;
-    delete from glow.sessions where account_id in (select id from glow.accounts where cabinet_id = '${id}');
-    delete from glow.auth_attempts where email = '${email}';
-    select format('delete from %I.%I where cabinet_id = %L', n.nspname, t.relname, '${id}')
-      from pg_class t join pg_namespace n on n.oid = t.relnamespace
-      join pg_attribute a on a.attrelid = t.oid and a.attname = 'cabinet_id' and not a.attisdropped
-      where n.nspname = 'glow' and t.relkind in ('r','p') and not t.relispartition
-    \\gexec
-    delete from glow.cabinets where id = '${id}';
-    commit;`);
+  cleanCabinet(email);
 }
 
 export async function withTestCabinet(label, work) {

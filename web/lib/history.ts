@@ -21,9 +21,9 @@ export function visitHistory(sql: TransactionSql, clientId: string, visitId: str
     ) s on true
     left join lateral (
       select jsonb_agg(jsonb_build_object('id', m.id, 'name', p.name, 'unit', p.unit, 'series', b.series,
-        'quantity', -m.quantity_delta, 'reversed', exists (select from glow.stock_movements where reversal_of = m.id))
+        'quantity', -m.quantity_delta, 'reversed', exists (select from glow.stock2_movements where reversal_of = m.id))
         order by m.id) as lines
-      from glow.stock_movements m join glow.batches b on b.id = m.batch_id join glow.products p on p.id = b.product_id
+      from glow.stock2_movements m join glow.batches b on b.id = m.batch_id join glow.products p on p.id = b.product_id
       where m.visit_id = v.id and m.reversal_of is null
     ) m on true
     left join lateral (

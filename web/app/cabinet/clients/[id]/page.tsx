@@ -1,3 +1,5 @@
+import { can } from "../../../../lib/features";
+import { workHours } from "../../../../features/schedule";
 import { FeatureSlot } from "../../../../features/tier/outlet";
 import "../../../../components/clients/clients.css";
 import Link from "next/link";
@@ -60,7 +62,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
     const [summary] = await clientSummaries(sql, clock.day, id);
     if (!summary) notFound();
     return {
-      clock, summary,
+      clock, summary, rules: await can("schedule", sql) ? await workHours(undefined, undefined, sql) : null,
       tags: await cabinetTags(sql),
       notes: await clientNotes(sql, id),
       plans: await plansFor(sql, id),
@@ -335,7 +337,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
 
       {/* ---------- План ---------- */}
       <div className="stack">
-        <ClientPlans clientId={id} plans={[...data.plans]} clock={data.clock} />
+        <ClientPlans clientId={id} plans={[...data.plans]} clock={data.clock} rules={data.rules} />
       </div>
 
       {/* ---------- Фото ---------- */}

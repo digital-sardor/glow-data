@@ -1,3 +1,6 @@
+import { can, features } from "../../../lib/features";
+import { workHours } from "../../../features/schedule";
+import { endTime } from "../../../features/schedule/time";
 import { FeatureSlot } from "../../../features/tier/outlet";
 import Link from "next/link";
 import { Reveal } from "../../../components/ui/reveal";
@@ -12,7 +15,7 @@ import { PREF, readPrefs } from "../../../lib/prefs";
 import { FirstStepsCard, FirstStepsLine } from "../first-steps-card";
 
 type Appointment = {
-  id: string; client_id: string; name: string; time: string; service: string | null; minutes: number | null;
+  id: string; client_id: string; name: string; time: string; service: string | null; minutes: number | null; confirmed: boolean;
   visit_id: string | null; balance: string; price: string | null; status: "booked" | "cancelled" | "no_show";
 };
 type Agreement = { id: string; client_id: string; name: string; note: string; from: string | null; to: string | null };
@@ -60,12 +63,15 @@ const nextSlot = (time: string) => {
   return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 };
 
-export default async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: string; client?: string; steps?: string }> }) {
-  const { day: requested, client: preset, steps: askSteps } = await searchParams;
+export default async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: string; client?: string; steps?: string; time?: string; minutes?: string; view?: string }> }) {
+  const { day: requested, client: preset, steps: askSteps, time: requestedTime, minutes: requestedMinutes, view: requestedView } = await searchParams;
   const data = await cabinet(async sql => {
     const prefs = await readPrefs(sql);
     const financesSeen = prefs.get(PREF.financesSeen) === "1";
     const stepsHidden = prefs.get(PREF.stepsHidden) === "1";
+    const scheduleOn = await can("schedule", sql);
+    const rules = scheduleOn ? await workHours(undefined, undefined, sql) : null;
+    const duration = scheduleOn ? sql`coalesce(a.duration_minutes, s.minutes, 60)` : sql`s.minutes`;
     const clock = await businessClock(sql);
     const day = typeof requested === "string" && validDay(requested) ? requested : clock.day;
     const monday = addDays(day, -((new Date(day + "T00:00:00Z").getUTCDay() + 6) % 7));
@@ -74,11 +80,11 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       select a.id from glow.appointments a where a.status = 'booked' and not exists (select from glow.visits v where v.appointment_id = a.id)
       order by abs(a.scheduled_on - ${clock.day}::date), a.scheduled_at limit 1`;
     return {
-      clock, day, monday, steps, stepsHidden, openAppointment: open ? `/cabinet/appointments/${open.id}` : null,
+      clock, day, monday, steps, stepsHidden, rules, openAppointment: open ? `/cabinet/appointments/${open.id}` : null,
       clients: await sql<{ id: string; name: string }[]>`select id, name from glow.clients order by name, id`,
-      services: await sql<{ name: string }[]>`select name from glow.services order by name`,
+      services: await sql<{ name: string; minutes: number | null }[]>`select name, minutes from glow.services order by name`,
       busy: await sql<{ day: string; time: string; minutes: number; name: string }[]>`
-        select a.scheduled_on::text as day, to_char(a.scheduled_at, 'HH24:MI') as time, coalesce(s.minutes, 60)::int as minutes, c.name
+        select a.scheduled_on::text as day, to_char(a.scheduled_at, 'HH24:MI') as time, coalesce(${duration}, 60)::int as minutes, c.name
         from glow.appointments a join glow.clients c on c.id = a.client_id left join glow.services s on s.id = a.service_id
         where a.status = 'booked' and a.scheduled_on between ${addDays(clock.day, -7)} and ${addDays(clock.day, 120)}`,
       week: await sql<{ day: string; count: number }[]>`
@@ -89,7 +95,10 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           -- У завершённой записи — услуга визита (находка T1 № 15), иначе — записанная.
           coalesce((select s2.name from glow.charges ch2 join glow.services s2 on s2.id = ch2.service_id
             where ch2.visit_id = v.id and ch2.reversal_of is null order by ch2.id limit 1), s.name) as service,
-          s.minutes, s.price_sum::text as price, a.status,
+          ${duration} as minutes, ${scheduleOn ? sql`a.confirmed_at is not null` : sql`false`} as confirmed,
+          ${features.plannedPrices.ready ? sql`case when v.id is null then glow.service_price_on(s.id,a.scheduled_on)
+            else (select sum(actual.amount_sum) from glow.charges actual where actual.visit_id = v.id) end`
+            : sql`s.price_sum`}::text as price, a.status,
           v.id as visit_id,
           (select coalesce(sum(case when p.kind = 'receipt' then p.amount_sum else -p.amount_sum end), 0)
              from glow.payments p where p.client_id = c.id)
@@ -104,6 +113,11 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     };
   });
   const { clock, day } = data;
+  const view = data.rules && (requestedView === "week" || requestedView === "month") ? requestedView : "day";
+  const bookingTime = data.rules && typeof requestedTime === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(requestedTime)
+    ? requestedTime : nextSlot(clock.time);
+  const minutes = data.rules && typeof requestedMinutes === "string" && /^[1-9]\d{0,2}$/.test(requestedMinutes) ? Number(requestedMinutes) : 0;
+  const bookingMinutes = minutes > 0 && minutes <= 720 ? minutes : undefined;
   const all = data.appointments;
   // Отменённые и неявки — отдельно внизу: не занимают время дня и не считаются в «Завершено N из M».
   const dropped = all.filter(item => item.status !== "booked");
@@ -156,8 +170,8 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       return <li key={appointment.id}>
         <Link className="appt" data-state={state} href={`/cabinet/appointments/${appointment.id}`}
           aria-label={`${appointment.time} · ${appointment.name}`}>
-          <span className="appt-time"><b>{appointment.time}</b>{appointment.minutes && <small>{appointment.minutes} мин</small>}</span>
-          <span className="appt-who"><b>{appointment.name}</b><small>{appointment.service ?? "Услуга не указана"}{overlapping[index] && <span className="appt-clash"> · пересекается по времени</span>}</small></span>
+          <span className="appt-time"><b>{appointment.time}</b>{appointment.minutes && <small>{data.rules ? `до ${endTime(appointment.time, appointment.minutes)}` : `${appointment.minutes} мин`}</small>}</span>
+          <span className="appt-who"><b>{appointment.name}</b><small>{appointment.service ?? "Услуга не указана"}{appointment.confirmed && !appointment.visit_id && " · подтвердила"}{overlapping[index] && <span className="appt-clash"> · пересекается по времени</span>}</small></span>
           <span className="appt-money">
             {appointment.price && <b>{BigInt(appointment.price).toLocaleString("ru-RU")} <i>сум</i></b>}
             <small data-tone={balance < ZERO ? "bad" : balance > ZERO ? "accent" : undefined}>
@@ -190,7 +204,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         <ActionLink href="#quick-appointment" variant="primary" icon="plus" className="only-wide">Записать клиента</ActionLink>
         <ProfileButton place="head" />
       </>}>
-      <nav className="week" aria-label="Неделя">
+      {view === "day" && <><nav className="week" aria-label="Неделя">
         {weekdays.map((label, index) => {
           const date = addDays(data.monday, index);
           const count = counts.get(date) ?? 0;
@@ -207,13 +221,13 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         <Link className="icon-btn" href={`/cabinet?day=${addDays(data.monday, 7)}`} aria-label="Следующая неделя"><Icon name="chevron-right" /></Link>
         <DayJump day={day} />
         {!isToday && <Link className="link-quiet" href="/cabinet">К сегодняшнему дню</Link>}
-      </div>
+      </div></>}
     </PageHeader>
-    <FeatureSlot name="today" context={{ date: day }} />
+    <FeatureSlot name="today" context={{ date: day, view }} />
 
     {showSteps && <FirstStepsCard steps={data.steps} appointmentHref={data.openAppointment} />}
     {stepsLine && <FirstStepsLine steps={data.steps} />}
-    <div className="cols cols-flow">
+    {view === "day" && <div className="cols cols-flow">
       <div className="col">
         <Section title={`Записи · ${dateText(day)}`} count={data.appointments.length}
           description={data.appointments.length ? `Завершено ${done} из ${data.appointments.length}` : undefined}>
@@ -246,10 +260,10 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           </dl>
         </Section>}
       </div>
-    </div>
+    </div>}
     <FeatureSlot name="todayEnd" context={{ date: day }} />
-    <QuickAppointment key={day} save={quickAppointment} clients={[...data.clients]} services={data.services.map(item => item.name)}
-      day={day} time={nextSlot(clock.time)} client={data.clients.some(item => item.id === preset) ? preset : undefined}
+    <QuickAppointment key={`${day}-${bookingTime}-${bookingMinutes ?? ""}-${preset ?? ""}`} suggestedMinutes={bookingMinutes} save={quickAppointment} clients={[...data.clients]} services={[...data.services]} rules={data.rules}
+      day={day} time={bookingTime} client={data.clients.some(item => item.id === preset) ? preset : undefined}
       stamp={`${day}:${data.appointments.length}`} busy={[...data.busy]} today={clock.day} />
     <div className="dock only-narrow-block">
       <ActionLink href="#quick-appointment" variant="primary" size="lg" icon="plus" block>Записать клиента</ActionLink>

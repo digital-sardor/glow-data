@@ -62,7 +62,7 @@ export default async function AnalyticsPage({ searchParams }: { searchParams: Pr
     const [{ first, blank }] = await sql<{ first: string; blank: boolean }[]>`select
       coalesce((select min(visited_on) from glow.visits), glow.business_date())::text as first,
       not exists(select 1 from glow.visits) as blank`;
-    const read = readPeriod({ ...params, client: undefined }, day, first, "12m");
+    const read = readPeriod({ ...params, client: undefined }, day, first, "12m", await can("flexibleComparison", sql));
     return { day, first, blank, saved, state: read.state, error: read.state ? null : read.error };
   });
   const today = head.day;

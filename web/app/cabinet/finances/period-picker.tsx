@@ -1,5 +1,6 @@
 "use client";
 
+import { useCan } from "../../../features/tier/client";
 import { rememberPref } from "../../../lib/remember-pref";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -60,10 +61,12 @@ export function PeriodPicker({ today, first, state, compare, client, prev, next,
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const canFlex = useCan("flexibleComparison");
+  const modes = canFlex ? compareList : compareList.filter(item => item.key === "prev");
   const initial = (): Draft => ({
     preset: state?.preset ?? "this-month", from: state?.from ?? presetRange("this-month", today, first).from, to: state?.to ?? today,
     compare: state?.compare ?? "prev", cfrom: compare?.from ?? null, cto: compare?.to ?? null, client,
-    compareOn: state ? state.compare !== null : true, mode: state?.compare ?? "prev",
+    compareOn: state ? state.compare !== null : true, mode: canFlex ? state?.compare ?? "prev" : "prev",
   });
   const [draft, setDraft] = useState<Draft>(initial);
   const [target, setTarget] = useState<"main" | "compare">("main");
@@ -233,7 +236,7 @@ export function PeriodPicker({ today, first, state, compare, client, prev, next,
           </button>
           {draft.compareOn && <>
             <div className="pp-modes" role="radiogroup" aria-label="С чем сравнить">
-              {compareList.map(item => <button key={item.key} type="button" role="radio" aria-checked={draft.mode === item.key} className="chip" title={item.hint}
+              {modes.map(item => <button key={item.key} type="button" role="radio" aria-checked={draft.mode === item.key} className="chip" title={item.hint}
                 onClick={() => {
                   setDraft(d => ({ ...d, mode: item.key, ...(item.key === "custom" && !d.cfrom ? (() => { const r = compareRange({ ...d, compare: "prev" })!; return { cfrom: r.from, cto: r.to }; })() : {}) }));
                   setTarget(item.key === "custom" ? "compare" : "main"); setAnchor(null);

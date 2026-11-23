@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Notice } from "../../components/ui";
 import { changeTier } from "./actions";
 import type { Tier } from "./data";
+import "./profile.css";
 import { TierSwitch as KitTierSwitch } from "../../components/ui/tier";
 
 export function TierSwitch({ tier }: { tier: Tier }) {

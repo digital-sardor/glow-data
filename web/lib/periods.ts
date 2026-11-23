@@ -90,7 +90,7 @@ export const defaultStep = (days: number): Step => days <= 62 ? "day" : days <= 
 export const stepAllowed = (step: Step, days: number) => step === "day" ? days <= 400 : step === "week" ? days >= 14 : days >= 45;
 
 /** Разбор адреса страницы. Ошибка — текст для пользователя, состояние тогда не строится. */
-export function readPeriod(params: Record<string, string | string[] | undefined>, today: string, first: string, fallback: PresetKey = "this-month"):
+export function readPeriod(params: Record<string, string | string[] | undefined>, today: string, first: string, fallback: PresetKey = "this-month", flexible = true):
   { state: PeriodState; error: null } | { state: null; error: string; from: string; to: string } {
   const one = (key: string) => { const value = params[key]; return typeof value === "string" ? value : undefined; };
   const presetParam = one("p");
@@ -114,7 +114,7 @@ export function readPeriod(params: Record<string, string | string[] | undefined>
   const cmpParam = one("cmp");
   // «Всё время» сравнивать не с чем (находка T1-20): сравнение выключено.
   const compare: CompareMode | null = cmpParam === "off" || preset === "all" ? null
-    : compareList.some(item => item.key === cmpParam) ? cmpParam as CompareMode : "prev";
+    : flexible && compareList.some(item => item.key === cmpParam) ? cmpParam as CompareMode : "prev";
   let cfrom: string | null = null, cto: string | null = null;
   if (compare === "custom") {
     cfrom = one("cfrom") ?? ""; cto = one("cto") ?? "";

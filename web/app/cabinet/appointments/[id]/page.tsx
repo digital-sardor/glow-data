@@ -1,8 +1,13 @@
+import { listUsableBatches } from "../../../../features/stock2";
+import { can, features } from "../../../../lib/features";
+import { BookingDateFields } from "../../booking-date-fields";
+import { workHours } from "../../../../features/schedule";
+import { endTime } from "../../../../features/schedule/time";
 import { getAppointmentPreset } from "../../../../features/services/presets";
 import { FeatureSlot } from "../../../../features/tier/outlet";
 import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
-import { ActionLink, Banner, Disclosure, Empty, Icon, Input, PageHeader, Row, Section, Tag } from "../../../../components/ui";
+import { ActionLink, Banner, Disclosure, Empty, Icon, PageHeader, Section, Tag } from "../../../../components/ui";
 import { MutationForm } from "../../../../components/ui/mutation-form";
 import { clientBalance } from "../../../../lib/balances";
 import { visitHistory } from "../../../../lib/history";
@@ -17,16 +22,18 @@ import { PhotoCapture } from "../photo-capture";
 const ZERO = BigInt(0);
 
 type Appointment = {
-  client_id: string; client: string; day: string; time: string; service: string | null; price: string | null;
+  minutes: number | null; confirmed: boolean; client_id: string; client: string; day: string; time: string; service: string | null; price: string | null;
   contraindications: string; notes: string; visit: string | null; step: number | null; status: "booked" | "cancelled" | "no_show"; today: string;
 };
 
 export default async function AppointmentPage({ params }: { params: Promise<{ id: string }> }) {
   const id = requireId((await params).id);
   const data = await cabinet(async sql => {
+    const scheduleOn = await can("schedule", sql);
     const [appointment] = await sql<Appointment[]>`
-      select c.id as client_id, c.name as client, c.contraindications, c.notes, a.scheduled_on::text as day,
-        to_char(a.scheduled_at, 'HH24:MI') as time, s.name as service, coalesce(p.estimate_sum, s.price_sum) as price,
+      select ${scheduleOn ? sql`coalesce(a.duration_minutes, s.minutes, 60)` : sql`null::int`} as minutes,
+        ${scheduleOn ? sql`a.confirmed_at is not null` : sql`false`} as confirmed, c.id as client_id, c.name as client, c.contraindications, c.notes, a.scheduled_on::text as day,
+        to_char(a.scheduled_at, 'HH24:MI') as time, s.name as service, coalesce(p.estimate_sum, ${features.plannedPrices.ready ? sql`glow.service_price_on(s.id, least(a.scheduled_on, glow.business_date()))` : sql`s.price_sum`}) as price,
         v.id as visit, p.position as step, a.status, glow.business_date()::text as today
       from glow.appointments a join glow.clients c on c.id = a.client_id
       left join glow.plan_steps p on p.id = a.plan_step_id
@@ -39,7 +46,8 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
     const photos = await sql<Photo[]>`select id, kind, angle from glow.photos
       where appointment_id = ${id} and uploaded_at is not null order by created_at, id`;
     const balance = await clientBalance(sql, appointment.client_id);
-    const batches = current ? [] : await sql<BatchChoice[]>`
+    const visitDay = appointment.day < appointment.today ? appointment.day : appointment.today;
+    const batches = current ? [] : await can("stock2", sql) ? await listUsableBatches(sql, visitDay) : await sql<BatchChoice[]>`
       select id, name, series, quantity, unit, unit_cost_sum::text as cost from glow.batch_balances
       where quantity > 0 and expires_on >= glow.business_date() order by expires_on, name, series`;
     const [agreement] = current ? await sql<{ note: string; from: string | null; to: string | null }[]>`
@@ -51,7 +59,8 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
       where p.visit_id = ${current.id} and p.kind = 'receipt' and p.reversal_of is null
         and not exists (select from glow.payments r where r.reversal_of = p.id)` : [];
     const preset = !current && appointment.status === "booked" ? await getAppointmentPreset(sql, id) : undefined;
-    return { appointment, last, current, photos, balance, batches, agreement, paid, preset };
+    const rules = !current && scheduleOn ? await workHours(undefined, undefined, sql) : null;
+    return { appointment, last, current, photos, balance, batches, agreement, paid, preset, rules };
   });
   const { appointment, last, current, balance } = data;
   const slotContext = { date: appointment.day, appointmentId: id, clientId: appointment.client_id,
@@ -60,7 +69,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
   const advance = BigInt(balance.advance), debt = BigInt(balance.debt);
   return <div className="page">
     <PageHeader title={appointment.client} back={`/cabinet?day=${appointment.day}`} backLabel="К расписанию"
-      subtitle={<>{dateText(appointment.day)} · {appointment.time}{appointment.service && ` · ${appointment.service}`}{appointment.step && ` · шаг ${appointment.step} плана`}</>}
+      subtitle={<>{dateText(appointment.day)} · {appointment.time}{appointment.minutes && `–${endTime(appointment.time, appointment.minutes)} · ${appointment.minutes} мин`}{appointment.confirmed && !current && " · подтвердила"}{appointment.service && ` · ${appointment.service}`}{appointment.step && ` · шаг ${appointment.step} плана`}</>}
       actions={<ActionLink href={clientPath} size="sm" variant="quiet" icon="clients" className="act-compact" aria-label="Карточка клиента">
         <span className="act-label">Карточка клиента</span></ActionLink>} />
     <FeatureSlot name="appointment" context={slotContext} />
@@ -131,10 +140,8 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
         </>} />
       <Disclosure summary="Перенести запись" icon="clock">
         <MutationForm save={reschedule.bind(null, id)} submit="Перенести">
-          <Row>
-            <Input type="date" label="Новая дата" name="day" defaultValue={appointment.day} required />
-            <Input type="time" label="Новое время" name="time" defaultValue={appointment.time} required />
-          </Row>
+          <BookingDateFields date={appointment.day} start={appointment.time} rules={data.rules}
+            minutes={appointment.minutes ?? undefined} moving />
         </MutationForm>
       </Disclosure>
       {/* Отменить или отметить неявку (находки T1 № 8, T3-02): запись остаётся в истории со статусом. */}

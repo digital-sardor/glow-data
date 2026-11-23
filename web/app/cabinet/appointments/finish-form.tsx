@@ -9,6 +9,8 @@ import { PaymentMethod } from "../payment-fields";
 import { PhotoCapture } from "./photo-capture";
 import { Term } from "../../../components/ui/term";
 import { OnceHint } from "../../../components/ui/once-hint";
+import { FractionalUse } from "../../../features/stock2/fractional-use";
+import { useCan } from "../../../features/tier/client";
 import { VisitEditorContext, type VisitPreset } from "../../../features/services/visit-context";
 import { fullNumber } from "../../../lib/money-format";
 
@@ -48,6 +50,7 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
   /** Запись ещё не наступила — день записи словами («27 ноября»): закрыть можно только с подтверждением (T3-03). */
   early?: string;
 }) {
+  const fractional = useCan("stock2");
   const [earlyOk, setEarlyOk] = useState(false);
   const [overOk, setOverOk] = useState(false);
   const [uploading, setUploading] = useState(false);
@@ -129,7 +132,9 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
     setAmounts(current => ({ ...current, [key]: event.target.value }));
   const chosen = batches.find(item => item.id === batch);
   const left = chosen ? Math.max(0, Math.floor(Number(chosen.quantity))) : 0;
-  const used = Math.max(0, Math.floor(Number(quantity) || 0));
+  const entered = Number(quantity.replace(",", "."));
+  const used = Number.isFinite(entered) && entered > 0 ? (fractional ? entered : Math.floor(entered)) : 0;
+  const cost = Math.round(Number(chosen?.cost ?? 0) * used);
   const discountWrong = number(amounts.discount) > number(amounts.price);
   const step = (delta: number) => setQuantity(String(Math.min(Math.max(1, used + delta), left || 1)));
 
@@ -225,7 +230,8 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
             </option>)}
           </Select>
           {!batches.length && <p className="field-hint"><a href="/cabinet/stock">Открыть «Препараты»</a></p>}
-          {chosen && <div className="stepper-row">
+          {chosen && fractional && <FractionalUse batch={chosen} batches={batches} quantity={quantity} onChange={setQuantity} />}
+          {chosen && !fractional && <div className="stepper-row">
             <span className="stepper-label" id="used-label">Израсходовано</span>
             <div className="stepper" role="group" aria-labelledby="used-label">
               <button type="button" aria-label="Меньше" onClick={() => step(-1)} disabled={used <= 1}><Icon name="minus" /></button>
@@ -236,8 +242,8 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, ba
             <span className="stepper-unit">{chosen.unit}</span>
           </div>}
           {/* Мягкое предупреждение (P3, критик-косметолог): цена ниже стоимости препарата — чаще ошибка в цене или количестве. Не запрещает. */}
-          {chosen && priced && due < Number(chosen.cost) * used && <p className="field-hint field-warn" role="status"><Icon name="warn" />
-            Цена {sum(due)} ниже стоимости препарата {sum(Number(chosen.cost) * used)}. Проверьте цену и количество.</p>}
+          {chosen && priced && due < cost && <p className="field-hint field-warn" role="status"><Icon name="warn" />
+            Цена {sum(due)} ниже стоимости препарата {sum(cost)}. Проверьте цену и количество.</p>}
         </div>
 
         <div className="form-group">

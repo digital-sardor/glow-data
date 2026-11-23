@@ -1,3 +1,4 @@
+import { can } from "../../../lib/features";
 import { FeatureSlot } from "../../../features/tier/outlet";
 import Link from "next/link";
 import { ProfileButton } from "../../../components/ui/profile-menu";
@@ -115,7 +116,7 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
       (select min(recorded_on) from glow.payments), (select min(recorded_on) from glow.charges)), glow.business_date())::text as first,
       not exists(select 1 from glow.payments) and not exists(select 1 from glow.charges) as blank`;
     const clients = await sql<{ id: string; name: string }[]>`select id, name from glow.clients order by name, id`;
-    const read = readPeriod(params, day, first);
+    const read = readPeriod(params, day, first, "this-month", await can("flexibleComparison", sql));
     const client = read.state?.client ?? (typeof params.client === "string" ? params.client : null) ?? null;
     if (client !== null && (!identifier(client) || !clients.some(item => item.id === client))) notFound();
     return { day, first, blank, clients, client, saved, seen, error: read.state ? null : read.error, state: read.state };

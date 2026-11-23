@@ -16,9 +16,11 @@ export function cleanCabinet(email) {
     create temp table remove_cabinet on commit drop as select id, cabinet_id from glow.accounts where email='${email}';
     delete from glow.sessions where account_id in (select id from remove_cabinet);
     delete from glow.auth_attempts where email='${email}';
-    ${["photos", "agreements", "stock_movements", "charges", "payments", "visits", "appointments",
-      "plan_steps", "plans", "batches", "products", "services", "client_notes", "cabinet_prefs", "clients", "profiles", "accounts"]
-      .map(table => `delete from glow.${table} where cabinet_id in (select cabinet_id from remove_cabinet);`).join("\n")}
+    select format('delete from %I.%I where cabinet_id in (select cabinet_id from pg_temp.remove_cabinet)', n.nspname, t.relname)
+      from pg_class t join pg_namespace n on n.oid = t.relnamespace
+      join pg_attribute a on a.attrelid = t.oid and a.attname = 'cabinet_id' and not a.attisdropped
+      where n.nspname = 'glow' and t.relkind in ('r','p') and not t.relispartition
+    \\gexec
     delete from glow.cabinets where id in (select cabinet_id from remove_cabinet);
     commit;`);
 }

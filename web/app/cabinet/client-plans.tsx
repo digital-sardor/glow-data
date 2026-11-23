@@ -1,3 +1,5 @@
+import { BookingDateFields } from "./booking-date-fields";
+import type { ScheduleRules } from "../../features/schedule/time";
 import Link from "next/link";
 import { Disclosure, Empty, Field, Input, MoneyInput, Row, Section, Select, Tag } from "../../components/ui";
 import { MutationForm } from "../../components/ui/mutation-form";
@@ -21,8 +23,8 @@ function StepFields({ step }: { step?: PlanStep }) {
   </>;
 }
 
-export function ClientPlans({ clientId, plans, clock }: {
-  clientId: string; plans: Plan[]; clock: { day: string; time: string };
+export function ClientPlans({ clientId, plans, clock, rules }: {
+  clientId: string; plans: Plan[]; rules: ScheduleRules | null; clock: { day: string; time: string };
 }) {
   return <Section title="План процедур" id="plans" icon="plan" count={plans.length || undefined}
     description="Окна примерные: точная дата появляется, когда клиент записан.">
@@ -53,10 +55,8 @@ export function ClientPlans({ clientId, plans, clock }: {
             </Disclosure>}
             {!step.appointment && step.status !== "declined" && <Disclosure summary="Назначить дату" icon="today" quiet>
               <MutationForm save={bookPlanStep.bind(null, clientId, step.id)} submit="Записать на процедуру" variant="primary">
-                <Row>
-                  <Input label="Дата записи" type="date" name="day" defaultValue={step.from && step.from > clock.day ? step.from : clock.day} required />
-                  <Input label="Время записи" type="time" name="time" defaultValue={clock.time} required />
-                </Row>
+                <BookingDateFields date={step.from && step.from > clock.day ? step.from : clock.day} start={clock.time}
+                  rules={rules} minutes={step.minutes ?? undefined} />
               </MutationForm>
             </Disclosure>}
           </div>}

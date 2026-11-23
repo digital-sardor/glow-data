@@ -1,5 +1,7 @@
 "use server";
 
+import { can } from "../../lib/features";
+import { consume, readUseMilli } from "../../features/stock2";
 import { saveServiceVisit } from "../../features/services/visit-write";
 
 import {
@@ -29,7 +31,8 @@ export async function closeVisit(id: string, _: FormState, data: FormData) {
     const price = whole(data, "price", { label: "Цена" });
     const discount = whole(data, "discount", { optional: true, label: "Скидка" });
     const batch = formId(data, "batch", false);
-    const quantity = batch ? whole(data, "quantity", { min: 1, max: 100_000, label: "Количество из партии" }) : 0;
+    const milli = batch && await can("stock2", sql) ? readUseMilli(data) : null;
+    const quantity = batch && milli === null ? whole(data, "quantity", { min: 1, max: 100_000, label: "Количество из партии" }) : 0;
     const received = whole(data, "received", { optional: true, label: "Получено сейчас" });
     const advance = whole(data, "advance", { optional: true, label: "Зачесть из аванса" });
     if (discount > price) throw new InputError("Скидка больше цены. Проверьте скидку.");
@@ -43,8 +46,11 @@ export async function closeVisit(id: string, _: FormState, data: FormData) {
     const agreement = field(data, "agreement") || upcoming?.agreement;
     const [result] = await sql<{ visit_id: string; created: boolean }[]>`
       select * from glow.close_appointment(${id}, ${key}, ${visitDay}::date, ${service}, ${price}, ${discount},
-        ${batch}, ${quantity}, ${received}, ${method}, ${advance}, ${notes})`;
+        ${milli === null ? batch : null}, ${quantity}, ${received}, ${method}, ${advance}, ${notes})`;
     if (result.created) {
+      if (milli !== null && batch) {
+        await consume(sql, { batchId: batch, milli, clientId: appointment.client_id, visitId: result.visit_id, day: visitDay });
+      }
       await saveServiceVisit(sql, result.visit_id, data);
       await sql`update glow.photos set visit_id = ${result.visit_id} where appointment_id = ${id} and uploaded_at is not null`;
       if (upcoming) {

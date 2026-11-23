@@ -4,6 +4,8 @@ import { useCallback, useEffect, useId, useMemo, useState, type KeyboardEvent } 
 import { Icon, initials, Input, Row } from "../../components/ui";
 import { Sheet } from "../../components/ui/pickers";
 import { MutationForm } from "../../components/ui/mutation-form";
+import type { ScheduleRules } from "../../features/schedule/time";
+import { ScheduleBookingFields } from "../../features/schedule/booking-fields";
 import { nameMatches } from "../../lib/translit";
 import type { FormState } from "../../lib/practice";
 
@@ -18,9 +20,9 @@ const longDay = (day: string) => `${Number(day.slice(8))} ${monthsGen[Number(day
    ведёт на #quick-appointment, и форма открывается листом снизу (на ноутбуке — окном по центру).
    Поле «Клиент» одно: при вводе видны совпадения среди клиентов (и по латинице), выбор не создаёт дубль (находка U № 1).
    Пересечение по времени и прошлая дата — предупреждения, не запрет (№ 5, № 6). */
-export function QuickAppointment({ save, clients, services, day, time, client, stamp, busy, today }: {
+export function QuickAppointment({ save, clients, services, day, time, client, stamp, busy, today, rules, suggestedMinutes }: {
   save: (state: FormState, data: FormData) => Promise<FormState>;
-  clients: { id: string; name: string }[]; services: string[];
+  clients: { id: string; name: string }[]; services: { name: string; minutes: number | null }[]; rules: ScheduleRules | null; suggestedMinutes?: number;
   day: string; time: string; client?: string;
   /** Меняется после новой записи (день и число записей): лист закрывается сам. */
   stamp: string;
@@ -47,12 +49,12 @@ export function QuickAppointment({ save, clients, services, day, time, client, s
   }, []);
 
   return <Sheet open={open} onClose={close} title="Записать клиента">
-    <QuickForm key={String(open)} save={save} clients={clients} services={services} day={day} time={time} client={client} busy={busy} today={today} />
+    <QuickForm key={String(open)} save={save} clients={clients} services={services} day={day} time={time} client={client} busy={busy} today={today} rules={rules} suggestedMinutes={suggestedMinutes} />
   </Sheet>;
 }
 
-function QuickForm({ save, clients, services, day: initialDay, time: initialTime, client, busy, today }: {
-  save: (state: FormState, data: FormData) => Promise<FormState>; clients: { id: string; name: string }[]; services: string[];
+function QuickForm({ save, clients, services, day: initialDay, time: initialTime, client, busy, today, rules, suggestedMinutes }: {
+  save: (state: FormState, data: FormData) => Promise<FormState>; clients: { id: string; name: string }[]; services: { name: string; minutes: number | null }[]; rules: ScheduleRules | null; suggestedMinutes?: number;
   day: string; time: string; client?: string; busy: Busy[]; today: string;
 }) {
   const preset = clients.find(item => item.id === client) ?? null;
@@ -60,6 +62,10 @@ function QuickForm({ save, clients, services, day: initialDay, time: initialTime
   const [text, setText] = useState("");
   const [active, setActive] = useState(0);
   const [listOpen, setListOpen] = useState(false);
+  const [service, setService] = useState("");
+  const [duration, setDuration] = useState(suggestedMinutes?.toString() ?? "");
+  const serviceMinutes = services.find(item => item.name.toLowerCase() === service.trim().toLowerCase())?.minutes ?? 60;
+  const newMinutes = rules ? Number(duration) || serviceMinutes : 60;
   const [day, setDay] = useState(initialDay);
   const [time, setTime] = useState(initialTime);
   const listId = useId();
@@ -79,7 +85,7 @@ function QuickForm({ save, clients, services, day: initialDay, time: initialTime
 
   // Пересечение: те же часы в тот же день (длительность — по услуге, без неё 60 мин).
   const start = /^\d{2}:\d{2}$/.test(time) ? minutesOf(time) : null;
-  const clash = start === null ? [] : busy.filter(item => item.day === day && minutesOf(item.time) < start + 60 && start < minutesOf(item.time) + (item.minutes || 60));
+  const clash = start === null ? [] : busy.filter(item => item.day === day && minutesOf(item.time) < start + newMinutes && start < minutesOf(item.time) + (item.minutes || 60));
   const past = /^\d{4}-\d{2}-\d{2}$/.test(day) && day < today;
 
   return <MutationForm save={save} submit="Записать" variant="primary" icon="check" block done="Клиент записан">
@@ -114,11 +120,15 @@ function QuickForm({ save, clients, services, day: initialDay, time: initialTime
       <Input type="date" label="Дата записи" name="day" value={day} onChange={event => setDay(event.target.value)} required />
       <Input type="time" label="Время записи" name="time" value={time} onChange={event => setTime(event.target.value)} required />
     </Row>
+    {rules && <div onChange={event => {
+      const target = event.target;
+      if (target instanceof HTMLInputElement && target.name === "durationMinutes") setDuration(target.value);
+    }}><ScheduleBookingFields day={day} time={time} rules={rules} defaultMinutes={serviceMinutes} initialMinutes={suggestedMinutes} /></div>}
     {past && <p className="field-hint field-warn" role="status"><Icon name="info" />Это прошлая дата — {longDay(day)}. Запись встанет в прошлое; проверьте год.</p>}
     {clash.length > 0 && <p className="field-hint field-warn" role="status"><Icon name="clock" />
       В это время уже {clash.length === 1 ? "записан клиент" : `записано ${clash.length}`}: {clash.map(item => `${item.name} ${item.time}–${clock(minutesOf(item.time) + (item.minutes || 60))}`).join(", ")}. Записать можно и так.</p>}
-    <Input label="Услуга" name="service" list="services" maxLength={160} autoComplete="off"
-      placeholder={services.length ? `Например, ${services[0].toLowerCase()}` : "Например, консультация"} />
-    <datalist id="services">{services.map(name => <option key={name} value={name} />)}</datalist>
+    <Input label="Услуга" name="service" value={service} onChange={e => setService(e.target.value)} list="services" maxLength={160} autoComplete="off"
+      placeholder={services.length ? `Например, ${services[0].name.toLowerCase()}` : "Например, консультация"} />
+    <datalist id="services">{services.map(item => <option key={item.name} value={item.name} />)}</datalist>
   </MutationForm>;
 }
