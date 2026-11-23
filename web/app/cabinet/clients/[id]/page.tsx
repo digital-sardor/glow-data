@@ -170,7 +170,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
     // Есть запись — она уже первой строкой в «Сейчас важно» с кнопкой «Открыть запись»; плитка её повторяла (круг 8, K).
     ...(next ? [] : [{ label: "Следующий визит", value: expected ? `≈ ${dateText(expected)}` : "—", note: expected ? "по ритму, записи нет" : undefined }]),
     { label: "Средний чек", value: c.avgCheck ? fullSum(c.avgCheck) : "—" },
-    { label: "Последний визит", value: c.last ? dateText(c.last) : "—", note: c.last ? agoText(c.daysSince) : undefined },
+    // «Последний визит» плиткой повторял строку ритма в шапке («последний визит 14 дней назад», круг 9, K).
   ];
 
   const archive = await can("growthTools");

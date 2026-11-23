@@ -708,8 +708,10 @@ html body .page > .schedule-views:has(> :only-child) + .dayplan-notifications { 
 }
 
 /* Карточка клиента (K, круг 8): при записи плиток четыре — ряд из четырёх без пустой пятой ячейки. */
-@container page (min-width: 1100px) {
+@container page (min-width: 900px) {
   html body .cl-numbers:has(> div:nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  html body .cl-numbers:has(> div:nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  html body .cl-numbers:has(> div:nth-child(-n + 4):last-child) > div:first-child { grid-column: auto; }
 }
 
 /* Приём (K, круг 8): выбор услуги из паспорта и «Что сделали» — одна группа, без второго заголовка и повтора названия. */

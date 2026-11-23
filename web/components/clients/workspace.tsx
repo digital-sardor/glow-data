@@ -546,11 +546,7 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
       <TagForm ids={[...picked]} tags={tags} back={pageUrl()} />
     </Sheet>
 
-    {/* Подсказка про статусы — внизу, тихо. Для новичка. */}
-    {view !== "board" && due > 0 && state.seg === "all" && !query && !nFilters && <p className="cl-foot-hint">
-      <Icon name="bell" />{clientsText(due)} {due === 1 ? "ждёт" : "ждут"} сообщения: прошло больше их обычного интервала.{" "}
-      <button type="button" className="cl-link" onClick={() => patch({ seg: "due" })}>Показать</button>
-    </p>}
+    {/* Подсказка «N ждут сообщения» внизу списка повторяла чип «Пора написать N» (круги 8 и 9, K) — убрана. */}
   </div>;
 }
 
