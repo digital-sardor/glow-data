@@ -1,4 +1,5 @@
 import { Disclosure, Empty, Icon, Input, MoneyInput, PageHeader, Row, Section, Tag } from "../../../components/ui";
+import { ProfileButton } from "../../../components/ui/profile-menu";
 import { MutationForm } from "../../../components/ui/mutation-form";
 import { stockEntries, type StockEntry } from "../../../lib/ledger-history";
 import { businessClock, cabinet, dateText, money } from "../../../lib/practice";
@@ -40,7 +41,7 @@ export default async function StockPage() {
   const recent = data.entries.slice(0, 20), older = data.entries.slice(20);
 
   return <div className="page">
-    <PageHeader title="Препараты" subtitle={data.batches.length ? <>Остаток на складе по себестоимости: {money(total)}</> : "Партии препаратов и их движение"} />
+    <PageHeader title="Препараты" subtitle={data.batches.length ? <>Остаток на складе по себестоимости: {money(total)}</> : "Партии препаратов и их движение"} actions={<ProfileButton place="head" />} />
     <div className="cols">
       <div className="col">
         <Section title="Партии" icon="batch" count={data.batches.filter(batch => Number(batch.quantity) > 0).length}

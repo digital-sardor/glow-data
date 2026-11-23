@@ -60,19 +60,19 @@ try {
 
   await page.getByRole("link", { name: "Финансы", exact: true }).click();
   await checkAmounts(page, { receipts: 500000, revenue: 800000, "period-debt": 300000, "after-costs": 800000 });
-  await page.getByRole("button", { name: /Свои даты/ }).click();
+  await page.getByRole("button", { name: /Изменить период/ }).click();
   await page.getByLabel("По клиенту").selectOption({ label: "Вымышленная клиентка курса" });
   await page.getByLabel("Период с").fill(today);
   await page.getByLabel("Период по").fill(today);
-  await page.getByRole("button", { name: "Показать финансы" }).click();
+  await page.getByRole("button", { name: "Применить" }).click();
   await page.waitForURL(url => url.searchParams.get("from") === today);
   await checkAmounts(page, { cash: 500000, "period-debt": 300000 });
   await checkMobile(page, "finances-440");
   const yesterday = query("select glow.business_date() - 1;");
-  await page.getByRole("button", { name: /Свои даты/ }).click();
+  await page.getByRole("button", { name: /Изменить период/ }).click();
   await page.getByLabel("Период с").fill(yesterday);
   await page.getByLabel("Период по").fill(yesterday);
-  await page.getByRole("button", { name: "Показать финансы" }).click();
+  await page.getByRole("button", { name: "Применить" }).click();
   await page.waitForURL(url => url.searchParams.get("to") === yesterday);
   await checkAmounts(page, { cash: 0, revenue: 0, "period-debt": 0 });
   assert.deepEqual(errors, []);

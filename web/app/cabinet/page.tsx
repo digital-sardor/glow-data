@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ActionLink, Disclosure, Empty, Icon, Money, PageHeader, Section, Tag } from "../../components/ui";
-import { ThemeToggle } from "../../components/ui/shell";
+import { ProfileButton } from "../../components/ui/profile-menu";
 import { businessClock, cabinet, dateText, validDay, windowText } from "../../lib/practice";
 import { quickAppointment, resolveAgreement } from "./actions";
 import { QuickAppointment } from "./quick-appointment";
@@ -145,8 +145,8 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
   return <div className="page">
     <PageHeader title={isToday ? "Сегодня" : "Расписание"} subtitle={longDate(day)}
       actions={<>
-        <ThemeToggle />
         <ActionLink href="#quick-appointment" variant="primary" icon="plus" className="only-wide">Записать клиента</ActionLink>
+        <ProfileButton place="head" />
       </>}>
       <nav className="week" aria-label="Неделя">
         {weekdays.map((label, index) => {

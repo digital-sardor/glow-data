@@ -1,4 +1,5 @@
 import { ActionLink, Empty, PageHeader, Section } from "../../../components/ui";
+import { ProfileButton } from "../../../components/ui/profile-menu";
 import { ClientList, type ClientRow } from "../../../components/ui/client-list";
 import { MutationForm } from "../../../components/ui/mutation-form";
 import { cabinet } from "../../../lib/practice";
@@ -15,7 +16,7 @@ export default async function ClientsPage() {
     from glow.clients c order by c.name, c.id`);
   return <div className="page">
     <PageHeader title="Клиенты" subtitle={clients.length ? `В базе ${clients.length}` : "База пока пустая"}
-      actions={<ActionLink href="#new-client" variant="primary" size="sm" icon="plus">Новый клиент</ActionLink>} />
+      actions={<><ActionLink href="#new-client" variant="primary" size="sm" icon="plus">Новый клиент</ActionLink><ProfileButton place="head" /></>} />
     <div className="cols">
       <Section title="Все клиенты" icon="clients" count={clients.length}>
         {clients.length ? <ClientList clients={[...clients]} /> :

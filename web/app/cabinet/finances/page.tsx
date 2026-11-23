@@ -1,11 +1,14 @@
 import Link from "next/link";
+import { ProfileButton } from "../../../components/ui/profile-menu";
 import { notFound } from "next/navigation";
 import type { TransactionSql } from "postgres";
 import { Avatar, Banner, Button, Disclosure, Empty, Field, Icon, Input, Notice, PageHeader, Row, Section, Select, shortMoney, Tag } from "../../../components/ui";
 import { Donut, LineChart, Sparkline, StackedBars } from "../../../components/ui/charts";
 import { totalsFor, type Totals } from "../../../lib/balances";
-import { PeriodFilter } from "./period-filter";
-import { businessClock, cabinet, dateText, identifier, money, paymentMethods, validDay } from "../../../lib/practice";
+import { PeriodPicker } from "./period-picker";
+import { SeenFinances } from "./seen";
+import { buckets, bucketLabel, compareRange, daysText, length, periodHref, rangeText, readPeriod, shiftPeriod, stepAllowed, stepList, type PeriodState, type Range } from "../../../lib/periods";
+import { businessClock, cabinet, dateText, identifier, money, paymentMethods } from "../../../lib/practice";
 
 const monthNames = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
 const monthShort = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
@@ -27,11 +30,6 @@ const monthStart = (day: string, offset = 0) => {
   return date.toISOString().slice(0, 10);
 };
 const monthEnd = (day: string) => shift(monthStart(day, 1), -1);
-const span = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
-// Отрезок дат одним тире: «1–23 окт 2026» или «28 сен – 4 окт 2026».
-const monthName = (day: string) => ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"][Number(day.slice(5, 7)) - 1];
-const range = (from: string, to: string) => from.slice(0, 7) === to.slice(0, 7)
-  ? `${Number(from.slice(8))}–${short(to)} ${to.slice(0, 4)}` : `${short(from)} – ${short(to)} ${to.slice(0, 4)}`;
 const short = (day: string) => `${Number(day.slice(8))} ${monthShort[Number(day.slice(5, 7)) - 1]}`;
 
 async function monthly(sql: TransactionSql, client: string | null, to: string, cut: string) {
@@ -80,50 +78,57 @@ function MoneyList({ items, kind }: { items: { id: string; name: string; balance
   </>;
 }
 
+/** Единица для соседних плиток — одна на всю строку (находка U: «млн» рядом с «тыс» сбивает глаз). */
+function commonUnit(values: number[]) {
+  const top = Math.max(0, ...values.map(Math.abs));
+  return top >= 1_000_000 ? { unit: "млн", div: 1_000_000, digits: 2 } : top >= 1_000 ? { unit: "тыс", div: 1_000, digits: 0 } : { unit: "сум", div: 1, digits: 0 };
+}
+const inUnit = (value: number, unit: ReturnType<typeof commonUnit>) =>
+  (value < 0 ? "−" : "") + (Math.abs(value) / unit.div).toLocaleString("ru-RU", { minimumFractionDigits: unit.digits, maximumFractionDigits: unit.digits });
+const percent = (now: number, before: number) => before !== 0 ? Math.round(((now - before) / Math.abs(before)) * 100) : null;
+
+/** Суммы по дням для отрезка: выручка (начисления) и касса (поступления − возвраты). Только чтение, кабинет — через общее место. */
+async function dailyFor(sql: TransactionSql, client: string | null, range: Range) {
+  const rows = await sql<{ day: string; revenue: string; cash: string }[]>`
+    with r as (select recorded_on, amount_sum as revenue, 0::bigint as cash from glow.charges
+        where recorded_on between ${range.from} and ${range.to} and (${client}::uuid is null or client_id = ${client})
+      union all select recorded_on, 0, case kind when 'receipt' then amount_sum else -amount_sum end from glow.payments
+        where recorded_on between ${range.from} and ${range.to} and (${client}::uuid is null or client_id = ${client}))
+    select recorded_on::text as day, sum(revenue)::text as revenue, sum(cash)::text as cash from r group by 1`;
+  return new Map(rows.map(row => [row.day, { revenue: Number(row.revenue), cash: Number(row.cash) }]));
+}
+
 export default async function FinancesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
   const data = await cabinet(async sql => {
     const { day } = await businessClock(sql);
-    const from = params.from ?? day.slice(0, 7) + "-01";
-    const to = params.to ?? day;
-    const client = params.client || null;
+    const [{ first }] = await sql<{ first: string }[]>`select coalesce(least(
+      (select min(recorded_on) from glow.payments), (select min(recorded_on) from glow.charges)), glow.business_date())::text as first`;
     const clients = await sql<{ id: string; name: string }[]>`select id, name from glow.clients order by name, id`;
-    if (client !== null && (typeof client !== "string" || !identifier(client) || !clients.some(item => item.id === client))) notFound();
-    const validFrom = typeof from === "string" && validDay(from) ? from : "";
-    const validTo = typeof to === "string" && validDay(to) ? to : "";
-    const valid = Boolean(validFrom && validTo && validFrom <= validTo && span(validFrom, validTo) <= 1100);
-    if (!valid) return { day, from: validFrom, to: validTo, client, clients, totals: null };
-    const length = span(validFrom, validTo);
-    // Период с первого числа сравниваем с теми же днями прошлых месяцев (1–23 нояб. → 1–23 окт.),
-    // иначе — с предыдущим отрезком той же длины.
-    const monthsTouched = (Number(validTo.slice(0, 4)) * 12 + Number(validTo.slice(5, 7))) - (Number(validFrom.slice(0, 4)) * 12 + Number(validFrom.slice(5, 7))) + 1;
-    let prevFrom = shift(validFrom, -length), prevTo = shift(validFrom, -1);
-    if (validFrom.endsWith("-01")) {
-      prevFrom = monthStart(validFrom, -monthsTouched);
-      const lastMonth = monthStart(validTo, -monthsTouched);
-      const sameDay = lastMonth.slice(0, 8) + validTo.slice(8);
-      prevTo = validDay(sameDay) && sameDay <= monthEnd(lastMonth) ? sameDay : monthEnd(lastMonth);
-    }
-    const daily = await sql<{ day: string; revenue: string; previous: string }[]>`
-      select d::date::text as day,
-        (select coalesce(sum(amount_sum), 0) from glow.charges c where c.recorded_on = d::date and (${client}::uuid is null or c.client_id = ${client}))::text as revenue,
-        (select coalesce(sum(amount_sum), 0) from glow.charges c where c.recorded_on = (${prevFrom}::date + (d::date - ${validFrom}::date)) and c.recorded_on <= ${prevTo}::date and (${client}::uuid is null or c.client_id = ${client}))::text as previous
-      from generate_series(${validFrom}::date, ${validTo}::date, interval '1 day') d order by d`;
+    const read = readPeriod(params, day, first);
+    const client = read.state?.client ?? (typeof params.client === "string" ? params.client : null) ?? null;
+    if (client !== null && (!identifier(client) || !clients.some(item => item.id === client))) notFound();
+    if (!read.state) return { day, first, clients, client, error: read.error, state: null };
+    const state = read.state;
+    const cmp = compareRange(state);
+    const [totals, previous, months, nowDays, cmpDays] = await Promise.all([
+      totalsFor(sql, client, state.from, state.to),
+      cmp ? totalsFor(sql, client, cmp.from, cmp.to) : null,
+      monthly(sql, client, state.to, state.to),
+      dailyFor(sql, client, state),
+      cmp ? dailyFor(sql, client, cmp) : null,
+    ]);
     return {
-      day, from: validFrom, to: validTo, client, clients, prevFrom, prevTo,
-      totals: await totalsFor(sql, client, validFrom, validTo),
-      previous: await totalsFor(sql, client, prevFrom, prevTo),
-      months: await monthly(sql, client, validTo, validTo),
-      daily,
+      day, first, clients, client, error: null, state, cmp, totals, previous, months, nowDays, cmpDays,
       services: await sql<{ name: string; amount: string }[]>`
         select coalesce(s.name, 'Без услуги') as name, sum(c.amount_sum)::text as amount
         from glow.charges c left join glow.services s on s.id = c.service_id
-        where c.recorded_on between ${validFrom} and ${validTo} and (${client}::uuid is null or c.client_id = ${client})
+        where c.recorded_on between ${state.from} and ${state.to} and (${client}::uuid is null or c.client_id = ${client})
         group by 1 having sum(c.amount_sum) > 0 order by sum(c.amount_sum) desc`,
       balances: await sql<{ id: string; name: string; balance: string }[]>`
         with e as (
-          select client_id, case kind when 'receipt' then amount_sum else -amount_sum end as v from glow.payments where recorded_on <= ${validTo}
-          union all select client_id, -amount_sum from glow.charges where recorded_on <= ${validTo}
+          select client_id, case kind when 'receipt' then amount_sum else -amount_sum end as v from glow.payments where recorded_on <= ${state.to}
+          union all select client_id, -amount_sum from glow.charges where recorded_on <= ${state.to}
         )
         select c.id, c.name, sum(e.v)::text as balance from e join glow.clients c on c.id = e.client_id
         where (${client}::uuid is null or c.id = ${client})
@@ -131,93 +136,116 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
       operations: await sql<{ id: string; day: string; name: string; client_id: string; kind: string; method: keyof typeof paymentMethods; amount: string }[]>`
         select p.id, p.recorded_on::text as day, c.name, c.id as client_id, p.kind, p.method, p.amount_sum::text as amount
         from glow.payments p join glow.clients c on c.id = p.client_id
-        where p.recorded_on between ${validFrom} and ${validTo} and (${client}::uuid is null or p.client_id = ${client})
+        where p.recorded_on between ${state.from} and ${state.to} and (${client}::uuid is null or p.client_id = ${client})
         order by p.recorded_on desc, p.id limit 12`,
     };
   });
 
-  const query = (from: string, to: string) => `/cabinet/finances?${new URLSearchParams({ from, to, ...(data.client ? { client: data.client } : {}) })}`;
   const today = data.day;
-  const presets = [
-    // Месяцы — по имени, как в книге: «Ноябрь», «Октябрь»; длинные периоды коротко, чтобы строка помещалась на 375.
-    { label: monthName(today), from: monthStart(today), to: today },
-    { label: monthName(monthStart(today, -1)), from: monthStart(today, -1), to: monthEnd(monthStart(today, -1)) },
-    { label: "3 мес", from: monthStart(today, -2), to: today },
-    { label: "12 мес", from: monthStart(today, -11), to: today },
-  ];
   const clientName = data.client ? data.clients.find(item => item.id === data.client)?.name : null;
+  const picker = (state: PeriodState | null, cmp: Range | null) => <PeriodPicker today={today} first={data.first} state={state} compare={cmp}
+    clients={[...data.clients]} client={data.client}
+    prev={state ? (() => { const s = shiftPeriod(state, -1, today); return s ? periodHref(s) : null; })() : null}
+    next={state ? (() => { const s = shiftPeriod(state, 1, today); return s ? periodHref(s) : null; })() : null} />;
 
-  const preset = presets.find(item => item.from === data.from && item.to === data.to);
-  const custom = [preset ? null : range(data.from, data.to), clientName].filter(Boolean).join(" · ") || null;
-  const filter = <PeriodFilter from={data.from} to={data.to} client={data.client ?? null} clients={[...data.clients]} custom={custom}
-    presets={presets.map(item => ({ label: item.label, href: query(item.from, item.to), current: item === preset }))} />;
-
-  if (!data.totals || !("months" in data)) return <div className="page">
-    <PageHeader title="Финансы" subtitle="Деньги кабинета за выбранный период" />
-    {filter}
-    <Notice error>Проверьте даты. Начало периода должно быть раньше окончания или совпадать с ним.</Notice>
+  if (!data.state || !("totals" in data)) return <div className="page">
+    <SeenFinances />
+    <PageHeader title="Финансы" subtitle="Деньги кабинета за выбранный период" actions={<ProfileButton place="head" />} />
+    {picker(null, null)}
+    <Notice error>{data.error ?? "Проверьте даты периода."}</Notice>
   </div>;
 
+  const state = data.state;
+  const cmp = data.cmp ?? null;
   const totals = data.totals as Totals;
-  const previous = data.previous as Totals;
+  const previous = data.previous as Totals | null;
   const months = data.months!;
+  const nowLength = length(state);
+  const cmpLength = cmp ? length(cmp) : 0;
+  const unequal = cmp !== null && cmpLength !== nowLength;
   const empty = [totals.receipts, totals.refunds, totals.revenue, totals.costs].every(value => value === "0");
-  const noCompare = (["receipts", "refunds", "revenue", "costs", "advance", "debt"] as const).every(key => previous[key] === "0");
-  const kpis: { label: string; id: string; key: keyof Totals; series: number[]; good: "up" | "down" | null; color: string; note?: string }[] = [
-    { label: "Касса", id: "cash", key: "cash", series: months.map(item => Number(item.totals.cash)), good: "up", color: "var(--s1)", note: "поступления − возвраты" },
-    { label: "Выручка", id: "revenue", key: "revenue", series: months.map(item => Number(item.totals.revenue)), good: "up", color: "var(--s1)", note: "оказанные услуги" },
-    { label: "Остаток после затрат", id: "after-costs", key: "after_costs", series: months.map(item => Number(item.totals.after_costs)), good: "up", color: "var(--s6)", note: "выручка − препараты" },
-    { label: "Авансы на конец периода", id: "period-advance", key: "advance", series: months.map(item => Number(item.totals.advance)), good: null, color: "var(--accent)", note: "обязательство перед клиентами" },
-    { label: "Долги на конец периода", id: "period-debt", key: "debt", series: months.map(item => Number(item.totals.debt)), good: "down", color: "var(--bad)", note: "клиенты должны кабинету" },
+  const noCompare = previous !== null && (["receipts", "refunds", "revenue", "costs", "advance", "debt"] as const).every(key => previous[key] === "0");
+  const kpis: { label: string; id: string; key: keyof Totals; series: number[]; good: "up" | "down" | null; color: string; note: string; flow: boolean }[] = [
+    { label: "Касса", id: "cash", key: "cash", series: months.map(item => Number(item.totals.cash)), good: "up", color: "var(--s1)", note: "Получено деньгами: поступления минус возвраты", flow: true },
+    { label: "Выручка", id: "revenue", key: "revenue", series: months.map(item => Number(item.totals.revenue)), good: "up", color: "var(--s1)", note: "Оказано услуг на эту сумму, оплачены они или нет", flow: true },
+    { label: "Остаток после затрат", id: "after-costs", key: "after_costs", series: months.map(item => Number(item.totals.after_costs)), good: "up", color: "var(--s6)", note: "Выручка минус препараты — заработано чистыми", flow: true },
+    { label: "Авансы на конец периода", id: "period-advance", key: "advance", series: months.map(item => Number(item.totals.advance)), good: null, color: "var(--accent)", note: "Деньги клиентов за услуги, которых ещё не было", flow: false },
+    { label: "Долги на конец периода", id: "period-debt", key: "debt", series: months.map(item => Number(item.totals.debt)), good: "down", color: "var(--bad)", note: "Клиенты должны кабинету за оказанные услуги", flow: false },
   ];
+  const tileUnit = commonUnit(kpis.map(kpi => Number(totals[kpi.key])));
+  const rowUnit = commonUnit([totals.receipts, totals.refunds, totals.costs].map(Number));
   const debtors = (data.balances ?? []).filter(item => Number(item.balance) < 0);
   const advances = (data.balances ?? []).filter(item => Number(item.balance) > 0);
   const services = data.services ?? [];
   const top = services.slice(0, 5).map((item, index) => ({ label: item.name, value: Number(item.amount), color: seriesColor[index] }));
   const rest = services.slice(5).reduce((all, item) => all + Number(item.amount), 0);
   if (rest > 0) top.push({ label: "Остальное", value: rest, color: "var(--s-other)" });
-  let current = 0, earlier = 0;
-  const cumulative = (data.daily ?? []).map(item => ({ day: item.day, now: (current += Number(item.revenue)), before: (earlier += Number(item.previous)) }));
-  const period = `${dateText(data.from)} — ${dateText(data.to)}`;
-  // Последний столбец «Поступлений по месяцам» — неполный, если период кончается не в последний день месяца.
-  const partialMonth = data.to !== monthEnd(data.to);
+
+  // Ряды графика: корзины по шагу, сравнение выровнено по номеру корзины (день 1 к дню 1).
+  const metric = state.metric;
+  const fill = (range: Range, days: Map<string, { revenue: number; cash: number }>) => buckets(range, state.step).map(bucket => {
+    let total = 0;
+    for (const [key, value] of days) if (key >= bucket.from && key <= bucket.to) total += value[metric];
+    return { bucket, total };
+  });
+  const nowSeries = fill(state, data.nowDays!);
+  const cmpSeries = cmp && data.cmpDays ? fill(cmp, data.cmpDays) : [];
+  const count = Math.max(nowSeries.length, cmpSeries.length);
+  const running = (list: { total: number }[]) => { let acc = 0; return list.map(item => state.cumulative ? (acc += item.total) : item.total); };
+  const nowValues = running(nowSeries), cmpValues = running(cmpSeries);
+  const stepWord = { day: "день", week: "неделя", month: "месяц" }[state.step];
+  const axis = Array.from({ length: count }, (_, index) => unequal
+    ? `${stepWord} ${index + 1}` : bucketLabel((nowSeries[index] ?? cmpSeries[index]).bucket, state.step));
+  const nowText = rangeText(state, today), cmpText = cmp ? rangeText(cmp, today) : "";
+  const metricName = metric === "cash" ? "Касса" : "Выручка";
+  const chartHref = (change: Partial<PeriodState>) => periodHref(state, change);
+  const partialMonth = state.to !== monthEnd(state.to);
+  const compareLine = !cmp ? "Сравнение выключено" : noCompare ? `Для сравнения с ${cmpText} нет данных` :
+    unequal ? `Сравнение с ${cmpText} · отрезки разной длины: ${daysText(nowLength)} и ${daysText(cmpLength)}, главное — в среднем за день` :
+    `Сравнение с ${cmpText}`;
 
   return <div className="page">
-    <PageHeader title="Финансы" subtitle={<>{period}{clientName && <> · {clientName}</>}</>} />
-    {filter}
+    <SeenFinances />
+    <PageHeader title="Финансы" subtitle={<>{nowText}{clientName && <> · {clientName}</>}</>} actions={<ProfileButton place="head" />} />
+    {picker(state, cmp)}
     {empty && <Banner tone="accent" icon="info">За этот период движений нет. Выберите другой период или весь кабинет.</Banner>}
     {/* Плитки стоят прямо на странице, без карточки-обёртки, как в книге (глава screen-finance). */}
     <section className="kpi-block" aria-labelledby="period-summary">
       <div className="kpi-block-head">
         <h2 id="period-summary" className="visually-hidden">Сводка за период</h2>
-        <p className="small muted">{noCompare ? "Прошлого периода для сравнения нет" : `Проценты — к ${range(data.prevFrom!, data.prevTo!)}`}</p>
+        <p className="small muted" data-testid="compare-line">{compareLine}</p>
       </div>
       <dl className="kpis enter-list">
         {kpis.map((kpi, index) => {
-          const value = Number(totals[kpi.key]), before = Number(previous[kpi.key]);
-          const delta = before !== 0 ? Math.round(((value - before) / Math.abs(before)) * 100) : null;
+          const value = Number(totals[kpi.key]), before = previous ? Number(previous[kpi.key]) : 0;
+          // Разная длина: потоки сравниваем в среднем за день, итог по сумме — только справкой и без цвета (глава «Период и сравнение»).
+          const perDay = unequal && kpi.flow;
+          const delta = !previous || noCompare ? null : perDay ? percent(value / nowLength, before / cmpLength) : percent(value, before);
+          const sumDelta = perDay ? percent(value, before) : null;
           const good = delta === null || kpi.good === null || delta === 0 ? undefined : (delta > 0) === (kpi.good === "up");
-          const shown = shortMoney(value);
           return <div className={`kpi${index === 0 ? " kpi-key" : ""}`} key={kpi.id}>
             <dt><span className="kpi-dot" style={{ background: kpi.color }} />{kpi.label}</dt>
             <dd>
-              <p className="kpi-value">{shown.number}<span className="unit"> {shown.unit}</span></p>
+              <p className="kpi-value">{inUnit(value, tileUnit)}<span className="unit"> {tileUnit.unit}</span></p>
               <p className="kpi-exact" data-testid={kpi.id}>{money(totals[kpi.key])}</p>
-              <p className="kpi-delta" data-good={good === undefined ? undefined : String(good)}>
-                {delta === null ? (noCompare ? null : "нет сравнения") : <><Icon name={delta > 0 ? "arrow-up-right" : delta < 0 ? "arrow-down-right" : "arrow-right"} />
-                  {delta > 0 ? "+" : delta < 0 ? "−" : ""}{Math.abs(delta)} %<span className="visually-hidden"> к прошлому периоду</span></>}
-              </p>
+              <p className="kpi-note">{kpi.note}</p>
+              {previous && !noCompare && <p className="kpi-delta" data-good={good === undefined ? undefined : String(good)} data-testid={`${kpi.id}-delta`}>
+                {delta === null ? "нет базы" : <><Icon name={delta > 0 ? "arrow-up-right" : delta < 0 ? "arrow-down-right" : "arrow-right"} />
+                  {delta > 0 ? "+" : delta < 0 ? "−" : ""}{Math.abs(delta)} %{perDay && <span className="kpi-delta-unit"> в день</span>}
+                  <span className="visually-hidden"> к {cmpText}</span></>}
+              </p>}
+              {perDay && sumDelta !== null && <p className="kpi-delta-sum" title="Суммы за отрезки разной длины сравнивать напрямую нельзя">
+                в сумме {sumDelta > 0 ? "+" : sumDelta < 0 ? "−" : ""}{Math.abs(sumDelta)} % · ≠ длина</p>}
               <Sparkline values={kpi.series} color={kpi.color} label={`${kpi.label} по месяцам`} />
             </dd>
           </div>;
         })}
       </dl>
-      {/* На телефоне итоги одной строкой: коротко («0,50 млн»), точная сумма — для чтения с экрана и на ноутбуке. */}
+      {/* Итоги строкой в той же единице; точная сумма — для чтения с экрана и на ноутбуке. */}
       <dl className="kpi-row kpi-row-line">
         {([["Поступления", "receipts", "receipts"], ["Возвраты", "refunds", "refunds"], ["Себестоимость", "costs", "costs"]] as const).map(([label, id, key]) => {
-          const shown = shortMoney(Number(totals[key]));
           return <div key={id}><dt>{label}{id === "costs" && <span className="kpi-row-wide"> препаратов</span>}</dt><dd>
-            <span className="kpi-row-short" aria-hidden="true">{shown.number} {shown.unit}</span>
+            <span className="kpi-row-short" aria-hidden="true">{inUnit(Number(totals[key]), rowUnit)} {rowUnit.unit}</span>
             <span className="kpi-row-exact" data-testid={id}>{money(totals[key])}</span>
           </dd></div>;
         })}
@@ -226,17 +254,30 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
 
     <div className="cols cols-flow">
       <div className="col">
-        <Section title="Выручка накопленным итогом" icon="line" description={`${period} · пунктир — ${range(data.prevFrom!, data.prevTo!)} · млн сум`}>
-          {cumulative.length > 1 && !empty ? <LineChart caption="Выручка накопленным итогом по дням"
-            labels={cumulative.map(item => short(item.day))}
+        <Section title={`${metricName}${state.cumulative ? " нарастающим итогом" : ` по ${{ day: "дням", week: "неделям", month: "месяцам" }[state.step]}`}`} icon="line"
+          description={cmp ? `${nowText} · пунктир — ${cmpText}${unequal ? " · выровнено по " + { day: "дню", week: "неделе", month: "месяцу" }[state.step] + " отрезка" : ""} · млн сум` : `${nowText} · млн сум`}>
+          <div className="chart-controls">
+            <nav className="seg" aria-label="Что на графике">
+              {(["revenue", "cash"] as const).map(key => <Link key={key} href={chartHref({ metric: key })} aria-current={metric === key ? "true" : undefined} scroll={false}>{key === "cash" ? "Касса" : "Выручка"}</Link>)}
+            </nav>
+            <nav className="seg" aria-label="Шаг графика">
+              {stepList.filter(item => stepAllowed(item.key, nowLength)).map(item => <Link key={item.key} href={chartHref({ step: item.key })} aria-current={state.step === item.key ? "true" : undefined} scroll={false}>{item.label}</Link>)}
+            </nav>
+            <Link className={state.cumulative ? "chip is-on" : "chip"} href={chartHref({ cumulative: !state.cumulative })} aria-pressed={state.cumulative} scroll={false}>
+              <Icon name={state.cumulative ? "check" : "line"} />Нарастающим итогом</Link>
+          </div>
+          {nowSeries.length >= 3 && !empty ? <LineChart caption={`${metricName} за ${nowText}${cmp ? `, пунктир — ${cmpText}` : ""}`}
+            labels={axis}
             series={[
-              { label: "Этот период", color: "var(--s1)", values: cumulative.map(item => item.day <= today ? item.now : null), area: true },
-              ...(earlier > 0 ? [{ label: range(data.prevFrom!, data.prevTo!), color: "var(--ink-3)", values: cumulative.map(item => item.before), dashed: true }] : []),
-            ]} /> : <div className="chart-empty"><Icon name="line" />График появится, когда в периоде будет больше одного дня.</div>}
+              { label: nowText, color: "var(--s1)", values: Array.from({ length: count }, (_, index) => index < nowValues.length && nowSeries[index].bucket.from <= today ? nowValues[index] : null), area: true,
+                points: nowSeries.map(item => rangeText(item.bucket, today, true)) },
+              ...(cmp && cmpSeries.length ? [{ label: cmpText, color: "var(--ink-3)", values: Array.from({ length: count }, (_, index) => index < cmpValues.length ? cmpValues[index] : null), dashed: true,
+                points: cmpSeries.map(item => rangeText(item.bucket, today, true)) }] : []),
+            ]} /> : <div className="chart-empty"><Icon name="line" />{empty ? "За период движений нет." : "Для графика нужен период от трёх дней. Цифры за период — в плитках выше."}</div>}
         </Section>
-        <Section title="Поступления по месяцам" icon="bars" description={`${months[0].full.toLowerCase()} — ${months.at(-1)!.full.toLowerCase()} по ${short(data.to)} · по способу оплаты, млн сум`}>
+        <Section title="Поступления по месяцам" icon="bars" description={`${months[0].full.toLowerCase()} — ${months.at(-1)!.full.toLowerCase()} по ${short(state.to)} · по способу оплаты, млн сум`}>
           {months.some(item => Object.keys(item.parts).length) ? <StackedBars caption="Поступления по месяцам по способам оплаты" keys={methodKeys}
-            columns={months.map((item, index) => ({ label: item.label, full: index === months.length - 1 && partialMonth ? `${item.full}, по ${short(data.to)}` : item.full,
+            columns={months.map((item, index) => ({ label: item.label, full: index === months.length - 1 && partialMonth ? `${item.full}, по ${short(state.to)}` : item.full,
               parts: item.parts, negative: item.refunds, partial: index === months.length - 1 && partialMonth }))} /> :
             <div className="chart-empty"><Icon name="bars" />Поступлений за 12 месяцев нет.</div>}
         </Section>
@@ -255,13 +296,13 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
         </Section>
       </div>
       <div className="col">
-        <Section title="Должники" icon="debt" count={debtors.length} description={`На ${dateText(data.to)}`} flush>
+        <Section title="Должники" icon="debt" count={debtors.length} description={`На ${dateText(state.to)}`} flush>
           {debtors.length ? <MoneyList items={debtors} kind="debt" /> : <div style={{ padding: "0 18px 18px" }}><Empty icon="success" title="Долгов нет." /></div>}
         </Section>
         <Section title="Авансы клиентов" icon="advance" count={advances.length} description="Деньги, за которые ещё не оказаны услуги" flush>
           {advances.length ? <MoneyList items={advances} kind="advance" /> : <div style={{ padding: "0 18px 18px" }}><Empty icon="advance" title="Авансов нет." /></div>}
         </Section>
-        <Section title="Выручка по услугам" icon="donut" description={period}>
+        <Section title="Выручка по услугам" icon="donut" description={nowText}>
           {top.length ? <Donut caption="Доли выручки по услугам" parts={top} center={`${shortMoney(Number(totals.revenue)).number} ${shortMoney(Number(totals.revenue)).unit}`} /> :
             <div className="chart-empty"><Icon name="donut" />Услуг за период нет.</div>}
         </Section>

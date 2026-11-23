@@ -106,7 +106,8 @@ export function Legend({ items }: { items: { label: string; color: string; kind?
 /** Плавная линия с областью и прошлым периодом пунктиром. */
 export function LineChart({ labels, series, height = 240, unit = "млн сум", caption }: {
   labels: string[];
-  series: { label: string; color: string; values: (number | null)[]; dashed?: boolean; area?: boolean }[];
+  series: { label: string; color: string; values: (number | null)[]; dashed?: boolean; area?: boolean;
+    /** Подпись точки в подсказке (своя дата у каждого ряда при сравнении). */ points?: string[] }[];
   height?: number; unit?: string; caption: string;
 }) {
   const [ref, width] = useWidth(640);
@@ -166,7 +167,7 @@ export function LineChart({ labels, series, height = 240, unit = "млн сум"
         </g>}
       </svg>
       {hover !== null && <Tip x={x(hover)} y={y(Math.max(...series.map(item => item.values[hover] ?? 0)))} width={width}
-        title={labels[hover]} rows={series.map(item => ({ label: item.label, color: item.dashed ? "var(--ink-3)" : item.color,
+        title={labels[hover]} rows={series.map(item => ({ label: item.points?.[hover] ?? item.label, color: item.dashed ? "var(--ink-3)" : item.color,
           value: item.values[hover] === null || item.values[hover] === undefined ? "—" : sum(item.values[hover]!) }))} />}
     </div>
     <p className="visually-hidden">{caption}. Единица шкалы: {unit}.</p>

@@ -26,7 +26,8 @@ function setNative(element: HTMLInputElement | HTMLSelectElement, value: string)
 }
 
 /* ---------- лист снизу ---------- */
-export function Sheet({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: ReactNode }) {
+export function Sheet({ open, onClose, title, children, wide }: { open: boolean; onClose: () => void; title: string; children: ReactNode;
+  /** Шире на ноутбуке: окно выбора периода с двумя месяцами. */ wide?: boolean }) {
   const panel = useRef<HTMLDivElement>(null);
   const opener = useRef<Element | null>(null);
   const drag = useRef<{ y: number; t: number; dy: number } | null>(null);
@@ -88,7 +89,7 @@ export function Sheet({ open, onClose, title, children }: { open: boolean; onClo
 
   return createPortal(<div className={cx("sheet-layer", leaving && "is-leaving")} onKeyDown={keys}>
     <button type="button" className="sheet-backdrop" aria-label="Закрыть" tabIndex={-1} onClick={close} data-close />
-    <div ref={panel} className="sheet" role="dialog" aria-modal="true" aria-labelledby={headingId} tabIndex={-1}>
+    <div ref={panel} className={cx("sheet", wide && "sheet-wide")} role="dialog" aria-modal="true" aria-labelledby={headingId} tabIndex={-1}>
       <div className="sheet-head" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
         <span className="sheet-grip" aria-hidden="true" />
         <h2 id={headingId}>{title}</h2>

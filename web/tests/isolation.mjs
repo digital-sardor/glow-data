@@ -1,7 +1,7 @@
 // End-to-end regression for the local Docker stack. All fixture IDs belong to this run.
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
-import { base, browserForTest, cleanCabinet, mobileContext, query } from "./local.mjs";
+import { base, browserForTest, cleanCabinet, mobileContext, query, logout } from "./local.mjs";
 import { S3Client, PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 
 assert.equal(process.env.PHOTO_ENDPOINT, "http://127.0.0.1:54332");
@@ -59,8 +59,7 @@ try {
   for (const owner of guests) {
     const { page, context, ids, email, password } = owner;
     const other = guests.find(p => p !== owner);
-    await page.getByRole("button", { name: "Выйти" }).click();
-    await page.waitForURL("**/login");
+    await logout(page);
     await submit(page, email, randomUUID(), "Войти");
     await page.getByRole("alert").filter({ hasText: "Не удалось войти"}).waitFor();
     await submit(page, email, password, "Войти");
@@ -90,8 +89,7 @@ try {
     assert.equal((await other.context.request.get(shortLink)).status(), 404);
     assert.equal((await anonymous.request.get(shortLink)).status(), 404);
     const priorCookies = await context.storageState();
-    await page.getByRole("button", { name: "Выйти" }).click();
-    await page.waitForURL("**/login");
+    await logout(page);
     const oldSession = await browser.newContext({ baseURL: base.href, storageState: priorCookies });
     assert.equal((await oldSession.request.get(shortLink)).status(), 404);
     await oldSession.close();

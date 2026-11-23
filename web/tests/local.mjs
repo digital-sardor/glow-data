@@ -94,3 +94,17 @@ export async function doubleSubmit(page, button) {
     await page.unroute(samePage, handler);
   }
 }
+
+/** Выход через меню профиля (D-026): аватар → «Выйти» → подтверждение. Фокус в окне — на «Остаться». */
+export async function logout(page) {
+  if (!(await page.getByRole("button", { name: "Профиль и настройки" }).filter({ visible: true }).count())) await page.goto("/cabinet");
+  await page.getByRole("button", { name: "Профиль и настройки" }).filter({ visible: true }).first().click();
+  const sheet = page.getByRole("dialog", { name: "Профиль" });
+  await sheet.getByRole("radio", { name: "Светлая" }).waitFor();
+  await sheet.getByRole("button", { name: "Выйти" }).click();
+  const confirm = page.getByRole("dialog", { name: "Выйти из Glow Data?" });
+  await confirm.getByRole("button", { name: "Остаться" }).waitFor();
+  assert.equal(await page.evaluate(() => document.activeElement?.textContent), "Остаться", "фокус в окне выхода — на «Остаться»");
+  await confirm.getByRole("button", { name: "Выйти" }).click();
+  await page.waitForURL("**/login");
+}

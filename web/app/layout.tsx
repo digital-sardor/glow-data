@@ -28,7 +28,7 @@ export const viewport: Viewport = {
 };
 
 // Тема выбирается до первой отрисовки, чтобы не было вспышки. Светлая — по умолчанию (D-013).
-const themeScript = `try{var t=localStorage.getItem("glow-theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}`;
+const themeScript = `try{var t=localStorage.getItem("glow-theme");if(t==="system")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}`;
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return <html lang="ru" data-theme="light" className={manrope.variable} suppressHydrationWarning>

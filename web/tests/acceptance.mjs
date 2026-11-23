@@ -1,8 +1,7 @@
 import assert from "node:assert/strict";
 import { seedControlExample } from "../scripts/control-example.mjs";
 import {
-  authenticate, browserForTest, checkAmounts, checkMobile, cleanCabinet, credentials, doubleSubmit, mobileContext, query,
-} from "./local.mjs";
+  authenticate, browserForTest, checkAmounts, checkMobile, cleanCabinet, credentials, doubleSubmit, mobileContext, query, logout } from "./local.mjs";
 import { demoImage, removeCabinetPhotos, storage } from "./storage.mjs";
 
 const owner = credentials("dilnoza");
@@ -100,8 +99,7 @@ try {
   assert.equal(photoResponse.status(), 307);
   const shortPhoto = photoResponse.headers().location;
   assert.deepEqual(await (await context.request.get(shortPhoto)).body(), demoImage);
-  await page.getByRole("button", { name: "Выйти", exact: true }).tap();
-  await page.waitForURL("**/login");
+  await logout(page);
   await authenticate(page, stranger, false);
 
   await page.getByRole("link", { name: "Клиенты", exact: true }).tap();
