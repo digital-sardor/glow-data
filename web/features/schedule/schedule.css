@@ -15,3 +15,23 @@
 .schedule-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12ch), 1fr)); gap: var(--s-3); margin: 0; }
 .schedule-stats dt { color: var(--ink-2); font-size: var(--t-xs); }
 .schedule-stats dd { margin: 0; font-variant-numeric: tabular-nums; }
+
+.schedule-place-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 18ch), 1fr)); gap: var(--s-3); }
+.schedule-day-context { display: grid; gap: var(--s-2); min-width: 0; }
+.schedule-day-context p, .schedule-advanced p { overflow-wrap: anywhere; }
+.schedule-holidays { margin-block-start: var(--s-4); }
+.schedule-holidays li { justify-content: flex-start; }
+
+/* Узкий календарь использует поля карточки; семь ячеек сохраняют ширину касания. */
+@container page (max-width: 440px) {
+  .schedule-views .ml { margin-inline: calc(-1 * var(--s-5)); }
+}
+
+/* Недельные интервалы остаются пропорциональными времени с запасом на перенос имени. */
+.schedule-week-list .wk-wrap { container: none; }
+.schedule-views .wk-item-main { overflow-wrap: anywhere; }
+.schedule-views .wk { --wk-hour: calc(var(--h-lg) * 2 + var(--s-6)); }
+@container slot (max-width: 96px) or (max-height: 84px) {
+  /* На тесной карточке подпись доступна чтению с экрана и в самой записи. */
+  .schedule-views .wk-slot .wk-item-main small { position: absolute; clip-path: inset(50%); opacity: 0; }
+}

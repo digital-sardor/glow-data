@@ -4,7 +4,7 @@ import { reliability } from "./metrics";
 
 export async function ClientReliability({ clientId }: { clientId: string }) {
   const stats = await cabinet(sql => reliability(sql, clientId));
-  return <Section title="Надёжность клиентки">
+  return <Section title="Надёжность клиентки" className="schedule-planning">
     {stats.percent === null ? <p className="small muted">Пока нет данных о посещении.</p> : <dl className="schedule-stats">
       <div><dt>Пришла</dt><dd>{stats.attended}</dd></div>
       <div><dt>Не пришла</dt><dd>{stats.missed}</dd></div>

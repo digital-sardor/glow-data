@@ -78,6 +78,23 @@ export function bookingWarning(day: string, time: string, duration: number, rule
   return "";
 }
 
+export function hasBookingConflict(
+  day: string, time: string, minutes: number,
+  appointments: readonly (AppointmentTime & { id: string })[], excludeId?: string,
+) {
+  const previous = addDays(day, -1);
+  const next = addDays(day, 1);
+  const start = minutesOf(time);
+  const end = start + minutes;
+  return appointments.some(appointment => {
+    if (appointment.id === excludeId) return false;
+    const offset = appointment.date === day ? 0 : appointment.date === previous ? -1440 : appointment.date === next ? 1440 : null;
+    if (offset === null) return false;
+    const bookedStart = minutesOf(appointment.time) + offset;
+    return bookedStart < end && start < bookedStart + appointment.minutes;
+  });
+}
+
 export function occupiedIntervals(day: string, appointments: AppointmentTime[]) {
   const previous = addDays(day, -1);
   return mergeIntervals(appointments.flatMap(appointment => {

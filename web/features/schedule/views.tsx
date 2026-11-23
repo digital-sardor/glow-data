@@ -2,8 +2,11 @@ import Link from "next/link";
 import { ActionLink, Icon, Section } from "../../components/ui";
 import { Meter } from "../../components/ui/meters";
 import { durationText, MonthLoad, WeekGrid, type WeekDay } from "../../components/ui/week";
-import { cabinet, dateShort, money, windowText } from "../../lib/practice";
+import { can } from "../../lib/features";
+import { cabinet, dateShort, dateText, money, windowText } from "../../lib/practice";
 import { capacity, schedulePeriod } from "./data";
+import { uzbekHoliday } from "./holidays";
+import { placeFor } from "./workplaces";
 import { emptyHoursValue } from "./metrics";
 import { addDays, defaultDuration, minutesOf, mondayOf, monthRange, weekdays } from "./time";
 
@@ -18,8 +21,19 @@ export async function ScheduleViews({ date, view = "day" }: { date: string; view
       {(Object.keys(names) as ScheduleView[]).map(key => <Link key={key} href={viewLink(date, key)}
         aria-current={key === view ? "page" : undefined}>{names[key]}</Link>)}
     </nav>
+    {view === "day" && <DayContext date={date} />}
     {view === "week" && <Week date={date} />}
     {view === "month" && <Month date={date} />}
+  </div>;
+}
+
+async function DayContext({ date }: { date: string }) {
+  const [place, showHolidays] = await Promise.all([placeFor(date), can("calendar")]);
+  const holiday = showHolidays ? uzbekHoliday(date) : null;
+  if (!place && !holiday) return null;
+  return <div className="schedule-day-context">
+    {holiday && <p className="small">{holiday}</p>}
+    {place && <p className="small"><b>{place.name}</b> · {place.address}</p>}
   </div>;
 }
 
@@ -34,12 +48,17 @@ function PeriodNav({ previous, next, view }: { previous: string; next: string; v
 async function Week({ date }: { date: string }) {
   const monday = mondayOf(date);
   const sunday = addDays(monday, 6);
-  const { days, clock } = await cabinet(sql => schedulePeriod(sql, monday, sunday));
+  const [{ days, clock }, showHolidays] = await Promise.all([
+    cabinet(sql => schedulePeriod(sql, monday, sunday)), can("calendar"),
+  ]);
+  const holidays = showHolidays ? holidayEntries(days.map(day => day.date)) : [];
   const starts = days.flatMap(day => [...(day.hours ? [minutesOf(day.hours.from)] : []), ...day.appointments.map(item => minutesOf(item.time))]);
   const ends = days.flatMap(day => [...(day.hours ? [minutesOf(day.hours.to)] : []), ...day.appointments.map(item => minutesOf(item.time) + item.minutes)]);
   const from = starts.length ? Math.floor(Math.min(...starts) / 60) : 9;
   const to = ends.length ? Math.min(24, Math.ceil(Math.max(...ends) / 60)) : 18;
   const caption = windowText(monday, sunday);
+  // Очень короткая запись или длинная подпись идут списком, где помещаются все строки и остаётся ссылка на приём.
+  const list = days.some(day => day.appointments.some(item => item.minutes < 30 || item.client.length > 48 || (item.service?.length ?? 0) > 64));
   const weekDays: WeekDay[] = days.map((day, index) => ({
     key: day.date, weekday: weekdays[index], date: dateShort(day.date),
     today: day.date === clock.day, href: viewLink(day.date, "day"), off: day.appointments.length ? undefined : day.off,
@@ -51,8 +70,9 @@ async function Week({ date }: { date: string }) {
       state: item.done ? "done" : "planned", note: !item.done && item.confirmed ? "Подтвердила" : undefined,
     })),
   }));
-  return <Section title={caption} action={<PeriodNav previous={addDays(monday, -7)} next={addDays(monday, 7)} view="week" />}>
+  return <Section title={caption} className={list ? "schedule-week-list" : undefined} action={<PeriodNav previous={addDays(monday, -7)} next={addDays(monday, 7)} view="week" />}>
     <WeekGrid days={weekDays} from={from} to={to} caption={caption} />
+    <HolidayList holidays={holidays} />
   </Section>;
 }
 
@@ -61,14 +81,36 @@ async function Month({ date }: { date: string }) {
   const { from, to } = monthRange(month);
   const start = mondayOf(from);
   const monthEnd = addDays(mondayOf(to), 6);
-  const { days, clock } = await cabinet(sql => schedulePeriod(sql, start, monthEnd));
+  const [{ days, clock }, showHolidays] = await Promise.all([
+    cabinet(sql => schedulePeriod(sql, start, monthEnd)), can("calendar"),
+  ]);
+  const holidays = showHolidays ? holidayEntries(days.map(day => day.date).filter(day => day >= from && day <= to)) : [];
+  const labels = new Map(holidays.map(holiday => [holiday.date, holiday.label]));
   return <Section title={monthLabel(date)} action={<PeriodNav previous={addDays(from, -1)} next={addDays(to, 1)} view="month" />}>
     <MonthLoad caption={monthLabel(date)} days={days.map(day => ({
       date: day.date, day: Number(day.date.slice(-2)), outside: day.date < from || day.date > to,
       today: day.date === clock.day, href: viewLink(day.date, "day"), off: Boolean(day.off), load: day.load,
-      title: `${dateShort(day.date)} · ${day.off ?? (day.hours ? `Занято ${Math.round(day.load * 100)} %` : "Часы не заданы")}${day.appointments.length ? ` · Записей: ${day.appointments.length}` : ""}`,
+      title: `${dateShort(day.date)}${labels.has(day.date) ? ` · ${labels.get(day.date)}` : ""} · ${day.off ?? (day.hours ? `Занято ${Math.round(day.load * 100)} %` : "Часы не заданы")}${day.appointments.length ? ` · Записей: ${day.appointments.length}` : ""}`,
     }))} />
+    <HolidayList holidays={holidays} />
   </Section>;
+}
+
+function holidayEntries(dates: string[]) {
+  return dates.flatMap(date => {
+    const label = uzbekHoliday(date);
+    return label ? [{ date, label }] : [];
+  });
+}
+
+function HolidayList({ holidays }: { holidays: ReturnType<typeof holidayEntries> }) {
+  if (!holidays.length) return null;
+  return <div className="ui-stack schedule-holidays">
+    <h3>Праздники Узбекистана</h3>
+    <ul className="ui-stack schedule-list">{holidays.map(holiday => <li key={holiday.date}>
+      <ActionLink href={viewLink(holiday.date, "day")} size="sm">{dateText(holiday.date)} · {holiday.label}</ActionLink>
+    </li>)}</ul>
+  </div>;
 }
 
 export async function CapacityCard({ date, view }: { date: string; view?: ScheduleView }) {
