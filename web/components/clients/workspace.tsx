@@ -238,7 +238,10 @@ function BalanceTag({ value, full }: { value: string; full?: boolean }) {
   const balance = Number(value);
   if (!balance) return null;
   const text = full ? fullSum(Math.abs(balance)) : compactSum(balance);
-  return balance < 0 ? <span className="tag tag-bad">Долг {text}</span> : <span className="tag tag-accent">Аванс {text}</span>;
+  // На узком экране слово прячется визуально (остаётся для диктора), вместо него знак: «−950 тыс», «+1 млн».
+  return balance < 0
+    ? <span className="tag tag-bad cl-bal"><span className="cl-bal-word">Долг </span><span><span className="cl-bal-sign" aria-hidden="true">−</span>{text}</span></span>
+    : <span className="tag tag-accent cl-bal"><span className="cl-bal-word">Аванс </span><span><span className="cl-bal-sign" aria-hidden="true">+</span>{text}</span></span>;
 }
 
 function Flags({ c }: { c: ClientSummary }) {
@@ -252,7 +255,9 @@ function Flags({ c }: { c: ClientSummary }) {
 function secondLine(c: ClientSummary, seg: Segment) {
   if (seg === "booked" && c.nextDay) return `Запись ${dateText(c.nextDay)}, ${c.nextTime}${c.nextService ? ` · ${c.nextService}` : ""}`;
   if (seg === "birthday" && c.birthdayIn !== null && c.birthday) return `День рождения ${dateText("2000" + c.birthday.slice(4)).replace(/ 2000$/, "")} · ${inText(c.birthdayIn)}`;
-  if (seg === "due" || seg === "lost") return rhythmText(c.interval, c.daysSince);
+  // Коротко, чтобы причина помещалась на телефоне: «Без визита 27 дней · обычно 19 дн.».
+  if ((seg === "due" || seg === "lost") && c.daysSince !== null)
+    return `Без визита ${daysText(c.daysSince)}${c.interval ? ` · обычно ${c.interval} дн.` : ""}`;
   if (c.nextDay) return `Запись ${dateText(c.nextDay)} · ${visitsText(c.visits)}`;
   if (!c.last) return "Новый клиент · визитов ещё не было";
   return `${dateText(c.last)} · ${visitsText(c.visits)}${c.lastService ? ` · ${c.lastService}` : ""}`;
@@ -275,7 +280,11 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial, aside }
   const patchFilters = (next: Partial<Filters>) => setState(current => ({ ...current, f: { ...current.f, ...next } }));
 
   // Вид помнится на устройстве: если в адресе вида нет — берём сохранённый.
+  // Пока сохранённый вид не прочитан, не записываем — иначе вид по умолчанию затрёт выбор.
+  const restored = useRef(false);
   useEffect(() => {
+    if (restored.current) return;
+    restored.current = true;
     if (initial.view || initial.cols || initial.dense) return;
     try {
       const saved = JSON.parse(localStorage.getItem(PREFS) ?? "null") as Partial<State> | null;
@@ -284,7 +293,9 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial, aside }
         dense: Boolean(saved.dense) }));
     } catch { /* закрытый режим */ }
   }, [initial.view, initial.cols, initial.dense]);
+  const firstWrite = useRef(true);
   useEffect(() => {
+    if (firstWrite.current) { firstWrite.current = false; return; }
     try { localStorage.setItem(PREFS, JSON.stringify({ view: state.view, cols: state.cols, dense: state.dense })); } catch { /* закрытый режим */ }
     const next = writeState(state, wide ? open : null);
     if (next !== window.location.search.slice(1)) window.history.replaceState(window.history.state, "", next ? `?${next}` : window.location.pathname);
@@ -361,7 +372,9 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial, aside }
     { id: "check", label: "Средний чек, 30 дней", value: pulse.checkNow ? compactSum(pulse.checkNow) : "—",
       note: pulse.checkBefore ? `до этого ${compactSum(pulse.checkBefore)}` : "сравнить не с чем",
       trend: pulse.checkNow && pulse.checkBefore ? pulse.checkNow - pulse.checkBefore : null },
-    { id: "lost", label: "Давно не были", value: String(clients.filter(inSegment.lost).length), note: `и ещё ${clients.filter(inSegment.due).length} пора написать`, seg: "lost" },
+    // Одно число без противоречий: кому пора написать. Давно пропавшие — отдельной припиской, только если они есть.
+    { id: "due", label: "Пора написать", value: String(clients.filter(inSegment.due).length),
+      note: clients.some(inSegment.lost) ? `и ${clients.filter(inSegment.lost).length} давно без визита` : "по обычному интервалу", seg: "due" },
   ];
 
   const pageUrl = () => `/cabinet/clients${typeof window === "undefined" ? "" : window.location.search}`;
@@ -422,7 +435,8 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial, aside }
     </div>
 
     {(nFilters > 0 || segmentHints[state.seg] || query) && <div className="cl-context">
-      {segmentHints[state.seg] && <p className="cl-hint"><Icon name="info" />{segmentHints[state.seg]}</p>}
+      {segmentHints[state.seg] && <p className="cl-hint"><Icon name="info" />{segmentHints[state.seg]}
+        {state.seg === "debt" && <> <b>Всего долгов: {fullSum(-clients.filter(inSegment.debt).reduce((sum, c) => sum + Number(c.balance), 0))}.</b></>}</p>}
       {(nFilters > 0 || query) && <div className="cl-active">
         <span>{clientsText(shown.length)}</span>
         {query && <button type="button" className="cl-pill" onClick={() => patch({ q: "" })}>«{query}»<Icon name="close" /></button>}
@@ -686,7 +700,7 @@ function ClientGallery({ clients }: { clients: ClientSummary[] }) {
   if (!withPhotos.length) return <Empty icon="camera" title="Пар фото «до и после» пока нет.">Пара появится, когда на приёме снимут фото до и после.</Empty>;
   return <div className="stack">
     <ul className="cl-gallery">{withPhotos.map(c => <li key={c.id}>
-      <Link className="cl-gcard" href={`/cabinet/clients/${c.id}?tab=photos`}>
+      <Link className="cl-gcard" href={`/cabinet/clients/${c.id}#photos`}>
         <span className="cl-gpair">
           <span className="cl-gimg"><img src={`/api/records/photos/${c.photoBefore}`} alt="" loading="lazy" decoding="async" /><em>До</em></span>
           <span className="cl-gimg"><img src={`/api/records/photos/${c.photoAfter}`} alt="" loading="lazy" decoding="async" /><em>После</em></span>

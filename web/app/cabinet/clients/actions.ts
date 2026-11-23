@@ -44,7 +44,7 @@ export async function addClientNote(clientId: string, _: FormState, data: FormDa
     const body = field(data, "body", 1000, true);
     const pinned = data.get("pinned") === "on";
     await sql`insert into glow.client_notes (client_id, body, pinned) values (${requireId(clientId)}, ${body}, ${pinned})`;
-    return `/cabinet/clients/${clientId}?tab=overview#notes`;
+    return `/cabinet/clients/${clientId}#notes`;
   });
 }
 
@@ -53,7 +53,7 @@ export async function pinClientNote(clientId: string, noteId: string, pinned: bo
     const [note] = await sql`update glow.client_notes set pinned = ${pinned}
       where id = ${requireId(noteId)} and client_id = ${requireId(clientId)} returning id`;
     if (!note) throw new InputError("Заметка не найдена.");
-    return `/cabinet/clients/${clientId}?tab=overview#notes`;
+    return `/cabinet/clients/${clientId}#notes`;
   });
 }
 
@@ -62,7 +62,7 @@ export async function deleteClientNote(clientId: string, noteId: string, _: Form
     const [note] = await sql`delete from glow.client_notes
       where id = ${requireId(noteId)} and client_id = ${requireId(clientId)} returning id`;
     if (!note) throw new InputError("Заметка не найдена.");
-    return `/cabinet/clients/${clientId}?tab=overview#notes`;
+    return `/cabinet/clients/${clientId}#notes`;
   });
 }
 

@@ -1,0 +1,126 @@
+"use client";
+
+import "./clients.css";
+import { Children, isValidElement, startTransition, useActionState, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { Icon, type IconName } from "../ui";
+import { dateShort, dateText } from "../../lib/dates";
+import type { FormState } from "../../lib/practice";
+
+/* ---------- шторка «до и после» ---------- */
+export type PhotoPair = { day: string; service: string | null; before: { id: string; angle: string }; after: { id: string; angle: string } };
+
+export function BeforeAfter({ pairs }: { pairs: PhotoPair[] }) {
+  const [index, setIndex] = useState(0);
+  const [pos, setPos] = useState(50);
+  const [mode, setMode] = useState<"curtain" | "side">("curtain");
+  const pair = pairs[index];
+  if (!pair) return null;
+  const src = (id: string) => `/api/records/photos/${id}`;
+  function keys(event: KeyboardEvent<HTMLInputElement>) {
+    if (event.key === "Home") { event.preventDefault(); setPos(0); }
+    if (event.key === "End") { event.preventDefault(); setPos(100); }
+  }
+  return <div className="cl-ba">
+    <div className="cl-ba-bar">
+      <div className="cl-ba-meta">
+        <b>{dateText(pair.day)}</b>
+        <small>{[pair.service, pair.before.angle].filter(Boolean).join(" · ") || "Ракурс не указан"}</small>
+      </div>
+      <div className="cl-seg" role="group" aria-label="Как сравнивать">
+        <button type="button" aria-pressed={mode === "curtain"} onClick={() => setMode("curtain")}><Icon name="compare" />Шторка</button>
+        <button type="button" aria-pressed={mode === "side"} onClick={() => setMode("side")}><Icon name="columns" />Рядом</button>
+      </div>
+    </div>
+    {mode === "curtain" ? <div className="cl-ba-stage" style={{ "--pos": `${pos}%` } as CSSProperties}>
+      <img src={src(pair.after.id)} alt={`После, ${dateText(pair.day)}`} decoding="async" />
+      <img className="cl-ba-before" src={src(pair.before.id)} alt={`До, ${dateText(pair.day)}`} decoding="async" />
+      <span className="cl-ba-line" aria-hidden="true"><i><Icon name="compare" /></i></span>
+      <em className="cl-ba-label cl-ba-l">До</em><em className="cl-ba-label cl-ba-r">После</em>
+      <input className="cl-ba-range" type="range" min={0} max={100} step={1} value={pos} onKeyDown={keys}
+        onChange={event => setPos(Number(event.target.value))} aria-label="Шторка: сколько показать фото «до»" aria-valuetext={`До — ${pos}%`} />
+    </div> : <div className="cl-gpair cl-ba-side">
+      <span className="cl-gimg"><img src={src(pair.before.id)} alt={`До, ${dateText(pair.day)}`} /><em>До</em></span>
+      <span className="cl-gimg"><img src={src(pair.after.id)} alt={`После, ${dateText(pair.day)}`} /><em>После</em></span>
+    </div>}
+    {pairs.length > 1 && <div className="cl-ba-pick" role="group" aria-label="Визит для сравнения">
+      {pairs.map((item, i) => <button key={item.day + item.before.id} type="button" className="cl-ba-thumb" aria-pressed={i === index}
+        onClick={() => { setIndex(i); setPos(50); }} aria-label={`Сравнить ${dateText(item.day)}`}>
+        <img src={src(item.after.id)} alt="" loading="lazy" decoding="async" />
+        <span>{dateShort(item.day)}</span>
+      </button>)}
+    </div>}
+  </div>;
+}
+
+/* ---------- фильтр единой ленты ---------- */
+export type TimelineKind = "visit" | "money" | "agreement" | "note" | "photo" | "appointment";
+const kindLabels: Record<TimelineKind, { label: string; icon: IconName }> = {
+  visit: { label: "Приёмы", icon: "sparkle" },
+  appointment: { label: "Записи", icon: "today" },
+  money: { label: "Деньги", icon: "cash" },
+  agreement: { label: "Договорённости", icon: "agreement" },
+  note: { label: "Заметки", icon: "edit" },
+  photo: { label: "Фото", icon: "image" },
+};
+
+export function TimelineFilter({ counts, children }: { counts: Partial<Record<TimelineKind, number>>; children: ReactNode }) {
+  const [show, setShow] = useState<TimelineKind | "all">("all");
+  // Лента рисуется, только когда вкладка видна: скрытая вкладка не дублирует тексты «Обзора» и не грузит страницу.
+  const [visible, setVisible] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const node = wrap.current;
+    if (!node) return;
+    const observer = new ResizeObserver(() => { if (node.offsetWidth > 0) { setVisible(true); observer.disconnect(); } });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  const total = Object.values(counts).reduce((sum, n) => sum + (n ?? 0), 0);
+  if (!visible) return <div className="cl-tl-wrap" ref={wrap} />;
+  return <div className="cl-tl-wrap" data-show={show}>
+    <div className="cl-segments cl-tl-chips" role="group" aria-label="Что показать в ленте">
+      <button type="button" className="chip" aria-pressed={show === "all"} onClick={() => setShow("all")}>Всё <span className="count">{total}</span></button>
+      {(Object.keys(kindLabels) as TimelineKind[]).filter(kind => counts[kind]).map(kind => <button key={kind} type="button" className="chip"
+        aria-pressed={show === kind} onClick={() => setShow(kind)}><Icon name={kindLabels[kind].icon} />{kindLabels[kind].label} <span className="count">{counts[kind]}</span></button>)}
+    </div>
+    {children}
+  </div>;
+}
+
+/* ---------- заметка: закрепить, удалить с подтверждением ---------- */
+export function NoteActions({ pinned, pin, remove }: {
+  pinned: boolean;
+  pin: (state: FormState) => Promise<FormState>;
+  remove: (state: FormState) => Promise<FormState>;
+}) {
+  const [pinState, pinAction, pinning] = useActionState(pin, { error: "" });
+  const [removeState, removeAction, removing] = useActionState(remove, { error: "" });
+  const [confirm, setConfirm] = useState(false);
+  const error = pinState.error || removeState.error;
+  return <div className="cl-note-actions">
+    <button type="button" className="btn btn-sm btn-ghost" disabled={pinning} aria-busy={pinning || undefined}
+      onClick={() => startTransition(() => pinAction())} aria-pressed={pinned}>
+      <Icon name="lock" />{pinned ? "Открепить" : "Закрепить"}
+    </button>
+    {confirm ? <>
+      <button type="button" className="btn btn-sm btn-danger" disabled={removing} aria-busy={removing || undefined} onClick={() => startTransition(() => removeAction())}>
+        <Icon name="trash" />Да, удалить
+      </button>
+      <button type="button" className="btn btn-sm btn-ghost" onClick={() => setConfirm(false)}>Отмена</button>
+    </> : <button type="button" className="btn btn-sm btn-ghost" onClick={() => setConfirm(true)} aria-label="Удалить заметку"><Icon name="trash" /></button>}
+    {error && <p className="cl-bad" role="alert">{error}</p>}
+  </div>;
+}
+
+/** Длинный список (внутри <ul>): первые N пунктов и пункт-кнопка «Ещё N». */
+export function ShowMore({ children, first = 3, more }: { children: ReactNode; first?: number; more: string }) {
+  const [open, setOpen] = useState(false);
+  const items = Children.toArray(children).filter(isValidElement);
+  const rest = items.length - first;
+  return <>
+    {open ? items : items.slice(0, first)}
+    {rest > 0 && <li className="cl-more-li"><button type="button" className="cl-more" onClick={() => setOpen(!open)} aria-expanded={open}>
+      <Icon name={open ? "chevron-up" : "chevron-down"} />{open ? "Свернуть" : `${more} ${rest}`}
+    </button></li>}
+  </>;
+}

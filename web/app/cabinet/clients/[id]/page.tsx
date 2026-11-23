@@ -1,24 +1,32 @@
+import "../../../../components/clients/clients.css";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ActionLink, Avatar, Banner, Disclosure, Empty, Field, Icon, Input, PageHeader, Row, Section, Tag } from "../../../../components/ui";
+import type { ReactNode } from "react";
+import { ActionLink, Avatar, Banner, Disclosure, Empty, Field, Icon, Input, Money, PageHeader, Row, Section } from "../../../../components/ui";
 import { MutationForm } from "../../../../components/ui/mutation-form";
+import { Tabs } from "../../../../components/ui/tabs";
+import { Term } from "../../../../components/ui/term";
+import { OnceHint } from "../../../../components/ui/once-hint";
+import { ClientProfileFields } from "../../../../components/clients/fields";
+import { BeforeAfter, NoteActions, ShowMore, TimelineFilter, type PhotoPair, type TimelineKind } from "../../../../components/clients/card-parts";
+import { ContactLinks, StatusPill } from "../../../../components/clients/workspace";
+import { agoText, daysText, fullSum, inText, plural, rhythmText } from "../../../../components/clients/format";
+const yearsText = (n: number) => `${n} ${plural(n, "год", "года", "лет")}`;
 import { clientBalance } from "../../../../lib/balances";
+import { cabinetTags, channelLabels, clientNotes, clientSummaries, statusHints } from "../../../../lib/clients";
 import { visitHistory } from "../../../../lib/history";
 import { clientEntries } from "../../../../lib/ledger-history";
 import type { Photo } from "../../../../lib/photo-metadata";
-import { plansFor } from "../../../../lib/plans";
-import { businessClock, cabinet, dateText, money, requireId, windowText } from "../../../../lib/practice";
-import { Tabs } from "../../../../components/ui/tabs";
-import { Term } from "../../../../components/ui/term";
-import { addAgreement, saveClient } from "../../actions";
+import { plansFor, stepLabels } from "../../../../lib/plans";
+import { businessClock, cabinet, dateText, money, paymentMethods, requireId, windowText } from "../../../../lib/practice";
+import { addAgreement } from "../../actions";
 import { ClientPlans } from "../../client-plans";
 import { ClientBalance } from "../../client-balance";
 import { PhotoLinks, VisitDetails } from "../../visit-details";
-import { ClientFields, type Client } from "../client-fields";
-import { OnceHint } from "../../../../components/ui/once-hint";
+import { addClientNote, deleteClientNote, pinClientNote, saveClientProfile } from "../actions";
 
 const ZERO = BigInt(0);
-const visitWord = (n: number) => n % 10 === 1 && n % 100 !== 11 ? "визит" : [2, 3, 4].includes(n % 10) && ![12, 13, 14].includes(n % 100) ? "визита" : "визитов";
+const timelineIcon = (kind: TimelineKind) => ({ visit: "sparkle", appointment: "today", money: "cash", agreement: "agreement", note: "edit", photo: "image" } as const)[kind];
 
 function AdvanceBar({ cash, revenue, advance }: { cash: string; revenue: string; advance: string }) {
   const paid = BigInt(cash), used = BigInt(revenue) < paid ? BigInt(revenue) : paid;
@@ -32,142 +40,304 @@ function AdvanceBar({ cash, revenue, advance }: { cash: string; revenue: string;
   </div>;
 }
 
+const birthdayText = (birthday: string) => dateText("2000" + birthday.slice(4)).replace(/\s2000$/, "");
+const age = (birthday: string, today: string) => {
+  let years = Number(today.slice(0, 4)) - Number(birthday.slice(0, 4));
+  if (today.slice(5) < birthday.slice(5)) years -= 1;
+  return years;
+};
+const addDays = (day: string, n: number) => { const date = new Date(day + "T00:00:00Z"); date.setUTCDate(date.getUTCDate() + n); return date.toISOString().slice(0, 10); };
+
+type Focus = { tone: "bad" | "warn" | "accent" | "good" | "quiet"; icon: Parameters<typeof Icon>[0]["name"]; text: ReactNode; action?: ReactNode };
+type Item = { key: string; kind: TimelineKind; day: string; node: ReactNode };
+
 export default async function ClientPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const pay = (await searchParams).pay === "1";
   const id = requireId((await params).id);
   const data = await cabinet(async sql => {
-    const [client] = await sql<Client[]>`select id, name, phone, source, contraindications, notes from glow.clients where id = ${id}`;
-    if (!client) notFound();
+    const clock = await businessClock(sql);
+    const [summary] = await clientSummaries(sql, clock.day, id);
+    if (!summary) notFound();
     return {
-      client,
+      clock, summary,
+      tags: await cabinetTags(sql),
+      notes: await clientNotes(sql, id),
       plans: await plansFor(sql, id),
-      clock: await businessClock(sql),
       balance: await clientBalance(sql, id),
       entries: await clientEntries(sql, id),
       history: await visitHistory(sql, id),
-      unlinkedPhotos: await sql<Photo[]>`
-        select id, kind, angle from glow.photos where client_id = ${id}
+      unlinkedPhotos: await sql<(Photo & { day: string })[]>`
+        select id, kind, angle, (created_at at time zone 'Asia/Tashkent')::date::text as day from glow.photos where client_id = ${id}
           and visit_id is null and appointment_id is null and uploaded_at is not null order by created_at`,
       appointments: await sql<{ id: string; day: string; time: string; service: string | null; visit: string | null }[]>`
         select a.id, a.scheduled_on::text as day, to_char(a.scheduled_at, 'HH24:MI') as time, s.name as service, v.id as visit
         from glow.appointments a left join glow.services s on a.service_id = s.id
         left join glow.visits v on v.appointment_id = a.id
         where a.client_id = ${id} order by a.scheduled_on desc, a.scheduled_at desc`,
-      agreements: await sql<{ id: string; note: string; from: string | null; to: string | null; done: boolean }[]>`
-        select id, note, window_from::text as "from", window_to::text as "to", resolved_on is not null as done
+      agreements: await sql<{ id: string; note: string; from: string | null; to: string | null; done: boolean; created: string; resolved: string | null }[]>`
+        select id, note, window_from::text as "from", window_to::text as "to", resolved_on is not null as done,
+          created_on::text as created, resolved_on::text as resolved
         from glow.agreements where client_id = ${id} order by created_on desc, id`,
     };
   });
 
-  const client = data.client;
+  const c = data.summary;
+  const today = data.clock.day;
+  const back = `/cabinet/clients/${id}`;
   const open = data.agreements.filter(agreement => !agreement.done);
-  // Все фото клиента одной сеткой: из визитов (новые сверху) и без визита.
+  const advance = BigInt(data.balance.advance), debt = BigInt(data.balance.debt);
   const photos = [...data.history.flatMap(visit => visit.photos), ...data.unlinkedPhotos];
-  const cutoff = (() => { const date = new Date(data.clock.day + "T00:00:00Z"); date.setUTCMonth(date.getUTCMonth() - 3); return date.toISOString().slice(0, 10); })();
-  // Свежие визиты: за 3 месяца, но не меньше трёх последних.
-  const recent = data.history.filter((visit, index) => visit.day >= cutoff || index < 3);
-  const older = data.history.slice(recent.length);
-  const years = [...new Set(older.map(visit => visit.day.slice(0, 4)))];
-  return <div className="page">
-    <PageHeader title={client.name} back="/cabinet/clients" backLabel="К списку клиентов"
-      subtitle={[client.phone, client.source, `визитов: ${data.history.length}`].filter(Boolean).join(" · ")}
+  const upcoming = data.appointments.filter(appointment => !appointment.visit && appointment.day >= today).reverse();
+  const next = upcoming[0];
+  const activePlan = data.plans.find(plan => plan.status === "active");
+  const nextStep = activePlan?.steps.find(step => ["proposed", "agreed", "booked", "postponed"].includes(step.status));
+  const pinned = data.notes.filter(note => note.pinned);
+  const expected = c.last && c.interval ? addDays(c.last, c.interval) : null;
+
+  // Пары «до и после»: из каждого визита — фото до и после одного ракурса (или первые попавшиеся).
+  const pairs: PhotoPair[] = data.history.flatMap(visit => {
+    const before = visit.photos.filter(photo => photo.kind === "before");
+    const after = visit.photos.filter(photo => photo.kind === "after");
+    return before.flatMap(b => {
+      const a = after.find(photo => photo.angle === b.angle) ?? (before.length === 1 ? after[0] : undefined);
+      return a ? [{ day: visit.day, service: visit.services[0]?.name ?? null, before: { id: b.id, angle: b.angle }, after: { id: a.id, angle: a.angle } }] : [];
+    });
+  });
+
+  /* ---------- «Сейчас важно»: подсказки по данным, самое срочное сверху ---------- */
+  const focus: Focus[] = [];
+  if (debt > ZERO) focus.push({ tone: "bad", icon: "debt", text: <>Долг <b>{money(debt)}</b>. Клиент заплатил меньше стоимости услуг.</>,
+    action: <ActionLink href={`${back}?pay=1#payment`} size="sm" variant="primary" icon="cash">Принять оплату</ActionLink> });
+  if (next) focus.push({ tone: "accent", icon: "today", text: <>Запись <b>{dateText(next.day)}, {next.time}</b>{next.service ? ` · ${next.service}` : ""} — {inText(Math.round((Date.parse(next.day) - Date.parse(today)) / 86_400_000))}.{c.lastService ? ` Прошлый раз: ${c.lastService}.` : ""}</>,
+    action: <ActionLink href={`/cabinet/appointments/${next.id}`} size="sm" variant="quiet" icon="arrow-right">Открыть запись</ActionLink> });
+  if (c.status === "due" || c.status === "lost") focus.push({ tone: "warn", icon: "bell",
+    text: <>{c.status === "due" ? "Пора написать." : "Давно без визита."} Последний визит {agoText(c.daysSince)}{c.interval ? `, обычно приходит раз в ${daysText(c.interval)}` : ""}. Записи нет.</>,
+    action: c.phone ? <ContactLinks phone={c.phone} channel={c.channel} /> : undefined });
+  if (activePlan && nextStep) focus.push({ tone: "accent", icon: "course",
+    text: <>{activePlan.name}: сделано {activePlan.steps.filter(step => step.status === "done").length} из {activePlan.steps.filter(step => step.status !== "declined").length}. Следующий шаг — {stepLabels[nextStep.status].toLowerCase()}{nextStep.from ? `, ${windowText(nextStep.from, nextStep.to)}` : ""}.</>,
+    action: <ActionLink href="#plans" size="sm" variant="quiet" icon="plan">План</ActionLink> });
+  const dueAgreement = open.find(agreement => agreement.from && agreement.from <= addDays(today, 7));
+  if (dueAgreement) focus.push({ tone: dueAgreement.to && dueAgreement.to < today ? "bad" : "warn", icon: "agreement",
+    text: <>Договорились: «{dueAgreement.note}» — {windowText(dueAgreement.from, dueAgreement.to)}{dueAgreement.to && dueAgreement.to < today ? ", срок прошёл" : ""}.</> });
+  if (c.birthdayIn !== null && c.birthdayIn <= 14 && c.birthday) focus.push({ tone: "accent", icon: "sparkle",
+    text: <>День рождения {c.birthdayIn === 0 ? "сегодня" : `${birthdayText(c.birthday)}, ${inText(c.birthdayIn)}`}.</> });
+  if (!c.phone) focus.push({ tone: "quiet", icon: "phone", text: <>Телефона нет — добавьте его в блоке «О клиенте», чтобы связаться в один тап.</> });
+  if (!focus.length) focus.push({ tone: "good", icon: "check", text: <>Всё спокойно: долгов нет{expected ? `, следующий визит по ритму клиента — около ${dateText(expected)}` : ""}.</> });
+
+  /* ---------- единая лента ---------- */
+  const items: Item[] = [
+    ...data.history.map(visit => ({ key: "v" + visit.id, kind: "visit" as const, day: visit.day,
+      node: <VisitDetails visit={visit} back={back} /> })),
+    ...upcoming.map(appointment => ({ key: "a" + appointment.id, kind: "appointment" as const, day: appointment.day,
+      node: <Link className="cl-tl-link" href={`/cabinet/appointments/${appointment.id}`}><b>{dateText(appointment.day)} · {appointment.time}</b>
+        <span>Запись впереди{appointment.service ? ` · ${appointment.service}` : ""}</span></Link> })),
+    ...data.entries.filter(entry => entry.ledger === "payments" || !data.history.some(visit => visit.services.some(line => line.id === entry.id))).map(entry => ({
+      key: "m" + entry.id, kind: "money" as const, day: entry.day,
+      node: <div className="cl-tl-money">
+        <b>{dateText(entry.day)}</b>
+        <span>{entry.kind === "receipt" ? (entry.reversal ? "Отмена возврата" : "Оплата") : entry.kind === "refund" ? (entry.reversal ? "Отмена оплаты" : "Возврат") : entry.reversal ? "Отмена начисления" : "Начисление"}
+          {entry.method ? ` · ${paymentMethods[entry.method]}` : ""}{entry.note ? ` · ${entry.note}` : ""}</span>
+        <Money value={entry.kind === "refund" ? -BigInt(entry.amount) : BigInt(entry.amount)} signed={entry.kind === "receipt"} />
+      </div> })),
+    ...data.agreements.map(agreement => ({ key: "g" + agreement.id, kind: "agreement" as const, day: agreement.created,
+      node: <div className="cl-tl-text"><b>{dateText(agreement.created)} · договорились</b><span>{agreement.note}</span>
+        <small>{windowText(agreement.from, agreement.to)}{agreement.done ? ` · выполнено${agreement.resolved ? " " + dateText(agreement.resolved) : ""}` : " · ждёт"}</small></div> })),
+    ...data.notes.map(note => ({ key: "n" + note.id, kind: "note" as const, day: note.at,
+      node: <div className="cl-tl-text"><b>{dateText(note.at)} · заметка{note.pinned ? " · закреплена" : ""}</b><span>{note.body}</span></div> })),
+    ...(data.unlinkedPhotos.length ? [{ key: "photos", kind: "photo" as const, day: data.unlinkedPhotos[0].day,
+      node: <div className="cl-tl-text"><b>Фото без визита</b><PhotoLinks photos={data.unlinkedPhotos} back={back} /></div> }] : []),
+  ].sort((a, b) => b.day.localeCompare(a.day) || a.key.localeCompare(b.key));
+  const counts = items.reduce<Partial<Record<TimelineKind, number>>>((acc, item) => ({ ...acc, [item.kind]: (acc[item.kind] ?? 0) + 1 }), {});
+  const thisYear = today.slice(0, 4);
+  const years = [...new Set(items.map(item => item.day.slice(0, 4)))];
+  const timelineList = (rows: Item[]) => <ol className="cl-tl">{rows.map(item => <li key={item.key} className="cl-tl-item" data-kind={item.kind}>
+    <span className="cl-tl-dot" aria-hidden="true"><Icon name={timelineIcon(item.kind)} /></span>
+    <div className="cl-tl-body">{item.node}</div>
+  </li>)}</ol>;
+
+  /* ---------- главные числа ---------- */
+  const numbers: { label: string; value: ReactNode; note?: string }[] = [
+    { label: "Выручка всего", value: Number(c.revenue) ? fullSum(Number(c.revenue)) : "—" },
+    { label: "Визитов", value: c.visits || "—", note: data.appointments.length > c.visits ? `записей всего ${data.appointments.length}` : undefined },
+    { label: "Средний чек", value: c.avgCheck ? fullSum(c.avgCheck) : "—" },
+    { label: "Первый визит", value: c.first ? dateText(c.first) : "—" },
+    { label: "Последний визит", value: c.last ? dateText(c.last) : "—", note: c.last ? agoText(c.daysSince) : undefined },
+    { label: "Обычный интервал", value: c.interval ? daysText(c.interval) : "—", note: c.interval ? "между визитами" : "нужно два визита" },
+    { label: "Следующий визит", value: next ? dateText(next.day) : expected ? `≈ ${dateText(expected)}` : "—", note: next ? `запись, ${next.time}` : expected ? "по ритму, записи нет" : undefined },
+  ];
+
+  return <div className="page cl-card">
+    <PageHeader title={c.name} back="/cabinet/clients" backLabel="К списку клиентов"
+      subtitle={[c.phone, c.source].filter(Boolean).join(" · ") || undefined}
       actions={<>
-        {client.phone && <ActionLink href={`tel:${client.phone.replace(/[^+\d]/g, "")}`} size="sm" variant="quiet" icon="phone" className="act-compact" aria-label="Позвонить"><span className="act-label">Позвонить</span></ActionLink>}
+        {c.phone && <ActionLink href={`tel:+${c.phone.replace(/\D/g, "")}`} size="sm" variant="quiet" icon="phone" className="act-compact" aria-label="Позвонить"><span className="act-label">Позвонить</span></ActionLink>}
         <ActionLink href={`/cabinet?client=${id}#quick-appointment`} size="sm" variant="primary" icon="plus">Записать</ActionLink>
-      </>} />
-    {client.contraindications && <Banner tone="warn" icon="shield"><strong>Противопоказания.</strong> {client.contraindications}</Banner>}
-    <div className="cols cols-flow client-cols">
-      <div className="col">
-        <Tabs label="Разделы карточки клиента" tabs={[
-          { id: "history", label: "История", count: data.history.length, anchors: ["appointments"] },
-          { id: "plan", label: "План", count: data.plans.length, anchors: ["plans"] },
-          { id: "photos", label: "Фото", count: photos.length },
-          { id: "money", label: "Расчёты", anchors: ["finances", "payment", "client-ledger"] },
-        ]}>
-          <div className="stack">
-            <div className="card history-card">
-              {data.history.length ? <>
-                <ol className="timeline">{recent.map(visit => <li key={visit.id}>
-                  <span className="t-dot" aria-hidden="true" />
-                  <div className="t-body"><VisitDetails visit={visit} back={`/cabinet/clients/${id}`} /></div>
-                </li>)}</ol>
-                {/* Длинная история (находка U): последние 3 месяца сразу, раньше — по годам, свёрнуто. */}
-                {older.length > 0 && <Disclosure summary={`Раньше: ${older.length} ${visitWord(older.length)}`} icon="clock" quiet>
-                  {years.map(year => <div key={year} className="history-year">
-                    <h3>{year}</h3>
-                    <ol className="timeline">{older.filter(visit => visit.day.startsWith(year)).map(visit => <li key={visit.id}>
-                      <span className="t-dot" aria-hidden="true" />
-                      <div className="t-body"><VisitDetails visit={visit} back={`/cabinet/clients/${id}`} /></div>
-                    </li>)}</ol>
-                  </div>)}
-                </Disclosure>}
-              </> : <Empty icon="sparkle" title="Завершённых процедур пока нет.">Процедура появится здесь после закрытия приёма.</Empty>}
-            </div>
-            <Section title="Записи" id="appointments" icon="today" count={data.appointments.length}>
-              {data.appointments.length ? <ul className="list">{data.appointments.map(appointment => <li key={appointment.id}>
-                <Link className="lrow" href={`/cabinet/appointments/${appointment.id}`}>
-                  <span className="lrow-main">
-                    <span className="lrow-title">{dateText(appointment.day)} · {appointment.time}</span>
-                    <span className="lrow-sub">{appointment.service ?? "Услуга не указана"}</span>
-                  </span>
-                  <span className="lrow-end">{appointment.visit ? <Tag tone="good" icon="check">Завершён</Tag> :
-                    appointment.day >= data.clock.day ? <Tag tone="accent">Впереди</Tag> : <Tag tone="warn">Не закрыт</Tag>}
-                    <Icon name="chevron-right" className="lrow-chev" /></span>
-                </Link>
-              </li>)}</ul> : <Empty icon="today" title="Записей пока нет.">Кнопка «Записать» вверху или запись из плана.</Empty>}
-            </Section>
-          </div>
-          <div className="stack">
-            <ClientPlans clientId={id} plans={[...data.plans]} clock={data.clock} />
-          </div>
-          <div className="stack">
-            <Section title="Фото клиента" icon="image" count={photos.length}
-              description={photos.length ? "Новые сверху. Сравнить «до» и «после» можно в просмотре фото." : undefined}>
-              {photos.length ? <PhotoLinks photos={photos} back={`/cabinet/clients/${id}`} /> :
-                <Empty icon="camera" title="Фото пока нет.">Фото снимают на экране приёма — «до» в начале, «после» в конце.</Empty>}
-            </Section>
-          </div>
-          <div className="stack">
-            <ClientBalance clientId={id} totals={data.balance} entries={[...data.entries]} pay={pay} />
-          </div>
-        </Tabs>
+      </>}>
+      <div className="cl-card-meta">
+        <span className="cl-avatar"><Avatar name={c.name} /><i className="cl-dot" data-status={c.status} /></span>
+        <StatusPill status={c.status} />
+        <span className="cl-muted cl-card-rhythm" title={statusHints[c.status]}>{rhythmText(c.interval, c.daysSince)}</span>
+        {c.tags.map(tag => <Link key={tag} className="cl-tag" href={`/cabinet/clients?tag=${encodeURIComponent(tag)}`}><Icon name="tag" />{tag}</Link>)}
       </div>
-      <div className="col col-sticky">
-        {/* Сводка клиента — коротко, одной карточкой: деньги и действие у долга, заметки строкой, правка по раскрытию (находки U № 9, 10). */}
-        <section className="card client-summary order-first" aria-label="Деньги и заметки клиента">
-          <div className="client-money">
-            <div className={BigInt(data.balance.advance) > ZERO ? "is-advance" : "is-zero"}>
-              <span><Term name="advance">Аванс</Term></span><b data-testid="card-advance">{money(data.balance.advance)}</b>
-              {BigInt(data.balance.advance) > ZERO ? <AdvanceBar cash={data.balance.cash} revenue={data.balance.revenue} advance={data.balance.advance} />
-                : <small className="client-money-note">{BigInt(data.balance.debt) > ZERO ? "Аванса нет — услуги оплачены не полностью" : "Свободных денег клиента нет"}</small>}
+    </PageHeader>
+    {c.contraindications && <Banner tone="warn" icon="shield"><strong>Противопоказания.</strong> {c.contraindications}</Banner>}
+
+    <dl className="cl-numbers" aria-label="Главные числа клиента">
+      {numbers.map(item => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd>{item.note && <small>{item.note}</small>}</div>)}
+    </dl>
+
+    <Tabs label="Разделы карточки клиента" tabs={[
+      { id: "overview", label: "Обзор", anchors: ["notes", "agreements", "profile"] },
+      { id: "history", label: "История", count: items.length, anchors: ["appointments"] },
+      { id: "plan", label: "План", count: data.plans.length, anchors: ["plans"] },
+      { id: "photos", label: "Фото", count: photos.length },
+      { id: "money", label: "Расчёты", anchors: ["finances", "payment", "client-ledger"] },
+    ]}>
+      {/* ---------- Обзор ---------- */}
+      <div className="cl-overview">
+        <div className="col">
+          <section className="card cl-focus" aria-labelledby="focus-title">
+            <h2 id="focus-title"><Icon name="bell" />Сейчас важно</h2>
+            <ul>{focus.map((item, index) => <li key={index} data-tone={item.tone}>
+              <span className="cl-focus-icon"><Icon name={item.icon} /></span>
+              <div><p>{item.text}</p>{item.action && <div className="cl-focus-action">{item.action}</div>}</div>
+            </li>)}</ul>
+          </section>
+
+          <section className="card client-summary" aria-label="Аванс и долг">
+            <div className="client-money">
+              <div className={advance > ZERO ? "is-advance" : "is-zero"}>
+                <span><Term name="advance">Аванс</Term></span><b data-testid="card-advance">{money(data.balance.advance)}</b>
+                {advance > ZERO ? <AdvanceBar cash={data.balance.cash} revenue={data.balance.revenue} advance={data.balance.advance} />
+                  : <small className="client-money-note">{debt > ZERO ? "Аванса нет — услуги оплачены не полностью" : "Свободных денег клиента нет"}</small>}
+              </div>
+              <div className={debt > ZERO ? "is-debt" : "is-zero"}>
+                <span>Долг</span><b data-testid="card-debt">{money(data.balance.debt)}</b>
+                {debt > ZERO ? <ActionLink href={`${back}?pay=1#payment`} size="sm" variant="primary" icon="cash" className="client-pay">Принять оплату</ActionLink>
+                  : <small className="client-money-note">Клиент ничего не должен</small>}
+              </div>
             </div>
-            <div className={BigInt(data.balance.debt) > ZERO ? "is-debt" : "is-zero"}>
-              <span>Долг</span><b data-testid="card-debt">{money(data.balance.debt)}</b>
-              {BigInt(data.balance.debt) > ZERO ? <ActionLink href={`/cabinet/clients/${id}?pay=1#payment`} size="sm" variant="primary" icon="cash" className="client-pay">Принять оплату</ActionLink>
-                : <small className="client-money-note">Клиент ничего не должен</small>}
-            </div>
-          </div>
-          {BigInt(data.balance.debt) > ZERO && <OnceHint id="debt">Долг остаётся, если клиент заплатил меньше стоимости. Закрыть его можно одной кнопкой «Принять оплату».</OnceHint>}
-          {client.notes && <p className="client-notes"><Icon name="edit" />{client.notes}</p>}
-          <Disclosure summary="Редактировать карточку" icon="edit" quiet>
-            <MutationForm save={saveClient.bind(null, id)} submit="Сохранить карточку" variant="primary"><ClientFields client={client} /></MutationForm>
-          </Disclosure>
-        </section>
-        <Section title="Договорённости" id="agreements" icon="agreement" count={open.length || undefined}>
-          {data.agreements.length > 0 && <ul>{data.agreements.map(agreement => <li key={agreement.id} className="agree agree-compact" data-state={agreement.done ? "done" : "due"}>
-            <div className="agree-body">
-              <p>{agreement.note}</p>
-              <small className="agree-window"><Icon name={agreement.done ? "check" : "window"} />{windowText(agreement.from, agreement.to)}{agreement.done && " · выполнено"}</small>
-            </div>
-          </li>)}</ul>}
-          <Disclosure summary="Новая договорённость" icon="plus" open={data.agreements.length === 0}>
-            <MutationForm save={addAgreement.bind(null, id)} submit="Добавить договорённость">
-              <Field label="О чём договорились"><textarea name="note" maxLength={1000} required /></Field>
-              <Row><Input type="date" label="С" name="from" /><Input type="date" label="По" name="to" /></Row>
-            </MutationForm>
-          </Disclosure>
+            {debt > ZERO && <OnceHint id="debt">Долг остаётся, если клиент заплатил меньше стоимости. Закрыть его можно одной кнопкой «Принять оплату».</OnceHint>}
+          </section>
+
+          {pairs.length > 0 && <Section title="До и после" icon="compare" description="Последний визит с парой фото. Тяните шторку или выберите другой визит.">
+            <BeforeAfter pairs={pairs.slice(0, 8)} />
+          </Section>}
+
+          <Section title="Последние приёмы" icon="sparkle" count={data.history.length || undefined}
+            action={data.history.length > 3 ? <a className="cl-link" href="#history">Вся история</a> : undefined}>
+            {data.history.length ? <ol className="cl-tl">{data.history.slice(0, 3).map(visit => <li key={visit.id} className="cl-tl-item" data-kind="visit">
+              <span className="cl-tl-dot" aria-hidden="true"><Icon name="sparkle" /></span>
+              <div className="cl-tl-body"><VisitDetails visit={visit} back={back} /></div>
+            </li>)}</ol> : <Empty icon="sparkle" title="Завершённых процедур пока нет.">Процедура появится здесь после закрытия приёма.</Empty>}
+          </Section>
+        </div>
+
+        <div className="col">
+          <Section title="Заметки о клиенте" id="notes" icon="edit" count={data.notes.length || undefined}
+            description={pinned.length ? "Закреплённые — сверху и в быстром просмотре списка." : undefined}>
+            {data.notes.length > 0 && <ul className="cl-notes"><ShowMore first={3} more="Ещё">{data.notes.map(note => <li key={note.id} data-pinned={note.pinned || undefined}>
+              <p>{note.pinned && <Icon name="lock" label="Закреплена" />}{note.body}</p>
+              <small>{dateText(note.at)}</small>
+              <NoteActions pinned={note.pinned} pin={pinClientNote.bind(null, id, note.id, !note.pinned)} remove={deleteClientNote.bind(null, id, note.id)} />
+            </li>)}</ShowMore></ul>}
+            <Disclosure summary="Новая заметка" icon="plus" open={data.notes.length === 0} quiet={data.notes.length > 0}>
+              <MutationForm save={addClientNote.bind(null, id)} submit="Сохранить заметку" done="Заметка сохранена">
+                <Field label="Текст заметки"><textarea name="body" maxLength={1000} required placeholder="Что важно помнить о клиенте" /></Field>
+                <label className="cl-checkline"><input type="checkbox" name="pinned" /> Закрепить сверху</label>
+              </MutationForm>
+            </Disclosure>
+          </Section>
+
+          <Section title="Договорённости" id="agreements" icon="agreement" count={open.length || undefined}>
+            {data.agreements.length > 0 && <ul className="cl-agrees"><ShowMore first={3} more="Ещё">{data.agreements.map(agreement => <li key={agreement.id} className="agree agree-compact" data-state={agreement.done ? "done" : "due"}>
+              <div className="agree-body">
+                <p>{agreement.note}</p>
+                <small className="agree-window"><Icon name={agreement.done ? "check" : "window"} />{windowText(agreement.from, agreement.to)}{agreement.done && " · выполнено"}</small>
+              </div>
+            </li>)}</ShowMore></ul>}
+            <Disclosure summary="Новая договорённость" icon="plus" open={data.agreements.length === 0}>
+              <MutationForm save={addAgreement.bind(null, id)} submit="Добавить договорённость">
+                <Field label="О чём договорились"><textarea name="note" maxLength={1000} required /></Field>
+                <Row><Input type="date" label="С" name="from" /><Input type="date" label="По" name="to" /></Row>
+              </MutationForm>
+            </Disclosure>
+          </Section>
+
+          <section className="card client-summary cl-profile" id="profile" aria-labelledby="profile-title">
+            <h2 id="profile-title"><Icon name="clients" />О клиенте</h2>
+            <dl className="cl-props">
+              <div><dt>Телефон</dt><dd>{c.phone || <span className="cl-muted">не указан</span>}</dd></div>
+              <div><dt>Удобнее</dt><dd>{channelLabels[c.channel]}</dd></div>
+              <div><dt>День рождения</dt><dd>{c.birthday ? <>{birthdayText(c.birthday)}{Number(c.birthday.slice(0, 4)) > 1900 && <span className="cl-muted"> · {yearsText(age(c.birthday, today))}</span>}</> : <span className="cl-muted">не указан</span>}</dd></div>
+              <div><dt>Источник</dt><dd>{c.source || <span className="cl-muted">не указан</span>}</dd></div>
+              {c.created && <div><dt>В базе с</dt><dd>{dateText(c.created)}</dd></div>}
+              <div><dt>Услуги</dt><dd>{c.services.length ? c.services.join(", ") : <span className="cl-muted">пока нет</span>}</dd></div>
+            </dl>
+            {c.phone && <ContactLinks phone={c.phone} channel={c.channel} />}
+            {c.notes && <p className="client-notes"><Icon name="edit" />{c.notes}</p>}
+            <Disclosure summary="Редактировать карточку" icon="edit" quiet>
+              <MutationForm save={saveClientProfile.bind(null, id)} submit="Сохранить карточку" variant="primary">
+                <ClientProfileFields client={{ ...c, channel: c.channel }} tags={data.tags} />
+              </MutationForm>
+            </Disclosure>
+          </section>
+        </div>
+      </div>
+
+      {/* ---------- История: единая лента ---------- */}
+      <div className="stack cl-history">
+        {items.length ? <TimelineFilter counts={counts}>
+          {years.map(year => {
+            const rows = items.filter(item => item.day.startsWith(year));
+            return year === thisYear || years.length === 1
+              ? <div key={year} className="cl-tl-year"><h3>{year}</h3>{timelineList(rows)}</div>
+              : <Disclosure key={year} summary={`${year} · ${rows.length} ${rows.length % 10 === 1 && rows.length % 100 !== 11 ? "событие" : [2, 3, 4].includes(rows.length % 10) && ![12, 13, 14].includes(rows.length % 100) ? "события" : "событий"}`} icon="clock" quiet>
+                {timelineList(rows)}
+              </Disclosure>;
+          })}
+        </TimelineFilter> : <Empty icon="sparkle" title="Истории пока нет.">Здесь появятся приёмы, оплаты, договорённости и заметки.</Empty>}
+        <Section title="Записи" id="appointments" icon="today" count={data.appointments.length}>
+          {data.appointments.length ? <ul className="list"><ShowMore first={5} more="Ещё">{data.appointments.map(appointment => <li key={appointment.id}>
+            <Link className="lrow" href={`/cabinet/appointments/${appointment.id}`}>
+              <span className="lrow-main">
+                <span className="lrow-title">{dateText(appointment.day)} · {appointment.time}</span>
+                <span className="lrow-sub">{appointment.service ?? "Услуга не указана"}</span>
+              </span>
+              <span className="lrow-end">{appointment.visit ? <span className="tag tag-good has-icon"><Icon name="check" />Завершён</span> :
+                appointment.day >= today ? <span className="tag tag-accent">Впереди</span> : <span className="tag tag-warn">Не закрыт</span>}
+                <Icon name="chevron-right" className="lrow-chev" /></span>
+            </Link>
+          </li>)}</ShowMore></ul> : <Empty icon="today" title="Записей пока нет.">Кнопка «Записать» вверху или запись из плана.</Empty>}
         </Section>
       </div>
-    </div>
+
+      {/* ---------- План ---------- */}
+      <div className="stack">
+        <ClientPlans clientId={id} plans={[...data.plans]} clock={data.clock} />
+      </div>
+
+      {/* ---------- Фото ---------- */}
+      <div className="stack">
+        {pairs.length > 0 && <Section title="Сравнить до и после" icon="compare" description="Шторка: тяните ползунок. Внизу — другие визиты.">
+          <BeforeAfter pairs={pairs} />
+        </Section>}
+        <Section title="Все фото" icon="image" count={photos.length}
+          description={photos.length ? "По визитам, новые сверху. Ракурс подписан на фото." : undefined}>
+          {photos.length ? <div className="cl-photo-days">
+            {data.history.filter(visit => visit.photos.length).map(visit => <div key={visit.id} className="cl-photo-day">
+              <h3>{dateText(visit.day)}<small>{visit.services.map(line => line.name).join(", ")}</small></h3>
+              <PhotoLinks photos={visit.photos} back={back} />
+            </div>)}
+            {data.unlinkedPhotos.length > 0 && <div className="cl-photo-day"><h3>Без визита</h3><PhotoLinks photos={data.unlinkedPhotos} back={back} /></div>}
+          </div> : <Empty icon="camera" title="Фото пока нет.">Фото снимают на экране приёма — «до» в начале, «после» в конце.</Empty>}
+        </Section>
+      </div>
+
+      {/* ---------- Расчёты ---------- */}
+      <div className="stack">
+        <ClientBalance clientId={id} totals={data.balance} entries={[...data.entries]} pay={pay} />
+      </div>
+    </Tabs>
   </div>;
 }

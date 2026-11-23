@@ -350,3 +350,165 @@
 @media (prefers-reduced-motion: reduce) {
   .cl-peek, .cl-bulk, .cl-drawer { animation: none; }
 }
+
+/* =================== Карточка клиента «360» =================== */
+.cl-card-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cl-card-meta .cl-tag { text-decoration: none; }
+.cl-card-meta .cl-tag svg { width: 12px; height: 12px; color: var(--ink-3); }
+@media (hover: hover) and (pointer: fine) { .cl-card-meta a.cl-tag:hover { background: var(--accent-soft); color: var(--accent-ink); } }
+.cl-card-rhythm { font-size: var(--t-xs); }
+
+/* главные числа: на телефоне — полоса с прокруткой, на ноутбуке — семь колонок */
+.cl-numbers {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(132px, 40%); gap: 1px; margin: 0;
+  overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
+  border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--line);
+}
+.cl-numbers::-webkit-scrollbar { display: none; }
+.cl-numbers > div { display: grid; gap: 3px; align-content: start; padding: 12px 14px; background: var(--surface); scroll-snap-align: start; min-width: 0; }
+.cl-numbers dt { font-size: var(--t-xs); font-weight: 650; color: var(--ink-3); white-space: nowrap; }
+.cl-numbers dd { margin: 0; font-size: 1.0625rem; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cl-numbers small { font-size: var(--t-xs); font-weight: 550; color: var(--ink-3); white-space: nowrap; }
+@container page (min-width: 900px) {
+  .cl-numbers { grid-auto-flow: row; grid-template-columns: repeat(7, minmax(0, 1fr)); overflow: visible; }
+}
+
+/* обзор: одна колонка на телефоне, две на ноутбуке */
+.cl-overview { display: grid; gap: 20px; align-items: start; min-width: 0; }
+@container page (min-width: 900px) { .cl-overview { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 24px; } }
+
+.cl-focus { gap: 12px; }
+.cl-focus h2 { display: flex; align-items: center; gap: 8px; font-size: var(--t-h3); font-weight: 680; letter-spacing: -0.02em; }
+.cl-focus ul { display: grid; gap: 2px; }
+.cl-focus li { --tone: var(--ink-3); --tone-bg: var(--surface-2); display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-top: 1px solid var(--line-soft); }
+.cl-focus li:first-child { border-top: 0; padding-top: 0; }
+.cl-focus li[data-tone="bad"] { --tone: var(--bad); --tone-bg: var(--bad-soft); }
+.cl-focus li[data-tone="warn"] { --tone: var(--warn); --tone-bg: var(--warn-soft); }
+.cl-focus li[data-tone="accent"] { --tone: var(--accent-ink); --tone-bg: var(--accent-soft); }
+.cl-focus li[data-tone="good"] { --tone: var(--good); --tone-bg: var(--good-soft); }
+.cl-focus-icon { display: grid; place-items: center; width: 32px; height: 32px; flex: none; border-radius: 10px; background: var(--tone-bg); color: var(--tone); }
+.cl-focus-icon svg { width: 18px; height: 18px; }
+.cl-focus li > div { display: grid; gap: 8px; min-width: 0; flex: 1; }
+.cl-focus p { margin: 0; font-size: var(--t-sm); font-weight: 550; line-height: 1.5; color: var(--ink-2); text-wrap: pretty; padding-top: 5px; }
+.cl-focus p b { color: var(--ink); font-weight: 700; }
+.cl-focus-action { display: flex; flex-wrap: wrap; gap: 6px; }
+.cl-focus-action .cl-contact { width: 100%; max-width: 420px; }
+
+/* шторка «до и после» */
+.cl-ba { display: grid; gap: 10px; }
+.cl-ba-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.cl-ba-meta { display: grid; gap: 1px; }
+.cl-ba-meta b { font-weight: 700; font-size: 0.9375rem; letter-spacing: -0.015em; }
+.cl-ba-meta small { font-size: var(--t-xs); color: var(--ink-3); font-weight: 550; }
+.cl-seg { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: var(--r-md); }
+.cl-seg button { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 10px; border: 0; border-radius: 9px; background: none; color: var(--ink-3); font: 650 var(--t-xs)/1 var(--font); cursor: pointer; }
+.cl-seg button svg { width: 15px; height: 15px; }
+.cl-seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); }
+@media (pointer: coarse) { .cl-seg button { min-height: 40px; } }
+.cl-ba-stage {
+  --pos: 50%; position: relative; aspect-ratio: 4 / 5; max-height: 560px; width: 100%; overflow: hidden;
+  border-radius: var(--r-lg); background: var(--surface-2); touch-action: pan-y; user-select: none;
+}
+.cl-ba-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.cl-ba-before { clip-path: inset(0 calc(100% - var(--pos)) 0 0); }
+.cl-ba-line { position: absolute; top: 0; bottom: 0; left: var(--pos); width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 0 1px rgba(15, 15, 16, .18); pointer-events: none; }
+.cl-ba-line i { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 40px; height: 40px; transform: translate(-50%, -50%); border-radius: 50%; background: #fff; color: #121826; box-shadow: var(--shadow-2); }
+.cl-ba-line svg { width: 20px; height: 20px; }
+.cl-ba-label { position: absolute; top: 10px; padding: 4px 8px; border-radius: 8px; background: color-mix(in srgb, var(--surface) 88%, transparent); color: var(--ink); font: 700 0.6875rem/1.2 var(--font); font-style: normal; pointer-events: none; }
+.cl-ba-l { left: 10px; }
+.cl-ba-r { right: 10px; }
+.cl-ba-range { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: ew-resize; -webkit-appearance: none; appearance: none; }
+.cl-ba-range:focus-visible + * { outline: none; }
+.cl-ba-stage:has(.cl-ba-range:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.cl-ba-side { border-radius: var(--r-lg); overflow: hidden; }
+.cl-ba-pick { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.cl-ba-thumb {
+  display: grid; gap: 4px; flex: none; width: 64px; padding: 0; border: 0; background: none; cursor: pointer;
+  font: 650 0.6875rem/1.2 var(--font); color: var(--ink-3); text-align: center;
+}
+.cl-ba-thumb img { width: 64px; height: 64px; object-fit: cover; border-radius: 12px; border: 2px solid transparent; background: var(--surface-2); }
+.cl-ba-thumb[aria-pressed="true"] { color: var(--accent-ink); }
+.cl-ba-thumb[aria-pressed="true"] img { border-color: var(--accent); }
+
+/* заметки и договорённости */
+.cl-notes, .cl-agrees { display: grid; gap: 8px; }
+.cl-notes > li:not(.cl-more-li) { display: grid; gap: 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-md); }
+.cl-notes > li[data-pinned] { border-color: var(--accent-soft-2); background: color-mix(in oklab, var(--accent-soft) 45%, var(--surface)); }
+.cl-notes p { display: flex; gap: 6px; margin: 0; font-size: var(--t-sm); font-weight: 550; line-height: 1.5; color: var(--ink); white-space: pre-line; }
+.cl-notes p svg { width: 15px; height: 15px; flex: none; margin-top: 2px; color: var(--accent-ink); }
+.cl-notes small { font-size: var(--t-xs); color: var(--ink-3); font-weight: 550; }
+.cl-note-actions { display: flex; flex-wrap: wrap; gap: 4px; margin: 2px -8px -6px; }
+.cl-note-actions .btn svg { width: 15px; height: 15px; }
+.cl-note-actions p { width: 100%; margin: 0 8px; font-size: var(--t-xs); }
+.cl-more-li { list-style: none; }
+.cl-more { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 4px; border: 0; background: none; color: var(--accent-ink); font: 650 var(--t-sm)/1 var(--font); cursor: pointer; }
+.cl-more svg { width: 16px; height: 16px; }
+.cl-checkline { display: flex; align-items: center; gap: 8px; font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); }
+.cl-checkline input { width: 18px; height: 18px; accent-color: var(--accent); }
+
+/* о клиенте */
+.cl-profile { display: grid; gap: 14px; }
+.cl-profile h2 { display: flex; align-items: center; gap: 8px; font-size: var(--t-h3); font-weight: 680; letter-spacing: -0.02em; }
+.cl-props { display: grid; gap: 0; margin: 0; }
+.cl-props > div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; padding: 8px 0; border-top: 1px solid var(--line-soft); }
+.cl-props > div:first-child { border-top: 0; padding-top: 0; }
+.cl-props dt { font-size: var(--t-sm); font-weight: 600; color: var(--ink-3); }
+.cl-props dd { margin: 0; font-size: var(--t-sm); font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+
+/* единая лента */
+.cl-tl-wrap { display: grid; gap: 14px; }
+.cl-tl-chips { flex-wrap: nowrap; }
+.cl-tl-chips .chip svg { width: 15px; height: 15px; }
+.cl-tl-wrap:not([data-show="all"]) .cl-tl-item { display: none; }
+.cl-tl-wrap[data-show="visit"] .cl-tl-item[data-kind="visit"],
+.cl-tl-wrap[data-show="money"] .cl-tl-item[data-kind="money"],
+.cl-tl-wrap[data-show="agreement"] .cl-tl-item[data-kind="agreement"],
+.cl-tl-wrap[data-show="note"] .cl-tl-item[data-kind="note"],
+.cl-tl-wrap[data-show="photo"] .cl-tl-item[data-kind="photo"],
+.cl-tl-wrap[data-show="appointment"] .cl-tl-item[data-kind="appointment"] { display: grid; }
+.cl-tl-year { display: grid; gap: 8px; }
+.cl-tl-year > h3, .cl-photo-day > h3 {
+  display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 0 2px;
+  font-size: var(--t-micro); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3);
+}
+.cl-photo-day > h3 small { font-size: var(--t-xs); font-weight: 600; letter-spacing: 0; text-transform: none; }
+.cl-tl { position: relative; display: grid; gap: 0; }
+.cl-tl-item { position: relative; display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; padding-bottom: 14px; }
+.cl-tl-item::before { content: ""; position: absolute; left: 15.5px; top: 34px; bottom: 2px; width: 1px; background: var(--line); }
+.cl-tl-item:last-child::before { display: none; }
+.cl-tl-dot { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--surface); border: 1px solid var(--line); color: var(--ink-3); }
+.cl-tl-dot svg { width: 16px; height: 16px; }
+.cl-tl-item[data-kind="visit"] .cl-tl-dot { background: var(--accent-soft); border-color: transparent; color: var(--accent-ink); }
+.cl-tl-item[data-kind="money"] .cl-tl-dot { color: var(--good); }
+.cl-tl-item[data-kind="appointment"] .cl-tl-dot { border-style: dashed; border-color: var(--accent); color: var(--accent-ink); }
+.cl-tl-body { min-width: 0; padding-top: 5px; }
+.cl-tl-text, .cl-tl-link { display: grid; gap: 3px; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); line-height: 1.5; text-decoration: none; }
+.cl-tl-text b, .cl-tl-link b, .cl-tl-money b { color: var(--ink); font-weight: 700; }
+.cl-tl-text small { font-size: var(--t-xs); color: var(--ink-3); }
+.cl-tl-money { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; font-size: var(--t-sm); font-weight: 550; color: var(--ink-2); }
+.cl-tl-money > span:not(.money) { grid-column: 1; }
+.cl-tl-money .money { grid-row: 1 / span 2; grid-column: 2; align-self: center; font-weight: 700; color: var(--ink); }
+.cl-history { max-width: 820px; }
+.cl-photo-days { display: grid; gap: 16px; }
+.cl-photo-day { display: grid; gap: 8px; }
+
+/* Плашка долга/аванса: на узком экране — знак вместо слова, чтобы имя клиента помещалось (слово остаётся для диктора). */
+.cl-bal-sign { display: none; }
+@container page (max-width: 439px) {
+  .cl-bal-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .cl-bal-sign { display: inline; }
+  .cl-row .cl-flags .cl-flag:not(.cl-flag-warn) { display: none; }
+}
+
+/* Главные числа на телефоне: две колонки без прокрутки — всё видно сразу, число не переносится. */
+@container page (max-width: 599px) {
+  .cl-numbers { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); overflow: visible; }
+  .cl-numbers > div:first-child { grid-column: 1 / -1; }
+}
+@container page (min-width: 600px) and (max-width: 1099px) {
+  .cl-numbers { grid-auto-flow: row; grid-template-columns: repeat(4, minmax(0, 1fr)); overflow: visible; }
+}
+@container page (min-width: 1100px) {
+  .cl-numbers { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+}
+.cl-numbers dd, .cl-numbers dd * { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
