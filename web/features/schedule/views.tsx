@@ -1,0 +1,95 @@
+import Link from "next/link";
+import { ActionLink, Icon, Section } from "../../components/ui";
+import { Meter } from "../../components/ui/meters";
+import { durationText, MonthLoad, WeekGrid, type WeekDay } from "../../components/ui/week";
+import { cabinet, dateShort, windowText } from "../../lib/practice";
+import { capacity, schedulePeriod } from "./data";
+import { addDays, defaultDuration, minutesOf, mondayOf, monthRange, weekdays } from "./time";
+
+export type ScheduleView = "day" | "week" | "month";
+const names = { day: "День", week: "Неделя", month: "Месяц" } satisfies Record<ScheduleView, string>;
+const monthLabel = (date: string) => new Date(date + "T00:00:00Z").toLocaleDateString("ru-RU", { month: "long", year: "numeric", timeZone: "UTC" });
+const viewLink = (date: string, view: ScheduleView) => `/cabinet?day=${date}${view === "day" ? "" : `&view=${view}`}`;
+
+export async function ScheduleViews({ date, view = "day" }: { date: string; view?: ScheduleView }) {
+  return <div className="ui-stack schedule-views">
+    <nav className="seg" aria-label="Вид расписания">
+      {(Object.keys(names) as ScheduleView[]).map(key => <Link key={key} href={viewLink(date, key)}
+        aria-current={key === view ? "page" : undefined}>{names[key]}</Link>)}
+    </nav>
+    {view === "week" && <Week date={date} />}
+    {view === "month" && <Month date={date} />}
+  </div>;
+}
+
+function PeriodNav({ previous, next, view }: { previous: string; next: string; view: "week" | "month" }) {
+  const name = view === "week" ? "неделя" : "месяц";
+  return <div className="schedule-nav">
+    <Link className="icon-btn" href={viewLink(previous, view)} aria-label={`Назад, ${name}`}><Icon name="chevron-left" /></Link>
+    <Link className="icon-btn" href={viewLink(next, view)} aria-label={`Вперёд, ${name}`}><Icon name="chevron-right" /></Link>
+  </div>;
+}
+
+async function Week({ date }: { date: string }) {
+  const monday = mondayOf(date);
+  const sunday = addDays(monday, 6);
+  const { days, clock } = await cabinet(sql => schedulePeriod(sql, monday, sunday));
+  const starts = days.flatMap(day => [...(day.hours ? [minutesOf(day.hours.from)] : []), ...day.appointments.map(item => minutesOf(item.time))]);
+  const ends = days.flatMap(day => [...(day.hours ? [minutesOf(day.hours.to)] : []), ...day.appointments.map(item => minutesOf(item.time) + item.minutes)]);
+  const from = starts.length ? Math.floor(Math.min(...starts) / 60) : 9;
+  const to = ends.length ? Math.min(24, Math.ceil(Math.max(...ends) / 60)) : 18;
+  const caption = windowText(monday, sunday);
+  const weekDays: WeekDay[] = days.map((day, index) => ({
+    key: day.date, weekday: weekdays[index], date: dateShort(day.date),
+    today: day.date === clock.day, href: viewLink(day.date, "day"), off: day.appointments.length ? undefined : day.off,
+    hours: day.hours ? [day.hours.from, day.hours.to] : undefined,
+    summary: day.off ?? (day.hours ? `Свободно ${durationText(day.freeMinutes)}` : "Часы не заданы"),
+    items: day.appointments.map(item => ({
+      id: item.id, start: item.time, minutes: item.minutes, title: item.client,
+      sub: item.service ?? undefined, href: `/cabinet/appointments/${item.id}`,
+      state: item.done ? "done" : "planned", note: !item.done && item.confirmed ? "Подтвердила" : undefined,
+    })),
+  }));
+  return <Section title={caption} action={<PeriodNav previous={addDays(monday, -7)} next={addDays(monday, 7)} view="week" />}>
+    <WeekGrid days={weekDays} from={from} to={to} caption={caption} />
+  </Section>;
+}
+
+async function Month({ date }: { date: string }) {
+  const month = date.slice(0, 7);
+  const { from, to } = monthRange(month);
+  const start = mondayOf(from);
+  const monthEnd = addDays(mondayOf(to), 6);
+  const { days, clock } = await cabinet(sql => schedulePeriod(sql, start, monthEnd));
+  return <Section title={monthLabel(date)} action={<PeriodNav previous={addDays(from, -1)} next={addDays(to, 1)} view="month" />}>
+    <MonthLoad caption={monthLabel(date)} days={days.map(day => ({
+      date: day.date, day: Number(day.date.slice(-2)), outside: day.date < from || day.date > to,
+      today: day.date === clock.day, href: viewLink(day.date, "day"), off: Boolean(day.off), load: day.load,
+      title: `${dateShort(day.date)} · ${day.off ?? (day.hours ? `Занято ${Math.round(day.load * 100)} %` : "Часы не заданы")}${day.appointments.length ? ` · Записей: ${day.appointments.length}` : ""}`,
+    }))} />
+  </Section>;
+}
+
+export async function CapacityCard({ date, view }: { date: string; view?: ScheduleView }) {
+  if (view !== "month") return null;
+  const result = await capacity(date.slice(0, 7));
+  const { totalMinutes, bookedMinutes, freeMinutes, loadPercent, workdays, days } = result;
+  const visits = days.reduce((total, day) => total + Math.floor(day.totalMinutes / defaultDuration), 0);
+  return <Section title="Загрузка месяца" className="schedule-capacity" description={monthLabel(date)}>
+    {totalMinutes ? <Meter label="Загрузка" total={totalMinutes}
+      head={<><b>{loadPercent} %</b><span>Рабочих дней: {workdays}</span></>}
+      parts={[
+        { value: bookedMinutes, label: `Занято ${durationText(bookedMinutes)}` },
+        { value: freeMinutes, label: `Свободно ${durationText(freeMinutes)}`, tone: "soft" },
+      ]}
+      foot={`Всего ${durationText(totalMinutes)} · до ${visits} записей по часу`} />
+      : <div className="ui-stack"><p className="small muted">В этом месяце нет настроенных рабочих часов.</p>
+        <ActionLink href="/cabinet/settings#schedule-work" size="sm">К графику</ActionLink></div>}
+  </Section>;
+}
+
+export async function capacityPreview({ date, view }: { date: string; view?: ScheduleView }) {
+  if (view !== "month") return null;
+  const { loadPercent } = await capacity(date.slice(0, 7));
+  return loadPercent === null ? null : { label: "Загрузка за этот месяц", value: loadPercent, unit: "%" };
+}

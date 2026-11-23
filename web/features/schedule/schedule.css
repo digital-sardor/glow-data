@@ -1,0 +1,13 @@
+.schedule-views { align-items: start; }
+.schedule-views > :is(section, .seg) { min-width: 0; }
+.schedule-views > section { width: 100%; }
+.schedule-nav { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); }
+.schedule-views .seg { justify-self: start; }
+.schedule-views .seg a { min-height: var(--h-sm); }
+@media (pointer: coarse) {
+  .schedule-views .seg a { min-height: var(--h-touch); }
+  .schedule-settings .date-btn { min-width: var(--h-touch); }
+}
+.schedule-list { list-style: none; margin: 0; padding: 0; }
+.schedule-list > li { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--s-2); }
+.schedule-list-label { display: grid; overflow-wrap: anywhere; min-width: 0; }
