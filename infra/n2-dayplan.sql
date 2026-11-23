@@ -62,3 +62,16 @@ language sql stable security invoker as $$
 $$;
 revoke all on function glow.dayplan_visit_stats(date,date) from public;
 grant execute on function glow.dayplan_visit_stats(date,date) to glow_app;
+
+create table if not exists glow.dayplan_reads (
+  cabinet_id uuid not null default glow.current_cabinet() references glow.cabinets,
+  event_key text not null check (length(event_key) between 1 and 200),
+  primary key (cabinet_id, event_key)
+);
+alter table glow.dayplan_reads enable row level security;
+do $$ begin
+  if not exists (select from pg_policies where schemaname='glow' and tablename='dayplan_reads' and policyname='cabinet_access') then
+    create policy cabinet_access on glow.dayplan_reads to glow_app using (cabinet_id=glow.current_cabinet());
+  end if;
+end $$;
+grant select,insert on glow.dayplan_reads to glow_app;

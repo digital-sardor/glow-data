@@ -1,2 +1,21 @@
-.dayplan .now-card .now-do { gap: var(--gap-stack); }
-.dayplan { min-width: 0; overflow-wrap: anywhere; }
+.dayplan .now-card .now-do {
+  gap: var(--gap-stack);
+}
+.dayplan {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@container page (min-width: 900px) {
+  .dayplan .dayplan-week-kpis {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Сервер определяет отметки по операциям; ссылки к самим действиям остаются доступны. */
+.dayplan-checks {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}

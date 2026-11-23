@@ -8,43 +8,91 @@ import { endTime, minutesOf } from "../schedule/time";
 import { appointmentUrl } from "./bookings";
 import { dayPlan, type DayAction } from "./index";
 
-const icons = {return:"send", debt:"debt", remind:"bell", prepare:"plan", buy:"stock"} as const;
+const icons = { return: "send", debt: "debt", remind: "bell", prepare: "plan", buy: "stock" } as const;
 
 function ActionRows({ rows }: { rows: DayAction[] }) {
-  return <ActionList label="Действия на день">{rows.map(row => <ActionItem key={row.id} icon={icons[row.kind]}
-    tone={row.kind === "debt" ? "bad" : row.kind === "buy" ? "warn" : "accent"}
-    title={row.title} reason={row.reason} amount={row.amount} amountLabel={row.amountLabel}
-    action={<DayLink href={row.href} label={row.button}/>} />)}</ActionList>;
+  return (
+    <ActionList label="Действия на день">
+      {rows.map((row) => (
+        <ActionItem
+          key={row.id}
+          icon={icons[row.kind]}
+          tone={row.kind === "debt" ? "bad" : row.kind === "buy" ? "warn" : "accent"}
+          title={row.title}
+          reason={row.reason}
+          amount={row.amount}
+          amountLabel={row.amountLabel}
+          action={<DayLink href={row.href} label={row.button} />}
+        />
+      ))}
+    </ActionList>
+  );
 }
 
-export async function TodayPlan({date,view}:{date:string;view?:string}) {
+export async function TodayPlan({ date, view }: { date: string; view?: string }) {
   if (view && view !== "day") return null;
   const plan = await dayPlan(date);
   if (!plan) return null;
-  const {current, balance, last, clock, actions} = plan;
-  const wait = current ? minutesOf(current.time)-minutesOf(clock.time) : 0;
-  const kinds: DayAction["kind"][] = ["prepare","debt","return","remind","buy"];
-  const groups = kinds.map(kind => actions.filter(row => row.kind === kind));
-  const highlights = groups.flatMap(group => group.slice(0,1));
-  const visible = [...highlights,...groups.flatMap(group => group.slice(1))].slice(0,15);
-  return <div className="cols cols-even dayplan" id="day-plan">
-    <div className="col">{current && balance && <NowCard when={`${current.time}–${endTime(current.time,current.minutes)}`}
-      status={wait > 0 ? `Через ${wait} мин` : "Идёт приём"} name={current.name} service={current.service ?? "Услуга пока не указана"}
-      facts={[
-        ...(current.contraindications ? [{icon:"shield" as const,tone:"warn" as const,text:current.contraindications}] : []),
-        ...(plan.visitNotes && current.note ? [{icon:"agreement" as const,text:current.note}] : []),
-        ...(Number(balance.debt) ? [{icon:"debt" as const,tone:"bad" as const,text:`Долг ${money(balance.debt)}`}] :
-          [{icon:"advance" as const,text:Number(balance.advance) ? `Аванс ${money(balance.advance)}` : "Без аванса"}]),
-        {icon:"clock",text:last ? `Последний визит ${dateText(last.day)}` : "Первый визит"},
-      ]}
-      action={<ActionLink href={appointmentUrl(current.id)} variant="primary">Открыть приём</ActionLink>}
-      aside={<ActionLink href={`/cabinet/clients/${current.clientId}`}>Карта клиента</ActionLink>} />}
-    <DayCounter {...plan.counter} /></div>
-    <Section title="План дня" icon="plan" count={actions.length}>
-      {actions.length ? <Stack><ActionRows rows={visible.slice(0,4)} />
-        {visible.length>4 && <Disclosure summary={`Ещё в плане · ${visible.length-4}`}><ActionRows rows={visible.slice(4)} /></Disclosure>}
-        {actions.length>visible.length && <p>Показаны первые {visible.length} действий из {actions.length}. Полные списки доступны в расписании, расчётах клиентов и на складе.</p>}
-      </Stack> : <Empty icon="check" title="На сегодня действий пока нет" />}
-    </Section>
-  </div>;
+  const { current, balance, last, clock, actions } = plan;
+  const wait = current ? minutesOf(current.time) - minutesOf(clock.time) - (current.date < date ? 1440 : 0) : 0;
+  const kinds: DayAction["kind"][] = ["prepare", "debt", "return", "remind", "buy"];
+  const groups = kinds.map((kind) => actions.filter((row) => row.kind === kind));
+  const highlights = groups.flatMap((group) => group.slice(0, 1));
+  const visible = [...highlights, ...groups.flatMap((group) => group.slice(1))].slice(0, 15);
+  return (
+    <div className="cols cols-even dayplan" id="day-plan">
+      <div className="col">
+        {current && balance && (
+          <NowCard
+            when={`${current.time}–${endTime(current.time, current.minutes)}`}
+            status={wait > 0 ? `Через ${wait} мин` : "Идёт приём"}
+            name={current.name}
+            service={current.service ?? "Услуга пока не указана"}
+            facts={[
+              ...(current.contraindications
+                ? [{ icon: "shield" as const, tone: "warn" as const, text: current.contraindications }]
+                : []),
+              ...(plan.visitNotes && current.note ? [{ icon: "agreement" as const, text: current.note }] : []),
+              ...(Number(balance.debt)
+                ? [{ icon: "debt" as const, tone: "bad" as const, text: `Долг ${money(balance.debt)}` }]
+                : [
+                    {
+                      icon: "advance" as const,
+                      text: Number(balance.advance) ? `Аванс ${money(balance.advance)}` : "Без аванса",
+                    },
+                  ]),
+              { icon: "clock", text: last ? `Последний визит ${dateText(last.day)}` : "Первый визит" },
+            ]}
+            action={
+              <ActionLink href={appointmentUrl(current.id)} variant="primary">
+                Открыть приём
+              </ActionLink>
+            }
+            aside={<ActionLink href={`/cabinet/clients/${current.clientId}`}>Карта клиента</ActionLink>}
+          />
+        )}
+        <DayCounter {...plan.counter} />
+      </div>
+      <Section title="План дня" icon="plan" count={actions.length}>
+        {actions.length ? (
+          <Stack>
+            <ActionRows rows={visible.slice(0, 4)} />
+            {visible.length > 4 && (
+              <Disclosure summary={`Ещё в плане · ${visible.length - 4}`}>
+                <ActionRows rows={visible.slice(4)} />
+              </Disclosure>
+            )}
+            {actions.length > visible.length && (
+              <p>
+                Показаны первые {visible.length} действий из {actions.length}. Полные списки доступны в расписании,
+                расчётах клиентов и на складе.
+              </p>
+            )}
+          </Stack>
+        ) : (
+          <Empty icon="check" title="На сегодня действий пока нет" />
+        )}
+      </Section>
+    </div>
+  );
 }
