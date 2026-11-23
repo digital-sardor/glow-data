@@ -26,9 +26,14 @@ function StepFields({ step }: { step?: PlanStep }) {
 export function ClientPlans({ clientId, plans, clock, rules }: {
   clientId: string; plans: Plan[]; rules: ScheduleRules | null; clock: { day: string; time: string };
 }) {
+  const create = <Disclosure summary="Создать план" icon="course">
+      <MutationForm save={createPlan.bind(null, clientId)} submit="Добавить план" variant="primary">
+        <Input label="Название плана" name="name" maxLength={160} required placeholder="Например, курс биоревитализации" />
+      </MutationForm>
+    </Disclosure>;
   return <Section title="План процедур" id="plans" icon="plan" count={plans.length || undefined}
     description="Окна примерные: точная дата появляется, когда клиент записан.">
-    {!plans.length && <Empty icon="plan" title="Плана пока нет.">Создайте план курса — шаги появятся на ленте с примерными окнами.</Empty>}
+    {!plans.length && <Empty icon="plan" title="Плана пока нет." action={create}>Создайте план курса — шаги появятся на ленте с примерными окнами.</Empty>}
     {plans.map(plan => {
       const done = plan.steps.filter(step => step.status === "done").length;
       return <article key={plan.id} className="stack">
@@ -75,10 +80,6 @@ export function ClientPlans({ clientId, plans, clock, rules }: {
         </div>
       </article>;
     })}
-    <Disclosure summary="Создать план" icon="course">
-      <MutationForm save={createPlan.bind(null, clientId)} submit="Добавить план" variant="primary">
-        <Input label="Название плана" name="name" maxLength={160} required placeholder="Например, курс биоревитализации" />
-      </MutationForm>
-    </Disclosure>
+    {plans.length > 0 && create}
   </Section>;
 }

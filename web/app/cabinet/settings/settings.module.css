@@ -1,0 +1,12 @@
+@media (min-width: 700px) {
+  .settings > section:has(> a[href="/cabinet/settings/services"]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: var(--s-4);
+  }
+  .settings > section > a[href="/cabinet/settings/services"] {
+    justify-self: end;
+    width: auto;
+  }
+}

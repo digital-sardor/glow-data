@@ -16,7 +16,7 @@ export function FeatureSlot<K extends keyof SlotProps>({ name, context, where }:
   return modules.flatMap((module, index) => (module[name] ?? [])
     .filter(entry => !where || where(entry.feature))
     .map(({ feature, Component, preview }) =>
-    <FeatureGate key={`${index}-${feature}`} feature={feature} hideZero={name === "client"} preview={preview && (() => preview(context))}>
+    <FeatureGate key={`${index}-${feature}`} feature={feature} hideZero={!name.startsWith("settings")} preview={preview && (() => preview(context))}>
       <Component {...context} />
     </FeatureGate>));
 }

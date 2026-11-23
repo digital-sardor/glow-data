@@ -4,6 +4,7 @@ import Link from "next/link";
 import { createContext, useActionState, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { saveProfile } from "../../app/cabinet/profile-actions";
 import { Icon, Notice } from ".";
+import { useCan } from "../../features/tier/client";
 import { TierSwitch } from "../../features/tier/switch";
 import type { Tier } from "../../features/tier/data";
 import { Sheet } from "./pickers";
@@ -70,6 +71,7 @@ function ProfileSheet({ open, onClose, profile, mark }: { open: boolean; onClose
     try { localStorage.setItem(STORE, next); } catch { /* закрытый режим */ }
     applyTheme(next);
   }
+  const showNotifications = useCan("notifications");
   const { done, total } = profile.steps;
 
   return <Sheet open={open} onClose={onClose} title={confirm ? "Выйти из Glow Data?" : editing ? "Имя и кабинет" : "Профиль"}>
@@ -125,6 +127,9 @@ function ProfileSheet({ open, onClose, profile, mark }: { open: boolean; onClose
         <small>{profile.name ? "Изменить" : "Не указано"}</small>
         <Icon name="chevron-right" className="profile-item-end" />
       </button>
+      {showNotifications && <Link className="profile-item" href="/cabinet#day-notifications" onClick={onClose}>
+        <Icon name="bell" /><span>Уведомления</span><Icon name="chevron-right" className="profile-item-end" />
+      </Link>}
       <Link className="profile-item" href="/cabinet?steps=1" onClick={onClose}>
         <Icon name="sparkle" /><span>Первые шаги</span>
         <small className={done >= total ? "is-done" : undefined}>{done >= total ? "Пройдены" : `${done} из ${total}`}</small>
