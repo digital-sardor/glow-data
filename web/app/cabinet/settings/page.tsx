@@ -1,5 +1,5 @@
 import styles from "./settings.module.css";
-import Link from "next/link";
+import { SectionLinks } from "./section-links";
 import { accessFor } from "../../../lib/features";
 import { FeatureSlot, hasVisibleSlot } from "../../../features/tier/outlet";
 import { ActionLink, PageHeader, Section } from "../../../components/ui";
@@ -19,10 +19,7 @@ export default async function SettingsPage() {
   const visible = groups.filter(group => hasVisibleSlot(group.slot, tier) || (group.slot === "settingsServices" && share));
   return <div className={`page ${styles.settings}`}>
     <PageHeader title="Настройки" back="/cabinet" backLabel="На сегодня" actions={<ProfileButton place="head" />} />
-    {visible.length > 0 && <nav className={styles.links} aria-label="Разделы настроек">
-      {visible.map(group => <Link key={group.id} className="chip" href={`#${group.id}`}>{group.label}</Link>)}
-      <Link className="chip" href="#version">Версия</Link>
-    </nav>}
+    {visible.length > 0 && <SectionLinks items={[...visible.map(({ id, label }) => ({ id, label })), { id: "version", label: "Версия" }]} />}
     {visible.map(group => <section className={styles.group} key={group.id} id={group.id} aria-label={group.label}>
       {group.slot !== "settingsServices" && <h2>{group.label}</h2>}
       <FeatureSlot name={group.slot} context={{}} />

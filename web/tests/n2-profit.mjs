@@ -233,6 +233,11 @@ await withTestCabinet("profit", async (user) => {
     const navigate = async (path) => {
       if (process.env.TEST_BROWSER === "webkit") await page.waitForLoadState("networkidle");
       await page.goto(path);
+      if (path.startsWith("/cabinet/finances")) {
+        await page.locator("#operations").waitFor({ state: "attached" });
+        const closed = page.locator("#finance-planning:not([open]) > summary");
+        if (await closed.count()) await closed.click();
+      }
     };
     await authenticate(page, user, false);
     await navigate("/cabinet/settings");
@@ -418,7 +423,7 @@ await withTestCabinet("profit", async (user) => {
         DEMO_CABINET_PASSWORD: user.password,
         N2_LAYOUT_PATHS: [
           "/cabinet/settings",
-          monthUrl,
+          monthUrl + "#profit",
           "/cabinet/clients/" + fixture.client,
           "/cabinet/stock",
           "/cabinet/appointments/" + fixture.booked,

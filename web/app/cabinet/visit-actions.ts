@@ -1,5 +1,6 @@
 "use server";
 
+import { recordProcedurePassport } from "../../features/medical/passport-write";
 import { assertRequiredAngles } from "../../features/medical/angle-data";
 import { can } from "../../lib/features";
 import { consume, readUseMilli } from "../../features/stock2";
@@ -54,6 +55,7 @@ export async function closeVisit(id: string, _: FormState, data: FormData) {
         await consume(sql, { batchId: batch, milli, clientId: appointment.client_id, visitId: result.visit_id, day: visitDay });
       }
       await saveServiceVisit(sql, result.visit_id, data);
+      await recordProcedurePassport(sql, result.visit_id, service, upcoming);
       await sql`update glow.photos set visit_id = ${result.visit_id} where appointment_id = ${id} and uploaded_at is not null`;
       if (upcoming) {
         await agreeNextStep(sql, appointment.client_id, id, service, upcoming.from, upcoming.to, price - discount);

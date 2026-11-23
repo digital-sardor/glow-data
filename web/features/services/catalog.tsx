@@ -85,11 +85,10 @@ export async function ServicesPage({ searchParams }: { searchParams: Promise<{ s
           title="Услуги"
           back="/cabinet/settings"
           backLabel="Настройки"
-          actions={
-            <ActionLink href={catalogPath + "?service=new"} icon="plus" variant="primary">
-              Добавить услугу
-            </ActionLink>
-          }
+          actions={<>
+            {await can("growthShare") && <ActionLink href="/cabinet/growth/price" size="sm">Скачать прайс</ActionLink>}
+            <ActionLink href={catalogPath + "?service=new"} icon="plus" variant="primary">Добавить услугу</ActionLink>
+          </>}
         />
         <Section title="Прайс" icon="tag">
           {rows.length ? (

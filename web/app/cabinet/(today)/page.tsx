@@ -202,7 +202,8 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     <Reveal />
     <PageHeader title={isToday ? "Сегодня" : "Расписание"} subtitle={longDate(day)}
       actions={<>
-        <ActionLink href="#quick-appointment" variant="primary" icon="plus" className="only-wide">Записать клиента</ActionLink>
+        <ActionLink href="#quick-appointment" variant="primary" size="sm" icon="plus" aria-label="Записать клиента"
+          className={data.rules ? undefined : "only-wide"}><span>Записать<span className={navStyles.bookingWord}> клиента</span></span></ActionLink>
         <ProfileButton place="head" />
       </>}>
       {view === "day" && <><nav className="week" aria-label="Неделя">
@@ -217,7 +218,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
           </Link>;
         })}
       </nav>
-      <div className={`week-nav ${navStyles.weekNav}`}>
+      <div className={`week-nav ${navStyles.weekNav} ${data.rules ? navStyles.alternateDate : ""}`}>
         <Link className="icon-btn" href={`/cabinet?day=${addDays(data.monday, -7)}`} aria-label="Прошлая неделя"><Icon name="chevron-left" /></Link>
         <Link className="icon-btn" href={`/cabinet?day=${addDays(data.monday, 7)}`} aria-label="Следующая неделя"><Icon name="chevron-right" /></Link>
         <DayJump day={day} />
@@ -267,8 +268,8 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     <QuickAppointment key={`${day}-${bookingTime}-${bookingMinutes ?? ""}-${preset ?? ""}`} suggestedMinutes={bookingMinutes} save={quickAppointment} clients={[...data.clients]} services={[...data.services]} rules={data.rules}
       day={day} time={bookingTime} client={data.clients.some(item => item.id === preset) ? preset : undefined}
       stamp={`${day}:${data.appointments.length}`} busy={[...data.busy]} today={clock.day} />
-    <div className="dock only-narrow-block">
+    {!data.rules && <div className="dock only-narrow-block">
       <ActionLink href="#quick-appointment" variant="primary" size="lg" icon="plus" block>Записать клиента</ActionLink>
-    </div>
+    </div>}
   </div>;
 }

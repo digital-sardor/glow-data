@@ -1,11 +1,13 @@
 import styles from "./report.module.css";
-import { can } from "../../../lib/features";
-import { FeatureSlot } from "../../../features/tier/outlet";
+import { Planning } from "./planning";
+import { accessFor, can } from "../../../lib/features";
+import { currentTier } from "../../../features/tier/data";
+import { FeatureSlot, hasVisibleSlot } from "../../../features/tier/outlet";
 import Link from "next/link";
 import { ProfileButton } from "../../../components/ui/profile-menu";
 import { notFound } from "next/navigation";
 import type { TransactionSql } from "postgres";
-import { Avatar, Banner, FitMoney, Button, Disclosure, Empty, Field, Icon, Input, Notice, PageHeader, Row, Section, Select, Tag } from "../../../components/ui";
+import { ActionLink, Avatar, Banner, FitMoney, Button, Disclosure, Empty, Field, Icon, Input, Notice, PageHeader, Row, Section, Select, Tag } from "../../../components/ui";
 import { commonUnit, compactMoney, inUnit } from "../../../lib/money-format";
 import { CompareBars, Donut, LineChart, Sparkline, StackedBars } from "../../../components/ui/charts";
 import { totalsFor, type Totals } from "../../../lib/balances";
@@ -143,18 +145,29 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
 
   const state = head.state;
   const cmp = compareRange(state);
+  const page = typeof params.ops === "string" && /^[1-9]\d{0,5}$/.test(params.ops) ? Number(params.ops) : 0;
   return <div className="page">
     <SeenFinances already={head.seen} />
     <PageHeader title="Финансы" subtitle={<>{rangeText(state, today)}{clientName && <> · {clientName}</>}</>} actions={<ProfileButton place="head" />} />
     {picker(state, cmp)}
     <Suspense key={periodHref(state)} fallback={<Skeleton kind="finances" />}>
-      <FinanceBody state={state} cmp={cmp} client={head.client} blank={head.blank} today={today} />
+      <FinanceBody page={page} state={state} cmp={cmp} client={head.client} blank={head.blank} today={today} />
     </Suspense>
   </div>;
 }
 
 /** Тяжёлая часть отчёта: суммы, ряды, списки. Только чтение, кабинет — через общее место. */
-async function FinanceBody({ state, cmp, client, blank, today }: { state: PeriodState; cmp: Range | null; client: string | null; blank: boolean; today: string }) {
+async function FinanceBody({ page, state, cmp, client, blank, today }: { page: number; state: PeriodState; cmp: Range | null; client: string | null; blank: boolean; today: string }) {
+  const tier = await currentTier();
+  const planning = !client && hasVisibleSlot("finances", tier, key => key !== "discounts");
+  const limit = page ? 30 : 6;
+  const offset = page ? (page - 1) * limit : 0;
+  const operationsHref = (target: number) => {
+    const [path, query] = periodHref(state).split("?");
+    const params = new URLSearchParams(query);
+    if (target) params.set("ops", String(target));
+    return path + "?" + params.toString() + "#operations";
+  };
   const data = await cabinet(async sql => {
     const [totals, previous, months, nowDays, cmpDays] = await Promise.all([
       totalsFor(sql, client, state.from, state.to),
@@ -192,10 +205,12 @@ async function FinanceBody({ state, cmp, client, blank, today }: { state: Period
         select p.id, p.recorded_on::text as day, c.name, c.id as client_id, p.kind, p.reversal_of is not null as reversal, p.method, p.amount_sum::text as amount
         from glow.payments p join glow.clients c on c.id = p.client_id
         where p.recorded_on between ${state.from} and ${state.to} and (${client}::uuid is null or p.client_id = ${client})
-        order by p.recorded_on desc, p.id limit 12`,
+        order by p.recorded_on desc, p.id limit ${limit + 1} offset ${offset}`,
     };
   });
 
+  const operations = data.operations.slice(0, limit);
+  const more = data.operations.length > limit;
   const totals = data.totals as Totals;
   const previous = data.previous as Totals | null;
   const months = data.months!;
@@ -254,6 +269,7 @@ async function FinanceBody({ state, cmp, client, blank, today }: { state: Period
     <section className="kpi-block" aria-labelledby="period-summary">
       <div className="kpi-block-head">
         <h2 id="period-summary" className="visually-hidden">Сводка за период</h2>
+        {!client && accessFor("expenses", tier) === "open" && <ActionLink href="/cabinet/settings#add-expense" size="sm" icon="plus">Внести расход</ActionLink>}
         {compareEmpty && <p className="small muted" data-testid="compare-empty">{compareEmpty}</p>}
       </div>
       <dl className="kpis enter-list">
@@ -294,9 +310,11 @@ async function FinanceBody({ state, cmp, client, blank, today }: { state: Period
       </dl>
     </section>
 
-    <div className={styles.modules}>
-      <FeatureSlot name="finances" where={key => key !== "discounts"} context={{ date: today, from: state.from, to: state.to, clientId: client }} />
-    </div>
+    {planning && <Planning>
+      <div className={styles.modules}>
+        <FeatureSlot name="finances" where={key => key !== "discounts"} context={{ date: today, from: state.from, to: state.to, clientId: client }} />
+      </div>
+    </Planning>}
     <div className="cols cols-flow">
       <div className="col">
         <Section title={`${metricName}${state.cumulative ? " нарастающим итогом" : ` по ${{ day: "дням", week: "неделям", month: "месяцам" }[state.step]}`}`} icon="line"
@@ -326,22 +344,28 @@ async function FinanceBody({ state, cmp, client, blank, today }: { state: Period
               parts: item.parts, negative: item.refunds, partial: index === months.length - 1 && partialMonth }))} /> :
             <div className="chart-empty"><Icon name="bars" />Поступлений за 12 месяцев нет.</div>}
         </Section>
-        <Section className="order-4" title="Последние операции" icon="table" description="Точные суммы, до 12 последних платежей периода" flush>
-          {data.operations && data.operations.length ? <div className="tbl-wrap" style={{ margin: 0, padding: "0 18px 12px" }}>
+        <Section id="operations" className="order-4" title={page ? "Все операции" : "Последние операции"} icon="table"
+          description={page ? `Платежи за период · страница ${page}` : "До шести последних платежей за период"} flush>
+          {operations.length ? <div className="tbl-wrap" style={{ margin: 0, padding: "0 18px 12px" }}>
             <table className="tbl tbl-cards">
               <thead><tr><th>Клиент</th><th>Операция</th><th className="r">Сумма</th></tr></thead>
               {/* По дням: заголовок дня отделяет группы, внутри дня строки идут ровным шагом (D-036). */}
-              <tbody>{data.operations.flatMap((item, index, all) => [
+              <tbody>{operations.flatMap((item, index, all) => [
                 ...(index === 0 || all[index - 1].day !== item.day ? [<tr key={`day-${item.day}`} className="tbl-day"><th colSpan={3} scope="rowgroup">{dateText(item.day)}<small>{weekdayText(item.day)}</small></th></tr>] : []),
                 <tr key={item.id}>
                 <td><Link href={`/cabinet/clients/${item.client_id}#finances`}>{item.name}</Link></td>
                 <td>{item.reversal ? <Tag tone="outline">Отмена ошибки</Tag> : item.kind === "refund" ? <Tag tone="bad">Возврат</Tag> : <span className="pay-tag" data-method={item.method}><Tag>{paymentMethods[item.method]}</Tag></span>}</td>
                 <td className="r"><b className={item.kind === "refund" ? "money-neg" : undefined}>{money(item.kind === "refund" ? -BigInt(item.amount) : item.amount)}</b></td>
               </tr>])}</tbody>
-              <tfoot><tr><td colSpan={2}>Сумма этих {data.operations.length} {data.operations.length === 1 ? "операции" : "операций"}<small className="tfoot-note"> · итог периода — «Касса» выше</small></td>
-                <td className="r"><b>{money(data.operations.reduce((all, item) => all + (item.kind === "refund" ? -BigInt(item.amount) : BigInt(item.amount)), BigInt(0)))}</b></td></tr></tfoot>
+              <tfoot><tr><td colSpan={2}>Сумма этих {operations.length} {operations.length === 1 ? "операции" : "операций"}<small className="tfoot-note"> · итог периода — «Касса» выше</small></td>
+                <td className="r"><b>{money(operations.reduce((all, item) => all + (item.kind === "refund" ? -BigInt(item.amount) : BigInt(item.amount)), BigInt(0)))}</b></td></tr></tfoot>
             </table>
           </div> : <div style={{ padding: "0 18px 18px" }}><Empty icon="table" title="Платежей за период нет." /></div>}
+          {(page > 0 || more) && <nav className="links-row" aria-label="Страницы операций">
+            {page > 0 && <ActionLink size="sm" href={operationsHref(0)}>Последние 6</ActionLink>}
+            {page > 1 && <ActionLink size="sm" href={operationsHref(page - 1)}>Назад</ActionLink>}
+            {more && <ActionLink size="sm" href={operationsHref(page + 1)}>{page ? "Далее" : "Все операции"}</ActionLink>}
+          </nav>}
         </Section>
       </div>
       <div className="col">

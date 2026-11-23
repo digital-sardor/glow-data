@@ -12,8 +12,9 @@ import type { ModuleSlots, SlotProps } from "./slots";
 
 const modules: ModuleSlots[] = [medical, schedule, dayplan, services, stock, retention, profit];
 
-export function hasVisibleSlot(name: keyof SlotProps, tier: Tier) {
+export function hasVisibleSlot(name: keyof SlotProps, tier: Tier, where?: (feature: FeatureKey) => boolean) {
   return modules.some(module => module[name]?.some(entry => {
+    if (where && !where(entry.feature)) return false;
     const access = accessFor(entry.feature, tier);
     return access === "open" || (access === "locked" && entry.preview !== undefined);
   }));

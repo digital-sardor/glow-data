@@ -3,5 +3,4 @@
 @media (min-width: 900px) {
   .modules { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .modules > :only-child { grid-column: 1 / -1; }
-  .modules :global(#profit) > a { justify-self: start; width: auto; }
 }

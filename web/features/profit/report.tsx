@@ -1,10 +1,9 @@
-import { ActionLink, Empty, MoneyInput, Section } from "../../components/ui";
+import { Empty, MoneyInput, Section } from "../../components/ui";
 import { KpiTile } from "../../components/ui/cards";
 import { Meter } from "../../components/ui/meters";
 import { ValueBars } from "../../components/ui/charts";
 import { MutationForm } from "../../components/ui/mutation-form";
 import { dateText, money } from "../../lib/practice";
-import { can } from "../../lib/features";
 import type { SlotProps } from "../tier/slots";
 import { saveGoal } from "./actions";
 import { monthProfit } from "./data";
@@ -30,11 +29,6 @@ export async function Profit({ to, clientId }: Period) {
         />
       </dl>
       {r.losses !== 0 && <p>В прибыли также учтены потери препаратов: {money(r.losses)}.</p>}
-      {(await can("expenses")) && (
-        <ActionLink href="/cabinet/settings#expenses" icon="plus">
-          Внести расход
-        </ActionLink>
-      )}
       <details className="profit-fold" open>
         <summary>Цена рабочего дня</summary>
         {r.dayCost === null ? (

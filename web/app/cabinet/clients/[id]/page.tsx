@@ -1,3 +1,4 @@
+import { ClientArchive } from "../../../../features/growth/archive-control";
 import { can } from "../../../../lib/features";
 import { workHours } from "../../../../features/schedule";
 import { FeatureSlot } from "../../../../features/tier/outlet";
@@ -361,6 +362,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
         <ClientBalance clientId={id} totals={data.balance} entries={[...data.entries]} pay={pay} />
       </div>
     </Tabs>
+    {await can("growthTools") && <ClientArchive clientId={id} />}
     <FeatureSlot name="client" context={{ date: data.clock.day, clientId: id }} />
   </div>;
 }
