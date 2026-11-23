@@ -16,10 +16,15 @@ import { localStorage } from "./local-s3.mjs";
 const root = new URL("../../", import.meta.url);
 const data = JSON.parse(await readFile(new URL("docs/demo-data/demo-cabinet.json", root), "utf8"));
 const summary = JSON.parse(await readFile(new URL("docs/demo-data/demo-summary.json", root), "utf8"));
-const faces = {
-  before: await readFile(new URL("docs/brand/src/assets/face-before.webp", root)),
-  after: await readFile(new URL("docs/brand/src/assets/face-after.webp", root)),
-};
+// Учебные лица: вымышленные люди, сгенерированные нейросетью (docs/demo-data/photos/README.md).
+// У каждого клиента своё лицо: пара «до» и «после». Лиц 38, клиентов 35 — без повторов.
+const FACE_COUNT = 38;
+const faceSet = await Promise.all(Array.from({ length: FACE_COUNT }, async (_, index) => {
+  const name = `docs/demo-data/photos/face-${String(index + 1).padStart(2, "0")}`;
+  return { before: await readFile(new URL(`${name}-before.webp`, root)), after: await readFile(new URL(`${name}-after.webp`, root)) };
+}));
+const faceOfClient = new Map(data.clients.map((client, index) => [client.id, faceSet[index % FACE_COUNT]]));
+const faceBytes = photo => faceOfClient.get(photo.visit.clientId)[photo.kind === "after" ? "after" : "before"];
 
 const email = (process.env.DEMO_CABINET_EMAIL || "demo@example.test").toLowerCase();
 assert.match(email, /^[a-z\d._+-]+@example\.test$/, "Демо-кабинет живёт только на вымышленной почте в example.test.");
@@ -131,11 +136,11 @@ const photos = data.visits.flatMap(visit => visit.photos.map(photo => ({
 })));
 add("photos", ["id", "client_id", "object_key", "appointment_id", "visit_id", "kind", "angle", "content_type", "byte_size"],
   photos.map(photo => [q(photo.id), q(id(photo.visit.clientId)), q(photo.key), q(id(`a:${photo.visit.id}`)), q(id(photo.visit.id)),
-    q(photo.kind), q(photo.angle), q("image/webp"), faces[photo.kind === "after" ? "after" : "before"].byteLength]));
+    q(photo.kind), q(photo.angle), q("image/webp"), faceBytes(photo).byteLength]));
 
 for (let index = 0; index < photos.length; index += 24)
   await Promise.all(photos.slice(index, index + 24).map(photo => storage.send(new PutObjectCommand({
-    Bucket: bucket, Key: photo.key, Body: faces[photo.kind === "after" ? "after" : "before"], ContentType: "image/webp",
+    Bucket: bucket, Key: photo.key, Body: faceBytes(photo), ContentType: "image/webp",
   }))));
 
 const salt = randomBytes(16).toString("hex");
