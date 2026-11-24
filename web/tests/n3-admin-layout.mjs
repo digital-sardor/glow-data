@@ -1,0 +1,72 @@
+import assert from "node:assert/strict";
+import { mkdir, writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import { tmpdir } from "node:os";
+import { pathToFileURL } from "node:url";
+import { audit } from "./n2-layout.mjs";
+import { withAdminBrowser } from "./n3-admin-browser-fixture.mjs";
+import { withTestCabinet } from "./helpers/n2-cabinet.mjs";
+
+export async function checkAdminLayout(check = audit) {
+  const problems = [];
+  let checked = 0;
+  const widths = (process.env.N2_LAYOUT_WIDTHS || "375,440,768,1440").split(",").map(Number);
+  const themes = (process.env.N2_LAYOUT_THEMES || "light,dark").split(",");
+  await withTestCabinet("ab-layout", async (user) =>
+    withAdminBrowser(async ({ context, report }) => {
+      const rows = await report("cabinets"),
+        card = rows.find((c) => c.email.endsWith("@aa-demo.example.test") && c.cabinet_title && c.visits > 0);
+      const routes = {
+        "/admin": "Обзор",
+        "/admin/cabinets": "Кабинеты",
+        ["/admin/cabinets/" + (card?.cabinet_id || user.id)]: "Активация",
+        "/admin/sales": "Продажи",
+        "/admin/billing": "Оплаты и тарифы",
+        "/admin/inbox": "Сообщения",
+        "/admin/product": "Продукт",
+        "/admin/system": "Система",
+        "/admin/log": "Журнал",
+      };
+      const paths =
+        process.env.N2_LAYOUT_PATHS?.split(",").filter((p) => p === "/admin" || p.startsWith("/admin/")) ||
+        Object.keys(routes);
+      for (const theme of themes)
+        for (const width of widths) {
+          const ctx = await context(width, theme),
+            page = await ctx.newPage();
+          for (const path of paths) {
+            const res = await page.goto(path, { timeout: 90000, waitUntil: "domcontentloaded" });
+            assert.ok(res?.ok(), path);
+            assert.equal(new URL(page.url()).pathname, path.split("?")[0]);
+            await page.locator("h1").waitFor();
+            if (routes[path]) await page.getByRole("heading", { name: routes[path], exact: true }).first().waitFor();
+            await page.evaluate(() => document.fonts.ready);
+            await page.waitForTimeout(150);
+            assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), theme);
+            const found = await page.evaluate(check, { touch: width < 1024, viewportWidth: width, scope: null });
+            problems.push(...found.map((p) => ({ ...p, width, theme, path })));
+            if (process.env.N2_LAYOUT_SHOTS) {
+              await mkdir(process.env.N2_LAYOUT_SHOTS, { recursive: true });
+              await page.screenshot({
+                path: join(
+                  process.env.N2_LAYOUT_SHOTS,
+                  path.replace(/\W+/g, "-").slice(1) + "-" + width + "-" + theme + ".png",
+                ),
+              });
+            }
+            checked++;
+          }
+          console.log(width, theme, problems.filter((p) => p.width === width && p.theme === theme).length, "замечаний");
+          await ctx.close();
+        }
+    }),
+  );
+  const report = join(tmpdir(), "n3-admin-layout-report.json");
+  await writeFile(report, JSON.stringify(problems, null, 2));
+  assert.ok(checked > 0);
+  for (const p of [...new Map(problems.map((p) => [p.path + p.kind + p.where, p])).values()].slice(0, 35))
+    console.log(p.path, p.kind, p.where, p.text);
+  assert.equal(problems.length, 0, "Подробности: " + report);
+  console.log("Страж панели:", checked, "проверок.");
+}
+if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) await checkAdminLayout();
