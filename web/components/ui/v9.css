@@ -720,3 +720,7 @@ html body .close-main:has(.service-visit-field) .form-group:has(> .svc-sum) > h3
 /* Круг 9: и плашку цены — цена уже в итоге «К оплате» и в «Изменить услугу или цену». */
 html body .close-main:has(.service-visit-field) .svc-sum { display: none; }
 html body .close-main:has(.service-visit-field) .service-visit-field { border-bottom: 0; padding-bottom: 0; }
+
+/* K, 05:20: сравнивать не с чем — одна строка «Сравнение с … · нет данных» вместо двух подряд. */
+html body:has([data-testid="compare-empty"]) [data-testid="compare-line"]::after { content: " · нет данных"; }
+

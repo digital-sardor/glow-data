@@ -29,7 +29,6 @@ export const slots: ModuleSlots = {
   ],
   stock: [
     { feature: "usdPurchases", Component: Purchases, preview: purchasesPreview },
-    { feature: "marginAlerts", Component: MarginAlerts, preview: marginsPreview },
   ],
   settingsExpenses: [
     {
@@ -60,5 +59,7 @@ export const slots: ModuleSlots = {
     { feature: "incomeGoal", Component: Goal, preview: goalPreview },
     { feature: "forecast", Component: Forecast, preview: forecastPreview },
     { feature: "cashCheck", Component: FinanceCash, preview: cashPreview },
+    // «Маржа услуг» — во вкладке «Услуги» «Финансов» строками «после препарата остаётся», не на «Препаратах» (K, 24.11).
+    { feature: "marginAlerts", Component: MarginAlerts, preview: marginsPreview },
   ],
 };

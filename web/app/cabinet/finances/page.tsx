@@ -168,7 +168,9 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
 /** Тяжёлая часть отчёта: суммы, ряды, списки. Только чтение, кабинет — через общее место. */
 async function FinanceBody({ page, state, cmp, client, blank, today }: { page: number; state: PeriodState; cmp: Range | null; client: string | null; blank: boolean; today: string }) {
   const tier = await currentTier();
-  const planFeature = (key: FeatureKey) => key !== "discounts";
+  // «Скидки» и «Маржа услуг» живут во вкладке «Услуги», остальное — в «Планировании» (K, 24.11).
+  const servicesFeature = (key: FeatureKey) => key === "discounts" || key === "marginAlerts";
+  const planFeature = (key: FeatureKey) => !servicesFeature(key);
   const planning = !client && hasVisibleSlot("finances", tier, planFeature, false);
   const previewPlanning = !client && !planning && hasVisibleSlot("finances", tier, planFeature);
   const limit = page ? 30 : 6;
@@ -281,7 +283,8 @@ async function FinanceBody({ page, state, cmp, client, blank, today }: { page: n
     <section className="kpi-block" aria-labelledby="period-summary">
       <div className="kpi-block-head">
         <h2 id="period-summary" className="visually-hidden">Сводка за период</h2>
-        {compareEmpty && <p className="small muted" data-testid="compare-empty">{compareEmpty}</p>}
+        {/* K, 05:20: «нет данных» дописывается к строке сравнения в ряду периода (v9.css), отдельной второй строкой не стоит. */}
+        {compareEmpty && <p className="small muted" data-testid="compare-empty" hidden>{compareEmpty}</p>}
       </div>
       <dl className="kpis enter-list">
         {kpis.map((kpi, index) => {
@@ -319,7 +322,7 @@ async function FinanceBody({ page, state, cmp, client, blank, today }: { page: n
     <Tabs label="Разделы финансов" tabs={[
       { id: "dynamics", label: "Динамика" },
       { id: "clients", label: "Клиенты" },
-      { id: "services", label: "Услуги", anchors: ["service-discounts"] },
+      { id: "services", label: "Услуги", anchors: ["service-discounts", "margin-alerts"] },
       { id: "operations", label: "Операции", anchors: ["operations"] },
       ...(planning ? [{ id: "planning", label: "Планирование", anchors: ["finance-planning", "profit", "income-goal", "profit-forecast", "cash-check"] }] : []),
     ]}>
@@ -393,7 +396,7 @@ async function FinanceBody({ page, state, cmp, client, blank, today }: { page: n
           : top.length ? <Donut caption="Доли выручки по услугам" parts={top} center={compactMoney(Number(totals.revenue))} /> :
             <div className="chart-empty"><Icon name="donut" />Услуг за период нет.</div>}
         </Section>
-        <FeatureSlot name="finances" where={key => key === "discounts"} context={{ date: today, from: state.from, to: state.to, clientId: client }} />
+        <FeatureSlot name="finances" where={servicesFeature} context={{ date: today, from: state.from, to: state.to, clientId: client }} />
       </div>
       <div>
         <Section id="operations" className="order-4" title={page ? "Все операции" : "Последние операции"} icon="table"
@@ -421,7 +424,7 @@ async function FinanceBody({ page, state, cmp, client, blank, today }: { page: n
         </Section>
       </div>
       {planning && <div id="finance-planning" className={styles.modules}>
-        <FeatureSlot name="finances" where={key => key !== "discounts"} context={{ date: today, from: state.from, to: state.to, clientId: client }} />
+        <FeatureSlot name="finances" where={planFeature} context={{ date: today, from: state.from, to: state.to, clientId: client }} />
       </div>}
     </Tabs>
   </>;

@@ -31,7 +31,7 @@ export const features = {
   publicReview: pro("Отзыв по ссылке"),
   expenses: checked(pro("Расходы")), profit: checked(pro("Прибыль")), incomeGoal: checked(pro("Цель месяца")),
   forecast: checked(pro("Прогноз")), cashCheck: checked(pro("Сверка наличных")), installments: pro("Рассрочка"),
-  paymentPromises: checked(pro("Обещанные переводы")), marginAlerts: pro("Маржа услуг"),
+  paymentPromises: checked(pro("Обещанные переводы")), marginAlerts: checked(pro("Маржа услуг")),
   usdPurchases: pro("Закупки в долларах"), bookingDeposits: pro("Бронь с предоплатой"),
   dayplan: checked(pro("План дня")), closeDay: checked(basic("Закрыть день")), advisor: pro("Советник"),
   pulse: pro("Пульс кабинета"), weekSummary: pro("Ваша неделя"), notifications: checked(pro("Уведомления")),

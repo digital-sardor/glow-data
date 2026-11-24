@@ -38,3 +38,13 @@
 @container page (min-width: 1000px) {
   #panel-planning > [class*="modules"] { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* K, 24.11: «Маржа услуг» строками во вкладке «Услуги» «Финансов»: услуга слева, остаток после препарата справа. */
+.margin-rows { list-style: none; margin: 0; padding: 0; display: grid; }
+.margin-rows li { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); }
+.margin-rows li:first-child { border-top: 0; padding-top: 0; }
+.margin-rows-name, .margin-rows-sum { display: grid; gap: 2px; min-width: 0; }
+.margin-rows-sum { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.margin-rows small { color: var(--ink-3); font-size: var(--t-xs, 0.75rem); }
+.margin-rows-name { flex: 1 1 auto; }
+.margin-rows-sum { flex: none; min-width: auto; }

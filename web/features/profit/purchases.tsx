@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { Input, Section } from "../../components/ui";
-import { AdviceCard } from "../../components/ui/cards";
 import { MutationForm } from "../../components/ui/mutation-form";
 import { businessClock, cabinet, dateText, money } from "../../lib/practice";
 import { features } from "../../lib/features";
@@ -83,7 +82,8 @@ export async function Purchases() {
   );
 }
 
-export async function MarginAlerts() {
+export async function MarginAlerts({ clientId }: { clientId?: string | null } = {}) {
+  if (clientId) return null;
   const rows = await cabinet(
     (sql) => sql<
       { service: string; product: string; before: string; after: string; previous: string; latest: string }[]
@@ -107,17 +107,15 @@ export async function MarginAlerts() {
   );
   if (!rows.length) return null;
   return (
-    <Section id="margin-alerts" title="Подорожание препаратов">
-      {rows.map((r) => (
-        <AdviceCard
-          key={r.service}
-          tone="warn"
-          title={r.service}
-          source={`Закупки ${dateText(r.previous)} и ${dateText(r.latest)}`}>
-          {r.product} подорожал. При текущей цене услуги и расходе по паспорту после препарата остаётся{" "}
-          {money(r.after)}. По предыдущей закупке оставалось {money(r.before)}.
-        </AdviceCard>
-      ))}
+    <Section id="margin-alerts" title="Маржа услуг" icon="cash" description="Препарат подорожал по последней закупке — столько остаётся с услуги после препарата по паспорту.">
+      <ul className="margin-rows">
+        {rows.map((r) => (
+          <li key={r.service + r.product}>
+            <span className="margin-rows-name"><b>{r.service}</b><small>{r.product} · закупки {dateText(r.previous)} и {dateText(r.latest)}</small></span>
+            <span className="margin-rows-sum"><b>{money(r.after)}</b><small>было {money(r.before)}</small></span>
+          </li>
+        ))}
+      </ul>
     </Section>
   );
 }
