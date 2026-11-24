@@ -72,9 +72,13 @@ await isolatedPanel(async (fixture) => {
       await click(form("Записать набор"), "Записать набор");
       await p.getByRole("dialog").waitFor({ state: "hidden" });
       await p.reload();
-      await p.getByRole("button", { name: /Наш показ/ }).click();
+      const sets = p.getByRole("group", { name: "Наборы", exact: true });
+      await sets.locator("summary").filter({ hasText: /^Ещё · / }).click();
+      await sets.getByRole("button", { name: /Наш показ/ }).click();
+      assert.equal(await sets.getByRole("button", { name: /Наш показ/, pressed: true }).count(), 1);
       assert.equal(await p.locator(".dt-table tbody tr").count(), 1);
       await visit("/admin/billing");
+      await p.getByRole("link", { name: "Деньги и тарифы", exact: true }).click();
       await p.getByText("Pro · Цена не задана", { exact: true }).click();
       const tariff = form("Сохранить тариф Pro");
       await tariff.getByLabel("Цена за период, сум").fill("180000");
@@ -105,11 +109,15 @@ await isolatedPanel(async (fixture) => {
         await tx`insert into glow.developer_feedback(cabinet_id,id,body) values(${cab},${randomUUID()},'Учебный вопрос об оплате')`;
       });
       await visit("/admin/inbox?cabinet=" + cab);
-      await p.getByText("Разобрать сообщение", { exact: true }).click();
+      await p.getByText("Ответить и разобрать", { exact: true }).click();
       await p.getByLabel("Статус сообщения").selectOption("resolved");
       await p.getByLabel("Внутренняя заметка").fill("Ответили");
-      await save("Сохранить разбор");
-      assert.equal((await report("messages")).inbox[0].status, "resolved");
+      await click(form("Сохранить разбор"), "Сохранить разбор");
+      await p.getByText("Решённые · 1", { exact: true }).click();
+      await p.getByText("Учебный вопрос об оплате", { exact: true }).waitFor();
+      const [resolved] = (await report("messages")).inbox;
+      assert.equal(resolved.status, "resolved");
+      assert.equal(resolved.note, "Ответили");
       await visit("/admin/inbox?view=news&edit=new");
       await p.getByLabel("Заголовок").fill("Учебная новость");
       await p.getByLabel("Текст новости").fill("Открыта новая форма");
@@ -134,7 +142,7 @@ await isolatedPanel(async (fixture) => {
       await save("Сохранить режимы");
       assert.equal((await report("system")).settings.self_tier, false);
       await visit("/admin/billing");
-      await p.getByText("Исправить оплату", { exact: true }).click();
+      await p.getByRole("region", { name: "Последние оплаты" }).getByText("Исправить", { exact: true }).click();
       await click(form("Внести обратную запись"), "Внести обратную запись");
       await p
         .getByText(/Обратная запись/, { exact: false })
@@ -145,6 +153,7 @@ await isolatedPanel(async (fixture) => {
         0,
       );
       await visit("/admin/product");
+      await p.getByRole("link", { name: "Активация и удержание", exact: true }).click();
       await p.getByRole("table", { name: "Удержание по неделям регистрации" }).waitFor();
       assert.equal((await report("product")).cabinets, 1);
       await visit("/admin/log");
