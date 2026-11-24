@@ -81,5 +81,5 @@ try {
   console.log("PASS: план, запись по шагу, отметка выполнения, следующее окно, корректировка и обратная запись, отчёт по диапазону и клиенту на 440 px.");
 } finally {
   await browser.close();
-  cleanCabinet(user.email);
+  await cleanCabinet(user.email);
 }

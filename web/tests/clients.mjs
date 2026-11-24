@@ -255,5 +255,5 @@ try {
   console.log("PASS: новые поля, метки и способ связи, заметка с закреплением, метка двум клиентам, фильтр из адреса, изоляция заметок и меток.");
 } finally {
   await browser.close();
-  for (const user of users) cleanCabinet(user.email);
+  for (const user of users) await cleanCabinet(user.email);
 }

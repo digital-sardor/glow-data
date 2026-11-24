@@ -163,6 +163,6 @@ try {
   throw error;
 } finally {
   await browser.close();
-  cleanCabinet(one.email);
-  cleanCabinet(two.email);
+  await cleanCabinet(one.email);
+  await cleanCabinet(two.email);
 }

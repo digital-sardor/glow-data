@@ -1,5 +1,4 @@
 import assert from "node:assert/strict";
-import { randomBytes, randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium, webkit } from "playwright";
@@ -9,21 +8,7 @@ export { query };
 export const base = new URL(process.env.TEST_BASE_URL || "http://127.0.0.1:3000");
 assert.ok(["127.0.0.1", "localhost"].includes(base.hostname));
 
-export function cleanCabinet(email) {
-  assert.match(email, /^[a-z\d-]+@example\.test$/);
-  query(`begin;
-    set local session_replication_role = replica;
-    create temp table remove_cabinet on commit drop as select id, cabinet_id from glow.accounts where email='${email}';
-    delete from glow.sessions where account_id in (select id from remove_cabinet);
-    delete from glow.auth_attempts where email='${email}';
-    select format('delete from %I.%I where cabinet_id in (select cabinet_id from pg_temp.remove_cabinet)', n.nspname, t.relname)
-      from pg_class t join pg_namespace n on n.oid = t.relnamespace
-      join pg_attribute a on a.attrelid = t.oid and a.attname = 'cabinet_id' and not a.attisdropped
-      where n.nspname = 'glow' and t.relkind in ('r','p') and not t.relispartition
-    \\gexec
-    delete from glow.cabinets where id in (select cabinet_id from remove_cabinet);
-    commit;`);
-}
+export { cleanCabinet, credentials } from "./helpers/test-fixtures.mjs";
 
 export const browserForTest = () => process.env.TEST_BROWSER === "webkit"
   ? webkit.launch()
@@ -32,11 +17,6 @@ export const browserForTest = () => process.env.TEST_BROWSER === "webkit"
 export const mobileContext = browser => browser.newContext({
   baseURL: base.href, viewport: { width: 440, height: 956 }, isMobile: true, hasTouch: true,
   locale: "ru-RU", timezoneId: "Asia/Tashkent",
-});
-
-export const credentials = label => ({
-  email: `test-${label}-${randomUUID()}@example.test`,
-  password: randomBytes(24).toString("hex"),
 });
 
 // Между независимыми сценариями тест заменяет весь документ. Дожидаемся завершения запросов

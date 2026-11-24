@@ -125,5 +125,5 @@ try {
   console.log("PASS: потолок 1 млрд в поле, возврат больше аванса с подтверждением, подсказка существующего клиента без дубля, лента шагов, черновик и цена 0 при закрытии приёма.");
 } finally {
   await browser.close();
-  cleanCabinet(user.email);
+  await cleanCabinet(user.email);
 }

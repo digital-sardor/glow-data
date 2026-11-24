@@ -133,5 +133,5 @@ try {
   console.log("«Препараты»: проверки пройдены.");
 } finally {
   await browser.close();
-  for (const user of users) cleanCabinet(user.email);
+  for (const user of users) await cleanCabinet(user.email);
 }

@@ -1,7 +1,7 @@
 // End-to-end regression for the local Docker stack. All fixture IDs belong to this run.
 import assert from "node:assert/strict";
-import { randomBytes, randomUUID } from "node:crypto";
-import { base, browserForTest, cleanCabinet, mobileContext, query, logout } from "./local.mjs";
+import { randomUUID } from "node:crypto";
+import { base, browserForTest, cleanCabinet, credentials, mobileContext, query, logout } from "./local.mjs";
 import { S3Client, PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 
 assert.equal(process.env.PHOTO_ENDPOINT, "http://127.0.0.1:54332");
@@ -16,7 +16,6 @@ const image = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQ
 const browser = await browserForTest();
 const guests = [];
 const anonymous = await browser.newContext({ baseURL: base.href });
-const run = randomUUID();
 async function submit(page, email, password, button) {
   await page.getByLabel("Почта").fill(email);
   await page.getByLabel("Пароль", { exact: true }).fill(password);
@@ -30,8 +29,7 @@ try {
   for (const letter of ["a", "b"]) {
     const context = await mobileContext(browser);
     const page = await context.newPage();
-    const email = `test-${letter}-${run}@example.test`;
-    const password = randomBytes(24).toString("hex");
+    const { email, password } = credentials(letter);
     const ids = Object.fromEntries(["clients","visits","payments","photos","object"].map(k => [k, randomUUID()]));
     const record = { context, page, email, password, ids, name: "Тестовый клиент " + letter.toUpperCase() };
     guests.push(record);
@@ -113,7 +111,7 @@ try {
   await browser.close();
   for (const { email, ids } of guests) {
     await storage.send(new DeleteObjectCommand({ Bucket: bucket, Key: ids.object }));
-    cleanCabinet(email);
+    await cleanCabinet(email);
   }
   storage.destroy();
 }

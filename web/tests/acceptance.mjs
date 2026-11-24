@@ -125,7 +125,7 @@ try {
 } finally {
   await browser.close();
   await removeCabinetPhotos(owner.email);
-  cleanCabinet(owner.email);
-  cleanCabinet(stranger.email);
+  await cleanCabinet(owner.email);
+  await cleanCabinet(stranger.email);
   storage.destroy();
 }

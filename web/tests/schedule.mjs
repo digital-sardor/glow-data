@@ -50,5 +50,5 @@ try {
   console.log(`PASS: запись и новый клиент за ${elapsed.toFixed(2)} с, перенос, карточка и договорённость на 440 px.`);
 } finally {
   await browser.close();
-  cleanCabinet(user.email);
+  await cleanCabinet(user.email);
 }

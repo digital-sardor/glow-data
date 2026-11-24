@@ -9,14 +9,22 @@ import { data } from "../../scripts/demo-cabinet-data.mjs";
 const web = fileURLToPath(new URL("../../", import.meta.url));
 const uuid = /^[a-f0-9-]{36}$/;
 
-export async function withLayoutCabinet(work) {
-  const user = credentials("n2-layout");
+export async function withDemoCabinet(label, work) {
+  const user = credentials("n2-" + label);
   try {
     execFileSync(process.execPath, ["scripts/load-demo-cabinet.mjs"], {
       cwd: web, env: { ...process.env, DEMO_CABINET_EMAIL: user.email, DEMO_CABINET_PASSWORD: user.password }, stdio: "pipe",
     });
     const id = query(`select cabinet_id from glow.accounts where email='${user.email}'`);
     assert.match(id, uuid);
+    return await work(user, id);
+  } finally {
+    await disposeTestCabinet(user.email);
+  }
+}
+
+export function withLayoutCabinet(work) {
+  return withDemoCabinet("layout", async (user, id) => {
     const ids = JSON.parse(query(`select json_build_object(
       'client',(select id from glow.clients where cabinet_id='${id}' and name='Дилноза Юсупова'),
       'photo',(select id from glow.photos where cabinet_id='${id}' and uploaded_at is not null limit 1),
@@ -27,7 +35,5 @@ export async function withLayoutCabinet(work) {
     for (const value of Object.values(ids)) assert.match(value, uuid);
     const sampleContacts = data.clients.filter(c => c.phone).slice(0, 2).map(c => c.name + " " + c.phone).join("\n");
     await work(user, id, { ...ids, sampleContacts, day: data.meta.scenarioDay, from: data.meta.period.from, to: data.meta.today });
-  } finally {
-    await disposeTestCabinet(user.email);
-  }
+  });
 }

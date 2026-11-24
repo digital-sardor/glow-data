@@ -101,6 +101,6 @@ try {
 } finally {
   await browser.close();
   await removeCabinetPhotos(user.email);
-  cleanCabinet(user.email);
+  await cleanCabinet(user.email);
   storage.destroy();
 }

@@ -127,5 +127,5 @@ try {
   console.log("Находки тестировщиков (G2): проверки пройдены.");
 } finally {
   await browser.close();
-  cleanCabinet(user.email);
+  await cleanCabinet(user.email);
 }
