@@ -60,7 +60,7 @@ create or replace function admin.setup(token_hash text, secret text, session_has
 language plpgsql security definer set search_path=pg_catalog,pg_temp as $$
 declare account admin.owners;
 begin
-  if secret !~ '^[0-9a-f]{64}$' or token_hash !~ '^[0-9a-f]{64}$' then return false; end if;
+  if secret is null or secret !~ '^[0-9a-f]{64}$' or token_hash !~ '^[0-9a-f]{64}$' then return false; end if;
   select * into account from admin.owners where setup_digest=token_hash and setup_until>clock_timestamp() for update;
   if not found then return false; end if;
   update admin.owners set password_hash=admin_crypto.crypt(secret,admin_crypto.gen_salt('bf',12)),
@@ -101,9 +101,7 @@ end $$;
 
 revoke all on all functions in schema admin from public;
 grant execute on function admin.identity(),admin.setup(text,text,text),admin.sign_in(text,text,text),admin.sign_out() to glow_admin;
-commit;
 
-begin;
 -- Old registrations did not record their date. Keep it unknown instead of ageing them all today.
 alter table glow.cabinets add column if not exists registered_at timestamptz;
 alter table glow.cabinets alter column registered_at set default now();
@@ -298,9 +296,7 @@ begin
 end $$;
 revoke all on all functions in schema admin from public;
 grant execute on function admin.change(text,jsonb) to glow_admin;
-commit;
 
-begin;
 -- Private projections. Sessions record their issue time implicitly (seven-day lifetime).
 create or replace view admin.activity_days as
 select cabinet_id, day from (

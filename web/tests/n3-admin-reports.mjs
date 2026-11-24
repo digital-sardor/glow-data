@@ -22,6 +22,13 @@ await rollbackFixture(async({sql,cab,change})=>{
     };
     visit(plans[0].Plan);
   }
+  const [person]=await sql`select id from glow.clients where cabinet_id=${cab} limit 1`;
+  const photo=randomUUID(), clinicalPayment=987654321;
+  await sql`insert into glow.medical_health(cabinet_id,client_id,allergies,medications,conditions)
+    values(${cab},${person.id},${sentinel},${sentinel},${sentinel})`;
+  await sql`insert into glow.client_notes(cabinet_id,client_id,body) values(${cab},${person.id},${sentinel})`;
+  await sql`insert into glow.photos(cabinet_id,client_id,object_key,angle,byte_size) values(${cab},${person.id},${photo},${sentinel},9182)`;
+  await sql`insert into glow.payments(cabinet_id,client_id,amount_sum,note) values(${cab},${person.id},${clinicalPayment},${sentinel})`;
   const feedback=randomUUID();
   await sql`insert into glow.developer_feedback(cabinet_id,id,body) values(${cab},${feedback},'Сообщение автору сервиса')`;
   await sql`set local role glow_admin`;
@@ -34,9 +41,12 @@ await rollbackFixture(async({sql,cab,change})=>{
       const start=performance.now();
       const value=await report(name,name==="cabinet"?cab:null);
       runs.push(performance.now()-start);
-      assert.ok(!JSON.stringify(value).includes(sentinel));
+      const output=JSON.stringify(value);
+      for(const confidential of [sentinel,person.id,photo,String(clinicalPayment)]) assert.equal(output.includes(confidential),false,name);
       if(name==="cabinet") {
         assert.equal(value.clients,2000);
+        assert.equal(value.photos,1);
+        assert.equal(value.storage_bytes,9182);
         assert.equal(value.visits_30d,24000);
         assert.equal(value.messages[0].status,"working");
         assert.ok(value.features.includes("visitNotes"));
