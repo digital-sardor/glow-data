@@ -12,6 +12,7 @@ export function LeadEditor({ lead }: { lead?: Lead }) {
   return (
     <Section
       title={lead ? "Данные лида" : "Новый лид"}
+      className={lead ? "adm-lead-edit" : undefined}
       icon="tag"
       action={
         <ActionLink href="/admin/sales" variant="ghost">
@@ -19,26 +20,33 @@ export function LeadEditor({ lead }: { lead?: Lead }) {
         </ActionLink>
       }
     >
-      <AdminForm op="lead" label={lead ? "Сохранить лида" : "Добавить лида"} create={!lead}>
+      <AdminForm op="lead" label={lead ? "Сохранить лида" : "Добавить лида"} create={!lead} phoneSave={!!lead}>
         {lead && <Hidden name="id" value={lead.id} />}
-        <div className="adm-cols adm-cols-even">
-          <Input label="Имя лида" name="name" required maxLength={120} defaultValue={lead?.name} />
-          <Input label="Контакт" name="contact" required maxLength={200} defaultValue={lead?.contact} />
-          <Input label="Источник" name="source" maxLength={200} defaultValue={lead?.source} />
-          <Pick label="Стадия" name="stage" values={stages} value={lead?.stage || "new"} />
-          <Input label="Следующее действие" name="next_action" defaultValue={lead?.next_action} />
-          <DateField label="Дата действия" name="due_on" value={lead?.due_on} />
-          <Input label="Время показа или звонка" type="time" name="due_time" defaultValue={lead?.due_time?.slice(0, 5)} />
+        <div className="adm-cols adm-cols-even adm-lead-fields">
+          <div className="adm-lead-data">
+            {lead && <h3 className="adm-mobile">Данные</h3>}
+            <Input label="Имя лида" name="name" required maxLength={120} defaultValue={lead?.name} />
+            <Input label="Контакт" name="contact" required maxLength={200} defaultValue={lead?.contact} />
+            <Input label="Источник" name="source" maxLength={200} defaultValue={lead?.source} />
+            <Pick label="Стадия" name="stage" values={stages} value={lead?.stage || "new"} />
+          </div>
+          <div className="adm-lead-next">
+            {lead && <h3 className="adm-mobile">Следующий шаг</h3>}
+            <Input label="Следующее действие" name="next_action" defaultValue={lead?.next_action} />
+            <DateField label="Дата действия" name="due_on" value={lead?.due_on} />
+            <Input label="Время показа или звонка" type="time" name="due_time" defaultValue={lead?.due_time?.slice(0, 5)} />
+          </div>
         </div>
-        {/* Причина отказа нужна только на стадии «Отказ»; на остальных стадиях — под раскрытием (круг Q2-1). */}
-        {lead?.stage === "lost" ? (
-          <TextBox name="loss_reason" label="Причина отказа" value={lead?.loss_reason} maxLength={500} />
-        ) : (
-          <Disclosure quiet summary="Причина отказа">
+        <div className="adm-lead-data-extra">
+          {lead?.stage === "lost" ? (
             <TextBox name="loss_reason" label="Причина отказа" value={lead?.loss_reason} maxLength={500} />
-          </Disclosure>
-        )}
-        <TextBox label="Заметка о лиде" name="note" value={lead?.note} />
+          ) : (
+            <Disclosure quiet summary="Причина отказа">
+              <TextBox name="loss_reason" label="Причина отказа" value={lead?.loss_reason} maxLength={500} />
+            </Disclosure>
+          )}
+          <TextBox label="Заметка о лиде" name="note" value={lead?.note} />
+        </div>
       </AdminForm>
       {lead && (
         <div className="row">

@@ -27,18 +27,18 @@ export function Outreach({ name, contact, suggested = "welcome", service, ownerC
       <CopyText text={text} />
     </>} />;
   }
-  return <Section title="Что написать" icon="send">
+  return <Section id="outreach" title="Что написать" icon="send">
     {card(suggested)}
     <Disclosure quiet summary="Другие тексты">{(Object.keys(templates) as TemplateKey[]).filter(key => key !== suggested).map(card)}</Disclosure>
   </Section>;
 }
 
 export function Touches({ rows, id, target }: { rows: Touch[]; id: string; target: "cabinet_id" | "lead_id" }) {
-  return <Section title="Касания" icon="clock" count={rows.length}>
+  return <Section title="Касания" icon="clock" count={rows.length} className={rows.length ? undefined : "adm-touch-empty"}>
     {rows.length ? <EventFeed label="История касаний" items={rows.map(r => ({
       icon: "send", when: day(r.created_at) + " · " + contactMedia[r.medium], text: r.note,
-    }))} /> : <Empty title="Касаний пока нет" />}
-    <Disclosure quiet summary="Записать касание">
+    }))} /> : <div className="adm-desktop"><Empty title="Касаний пока нет" /></div>}
+    <Disclosure id="new-touch" quiet summary="Записать касание">
       <AdminForm op="touch" label="Записать касание" create>
         <Hidden name={target} value={id} />
         <Pick name="medium" label="Канал" values={contactMedia} value="call" />

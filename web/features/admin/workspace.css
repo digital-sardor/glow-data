@@ -208,3 +208,38 @@
   .adm-sales-stages .board-col { gap: var(--s-2); }
   .adm-sales-stages .board-more { display: flex; align-items: center; min-height: var(--h-touch); }
 }
+
+.adm-lead-data,
+.adm-lead-next,
+.adm-lead-data-extra {
+  display: contents;
+}
+@media (max-width: 480px) {
+  .adm .page-actions:has(> .adm-desktop:only-child) { display: none; }
+  .adm .adm-card-actions { display: grid; gap: var(--s-2); }
+  .adm-card-actions-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+    gap: var(--s-2);
+  }
+  .adm-card-actions-row > .btn { min-height: var(--h-touch); }
+  .adm-card-actions-row > .btn-primary { grid-column: 1 / -1; }
+  .adm #outreach,
+  .adm #new-touch { scroll-margin-block-start: calc(var(--h-header) + var(--s-4)); }
+  .adm-touch-empty:not(:has(details[open])) { display: none; }
+  .adm-lead-columns { reading-flow: grid-order; }
+  .adm-lead-columns > .adm-lead-edit { order: -1; }
+  .adm-lead-edit .adm-lead-fields { reading-flow: grid-order; }
+  .adm-lead-edit .adm-lead-data,
+  .adm-lead-edit .adm-lead-next { display: grid; gap: var(--s-2); min-width: 0; }
+  .adm-lead-edit .adm-lead-next { order: -1; padding-bottom: var(--s-2); border-bottom: 1px solid var(--line-soft); }
+  .adm-lead-edit .adm-lead-fields h3 { font-size: var(--t-body); }
+  .adm .adm-save-dock {
+    position: sticky;
+    bottom: calc(var(--h-tabbar) + var(--s-2) + env(safe-area-inset-bottom));
+    z-index: var(--z-sticky);
+    background: var(--surface);
+    padding-block: var(--s-2);
+  }
+  .adm-save-dock .btn { min-height: var(--h-touch); width: 100%; }
+}

@@ -4,6 +4,7 @@ import { features, type FeatureKey } from "../../lib/features";
 import { Activity, Subscription } from "./status";
 import { DateField, Frame, Hidden, ListRow, Pick, TextBox } from "./parts";
 import { AdminForm } from "./form";
+import { CardActions, subscriptionSummary } from "./card-actions";
 import { GrowthChart } from "./overview";
 import { cabinetHealth } from "./health";
 import { Outreach, Touches } from "./outreach";
@@ -14,6 +15,7 @@ export function CabinetScreen({ c, settings, editSubscription, grantPro }: {
 }) {
   const id = c.cabinet_id;
   const health = cabinetHealth(c, today());
+  const summary = subscriptionSummary(c);
   return (
     <Frame section="cabinets">
       <PageHeader
@@ -22,16 +24,17 @@ export function CabinetScreen({ c, settings, editSubscription, grantPro }: {
         backLabel="К кабинетам"
         subtitle={[c.owner_name, c.email].filter(Boolean).join(" · ")}
         actions={
-          <ActionLink href={"/admin/billing?cabinet=" + id + "#payment"} variant="primary" icon="plus">
+          <ActionLink className="adm-desktop" href={"/admin/billing?cabinet=" + id + "#payment"} variant="primary" icon="plus">
             Внести оплату
           </ActionLink>
         }
       >
-        <div className="row row-center">
+        <div className="row row-center adm-desktop">
           <Subscription c={c} />
           <Activity c={c} />
         </div>
       </PageHeader>
+      <CardActions cabinetId={id} summary={c.blocked ? { text: "Вход закрыт · " + summary.text, tone: "bad" } : summary} />
       <div className="adm-cols" data-phone-order="">
         <div className="admin-stack">
           <KpiStrip
@@ -46,7 +49,7 @@ export function CabinetScreen({ c, settings, editSubscription, grantPro }: {
           <Outreach name={c.owner_name || ""} contact={c.contact || ""} suggested={health.template}
             service={settings.service_name} ownerContact={settings.owner_contact} />
           <Touches rows={c.touches} id={id} target="cabinet_id" />
-          <Section title="Приёмы по неделям" icon="line">
+          <Section title="Приёмы по неделям" icon="line" className={c.weekly.some(w => w.visits > 0) ? undefined : "adm-desktop"}>
             <GrowthChart cabinet weeks={c.weekly} />
           </Section>
           <Section title="Активация" icon="check">
@@ -64,7 +67,7 @@ export function CabinetScreen({ c, settings, editSubscription, grantPro }: {
               ]}
             />
           </Section>
-          <Section title="Функции за 30 дней" icon="bars">
+          <Section title="Функции за 30 дней" icon="bars" className={c.features.length ? undefined : "adm-desktop"}>
             {c.features.length ? (
               <ul className="list">
                 {c.features.map((k) => (
@@ -75,7 +78,7 @@ export function CabinetScreen({ c, settings, editSubscription, grantPro }: {
               <Empty title="Зафиксированных действий нет" />
             )}
           </Section>
-          <Section title="Сообщения от кабинета" icon="send" count={c.messages.length}>
+          <Section title="Сообщения от кабинета" icon="send" count={c.messages.length} className={c.messages.length ? undefined : "adm-desktop"}>
             {c.messages.length ? (
               <>
                 <EventFeed
@@ -152,7 +155,7 @@ export function CabinetScreen({ c, settings, editSubscription, grantPro }: {
               </AdminForm>
             </Disclosure>
           </Section>
-          <Section title="Оплаты" icon="cash" count={c.payments.length}>
+          <Section title="Оплаты" icon="cash" count={c.payments.length} className={c.payments.length ? undefined : "adm-desktop"}>
             {c.payments.length ? (
               <ul className="list">
                 {c.payments.map((p) => (
@@ -168,7 +171,7 @@ export function CabinetScreen({ c, settings, editSubscription, grantPro }: {
             )}
           </Section>
           <Section id="contact" title="Заметка и следующий шаг" icon="edit">
-            <p className="admin-text">{c.note || "Заметки пока нет."}</p>
+            <p className={"admin-text" + (c.note ? "" : " adm-desktop")}>{c.note || "Заметки пока нет."}</p>
             <p className="small muted">
               {[c.source, c.contact, c.next_action, c.due_on && day(c.due_on)].filter(Boolean).join(" · ")}
             </p>

@@ -12,6 +12,7 @@ export function AdminForm({
   danger,
   create,
   onSaved,
+  phoneSave,
 }: {
   op: AdminOperation;
   label: string;
@@ -20,6 +21,7 @@ export function AdminForm({
   danger?: boolean;
   create?: boolean;
   onSaved?: () => void;
+  phoneSave?: boolean;
 }) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ error?: string; ok?: boolean }>({});
@@ -62,9 +64,9 @@ export function AdminForm({
       onChange={() => setResult({})}
     >
       {children}
-      <div>
+      <div className={phoneSave ? "adm-save-dock" : undefined}>
         <Button type="submit" variant={danger ? "danger" : undefined} disabled={busy}>
-          {busy ? "Сохраняем…" : label}
+          {busy ? "Сохраняем…" : phoneSave ? <><span className="adm-desktop">{label}</span><span className="adm-mobile">Сохранить</span></> : label}
         </Button>
       </div>
       {result.error && <Notice error>{result.error}</Notice>}

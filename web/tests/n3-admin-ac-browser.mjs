@@ -43,7 +43,7 @@ await isolatedPanel(async fixture => {
     const lead = (await report("sales")).leads.find(row => row.contact === "@contact");
     await visit("/admin/sales/leads/" + lead.id);
     await page.getByRole("heading", { name: "История лида" }).waitFor();
-    await page.locator("summary").filter({ hasText: "Записать касание" }).click();
+    await page.getByRole("button", { name: "Записать касание", exact: true }).click();
     await page.getByLabel("О чём договорились").fill("Договорились о показе");
     await save("Записать касание");
     assert.equal((await report("lead", lead.id)).touches.length, 1);
