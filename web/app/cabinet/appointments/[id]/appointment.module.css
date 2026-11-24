@@ -1,0 +1,16 @@
+@container page (max-width: 520px) {
+  .appointment > :global(.page-head) :global(.page-actions):has(:global(.schedule-confirmation)) {
+    grid-column: 2 / -1;
+    grid-row: 3;
+    justify-self: start;
+    margin-top: var(--s-2);
+  }
+
+  .service {
+    display: block;
+  }
+
+  .separator {
+    display: none;
+  }
+}

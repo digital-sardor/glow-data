@@ -91,8 +91,8 @@ export async function readPhoto(key: string, thumbnail = false) {
         body = new Uint8Array(reduced);
         contentType = "image/webp";
       } catch {
-        // Legacy uploads can have a valid header but lack a decodable preview.
-        body = new Uint8Array(original);
+        // A missing preview must not send the original to a photo list.
+        return null;
       }
     } else {
       body = object.Body.transformToWebStream();

@@ -25,6 +25,9 @@ async function submit(page, email, password, button) {
 const empty = "Не найдено";
 try {
   const guest = await anonymous.newPage();
+  await guest.goto("/");
+  await guest.getByRole("link", { name: "Открыть кабинет" }).waitFor();
+  await guest.getByRole("link", { name: "Создать кабинет" }).waitFor();
   await guest.goto("/cabinet");
   await guest.waitForURL("**/login");
   for (const letter of ["a", "b"]) {
@@ -41,6 +44,8 @@ try {
     await page.getByLabel("Название кабинета").fill("Кабинет " + letter.toUpperCase());
     await page.getByRole("button", { name: "Открыть кабинет" }).click();
     await page.waitForURL("**/cabinet");
+    await page.goto("/");
+    assert.equal(new URL(page.url()).pathname, "/cabinet", "главная ведёт вошедшего пользователя в кабинет");
     await page.getByRole("link", { name: "Клиенты", exact: true }).click();
     await page.getByText("Пока никого.", { exact: true }).waitFor();
     const cabinet = query(`select cabinet_id from glow.accounts where email='${email}';`);
@@ -98,7 +103,14 @@ try {
     assert.ok(Number(new URL(shortLink, base).searchParams.get("expires")) <= Math.ceil(Date.now()/1000)+60);
     assert.equal((await other.context.request.get(shortLink)).status(), 404);
     assert.equal((await anonymous.request.get(shortLink)).status(), 404);
-    const tile = await context.request.get("/api/records/photos/" + ids.photos + "?size=thumb", { maxRedirects: 0 });
+    await page.goto(`/cabinet/clients/${ids.clients}#photos`);
+    const listPhoto = page.getByRole("region", { name: "Все фото" }).locator("img[src]");
+    await listPhoto.scrollIntoViewIfNeeded();
+    const source = await listPhoto.getAttribute("src");
+    assert.equal(source, `/api/records/photos/${ids.photos}?size=thumb`);
+    await listPhoto.evaluate(img => img.decode());
+    assert.equal(await listPhoto.evaluate(img => img.naturalWidth), 320);
+    const tile = await context.request.get(source, { maxRedirects: 0 });
     assert.equal(tile.status(), 307);
     const thumbnail = tile.headers().location;
     const reduced = await context.request.get(thumbnail);
