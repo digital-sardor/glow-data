@@ -50,8 +50,9 @@ try {
   assert.equal(again.ok,false);
   await page.goto("/cabinet");
   await page.waitForURL(/\/login(?:\?|$)/);
+  await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/admin");
-  await page.getByRole("button", { name: "Выйти", exact: true }).click();
+  await page.getByRole("button", { name: "Выйти", exact: true }).filter({visible:true}).first().click();
   await page.waitForURL("**/admin/login");
   assert.equal((await panel.begin(async tx => {
     await tx`select set_config('admin.session_digest',${hash(session.value)},true)`;

@@ -229,7 +229,8 @@ begin
       insert into admin.subscriptions(cabinet_id,tier,status,paid_until,trial_until,agreed_price_sum)
       values(cab,p->>'tier',p->>'status',(p->>'paid_until')::date,(p->>'trial_until')::date,(p->>'agreed_price_sum')::bigint)
       on conflict(cabinet_id) do update set tier=excluded.tier,status=excluded.status,paid_until=excluded.paid_until,
-        trial_until=excluded.trial_until,agreed_price_sum=excluded.agreed_price_sum,updated_at=now();
+        trial_until=excluded.trial_until,agreed_price_sum=case when p ? 'agreed_price_sum' then excluded.agreed_price_sum
+          else admin.subscriptions.agreed_price_sum end,updated_at=now();
     when 'payment','reverse_payment' then
       if item is null then raise exception 'Нужен идентификатор платежа'; end if;
       entry.id:=item; entry.paid_on:=coalesce((p->>'paid_on')::date,glow.business_date());
@@ -341,7 +342,8 @@ select c.id cabinet_id,a.email,p.owner_name,p.cabinet_title,c.registered_at,p.na
   s.paid_until,s.trial_until,coalesce(s.agreed_price_sum,t.price_sum) price_sum,t.period_months,
   coalesce(b.blocked,false) blocked,n.note,n.contact,n.next_action,n.due_on,coalesce(nullif(n.source,''),l.source) source,
   case when x.last_active>=glow.business_date()-6 then 'active' when x.last_active is null then 'new'
-    when x.last_active<glow.business_date()-29 then 'silent' else 'at_risk' end health
+    when x.last_active<glow.business_date()-29 then 'silent' else 'at_risk' end health,
+  s.agreed_price_sum,coalesce(s.tier,case when pref.value='basic' then 'basic' else 'pro' end) assigned_tier
 from glow.cabinets c join glow.accounts a on a.cabinet_id=c.id left join glow.profiles p on p.cabinet_id=c.id
 left join clients cl on cl.cabinet_id=c.id left join visits v on v.cabinet_id=c.id left join photos ph on ph.cabinet_id=c.id
 left join activity x on x.cabinet_id=c.id left join admin.subscriptions s on s.cabinet_id=c.id
@@ -557,7 +559,7 @@ begin
   insert into glow.cabinets default values returning id into cab;
   insert into glow.accounts(cabinet_id,email,password_hash) values(cab,address,credential) returning id into account;
   insert into admin.subscriptions(cabinet_id,tier,status,trial_until)
-    values(cab,chosen,'trial',glow.business_date()+days);
+    values(cab,chosen,'trial',glow.business_date()+days-1);
   if invitation.id is not null then
     update admin.invitations set used_by=cab,used_at=now() where id=invitation.id;
     if invitation.lead_id is not null then
