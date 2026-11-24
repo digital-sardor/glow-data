@@ -1,8 +1,9 @@
+import { loadCabinetPage } from "../../../lib/session";
 import styles from "./report.module.css";
 import { Tabs } from "../../../components/ui/tabs";
 import { can, type FeatureKey } from "../../../lib/features";
 import { currentTier } from "../../../features/tier/data";
-import { FeatureSlot, hasVisibleSlot } from "../../../features/tier/outlet";
+import { loadSlot, hasVisibleSlot } from "../../../features/tier/outlet";
 import Link from "next/link";
 import { ProfileButton } from "../../../components/ui/profile-menu";
 import { notFound } from "next/navigation";
@@ -107,7 +108,7 @@ async function dailyFor(sql: TransactionSql, client: string | null, range: Range
   return new Map(rows.map(row => [row.day, { revenue: Number(row.revenue), cash: Number(row.cash) }]));
 }
 
-export default async function FinancesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+async function FinancesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
   // Сначала короткая проверка (клиент из адреса — свой?), и только потом поток с каркасом: чужой клиент отвечает 404, а не 200.
   const prefs = await cabinet(async sql => await readPrefs(sql));
@@ -166,7 +167,9 @@ export default async function FinancesPage({ searchParams }: { searchParams: Pro
 }
 
 /** Тяжёлая часть отчёта: суммы, ряды, списки. Только чтение, кабинет — через общее место. */
-async function FinanceBody({ page, state, cmp, client, blank, today }: { page: number; state: PeriodState; cmp: Range | null; client: string | null; blank: boolean; today: string }) {
+const FinanceBody = loadCabinetPage(loadFinanceBody);
+
+async function loadFinanceBody({ page, state, cmp, client, blank, today }: { page: number; state: PeriodState; cmp: Range | null; client: string | null; blank: boolean; today: string }) {
   const tier = await currentTier();
   // «Скидки» и «Маржа услуг» живут во вкладке «Услуги», остальное — в «Планировании» (K, 24.11).
   const servicesFeature = (key: FeatureKey) => key === "discounts" || key === "marginAlerts";
@@ -362,7 +365,7 @@ async function FinanceBody({ page, state, cmp, client, blank, today }: { page: n
           </dd></div>;
         })}
       </dl>}
-      {previewPlanning && <FeatureSlot name="finances" where={planFeature} context={{ date: today, from: state.from, to: state.to, clientId: client }} />}
+      {previewPlanning && await loadSlot({ name: "finances", where: planFeature, context: { date: today, from: state.from, to: state.to, clientId: client } })}
       </div>
       <div className={styles.modules}>
         <Section title="Должники" icon="debt" count={debtors.length} description={`На ${dateText(state.to)}`} flush>
@@ -396,7 +399,7 @@ async function FinanceBody({ page, state, cmp, client, blank, today }: { page: n
           : top.length ? <Donut caption="Доли выручки по услугам" parts={top} center={compactMoney(Number(totals.revenue))} /> :
             <div className="chart-empty"><Icon name="donut" />Услуг за период нет.</div>}
         </Section>
-        <FeatureSlot name="finances" where={servicesFeature} context={{ date: today, from: state.from, to: state.to, clientId: client }} />
+        {await loadSlot({ name: "finances", where: servicesFeature, context: { date: today, from: state.from, to: state.to, clientId: client } })}
       </div>
       <div>
         <Section id="operations" className="order-4" title={page ? "Все операции" : "Последние операции"} icon="table"
@@ -424,8 +427,10 @@ async function FinanceBody({ page, state, cmp, client, blank, today }: { page: n
         </Section>
       </div>
       {planning && <div id="finance-planning" className={styles.modules}>
-        <FeatureSlot name="finances" where={planFeature} context={{ date: today, from: state.from, to: state.to, clientId: client }} />
+        {await loadSlot({ name: "finances", where: planFeature, context: { date: today, from: state.from, to: state.to, clientId: client } })}
       </div>}
     </Tabs>
   </>;
 }
+
+export default loadCabinetPage(FinancesPage);

@@ -1,4 +1,4 @@
-import { FeatureSlot } from "../../features/tier/outlet";
+import { loadSlot } from "../../features/tier/outlet";
 import { redirect } from "next/navigation";
 import { inCabinet } from "../../lib/session";
 import { profileOf } from "../../lib/profile";
@@ -9,5 +9,5 @@ export default async function WelcomePage() {
   const state = await inCabinet(async sql => ({ profile: await profileOf(sql) }));
   if (!state) redirect("/login");
   if (state.profile) redirect("/cabinet");
-  return <WelcomeForm><FeatureSlot name="welcome" context={{}} /></WelcomeForm>;
+  return <WelcomeForm>{await loadSlot({ name: "welcome", context: {} })}</WelcomeForm>;
 }

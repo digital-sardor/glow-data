@@ -5,7 +5,7 @@ import { can, features } from "../../lib/features";
 import { roundedMoney } from "../../lib/money-format";
 import { plural } from "../../components/clients/format";
 import { Tabs, type TabSpec } from "../../components/ui/tabs";
-import { FeatureGate } from "../tier/gate";
+import { Fragment } from "react";
 import { inCabinet } from "../../lib/session";
 import { saveTemplate } from "./actions";
 import { dueList, readContact, readDue, readTemplates, retentionPreview } from "./data";
@@ -24,7 +24,7 @@ function about(value: number) {
   return unit === "сум" ? `${number}\u00a0сум` : `${number}\u00a0${unit}\u00a0сум`;
 }
 
-export async function RetentionPage() {
+export async function loadRetentionPage() {
   const data = await inCabinet(async sql => {
     const rows = await readDue(sql);
     return { rows, templates: await readTemplates(sql), windows: await messageWindows(sql, rows.map(row => row.serviceName)) };
@@ -40,13 +40,13 @@ export async function RetentionPage() {
   if (features.followup.ready || features.campaigns.ready) {
     tabs.push({ id: "care", label: "Забота", anchors: ["retention-care", "retention-campaigns"] });
     panels.push(<Stack key="care">
-      <FeatureGate feature="followup"><RetentionCare /><RetentionResults /></FeatureGate>
-      <FeatureGate feature="campaigns"><Campaigns /></FeatureGate>
+      {await can("followup") && await Promise.all([RetentionCare(), RetentionResults()]).then(([care, results]) => <>{care}{results}</>)}
+      {await can("campaigns") && await Campaigns()}
     </Stack>);
   }
   if (features.referrals.ready) {
     tabs.push({ id: "sources", label: "Клиентки", anchors: ["retention-sources", "retention-gold"] });
-    panels.push(<FeatureGate key="sources" feature="referrals"><RetentionSources /></FeatureGate>);
+    panels.push(<Fragment key="sources">{await can("referrals") && await RetentionSources()}</Fragment>);
   }
   return <div className="page">
     <PageHeader title="Вернуть" back="/cabinet" backLabel="Сегодня" subtitle={parts.join(" · ")} />

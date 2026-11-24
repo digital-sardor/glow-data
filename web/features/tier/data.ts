@@ -8,9 +8,9 @@ export function tierFrom(value: unknown): Tier {
   return value === "basic" ? "basic" : "pro";
 }
 
-export async function readTier(sql: TransactionSql) {
+export const readTier = cache(async (sql: TransactionSql) => {
   const [row] = await sql<{ value: string }[]>`select value from glow.cabinet_prefs where key = ${tierKey}`;
   return tierFrom(row?.value);
-}
+});
 
 export const currentTier = cache(() => cabinet(readTier));

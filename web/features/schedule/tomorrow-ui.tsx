@@ -44,7 +44,7 @@ export async function tomorrowPreview({ date }: { date: string }) {
 
 /** «Подготовка к завтра» шагом внутри «Закрыть день» (K, 24.11): одна строка-раскрытие — сколько записей,
     кто не подтвердил и хватит ли препаратов. Отдельной карточки на «Сегодня» нет. */
-export async function TomorrowStep({ date }: { date: string }) {
+export async function loadTomorrowStep(date: string) {
   if (!await can("tomorrow")) return null;
   const { data } = await cabinet(async sql => ({ data: await tomorrowSummary(sql, date) }));
   if (!data || !data.appointments.length) return null;

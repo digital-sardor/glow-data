@@ -22,13 +22,13 @@ export async function ScheduleViews({ date, view = "day" }: { date: string; view
       {(Object.keys(names) as ScheduleView[]).map(key => <Link key={key} href={viewLink(date, key)}
         aria-current={key === view ? "page" : undefined}>{names[key]}</Link>)}
     </nav>
-    {view === "day" && <DayContext date={date} />}
-    {view === "week" && <Week date={date} />}
-    {view === "month" && <Month date={date} />}
+    {view === "day" && await loadDayContext(date)}
+    {view === "week" && await loadWeek(date)}
+    {view === "month" && await loadMonth(date)}
   </div>;
 }
 
-async function DayContext({ date }: { date: string }) {
+async function loadDayContext(date: string) {
   const [place, showHolidays] = await Promise.all([placeFor(date), can("calendar")]);
   const holiday = showHolidays ? uzbekHoliday(date) : null;
   if (!place && !holiday) return null;
@@ -46,7 +46,7 @@ function PeriodNav({ previous, next, view }: { previous: string; next: string; v
   </div>;
 }
 
-async function Week({ date }: { date: string }) {
+async function loadWeek(date: string) {
   const monday = mondayOf(date);
   const sunday = addDays(monday, 6);
   const [{ days, clock }, showHolidays] = await Promise.all([
@@ -90,7 +90,7 @@ async function Week({ date }: { date: string }) {
   </Section>;
 }
 
-async function Month({ date }: { date: string }) {
+async function loadMonth(date: string) {
   const month = date.slice(0, 7);
   const { from, to } = monthRange(month);
   const start = mondayOf(from);

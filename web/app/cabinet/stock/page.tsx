@@ -1,6 +1,7 @@
+import { loadCabinetPage } from "../../../lib/session";
 import { can } from "../../../lib/features";
 import { ReceiptQuantity } from "../../../features/stock2/receipt-quantity";
-import { FeatureSlot } from "../../../features/tier/outlet";
+import { loadSlot } from "../../../features/tier/outlet";
 import { ActionLink, Input, MoneyInput, PageHeader, Row } from "../../../components/ui";
 import { ProfileButton } from "../../../components/ui/profile-menu";
 import { MutationForm } from "../../../components/ui/mutation-form";
@@ -12,7 +13,7 @@ import { receiveBatch } from "../visit-actions";
 
 /* «Препараты» (D-038): виды, сводка, сегменты, поиск и просмотр препарата — в StockWorkspace.
    Здесь только чтение данных кабинета и форма прихода (открывается листом по кнопке «Приход», замечание O3 чата G). Движения не правятся и не удаляются. */
-export default async function StockPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+async function StockPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
   const initial = Object.fromEntries(Object.entries(params).map(([key, value]) => [key, Array.isArray(value) ? value[0] : value]));
   const data = await cabinet(async sql => stockOverview(sql, (await businessClock(sql)).day));
@@ -40,6 +41,8 @@ export default async function StockPage({ searchParams }: { searchParams: Promis
     <PageHeader title="Препараты" subtitle={data.batches.length ? "Партии, сроки годности и кому введена каждая серия" : "Партии препаратов и их движение"}
       actions={<><ActionLink href="#receive" variant="primary" size="sm" icon="plus">Приход</ActionLink><ProfileButton place="head" /></>} />
     <StockWorkspace data={data} initial={initial} form={form} />
-    <FeatureSlot name="stock" context={{}} />
+    {await loadSlot({ name: "stock", context: {} })}
   </div>;
 }
+
+export default loadCabinetPage(StockPage);

@@ -21,11 +21,14 @@ export default async function CabinetLayout({ children }: { children: ReactNode 
     const prefs = await readPrefs(sql);
     const tier = tierFrom(prefs.get(tierKey));
     const activeClients = accessFor("growthTools", tier) === "open";
-    const [counts] = await sql<{ today: number; clients: number }[]>`select
+    const [[counts], steps, profile] = await Promise.all([
+      sql<{ today: number; clients: number }[]>`select
       (select count(*) from glow.appointments a left join glow.visits v on v.appointment_id=a.id
         where a.status='booked' and coalesce(v.visited_on,a.scheduled_on)=glow.business_date())::int as today,
-      (select count(*) from glow.clients ${activeClients ? sql`where archived_at is null` : sql``})::int as clients`;
-    return { ...current, counts, tier, hints: prefs.hints, steps: await firstSteps(sql, prefs.get(PREF.financesSeen) === "1"), profile: await profileOf(sql) };
+      (select count(*) from glow.clients ${activeClients ? sql`where archived_at is null` : sql``})::int as clients`,
+      firstSteps(sql, prefs.get(PREF.financesSeen) === "1"), profileOf(sql),
+    ]);
+    return { ...current, counts, tier, hints: prefs.hints, steps, profile };
   });
   if (!account) redirect(await hadSession() ? "/login?expired=1" : "/login");
   return <ProfileProvider value={{ tier: account.tier, email: account.email, name: account.profile?.name ?? null, title: account.profile?.title ?? null,

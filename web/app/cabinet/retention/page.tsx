@@ -1,11 +1,15 @@
+import { loadCabinetPage } from "../../../lib/session";
 import { notFound } from "next/navigation";
-import { RetentionPage, RetentionTeaser, retentionPreview } from "../../../features/retention/screen";
+import { loadRetentionPage, RetentionTeaser, retentionPreview } from "../../../features/retention/screen";
 import { FeatureGate } from "../../../features/tier/gate";
-import { features } from "../../../lib/features";
+import { can, features } from "../../../lib/features";
 
-export default function RetentionRoute() {
+async function RetentionRoute() {
   if (!features.retention.ready) notFound();
+  if (await can("retention")) return loadRetentionPage();
   return <FeatureGate feature="retention" preview={retentionPreview}
-    page={{ title: "Вернуть", details: <RetentionTeaser />,
-      about: "Кому пора на повтор, у кого день рождения или остался долг — с готовым сообщением для WhatsApp и Telegram." }}><RetentionPage /></FeatureGate>;
+    page={{ title: "Вернуть", details: await RetentionTeaser(),
+      about: "Кому пора на повтор, у кого день рождения или остался долг — с готовым сообщением для WhatsApp и Telegram." }}>{null}</FeatureGate>;
 }
+
+export default loadCabinetPage(RetentionRoute);

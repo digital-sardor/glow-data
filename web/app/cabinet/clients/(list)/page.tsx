@@ -1,6 +1,7 @@
+import { loadCabinetPage } from "../../../../lib/session";
 import styles from "./list.module.css";
 import { can } from "../../../../lib/features";
-import { FeatureSlot } from "../../../../features/tier/outlet";
+import { loadSlot } from "../../../../features/tier/outlet";
 import { Reveal } from "../../../../components/ui/reveal";
 import { ActionLink, PageHeader } from "../../../../components/ui";
 import { HashSheet } from "../../../../components/ui/hash-sheet";
@@ -13,18 +14,16 @@ import { cabinetTags, clientPulse, clientSummaries } from "../../../../lib/clien
 import { businessClock, cabinet } from "../../../../lib/practice";
 import { saveClientProfile } from "../actions";
 
-export default async function ClientsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+async function ClientsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const raw = await searchParams;
   const initial = Object.fromEntries(Object.entries(raw).map(([key, value]) => [key, Array.isArray(value) ? value[0] : value]));
   const data = await cabinet(async sql => {
     const clock = await businessClock(sql);
     const archive = await can("growthTools", sql);
-    return {
-      clock, archive,
-      clients: await clientSummaries(sql, clock.day, null, archive),
-      pulse: await clientPulse(sql, clock.day, archive),
-      tags: await cabinetTags(sql, archive),
-    };
+    const [clients, pulse, tags] = await Promise.all([
+      clientSummaries(sql, clock.day, null, archive), clientPulse(sql, clock.day, archive), cabinetTags(sql, archive),
+    ]);
+    return { clock, archive, clients, pulse, tags };
   });
   const due = data.clients.filter(client => client.status === "due").length;
   const debts = data.clients.filter(client => Number(client.balance) < 0).length;
@@ -36,7 +35,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
     <PageHeader title="Клиенты" subtitle={subtitle}
       actions={<>{data.archive && <ActionLink href="/cabinet/growth/archive" size="sm" variant="quiet">Архив</ActionLink>}
         <ActionLink href="#new-client" className={styles.create} variant="primary" size="sm" icon="plus" aria-label="Новый клиент" title="Новый клиент"><span>Новый клиент</span></ActionLink><ProfileButton place="head" /></>} />
-    <FeatureSlot name="clients" context={{ date: data.clock.day }} />
+    {await loadSlot({ name: "clients", context: { date: data.clock.day } })}
     <ClientsWorkspace clients={data.clients} pulse={data.pulse} today={data.clock.day} tags={data.tags} initial={initial} />
     {/* «Новый клиент» — по кнопке в шапке, листом (на ноутбуке — окном), а не формой внизу страницы. */}
     <HashSheet hash="#new-client" title="Новый клиент">
@@ -47,3 +46,5 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
     </HashSheet>
   </div>;
 }
+
+export default loadCabinetPage(ClientsPage);

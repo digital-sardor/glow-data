@@ -1,3 +1,4 @@
+import { loadCabinetPage } from "../../../../lib/session";
 import { bookingTimes } from "../../../../lib/book-appointment";
 import { listUsableBatches } from "../../../../features/stock2";
 import { can, features } from "../../../../lib/features";
@@ -6,7 +7,7 @@ import { workHours } from "../../../../features/schedule";
 import { endTime } from "../../../../features/schedule/time";
 import { passportChoices } from "../../../../features/services/presets";
 import { bookingCatalog } from "../../../../features/services";
-import { FeatureSlot } from "../../../../features/tier/outlet";
+import { loadSlot } from "../../../../features/tier/outlet";
 import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
 import { ActionLink, Banner, Disclosure, Icon, PageHeader, Section, Tag } from "../../../../components/ui";
@@ -29,7 +30,7 @@ type Appointment = {
   contraindications: string; notes: string; visit: string | null; step: number | null; status: "booked" | "cancelled" | "no_show"; today: string;
 };
 
-export default async function AppointmentPage({ params }: { params: Promise<{ id: string }> }) {
+async function AppointmentPage({ params }: { params: Promise<{ id: string }> }) {
   const id = requireId((await params).id);
   const data = await cabinet(async sql => {
     const scheduleOn = await can("schedule", sql);
@@ -72,7 +73,7 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
   const slotContext = { date: appointment.day, appointmentId: id, clientId: appointment.client_id,
     visitId: appointment.visit, status: appointment.status };
   const advancedCamera = await can("coursePhotos");
-  const photoTools = advancedCamera ? <FeatureSlot name={current ? "appointment" : "appointmentFields"} where={key => key === "coursePhotos"} context={slotContext} /> : undefined;
+  const photoTools = advancedCamera ? await loadSlot({ name: current ? "appointment" : "appointmentFields", where: key => key === "coursePhotos", context: slotContext }) : undefined;
   const previous = last && <Section className="prev-visit" title="Прошлый визит" icon="clock">
     <VisitDetails visit={last} back={`/cabinet/appointments/${id}`} />
   </Section>;
@@ -81,9 +82,9 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
   return <div className="page">
     <PageHeader title={appointment.client} back={`/cabinet?day=${appointment.day}`} backLabel="К расписанию"
       subtitle={<>{dateText(appointment.day)} · {appointment.time}{appointment.minutes && `–${endTime(appointment.time, appointment.minutes)} · ${appointment.minutes} мин`}{appointment.confirmed && !current && " · подтвердила"}{appointment.service && ` · ${appointment.service}`}{appointment.step && ` · шаг ${appointment.step} плана`}</>}
-      actions={<><FeatureSlot name="appointment" where={key => key === "schedule"} context={slotContext} /><ActionLink href={clientPath} size="sm" variant="quiet" icon="clients" className="act-compact" aria-label="Карточка клиента">
+      actions={<>{await loadSlot({ name: "appointment", where: key => key === "schedule", context: slotContext })}<ActionLink href={clientPath} size="sm" variant="quiet" icon="clients" className="act-compact" aria-label="Карточка клиента">
         <span className="act-label">Карточка клиента</span></ActionLink></>} />
-    <FeatureSlot name="appointment" where={key => key !== "schedule" && key !== "coursePhotos"} context={slotContext} />
+    {await loadSlot({ name: "appointment", where: key => key !== "schedule" && key !== "coursePhotos", context: slotContext })}
     {appointment.contraindications && !await can("healthForm") && <Banner tone="warn" icon="shield"><strong>Противопоказания.</strong> {appointment.contraindications}</Banner>}
     {current ? <div className="cols cols-flow">
       <div className="col">
@@ -134,9 +135,9 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
     </Section> : <>
       {/* Открытый приём: форма на всю ширину; на ноутбуке итог с кнопкой — карточкой справа, под ним прошлый визит. */}
       <FinishForm initialPreset={data.preset} norms={data.norms} pricedServices={data.pricedServices} photoTools={photoTools}
-        sideTools={<FeatureSlot name="appointmentFields" where={key => key === "repeatVisit" || key === "timers"} context={slotContext} />}
-        discountField={<FeatureSlot name="appointmentFields" where={key => key === "discounts"} context={slotContext} />}
-        fields={<FeatureSlot name="appointmentFields" where={key => !["coursePhotos", "repeatVisit", "timers", "discounts"].includes(key)} context={slotContext} />} appointmentId={id} requestKey={randomUUID()} save={closeVisit.bind(null, id)}
+        sideTools={await loadSlot({ name: "appointmentFields", where: key => key === "repeatVisit" || key === "timers", context: slotContext })}
+        discountField={await loadSlot({ name: "appointmentFields", where: key => key === "discounts", context: slotContext })}
+        fields={await loadSlot({ name: "appointmentFields", where: key => !["coursePhotos", "repeatVisit", "timers", "discounts"].includes(key), context: slotContext })} appointmentId={id} requestKey={randomUUID()} save={closeVisit.bind(null, id)}
         service={appointment.service ?? ""} price={appointment.price ?? ""} batches={[...data.batches]}
         photos={[...data.photos]} advance={money(balance.advance)} advanceValue={balance.advance} back={`/cabinet?day=${appointment.day}`}
         early={appointment.day > appointment.today ? dateText(appointment.day) : undefined}
@@ -159,3 +160,5 @@ export default async function AppointmentPage({ params }: { params: Promise<{ id
     </>}
   </div>;
 }
+
+export default loadCabinetPage(AppointmentPage);

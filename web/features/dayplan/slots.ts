@@ -9,15 +9,15 @@ import { TodayPlan } from "./plan";
 
 export const slots: ModuleSlots = {
   today: [
-    { feature: "notifications", Component: CabinetNotifications },
-    { feature: "dayplan", Component: TodayPlan, preview: bookingPreview },
+    { feature: "notifications", load: CabinetNotifications },
+    { feature: "dayplan", load: TodayPlan, preview: bookingPreview },
   ],
   analytics: [
-    { feature: "pulse", Component: Pulse, preview: visitPreview },
-    { feature: "advisor", Component: Advisor, preview: visitPreview },
+    { feature: "pulse", load: Pulse, preview: visitPreview },
+    { feature: "advisor", load: Advisor, preview: visitPreview },
   ],
   todayEnd: [
-    { feature: "closeDay", Component: DayClose },
-    { feature: "weekSummary", Component: WeekSummary, preview: visitPreview },
+    { feature: "closeDay", load: DayClose },
+    { feature: "weekSummary", load: WeekSummary, preview: visitPreview },
   ],
 };

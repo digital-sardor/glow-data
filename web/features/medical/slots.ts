@@ -8,14 +8,14 @@ import { HealthCard, HealthWarning } from "./health";
 
 export const slots: ModuleSlots = {
   client: [
-    { feature: "healthForm", Component: HealthCard },
-    { feature: "coursePhotos", Component: CourseProgress, preview: photoPreview },
-    { feature: "procedurePassport", Component: PassportLink, preview: passportPreview },
+    { feature: "healthForm", load: HealthCard },
+    { feature: "coursePhotos", load: CourseProgress, preview: photoPreview },
+    { feature: "procedurePassport", load: PassportLink, preview: passportPreview },
   ],
-  appointmentFields: [{ feature: "coursePhotos", Component: CameraPanel }],
+  appointmentFields: [{ feature: "coursePhotos", load: CameraPanel }],
   appointment: [
-    { feature: "healthForm", Component: HealthWarning },
-    { feature: "faceMap", Component: FaceCard, preview: facePreview },
-    { feature: "coursePhotos", Component: ClosedCamera },
+    { feature: "healthForm", load: HealthWarning },
+    { feature: "faceMap", load: FaceCard, preview: facePreview },
+    { feature: "coursePhotos", load: ClosedCamera },
   ],
 };

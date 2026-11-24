@@ -8,24 +8,24 @@ import { ClosedDiscount, DiscountInput, DiscountSummary, discountsPreview, Usage
 import { ProtocolForm, ProtocolReceipt, TimerForm } from "./templates";
 
 export const slots: ModuleSlots = {
-  settingsServices: [{ feature: "services", Component: CatalogLink }],
-  welcome: [{ feature: "services", Component: WelcomeServices }],
+  settingsServices: [{ feature: "services", load: CatalogLink }],
+  welcome: [{ feature: "services", load: WelcomeServices }],
   client: [
-    { feature: "courses", Component: Courses, preview: coursePreview },
-    { feature: "visitNotes", Component: ReminderEditor },
+    { feature: "courses", load: Courses, preview: coursePreview },
+    { feature: "visitNotes", load: ReminderEditor },
   ],
   appointment: [
-    { feature: "visitNotes", Component: Reminder },
-    { feature: "discounts", Component: ClosedDiscount },
-    { feature: "servicePassport", Component: UsageReceipt },
-    { feature: "protocols", Component: ProtocolReceipt },
+    { feature: "visitNotes", load: Reminder },
+    { feature: "discounts", load: ClosedDiscount },
+    { feature: "servicePassport", load: UsageReceipt },
+    { feature: "protocols", load: ProtocolReceipt },
   ],
-  finances: [{ feature: "discounts", Component: DiscountSummary, preview: discountsPreview }],
+  finances: [{ feature: "discounts", load: DiscountSummary, preview: discountsPreview }],
   appointmentFields: [
-    { feature: "repeatVisit", Component: RepeatVisit },
-    { feature: "servicePassport", Component: PassportFields },
-    { feature: "discounts", Component: DiscountInput },
-    { feature: "protocols", Component: ProtocolForm },
-    { feature: "timers", Component: TimerForm },
+    { feature: "repeatVisit", load: RepeatVisit },
+    { feature: "servicePassport", load: PassportFields },
+    { feature: "discounts", load: DiscountInput },
+    { feature: "protocols", load: ProtocolForm },
+    { feature: "timers", load: TimerForm },
   ],
 };

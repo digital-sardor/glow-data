@@ -1,5 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
+import { AsyncLocalStorage } from "node:async_hooks";
+import { cache } from "react";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import type { TransactionSql } from "postgres";
 import { db } from "./db";
 
@@ -36,19 +39,53 @@ export async function hadSession() {
   return Boolean((await cookies()).get(cookieName)?.value);
 }
 
-// The transaction owns both the session lookup and the tenant context.
-// No cabinet identifier comes from a URL, form, or client header.
-export async function inCabinet<T>(
-  read: (sql: TransactionSql, account: { email: string }, token: string) => Promise<T>,
-): Promise<T | null> {
+type Account = { email: string; cabinet_id: string };
+type CabinetRead<T> = (sql: TransactionSql, account: { email: string }, token: string) => Promise<T>;
+type PageTransaction = { sql: TransactionSql; account: { email: string }; token: string; active: boolean };
+
+// React owns this cell for one server render. Actions and route handlers without a render cache
+// get a new cell. Session identity always comes from the cookie and the database.
+const sessionReads = cache(() => new Map<string, Promise<Account | undefined>>());
+const pageTransaction = new AsyncLocalStorage<PageTransaction>();
+
+function sessionAccount(sql: TransactionSql, token: string) {
+  const accounts = sessionReads();
+  let pending = accounts.get(token);
+  if (!pending) {
+    pending = sql<Account[]>`select a.email, a.cabinet_id from glow.sessions s
+      join glow.accounts a on a.id = s.account_id
+      where s.digest = ${digest(token)} and s.expires_at > now()`.then(rows => rows[0]);
+    accounts.set(token, pending);
+  }
+  return pending;
+}
+
+export async function inCabinet<T>(read: CabinetRead<T>): Promise<T | null> {
+  const page = pageTransaction.getStore();
+  if (page?.active) return read(page.sql, page.account, page.token);
   const token = (await cookies()).get(cookieName)?.value;
   if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
   return await db().begin(async sql => {
-    const [account] = await sql`select a.email, a.cabinet_id from glow.sessions s
-      join glow.accounts a on a.id = s.account_id
-      where s.digest = ${digest(token)} and s.expires_at > now()`;
+    const account = await sessionAccount(sql, token);
     if (!account) return null;
     await sql`select set_config('glow.cabinet_id', ${account.cabinet_id}, true)`;
-    return await read(sql, { email: account.email }, token);
+    return read(sql, { email: account.email }, token);
   }) as T | null;
+}
+
+// Only page loaders create an ambient transaction. Await every loader before returning the
+// rendered slots. Later React work and server actions open their own scoped transactions.
+export function loadCabinetPage<P, T>(load: (props: P) => Promise<T>) {
+  return async (props: P) => {
+    const result = await inCabinet(async (sql, account, token) => {
+      const scope = { sql, account, token, active: true };
+      try {
+        return { value: await pageTransaction.run(scope, load, props) };
+      } finally {
+        scope.active = false;
+      }
+    });
+    if (!result) redirect(await hadSession() ? "/login?expired=1" : "/login");
+    return result.value;
+  };
 }

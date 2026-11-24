@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import type { ReactNode } from "react";
 import type { FeatureKey } from "../../lib/features";
 import type { ProMetric } from "./gate";
 
@@ -26,7 +26,8 @@ export type SlotProps = {
 
 type Entry<P> = {
   feature: FeatureKey;
-  Component: ComponentType<P>;
+  // A server loader returns content with resolved data. Interactive children remain React elements.
+  load: (props: P) => ReactNode | Promise<ReactNode>;
   preview?: (props: P) => Promise<ProMetric | null>;
 };
 

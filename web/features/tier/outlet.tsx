@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { slots as medical } from "../medical/slots";
 import { slots as services } from "../services/slots";
 import { slots as stock } from "../stock2/slots";
@@ -23,7 +24,7 @@ export function hasVisibleSlot(name: keyof SlotProps, tier: Tier, where?: (featu
 
 /* Базовая версия (перестройка 23.11, поток E): в одном месте не больше одной закрытой карточки — все закрытые
    функции слота собираются в компактную «Ещё в Pro» после открытых блоков. Нулевые числа не показываются. */
-export async function FeatureSlot<K extends keyof SlotProps>({ name, context, where }: {
+export async function loadSlot<K extends keyof SlotProps>({ name, context, where }: {
   name: K; context: SlotProps[K]; where?: (feature: FeatureKey) => boolean;
 }) {
   const tier = await currentTier();
@@ -38,12 +39,16 @@ export async function FeatureSlot<K extends keyof SlotProps>({ name, context, wh
   // «Сегодня» — один экран с двумя местами (today вверху, todayEnd внизу): закрытые функции обоих мест — одной
   // строкой «Ещё в Pro» внизу, а не двумя блоками (K, круг 6). Контекст обоих мест — дата дня.
   const lockable: Lockable[] = name === "today" ? [] : name === "todayEnd" ? [...pickToday(), ...entries as Lockable[]] : entries as Lockable[];
-  const locked = (await Promise.all(lockable.filter(entry => entry.access === "locked" && entry.preview).map(async entry => {
-    const metric = await entry.preview!(context as never);
-    return metric && (metric.value !== 0 || name.startsWith("settings")) ? { feature: entry.feature, metric } : null;
-  }))).filter(item => item !== null);
+  const [content, previews] = await Promise.all([
+    Promise.all(open.map(async entry => <Fragment key={entry.key}>{await entry.load(context)}</Fragment>)),
+    Promise.all(lockable.filter(entry => entry.access === "locked" && entry.preview).map(async entry => {
+      const metric = await entry.preview!(context as never);
+      return metric && (metric.value !== 0 || name.startsWith("settings")) ? { feature: entry.feature, metric } : null;
+    })),
+  ]);
+  const locked = previews.filter(item => item !== null);
   return <>
-    {open.map(({ key, Component }) => <Component key={key} {...context} />)}
+    {content}
     {locked.length > 0 && <ProMore items={locked} />}
   </>;
 }

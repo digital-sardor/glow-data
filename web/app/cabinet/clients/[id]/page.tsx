@@ -1,11 +1,12 @@
+import { loadCabinetPage } from "../../../../lib/session";
 import { readHealth } from "../../../../features/medical/health-data";
 import styles from "./client-tools.module.css";
-import { ClientArchive } from "../../../../features/growth/archive-control";
+import { loadClientArchive } from "../../../../features/growth/archive-control";
 import { currentTier } from "../../../../features/tier/data";
 import { can } from "../../../../lib/features";
 import { workHours } from "../../../../features/schedule";
 import { reliability } from "../../../../features/schedule/metrics";
-import { FeatureSlot, hasVisibleSlot } from "../../../../features/tier/outlet";
+import { loadSlot, hasVisibleSlot } from "../../../../features/tier/outlet";
 import "../../../../components/clients/clients.css";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -59,7 +60,7 @@ const addDays = (day: string, n: number) => { const date = new Date(day + "T00:0
 type Focus = { tone: "bad" | "warn" | "accent" | "good" | "quiet"; icon: Parameters<typeof Icon>[0]["name"]; text: ReactNode; action?: ReactNode };
 type Item = { key: string; kind: TimelineKind; day: string; node: ReactNode };
 
-export default async function ClientPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+async function ClientPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const pay = (await searchParams).pay === "1";
   const id = requireId((await params).id);
   const data = await cabinet(async sql => {
@@ -185,8 +186,8 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
   const archive = await can("growthTools");
   const nextForArchive = upcoming.find(appointment => appointment.day > today || appointment.time >= data.clock.time);
   const tools = (archive || hasVisibleSlot("client", await currentTier())) ? <div className={`${styles.tools} list`}>
-    {archive && <ClientArchive clientId={id} nextVisit={nextForArchive ? `${dateText(nextForArchive.day)} в ${nextForArchive.time}` : null} />}
-    <FeatureSlot name="client" where={key => key !== "referrals"} context={{ date: data.clock.day, clientId: id }} />
+    {archive && await loadClientArchive({ clientId: id, nextVisit: nextForArchive ? `${dateText(nextForArchive.day)} в ${nextForArchive.time}` : null })}
+    {await loadSlot({ name: "client", where: key => key !== "referrals", context: { date: data.clock.day, clientId: id } })}
   </div> : undefined;
   return <div className="page cl-card">
     <PageHeader title={c.name} back="/cabinet/clients" backLabel="К списку клиентов"
@@ -316,7 +317,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
               <div><dt>Услуги</dt><dd>{c.services.length ? c.services.join(", ") : <span className="cl-muted">пока нет</span>}</dd></div>
             </dl>
             {c.phone && <ContactLinks phone={c.phone} channel={c.channel} />}
-            <FeatureSlot name="client" where={key => key === "referrals"} context={{ date: data.clock.day, clientId: id }} />
+            {await loadSlot({ name: "client", where: key => key === "referrals", context: { date: data.clock.day, clientId: id } })}
             {c.notes && <p className="client-notes"><Icon name="edit" />{c.notes}</p>}
             <Disclosure summary="Редактировать карточку" icon="edit" quiet>
               <MutationForm save={saveClientProfile.bind(null, id)} submit="Сохранить карточку" variant="primary">
@@ -384,3 +385,5 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
     </Tabs>
   </div>;
 }
+
+export default loadCabinetPage(ClientPage);

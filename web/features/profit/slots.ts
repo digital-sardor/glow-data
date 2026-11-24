@@ -20,20 +20,20 @@ import { AppointmentPromise, FinanceCash, Promises } from "./payments";
 
 export const slots: ModuleSlots = {
   client: [
-    { feature: "paymentPromises", Component: Promises, preview: debtPreview },
-    { feature: "installments", Component: Installments, preview: installmentPreview },
+    { feature: "paymentPromises", load: Promises, preview: debtPreview },
+    { feature: "installments", load: Installments, preview: installmentPreview },
   ],
   appointment: [
-    { feature: "paymentPromises", Component: AppointmentPromise, preview: debtPreview },
-    { feature: "bookingDeposits", Component: Deposit, preview: depositPreview },
+    { feature: "paymentPromises", load: AppointmentPromise, preview: debtPreview },
+    { feature: "bookingDeposits", load: Deposit, preview: depositPreview },
   ],
   stock: [
-    { feature: "usdPurchases", Component: Purchases, preview: purchasesPreview },
+    { feature: "usdPurchases", load: Purchases, preview: purchasesPreview },
   ],
   settingsExpenses: [
     {
       feature: "expenses",
-      Component: Expenses,
+      load: Expenses,
       preview: () =>
         cabinet(async (sql) => {
           const [r] = await sql`select count(*)::int as n from glow.expenses where reversal_of is null`;
@@ -44,7 +44,7 @@ export const slots: ModuleSlots = {
   finances: [
     {
       feature: "profit",
-      Component: Profit,
+      load: Profit,
       preview: ({ from, to, clientId }) =>
         cabinet(async (sql) => {
           if (clientId) return null;
@@ -56,10 +56,10 @@ export const slots: ModuleSlots = {
           };
         }),
     },
-    { feature: "incomeGoal", Component: Goal, preview: goalPreview },
-    { feature: "forecast", Component: Forecast, preview: forecastPreview },
-    { feature: "cashCheck", Component: FinanceCash, preview: cashPreview },
+    { feature: "incomeGoal", load: Goal, preview: goalPreview },
+    { feature: "forecast", load: Forecast, preview: forecastPreview },
+    { feature: "cashCheck", load: FinanceCash, preview: cashPreview },
     // «Маржа услуг» — во вкладке «Услуги» «Финансов» строками «после препарата остаётся», не на «Препаратах» (K, 24.11).
-    { feature: "marginAlerts", Component: MarginAlerts, preview: marginsPreview },
+    { feature: "marginAlerts", load: MarginAlerts, preview: marginsPreview },
   ],
 };

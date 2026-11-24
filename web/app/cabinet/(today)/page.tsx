@@ -1,3 +1,4 @@
+import { loadCabinetPage } from "../../../lib/session";
 import { DaySection } from "./day-section";
 import { bookingCatalog } from "../../../features/services";
 import navStyles from "../navigation.module.css";
@@ -6,7 +7,7 @@ import { nextFreeSlot } from "../../../features/schedule/suggestions";
 import { reliabilityFlags } from "../../../features/schedule/metrics";
 import { workHours } from "../../../features/schedule";
 import { defaultDuration, endTime } from "../../../features/schedule/time";
-import { FeatureSlot } from "../../../features/tier/outlet";
+import { loadSlot } from "../../../features/tier/outlet";
 import Link from "next/link";
 import { Reveal } from "../../../components/ui/reveal";
 import { ActionLink, Disclosure, Empty, Icon, Money, PageHeader, Section, Tag } from "../../../components/ui";
@@ -69,7 +70,7 @@ const nextSlot = (time: string) => {
   return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 };
 
-export default async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: string; client?: string; steps?: string; time?: string; minutes?: string; view?: string }> }) {
+async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: string; client?: string; steps?: string; time?: string; minutes?: string; view?: string }> }) {
   const { day: requested, client: preset, steps: askSteps, time: requestedTime, minutes: requestedMinutes, view: requestedView } = await searchParams;
   const data = await cabinet(async sql => {
     const prefs = await readPrefs(sql);
@@ -247,7 +248,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         {!isToday && <Link prefetch={false} className="link-quiet" href="/cabinet">К сегодняшнему дню</Link>}
       </div></>}
     </PageHeader>
-    <FeatureSlot name="today" context={{ date: day, view }} />
+    {await loadSlot({ name: "today", context: { date: day, view } })}
 
     {showSteps && <FirstStepsCard steps={data.steps} appointmentHref={data.openAppointment} />}
     {stepsLine && <FirstStepsLine steps={data.steps} />}
@@ -289,7 +290,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
         </Section>}
       </div>
     </div>}
-    <FeatureSlot name="todayEnd" context={{ date: day }} />
+    {await loadSlot({ name: "todayEnd", context: { date: day } })}
     <QuickAppointment key={`${day}-${bookingTime}-${bookingMinutes ?? ""}-${preset ?? ""}`} suggestedMinutes={bookingMinutes} save={quickAppointment} clients={[...data.clients]} services={[...data.services]} rules={data.rules}
       day={bookingDay} time={bookingTime} client={data.clients.some(item => item.id === preset) ? preset : undefined}
       stamp={`${day}:${data.appointments.length}`} busy={[...data.busy]} today={clock.day} now={clock.time} reliability={data.reliability} />
@@ -298,3 +299,5 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     </div>}
   </div>;
 }
+
+export default loadCabinetPage(TodayPage);

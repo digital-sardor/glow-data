@@ -39,5 +39,5 @@ export async function CameraPanel({ appointmentId, status }: { appointmentId: st
   );
 }
 export function ClosedCamera(props: { appointmentId: string; status: string; visitId: string | null }) {
-  return props.visitId ? <CameraPanel {...props} /> : null;
+  return props.visitId ? CameraPanel(props) : null;
 }

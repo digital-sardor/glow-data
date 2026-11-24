@@ -5,10 +5,10 @@ import "./stock2.css";
 
 export const slots: ModuleSlots = {
   stock: [
-    { feature:"stockForecast", Component:Forecast, preview:forecastPreview },
-    { feature:"openVials", Component:OpenVials, preview:vialsPreview },
-    { feature:"inventory", Component:Inventory, preview:inventoryPreview },
-    { feature:"suppliers", Component:Suppliers, preview:suppliersPreview },
-    { feature:"batchReactions", Component:Reactions, preview:reactionsPreview },
+    { feature:"stockForecast", load:Forecast, preview:forecastPreview },
+    { feature:"openVials", load:OpenVials, preview:vialsPreview },
+    { feature:"inventory", load:Inventory, preview:inventoryPreview },
+    { feature:"suppliers", load:Suppliers, preview:suppliersPreview },
+    { feature:"batchReactions", load:Reactions, preview:reactionsPreview },
   ],
 };

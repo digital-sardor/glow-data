@@ -1,6 +1,7 @@
+import { loadCabinetPage } from "../../../lib/session";
 import styles from "./settings.module.css";
 import { accessFor } from "../../../lib/features";
-import { FeatureSlot, hasVisibleSlot } from "../../../features/tier/outlet";
+import { loadSlot, hasVisibleSlot } from "../../../features/tier/outlet";
 import { Tabs } from "../../../components/ui/tabs";
 import { ActionLink, PageHeader, Section } from "../../../components/ui";
 import { ProfileButton } from "../../../components/ui/profile-menu";
@@ -18,24 +19,24 @@ const GROUPS = [
   { slot: "settingsExpenses", id: "settings-expenses", label: "Расходы", icon: "finance", hint: "Аренда, материалы и другие расходы" },
 ] as const;
 
-export default async function SettingsPage() {
+async function SettingsPage() {
   const tier = await currentTier();
   const share = accessFor("growthShare", tier) === "open";
-  const groups: SettingsGroup[] = GROUPS
+  const groups: SettingsGroup[] = await Promise.all(GROUPS
     .filter(group => group.slot !== "settingsExpenses" || accessFor("expenses", tier) === "open")
     .filter(group => hasVisibleSlot(group.slot, tier) || (group.slot === "settingsServices" && share))
-    .map(group => ({ id: group.id, label: group.label, hint: group.hint, icon: group.icon, content: <>
+    .map(async group => ({ id: group.id, label: group.label, hint: group.hint, icon: group.icon, content: <>
       {group.slot === "settingsTemplates" && accessFor("templates", tier) === "open" && accessFor("followup", tier) === "open" ?
         <Tabs label="Настройки сообщений" tabs={[
           { id: "message-templates", label: "Шаблоны", anchors: ["templates"] },
           { id: "message-care", label: "Цепочка заботы", anchors: ["care-settings"] },
         ]}>
-          <div><FeatureSlot name={group.slot} where={key => key === "templates"} context={{}} /></div>
-          <div><FeatureSlot name={group.slot} where={key => key !== "templates"} context={{}} /></div>
-        </Tabs> : <FeatureSlot name={group.slot} context={{}} />}
+          <div>{await loadSlot({ name: group.slot, where: key => key === "templates", context: {} })}</div>
+          <div>{await loadSlot({ name: group.slot, where: key => key !== "templates", context: {} })}</div>
+        </Tabs> : await loadSlot({ name: group.slot, context: {} })}
       {group.slot === "settingsServices" && share &&
         <ActionLink href="/cabinet/growth/price" variant="quiet" size="sm">Скачать прайс</ActionLink>}
-    </> }));
+    </> })));
   return <div className={`page ${styles.settings}`}>
     <PageHeader title="Настройки" back="/cabinet" backLabel="На сегодня" actions={<ProfileButton place="head" />} />
     <SettingsGroups groups={groups} footer={
@@ -44,3 +45,5 @@ export default async function SettingsPage() {
       </Section>} />
   </div>;
 }
+
+export default loadCabinetPage(SettingsPage);
