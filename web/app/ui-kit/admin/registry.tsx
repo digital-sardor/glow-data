@@ -5,6 +5,9 @@ import { CabinetSketch } from "./cabinet";
 import { CabinetsSketch } from "./cabinets";
 import { INBOX, LEADS, TODAY } from "./data";
 import { OverviewSketch } from "./overview";
+import { CabinetsQ2Sketch } from "./q2/cabinets";
+import { OverviewPultSketch } from "./q2/overview";
+import { CabinetQ2Sketch, InvoiceSketch, LeadSketch, LogQ2Sketch, MoneySketch, ProductQ2Sketch, SystemQ2Sketch } from "./q2/screens";
 import { BillingSketch, InboxSketch, LogSketch, ProductSketch, SalesSketch, SystemSketch } from "./sections";
 
 /* Реестр эскизов панели владельца сервиса: ключ адреса → раздел, экран. Собирает поток AB. */
@@ -21,6 +24,16 @@ export const ADMIN_SKETCHES: AdminSketch[] = [
   { key: "product", title: "Продукт: функции, воронка, когорты", section: "product", render: () => <ProductSketch /> },
   { key: "system", title: "Система: флажки, режимы, ошибки", section: "system", render: () => <SystemSketch /> },
   { key: "log", title: "Журнал действий", section: "log", render: () => <LogSketch /> },
+  // Очередь 2 (AK2): по ним собирает поток AC.
+  { key: "q2-overview", title: "Очередь 2 · Обзор-пульт", section: "overview", render: () => <OverviewPultSketch /> },
+  { key: "q2-cabinets", title: "Очередь 2 · Кабинеты: здоровье, выбор нескольких", section: "cabinets", render: () => <CabinetsQ2Sketch /> },
+  { key: "q2-cabinet", title: "Очередь 2 · Карточка кабинета: касания, что написать", section: "cabinets", render: () => <CabinetQ2Sketch /> },
+  { key: "q2-lead", title: "Очередь 2 · Карточка лида", section: "sales", render: () => <LeadSketch /> },
+  { key: "q2-invoice", title: "Очередь 2 · Счёт на оплату", section: "billing", render: () => <InvoiceSketch /> },
+  { key: "q2-money", title: "Очередь 2 · Деньги сервиса", section: "billing", render: () => <MoneySketch /> },
+  { key: "q2-product", title: "Очередь 2 · Продукт: по кабинетам, просьбы, идеи", section: "product", render: () => <ProductQ2Sketch /> },
+  { key: "q2-system", title: "Очередь 2 · Система: лимиты, проверка, вход", section: "system", render: () => <SystemQ2Sketch /> },
+  { key: "q2-log", title: "Очередь 2 · Журнал: фильтры, было → стало", section: "log", render: () => <LogQ2Sketch /> },
 ];
 
 export function AdminFrame({ theme, section, children }: { theme: "light" | "dark"; section: AdminSectionKey; children: ReactNode }) {

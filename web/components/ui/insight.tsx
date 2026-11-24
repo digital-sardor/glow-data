@@ -126,3 +126,69 @@ export function Steps({ items, label }: { items: { label: string; date: string |
     </li>)}
   </ol>;
 }
+
+/* ---------- очередь 2 (D-053, AK2) ---------- */
+
+/** Текст в одну строку с многоточием; полностью — во всплывающей подсказке. Для длинных названий в ячейках таблицы.
+    data-layout-ok: обрезка здесь сознательная — полный текст в title, а перенос по буквам ломает строку таблицы. */
+export function Clip({ text, strong }: { text: string; strong?: boolean }) {
+  return <span className="clip" data-strong={strong ? "" : undefined} title={text} data-layout-ok="">{text}</span>;
+}
+
+/** Цель со шкалой: сколько есть, сколько надо, отметка «где должны быть сегодня» по ходу месяца. */
+export function Goal({ label, value, target, format = v => v.toLocaleString("ru-RU"), unit, pace, note }: {
+  label: string; value: number; target: number; format?: (value: number) => string; unit?: string;
+  /** Доля месяца, что уже прошла (0–1): отметка на шкале — сколько должно быть к сегодняшнему дню. */ pace?: number; note?: ReactNode;
+}) {
+  const share = Math.min(1, value / (target || 1));
+  const ahead = pace === undefined || share >= pace;
+  return <div className="goal" data-ahead={ahead ? "" : undefined}>
+    <div className="goal-head"><span>{label}</span><span><b>{format(value)}</b> из {format(target)}{unit ? ` ${unit}` : ""}</span></div>
+    <div className="goal-bar" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={target} aria-valuenow={value}>
+      <i style={{ width: `${share * 100}%` }} />
+      {pace !== undefined && <b className="goal-pace" style={{ left: `${pace * 100}%` }} title="Где нужно быть сегодня" />}
+    </div>
+    {note && <p className="goal-note">{note}</p>}
+  </div>;
+}
+
+/** Расход лимита: сколько занято из доступного. Тон — по заполнению: до 70 % спокойно, до 90 % — внимание, дальше — плохо. */
+export function Meter({ label, used, limit, unit, note }: { label: string; used: number; limit: number; unit: string; note?: ReactNode }) {
+  const share = used / (limit || 1);
+  const tone = share >= 0.9 ? "bad" : share >= 0.7 ? "warn" : undefined;
+  const num = (v: number) => v.toLocaleString("ru-RU", { maximumFractionDigits: 1 });
+  return <div className="meter" data-tone={tone}>
+    <div className="goal-head"><span>{label}</span><span><b>{num(used)}</b> из {num(limit)} {unit} · {Math.round(share * 100)}&nbsp;%</span></div>
+    <div className="goal-bar" role="meter" aria-label={label} aria-valuemin={0} aria-valuemax={limit} aria-valuenow={used}><i style={{ width: `${Math.min(1, share) * 100}%` }} /></div>
+    {note && <p className="goal-note">{note}</p>}
+  </div>;
+}
+
+/** Утренняя сводка: один абзац простыми словами — что изменилось со вчера и что важно сегодня. */
+export function Brief({ when, children }: { when: string; children: ReactNode }) {
+  return <section className="brief" aria-label="Утренняя сводка"><p className="brief-when">{when}</p><p className="brief-text">{children}</p></section>;
+}
+
+/** Готовый текст для косметолога: повод, сам текст (как его увидит адресат), куда отправить. */
+export function Template({ title, reason, text, actions }: { title: string; reason?: ReactNode; text: ReactNode; actions: ReactNode }) {
+  return <article className="tpl">
+    <header className="tpl-head"><b>{title}</b>{reason && <span>{reason}</span>}</header>
+    <p className="tpl-text">{text}</p>
+    <div className="row">{actions}</div>
+  </article>;
+}
+
+/** Причины оценки: короткий список «почему так» — каждая строка с тоном смысла. */
+export function Reasons({ items, label }: { items: { text: ReactNode; tone?: "good" | "warn" | "bad" }[]; label: string }) {
+  return <ul className="reasons" aria-label={label}>
+    {items.map((item, index) => <li key={index} data-tone={item.tone}><span className="reasons-dot" aria-hidden="true" />{item.text}</li>)}
+  </ul>;
+}
+
+/** Было → стало: что поменялось в записи журнала. */
+export function Diff({ rows, label }: { rows: { field: string; before: ReactNode; after: ReactNode }[]; label: string }) {
+  return <table className="diff" aria-label={label}>
+    <thead><tr><th scope="col">Поле</th><th scope="col">Было</th><th scope="col">Стало</th></tr></thead>
+    <tbody>{rows.map(row => <tr key={row.field}><th scope="row">{row.field}</th><td><del>{row.before}</del></td><td><ins>{row.after}</ins></td></tr>)}</tbody>
+  </table>;
+}

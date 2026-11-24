@@ -17,7 +17,7 @@ export type DtColumn<T> = {
 };
 export type DtSet<T> = { key: string; label: string; test: (row: T) => boolean; sort?: { key: string; dir: "asc" | "desc" }; saved?: boolean };
 
-export function DataTable<T>({ rows, rowKey, columns, sets, search, href, card, label, noun = ["строка", "строки", "строк"], onSaveSet, empty, pageSize = 25 }: {
+export function DataTable<T>({ rows, rowKey, columns, sets, search, href, card, label, noun = ["строка", "строки", "строк"], onSaveSet, empty, pageSize = 25, bulk, placeholder = "Имя, кабинет, почта или город" }: {
   rows: T[]; rowKey: (row: T) => string; columns: DtColumn<T>[];
   /** Первый набор — «Все». */ sets: DtSet<T>[];
   /** Текст, по которому ищет поле поиска. */ search?: (row: T) => string;
@@ -27,6 +27,9 @@ export function DataTable<T>({ rows, rowKey, columns, sets, search, href, card, 
   onSaveSet?: (set: { filter: string; sort: { key: string; dir: "asc" | "desc" } | null; query: string }) => void;
   empty?: ReactNode;
   /** Сколько строк показать сразу; остальные — кнопкой «Показать ещё» (длинный список не превращается в ленту). */ pageSize?: number;
+  /** Действия над несколькими строками: появляется столбец выбора и полоса действий над таблицей. */
+  bulk?: (picked: T[], clear: () => void) => ReactNode;
+  placeholder?: string;
 }) {
   const [setKey, setSetKey] = useState(sets[0]?.key);
   const [query, setQuery] = useState("");
@@ -51,12 +54,19 @@ export function DataTable<T>({ rows, rowKey, columns, sets, search, href, card, 
   const pick = (item: DtSet<T>) => { setSetKey(item.key); setLimit(pageSize); if (item.sort) setSort(item.sort); };
   const toggleSort = (key: string) => setSort(prev => prev?.key === key ? { key, dir: prev.dir === "asc" ? "desc" : "asc" } : { key, dir: "desc" });
   const word = (n: number) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? noun[0] : a >= 2 && a <= 4 && (b < 12 || b > 14) ? noun[1] : noun[2]; };
+  const [picked, setPicked] = useState<Set<string>>(() => new Set());
+  const pickedRows = rows.filter(row => picked.has(rowKey(row)));
+  const flip = (key: string) => setPicked(prev => { const next = new Set(prev); if (next.has(key)) next.delete(key); else next.add(key); return next; });
+  const page = shown.slice(0, limit);
+  const allPicked = page.length > 0 && page.every(row => picked.has(rowKey(row)));
+  const flipAll = () => setPicked(prev => { const next = new Set(prev); page.forEach(row => allPicked ? next.delete(rowKey(row)) : next.add(rowKey(row))); return next; });
+  const pick1 = (row: T, title: string) => <input type="checkbox" className="dt-check" checked={picked.has(rowKey(row))} onChange={() => flip(rowKey(row))} aria-label={`Выбрать: ${title}`} />;
   const changed = query.trim() !== "" || (sort && (sort.key !== active?.sort?.key || sort.dir !== active?.sort?.dir));
 
   return <div className="dt">
     <div className="dt-tools">
       {search && <label className="dt-search"><Icon name="search" /><span className="visually-hidden">Поиск</span>
-        <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Имя, кабинет, почта или город" /></label>}
+        <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={placeholder} /></label>}
       <div className="dt-sets" role="group" aria-label="Наборы">
         {sets.map(item => <button key={item.key} type="button" className="chip" aria-pressed={item.key === active?.key} onClick={() => pick(item)}>
           {item.saved && <Icon name="check" />}{item.label}<span className="count">{counts[item.key]}</span>
@@ -65,26 +75,30 @@ export function DataTable<T>({ rows, rowKey, columns, sets, search, href, card, 
           <Icon name="plus" />Сохранить набор</button>}
       </div>
     </div>
-    <p className="dt-meta" aria-live="polite"><span>{shown.length} {word(shown.length)}{query.trim() ? ` по запросу «${query.trim()}»` : ""}</span></p>
+    {bulk && pickedRows.length > 0
+      ? <div className="dt-bulk" role="region" aria-label="Действия с выбранными"><b>Выбрано {pickedRows.length}</b><div className="row">{bulk(pickedRows, () => setPicked(new Set()))}</div>
+        <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPicked(new Set())}>Снять выбор</button></div>
+      : <p className="dt-meta" aria-live="polite"><span>{shown.length} {word(shown.length)}{query.trim() ? ` по запросу «${query.trim()}»` : ""}</span></p>}
     {shown.length === 0 ? empty : <div className="dt-frame">
       <div className="dt-table">
         <table aria-label={label}>
-          <thead><tr>{columns.map(column => {
+          <thead><tr>{bulk && <th scope="col" className="dt-pick"><input type="checkbox" className="dt-check" checked={allPicked} onChange={flipAll} aria-label="Выбрать все на странице" /></th>}{columns.map(column => {
             const sorted = sort?.key === column.key ? (sort.dir === "asc" ? "ascending" : "descending") : undefined;
             return <th key={column.key} scope="col" data-num={column.num ? "" : undefined} aria-sort={sorted}>
               {column.sort ? <button type="button" onClick={() => toggleSort(column.key)}>{column.label}
                 <Icon name={sorted === "ascending" ? "sort-up" : sorted === "descending" ? "sort-down" : "sort"} /></button> : column.label}
             </th>;
           })}</tr></thead>
-          <tbody>{shown.slice(0, limit).map(row => <tr key={rowKey(row)}>
-            {columns.map((column, index) => <td key={column.key} data-num={column.num ? "" : undefined}>
-              {index === 0 && href ? <Link href={href(row)} prefetch={false}>{column.cell(row)}</Link> : column.cell(row)}
+          <tbody>{page.map(row => <tr key={rowKey(row)} data-picked={picked.has(rowKey(row)) ? "" : undefined}>
+            {bulk && <td className="dt-pick">{pick1(row, String(search?.(row) ?? rowKey(row)).split(" ").slice(0, 3).join(" "))}</td>}
+            {columns.map((column, index) => <td key={column.key} data-num={column.num ? "" : undefined} data-main={index === 0 ? "" : undefined}>
+              {index === 0 && href ? <Link className="dt-link" href={href(row)} prefetch={false}>{column.cell(row)}</Link> : column.cell(row)}
             </td>)}
           </tr>)}</tbody>
         </table>
       </div>
       <ul className="dt-cards" aria-label={label}>
-        {shown.slice(0, limit).map(row => {
+        {page.map(row => {
           const view = card(row);
           const body = <>
             <span className="dt-card-title">{view.title}</span>
@@ -92,7 +106,7 @@ export function DataTable<T>({ rows, rowKey, columns, sets, search, href, card, 
             {view.end && <span className="dt-card-end">{view.end}</span>}
             {view.facts && <span className="dt-card-facts">{view.facts.map((fact, index) => <span key={index}>{fact}</span>)}</span>}
           </>;
-          return <li key={rowKey(row)}>{href ? <Link className="dt-card" href={href(row)} prefetch={false}>{body}</Link> : <div className="dt-card">{body}</div>}</li>;
+          return <li key={rowKey(row)} data-pick={bulk ? "" : undefined}>{bulk && pick1(row, typeof view.title === "string" ? view.title : rowKey(row))}{href ? <Link className="dt-card" href={href(row)} prefetch={false}>{body}</Link> : <div className="dt-card">{body}</div>}</li>;
         })}
       </ul>
     </div>}

@@ -258,15 +258,15 @@ a.board-card:active { transform: scale(0.98); }
   .dt-table td { height: var(--h-row-table); padding: 6px 12px; border-bottom: 1px solid var(--line-soft); white-space: nowrap; font-weight: 600; color: var(--ink-2); }
   .dt-table td[data-num] { font-variant-numeric: tabular-nums; }
   .dt-table tr:last-child td { border-bottom: 0; }
-  .dt-table td:first-child { color: var(--ink); }
-  .dt-table td:first-child a { color: inherit; text-decoration: none; display: grid; gap: 1px; }
-  .dt-table td:first-child a b { font-weight: 700; }
-  .dt-table td:first-child a small { font-size: var(--t-xs); font-weight: 600; color: var(--ink-3); }
+  .dt-table td[data-main] { color: var(--ink); }
+  .dt-table .dt-link { color: inherit; text-decoration: none; display: grid; gap: 1px; }
+  .dt-table .dt-link b { font-weight: 700; }
+  .dt-table .dt-link small { font-size: var(--t-xs); font-weight: 600; color: var(--ink-3); }
   .dt-table tbody tr { transition: background-color var(--d-fast) var(--e-out); }
 }
 @media (hover: hover) and (pointer: fine) {
   .dt-table tbody tr:hover { background: var(--wash-hover); }
-  .dt-table td:first-child a:hover b { text-decoration: underline; text-underline-offset: 3px; }
+  .dt-table .dt-link:hover b { text-decoration: underline; text-underline-offset: 3px; }
   .dt-card:hover { background: var(--wash-hover); }
 }
 
@@ -355,10 +355,119 @@ a.board-more { color: var(--accent-ink); }
 .dt-card-sub { min-width: 0; }
 .dt-card-facts > :not(:first-child) { color: var(--ink-3); }
 @container page (min-width: 900px) {
-  .dt-table td:first-child a small { max-width: 34ch; white-space: normal; overflow-wrap: anywhere; }
+  .dt-table .dt-link small { max-width: 34ch; white-space: normal; overflow-wrap: anywhere; }
 }
 .feed li > div { min-width: 0; }
 /* Наборы таблицы на телефоне: правый край гаснет — видно, что лента листается дальше. */
 @container page (max-width: 639px) {
   .dt-sets { mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
 }
+
+/* ===================== Очередь 2 (AK2): крупнее и спокойнее ===================== */
+/* Шрифт панели на ступень крупнее кабинета: панель читают сидя за ноутбуком и подолгу.
+   Телефон: подписи 13 px, мелкий текст 14 px. Ноутбук: основной текст 16, текст строк и таблиц 15, подписи 13; строка таблицы 56 px. */
+.adm-main { --t-micro: 0.75rem; --t-xs: 0.8125rem; --t-sm: 0.875rem; }
+@container page (min-width: 1000px) {
+  .page { --t-body: 1rem; --t-sm: 0.9375rem; --h-row-table: 56px; }
+}
+
+/* Текст в одну строку с многоточием (полностью — в подсказке). */
+.clip { display: block; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clip[data-strong] { font-weight: 700; color: var(--ink); }
+@container page (min-width: 900px) {
+  .dt-table td .clip { max-width: 30ch; }
+  .dt-table td[data-main] .clip { max-width: 32ch; }
+}
+
+/* Цель и лимит: подпись, шкала, отметка темпа. */
+.goal, .meter { display: grid; gap: 8px; }
+.goal-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); }
+.goal-head b { font-size: var(--t-body); font-weight: 750; color: var(--ink); font-variant-numeric: tabular-nums; }
+.goal-head > span:last-child { font-variant-numeric: tabular-nums; }
+.goal-bar { position: relative; height: 10px; border-radius: 999px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-soft); }
+.goal-bar > i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--s1); }
+.goal:not([data-ahead]) .goal-bar > i { background: var(--warn, var(--s3)); }
+.meter[data-tone="warn"] .goal-bar > i { background: var(--warn, var(--s3)); }
+.meter[data-tone="bad"] .goal-bar > i { background: var(--bad); }
+.goal-pace { position: absolute; top: -4px; bottom: -4px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--ink); }
+.goal-note { font-size: var(--t-xs); font-weight: 600; color: var(--ink-3); }
+.goals { display: grid; gap: 20px; }
+
+/* Утренняя сводка: спокойный абзац без рамки-тревоги. */
+.brief { display: grid; gap: 6px; padding: 18px 20px; border-radius: var(--r-lg); background: var(--surface-2); border: 1px solid var(--line-soft); }
+.brief-when { font-size: var(--t-xs); font-weight: 700; color: var(--ink-3); }
+.brief-text { font-size: var(--t-body); font-weight: 550; line-height: 1.55; color: var(--ink); text-wrap: pretty; max-width: 80ch; }
+.brief-text b { font-weight: 750; }
+
+/* Готовый текст для косметолога: как сообщение в мессенджере. */
+.tpl { display: grid; gap: 10px; }
+.tpl + .tpl { padding-top: 16px; border-top: 1px solid var(--line-soft); }
+.tpl-head { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; font-size: var(--t-sm); }
+.tpl-head b { font-weight: 700; }
+.tpl-head span { font-size: var(--t-xs); font-weight: 600; color: var(--ink-3); }
+.tpl-text { padding: 12px 14px; border-radius: 4px 14px 14px 14px; background: var(--accent-soft); color: var(--ink); font-size: var(--t-sm); font-weight: 550; line-height: 1.5; white-space: pre-line; max-width: 62ch; }
+
+/* Причины оценки. */
+.reasons { display: grid; gap: 8px; }
+.reasons li { display: grid; grid-template-columns: 10px minmax(0, 1fr); align-items: baseline; gap: 10px; font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); }
+.reasons-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ink-4); transform: translateY(-1px); }
+.reasons li[data-tone="good"] .reasons-dot { background: var(--good); }
+.reasons li[data-tone="warn"] .reasons-dot { background: var(--warn, var(--s3)); }
+.reasons li[data-tone="bad"] .reasons-dot { background: var(--bad); }
+
+/* Было → стало. */
+.diff { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.diff th, .diff td { padding: 8px 10px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line-soft); }
+.diff thead th { font-size: var(--t-xs); font-weight: 700; color: var(--ink-3); }
+.diff tbody th { font-weight: 650; color: var(--ink-2); white-space: nowrap; }
+.diff del { text-decoration: line-through; text-decoration-color: var(--ink-4); color: var(--ink-3); }
+.diff ins { text-decoration: none; font-weight: 700; color: var(--ink); }
+
+/* Выбор строк и действия над несколькими. */
+/* Галочка: видимый квадрат 20px, а область нажатия 32px мышью и 44px пальцем. */
+.dt-check { appearance: none; display: grid; place-items: center; width: 32px; height: 32px; margin: 0; border-radius: 10px; background: none; cursor: pointer; }
+.dt-check::before { content: ""; width: 20px; height: 20px; box-sizing: border-box; border-radius: 6px; border: 1.5px solid var(--line-strong); background: var(--surface) center / 14px no-repeat; transition: background-color var(--d-fast) var(--e-out), border-color var(--d-fast) var(--e-out); }
+.dt-check:checked::before { border-color: var(--accent); background-color: var(--accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
+.dt-check:focus-visible { outline: 2px solid var(--focus); outline-offset: 0; }
+@media (pointer: coarse) { .dt-check { width: 44px; height: 44px; } }
+.dt-table .dt-pick { width: 48px; padding: 0 0 0 8px; }
+.dt-table tr[data-picked] td { background: var(--accent-soft); }
+.dt-bulk { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 8px 8px 8px 16px; border-radius: var(--r-md); background: var(--tip-bg); color: var(--tip-ink); }
+.dt-bulk b { font-size: var(--t-sm); font-weight: 700; }
+.dt-bulk .btn-ghost { color: var(--tip-ink); margin-left: auto; }
+.dt-cards > li[data-pick] { display: grid; grid-template-columns: 44px minmax(0, 1fr); column-gap: 8px; align-items: start; padding-left: 4px; }
+.dt-cards > li[data-pick] > .dt-check { justify-self: center; margin-top: 6px; width: 44px; height: 44px; }
+.dt-cards > li[data-pick] > .dt-card { padding-left: 0; }
+
+/* Счёт на оплату: страница для печати. */
+.invoice { display: grid; gap: 24px; max-width: 760px; padding: 32px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+.invoice-head { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.invoice-head h2 { font-size: var(--t-h2); font-weight: 750; letter-spacing: -0.02em; }
+.invoice-parties { display: grid; gap: 16px; }
+@container page (min-width: 640px) { .invoice-parties { grid-template-columns: 1fr 1fr; } }
+.invoice-parties h3 { font-size: var(--t-xs); font-weight: 700; color: var(--ink-3); margin-bottom: 4px; }
+.invoice-parties p { font-size: var(--t-sm); font-weight: 600; line-height: 1.5; }
+.invoice table { width: 100%; border-collapse: collapse; font-size: var(--t-sm); }
+.invoice th, .invoice td { padding: 10px 0; border-bottom: 1px solid var(--line-soft); text-align: left; }
+.invoice th { font-size: var(--t-xs); color: var(--ink-3); font-weight: 700; }
+.invoice td:last-child, .invoice th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
+.invoice tfoot td { border-bottom: 0; font-size: var(--t-body); font-weight: 750; }
+.invoice-foot { font-size: var(--t-xs); font-weight: 600; color: var(--ink-3); }
+@media print {
+  .adm-rail, .adm-top, .adm-bar, .page-head .row, .no-print { display: none !important; }
+  .adm::before { display: none; }
+  .invoice { border: 0; padding: 0; max-width: none; }
+}
+
+/* Пульт «Обзора»: цели и сводка рядом; дела по срочности. */
+.todo-when { padding: 14px 18px 2px; font-size: var(--t-xs); font-weight: 700; color: var(--ink-3); }
+.todo-when:first-child { padding-top: 0; }
+.dt-two { display: grid; gap: 2px; min-width: 0; }
+.dt-two .clip { font-size: var(--t-xs); color: var(--ink-3); }
+.log-list > li { padding: 4px 18px 8px; }
+.log-list > li + li { border-top: 1px solid var(--line-soft); }
+.log-list .disclosure { margin-top: 2px; }
+@container page (max-width: 639px) { .page-head .kbd { display: none; } }
+.dt-table .dt-link .clip:not([data-strong]) { font-size: var(--t-xs); font-weight: 600; color: var(--ink-3); }
+@media (hover: hover) and (pointer: fine) { .dt-table .dt-link:hover .clip[data-strong] { text-decoration: underline; text-underline-offset: 3px; } }
