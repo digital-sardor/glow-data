@@ -1,12 +1,27 @@
-import { ActionLink, Button, Disclosure, Empty, PageHeader, Section } from "../../components/ui";
-import { EventFeed, KpiStrip } from "../../components/ui/insight";
+import { ActionLink, Button, Disclosure, Empty, Input, PageHeader, Section } from "../../components/ui";
+import { EventFeed, KpiStrip, Meter } from "../../components/ui/insight";
 import { features, type FeatureKey } from "../../lib/features";
 import { AdminForm } from "./form";
 import { readAdmin } from "./data";
-import { Frame, Hidden, ListRow, Pick } from "./parts";
-import { bytes, day, tiers, type System, type Cabinet, cabinetName } from "./model";
+import { DateField, Frame, Hidden, ListRow, Pick, TextBox }
+from "./parts";
+import { OtpSettings } from "./otp-settings";
+import { storageHealth } from "../../lib/admin-health";
+
+import { day, tiers, type System, type Cabinet, type OwnerSecurity, cabinetName, today } from "./model";
 export async function SystemScreen({ params }: { params: Record<string, string | undefined> }) {
-  const [sys, cabs] = await Promise.all([readAdmin<System>("system"), readAdmin<Cabinet[]>("cabinets")]);
+  const [sys, cabs, security] = await Promise.all([
+    readAdmin<System>("system"), readAdmin<Cabinet[]>("cabinets"), readAdmin<OwnerSecurity>("security"),
+  ]);
+  const storage = await storageHealth();
+  const observation = sys.observation;
+  const commit = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12);
+  const deployed = commit || observation.deployed_version;
+  const deployedAt = commit && !observation.deployed_version?.startsWith(commit) ? null : observation.deployed_at;
+  const checked = { ready: "Хранилище отвечает", unavailable: "Хранилище не ответило на проверку", unconfigured: "Хранилище не настроено на этом стенде" }[storage];
+  const dateTime = (value: string | null) => value ? new Intl.DateTimeFormat("sv-SE", {
+    timeZone: "Asia/Tashkent", dateStyle: "short", timeStyle: "short",
+  }).format(new Date(value)).replace(" ", "T") : "";
   const cabinet = cabs.find((c) => c.cabinet_id === params.cabinet),
     names = Object.fromEntries(cabs.map((c) => [c.cabinet_id, cabinetName(c)]));
   const selected = Object.hasOwn(features, params.feature || "") ? (params.feature as FeatureKey) : null;
@@ -16,19 +31,56 @@ export async function SystemScreen({ params }: { params: Record<string, string |
       .sort((a, b) => a[1].title.localeCompare(b[1].title, "ru"))
       .map(([key, f]) => [key, f.title]),
   );
+  const measuredMb = (bytes: number) => (bytes / 1000000).toLocaleString("ru-RU", { maximumFractionDigits: 1 }) + " МБ";
   const registration = sys.settings.invite_only ? "По приглашению" : "Открыта всем";
   return (
     <Frame section="system">
-      <PageHeader title="Система" subtitle="Состояние платформы и доступ к функциям" />
+      <PageHeader title="Система" subtitle={"База отвечает · " + checked.toLowerCase()} />
       <KpiStrip
         label="Состояние системы"
         items={[
-          { label: "Объём базы", value: bytes(sys.database_bytes) },
-          { label: "Хранилище фото", value: bytes(sys.storage_bytes) },
+          { label: "Объём базы", value: measuredMb(sys.database_bytes) },
+          { label: "Хранилище фото", value: measuredMb(sys.storage_bytes) },
           { label: "Кабинеты", value: sys.cabinets },
           { label: "Сессии кабинетов", value: sys.sessions },
         ]}
       />
+      <div className="adm-cols adm-cols-even">
+        <Section title="Лимиты бесплатных планов" icon="bars"
+          description="Цифры базы и фото относятся к текущей среде. Показатели Vercel можно записать по данным кабинета хостинга.">
+          <Meter label="База · Supabase Free" used={sys.database_bytes / 1000000} limit={500} unit="МБ" />
+          <Meter label="Фото · Supabase Free" used={sys.storage_bytes / 1000000} limit={1000} unit="МБ"
+            note="Сумма размеров загруженных фото по учёту приложения." />
+          {observation.vercel_requests == null ? <p>Вызовы Vercel Hobby · замера нет, лимит 1 000 000</p> :
+            <Meter label="Вызовы · Vercel Hobby" used={observation.vercel_requests} limit={1000000} unit="вызовов" />}
+          {observation.vercel_transfer_mb == null ? <p>Трафик Vercel Hobby · замера нет, лимит 100 ГБ</p> :
+            <Meter label="Трафик · Vercel Hobby" used={observation.vercel_transfer_mb / 1000} limit={100} unit="ГБ" />}
+          {observation.measured_on && <p className="small muted">Замер Vercel · {day(observation.measured_on)}</p>}
+          <div className="row">
+            <ActionLink size="sm" variant="ghost" href="https://supabase.com/pricing" target="_blank" rel="noreferrer">Лимиты Supabase</ActionLink>
+            <ActionLink size="sm" variant="ghost" href="https://vercel.com/docs/limits" target="_blank" rel="noreferrer">Лимиты Vercel</ActionLink>
+          </div>
+        </Section>
+        <Section title="Проверка" icon="check">
+          <EventFeed label="Состояние платформы" items={[
+            { icon: "check", text: "База отвечает", when: "При открытии страницы" },
+            { icon: storage === "ready" ? "check" : "warn", text: checked, when: "При открытии страницы" },
+            { icon: "clock", text: "Последняя публикация · " + (deployed || "версия неизвестна"),
+              when: dateTime(deployedAt).replace("T", " · ") || "Время не записано" },
+            { icon: "lock", text: "Резервная копия", when: dateTime(observation.backup_at).replace("T", " · ") || "Дата не записана" },
+          ]} />
+          <Disclosure quiet summary="Указать публикацию, резервную копию и замеры">
+            <AdminForm op="ops_observation" label="Сохранить данные проверки">
+              <Input name="deployed_version" label="Версия публикации" maxLength={100} defaultValue={observation.deployed_version ?? ""} />
+              <Input name="deployed_at" label="Дата публикации, Ташкент" type="datetime-local" defaultValue={dateTime(observation.deployed_at)} />
+              <Input name="backup_at" label="Дата резервной копии, Ташкент" type="datetime-local" defaultValue={dateTime(observation.backup_at)} />
+              <Input name="vercel_requests" label="Вызовы Vercel с начала периода" type="number" min={0} max={2147483647} defaultValue={observation.vercel_requests ?? ""} />
+              <Input name="vercel_transfer_mb" label="Трафик Vercel с начала периода, МБ" type="number" min={0} max={Number.MAX_SAFE_INTEGER} defaultValue={observation.vercel_transfer_mb ?? ""} />
+              <DateField name="measured_on" label="Дата замера Vercel" value={observation.measured_on} max={today()} />
+            </AdminForm>
+          </Disclosure>
+        </Section>
+      </div>
       <div className="adm-cols">
         <Section title="Функции" icon="settings">
           <form className="stack-sm admin-form" method="get" action="/admin/system">
@@ -153,6 +205,39 @@ export async function SystemScreen({ params }: { params: Record<string, string |
             )}
           </Section>
         </div>
+      </div>
+      <div className="adm-cols adm-cols-even">
+        <Section title="Настройки сервиса" id="service" icon="settings">
+          <AdminForm op="settings" label="Сохранить реквизиты и контакты">
+            <Input name="service_name" label="Название сервиса" defaultValue={sys.settings.service_name} required maxLength={120} />
+            <Input name="owner_contact" label="Контакт владельца для косметологов" defaultValue={sys.settings.owner_contact}
+              hint="Например, имя в Telegram или почта. Контакт виден на экране обратной связи." maxLength={250} />
+            <TextBox name="invoice_details" label="Реквизиты исполнителя для счёта" value={sys.settings.invoice_details} maxLength={3000} />
+          </AdminForm>
+          <div className="row">
+            <ActionLink href="/admin/billing" size="sm">Тарифы и длина пробного срока</ActionLink>
+            <ActionLink href="/admin/sales" size="sm">Режим регистрации</ActionLink>
+          </div>
+        </Section>
+        <Section title="Вход в панель" id="security" icon="lock">
+          <OtpSettings enabled={security.otp_enabled} />
+          <Disclosure quiet summary="Имя в панели">
+            <AdminForm op="owner_profile" label="Сохранить имя">
+              <Input name="display_name" label="Имя владельца" defaultValue={sys.owner_name} maxLength={80} required />
+            </AdminForm>
+          </Disclosure>
+          <Disclosure summary={"Активные сессии · " + security.sessions.length}>
+            {security.sessions.map(session => <div key={session.id} className="stack-sm">
+              <p>{session.current ? "Текущая сессия" : "Другая сессия"} · {dateTime(session.started_at).replace("T", " · ")}
+                <br /><span className="small muted">Истекает {dateTime(session.expires_at).replace("T", " · ")}</span></p>
+              {!session.current && <AdminForm op="sessions_end" label="Завершить сессию" confirmation="Завершить этот вход в панель?">
+                <Hidden name="id" value={session.id} />
+              </AdminForm>}
+            </div>)}
+            <AdminForm op="sessions_end" label="Выйти везде" danger confirmation="Завершить все входы в панель, включая текущий?" />
+          </Disclosure>
+          <a className="btn btn-secondary" href="/admin/log/export" download>Выгрузить журнал</a>
+        </Section>
       </div>
     </Frame>
   );

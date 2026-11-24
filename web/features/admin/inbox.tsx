@@ -1,13 +1,19 @@
 import { ActionLink, Disclosure, Empty, Input, PageHeader, Section, Tag } from "../../components/ui";
+import { CopyText } from "./copy-text";
 import { AdminForm } from "./form";
 import { Frame, Hidden, Pick, TextBox, Views } from "./parts";
 import { readAdmin } from "./data";
 import { day, inboxStates, cabinetUrl, cabinetName, type Inbox, type Cabinet } from "./model";
+const replies = [
+  { label: "Скопировать подтверждение", text: "Спасибо, что написали. Я посмотрю и вернусь с ответом." },
+  { label: "Скопировать ответ об исправлении", text: "Исправление готово. Проверьте, пожалуйста, в своём кабинете." },
+];
+
 export async function InboxScreen({ params }: { params: Record<string, string | undefined> }) {
   const [data, rows] = await Promise.all([readAdmin<Inbox>("messages"), readAdmin<Cabinet[]>("cabinets")]);
   const names = new Map(rows.map((c) => [c.cabinet_id, cabinetName(c)])),
     view = params.view || "inbox";
-  const messages = data.inbox.filter((m) => !params.cabinet || m.cabinet_id === params.cabinet);
+  const messages = data.inbox.filter((m) => (!params.cabinet || m.cabinet_id === params.cabinet) && (!params.tag || m.tag === params.tag));
   const news = data.news.find((n) => n.id === params.edit);
   return (
     <Frame section="inbox">
@@ -98,9 +104,9 @@ export async function InboxScreen({ params }: { params: Record<string, string | 
           icon="send"
           count={messages.length}
           action={
-            params.cabinet && (
+            (params.cabinet || params.tag) && (
               <ActionLink href="/admin/inbox" size="sm" variant="ghost">
-                Все кабинеты
+                Все сообщения
               </ActionLink>
             )
           }
@@ -126,9 +132,13 @@ export async function InboxScreen({ params }: { params: Record<string, string | 
                       <Hidden name="cabinet_id" value={m.cabinet_id} />
                       <Pick name="status" label="Статус сообщения" value={m.status} values={inboxStates} />
                       <Disclosure quiet summary="Шаблоны ответа">
-                        <p>Спасибо, что написали. Я посмотрю и вернусь с ответом.</p>
-                        <p>Исправление готово. Проверьте, пожалуйста, в своём кабинете.</p>
+                        {replies.map(reply => <div className="stack-sm" key={reply.label}>
+                          <p>{reply.text}</p>
+                          <div><CopyText text={reply.text} label={reply.label} /></div>
+                        </div>)}
                       </Disclosure>
+                      <Input name="tag" label="Тема запроса" defaultValue={m.tag} maxLength={80}
+                        hint="Сообщения с одинаковой меткой считаются вместе в разделе «Продукт»." />
                       <TextBox label="Внутренняя заметка" name="note" value={m.note} />
                     </AdminForm>
                   </Disclosure>

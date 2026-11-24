@@ -17,7 +17,7 @@ await isolatedPanel(async (fixture) => {
       await page.goto("/admin/cabinets");
       await page.getByRole("searchbox").fill(user.email);
       await page.getByRole("button", { name: "Таблица", exact: true }).click();
-      const column = page.getByRole("columnheader", { name: "Почта" });
+      const column = page.getByRole("columnheader", { name: "Кабинет", exact: true });
       await column.getByRole("button").click();
       assert.equal(await column.getAttribute("aria-sort"), "descending");
       assert.equal(await page.getByRole("searchbox").inputValue(), user.email);

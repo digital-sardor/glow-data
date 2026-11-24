@@ -24,19 +24,19 @@ export async function inAdmin<T>(read: (sql: TransactionSql, email: string) => P
   }) as T;
 }
 
-export async function authenticateOwner(mode: "setup" | "login", identifier: string, password: string) {
+export async function authenticateOwner(mode: "setup" | "login", identifier: string, password: string, code = "") {
   if (password.length < 12 || password.length > 128) return "invalid";
   const token = randomBytes(32).toString("hex");
   const sql = database();
   const secret = digest(password);
   const [row] = mode === "setup"
-    ? await sql`select case when admin.setup(${digest(identifier)},${secret},${digest(token)}) then 'ok' else 'invalid' end as status`
-    : await sql`select admin.sign_in(${identifier},${secret},${digest(token)}) as status`;
+    ? await sql`select case when admin.setup(${digest(identifier)},${secret},${digest(token)},${code}) then 'ok' else 'invalid' end as status`
+    : await sql`select admin.sign_in(${identifier},${secret},${digest(token)},${code}) as status`;
   if (row.status === "ok") {
     (await cookies()).set(cookieName, token, { path: "/admin", httpOnly: true, sameSite: "strict",
       secure: process.env.NODE_ENV === "production" || process.env.SESSION_COOKIE_SECURE === "true", maxAge: 43200 });
   }
-  return row.status as "ok" | "invalid" | "limited";
+  return row.status as "ok" | "invalid" | "limited" | "otp" | "otp_invalid";
 }
 
 export async function endOwnerSession() {
@@ -47,4 +47,11 @@ export async function endOwnerSession() {
 /** Server instrumentation writes only an operational category, even before sign-in. */
 export async function recordAdminError(code: string) {
   await database()`select admin.record_error(${code})`;
+}
+
+export async function configureOwnerOtp(password: string, secret: string | null, code: string) {
+  return inAdmin(async sql => {
+    const [row] = await sql`select admin.configure_otp(${digest(password)},${secret},${code}) as ok`;
+    return row.ok as boolean;
+  });
 }

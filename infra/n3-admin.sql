@@ -23,6 +23,12 @@ create table if not exists admin.sessions (
   owner_id uuid not null references admin.owners on delete cascade,
   expires_at timestamptz not null
 );
+alter table admin.owners add column if not exists otp_secret bytea check(octet_length(otp_secret)=20);
+alter table admin.owners add column if not exists otp_last_step bigint;
+alter table admin.sessions add column if not exists public_id uuid not null default gen_random_uuid();
+alter table admin.sessions add column if not exists started_at timestamptz not null default now();
+create unique index if not exists admin_session_public_id on admin.sessions(public_id);
+
 create table if not exists admin.journal (
   id bigint generated always as identity primary key,
   actor text not null, action text not null, target text, cabinet_id uuid,
@@ -56,23 +62,58 @@ begin
   on conflict(email) do update set setup_digest=excluded.setup_digest,setup_until=excluded.setup_until;
   insert into admin.journal(actor,action,target) values('local','owner.invite',lower(trim(address)));
 end $$;
-create or replace function admin.setup(token_hash text, secret text, session_hash text) returns boolean
+-- RFC 6238, SHA-1, 30 seconds, six digits. The accepted time step is consumed once.
+create or replace function admin.otp_code(secret bytea, step bigint) returns text language plpgsql immutable
+set search_path=pg_catalog,pg_temp as $$
+declare value bytea:=admin_crypto.hmac(int8send(step),secret,'sha1'); pos int:=get_byte(value,19)&15;
+begin
+  return lpad(((((get_byte(value,pos)&127)<<24)+(get_byte(value,pos+1)<<16)
+    +(get_byte(value,pos+2)<<8)+get_byte(value,pos+3)) % 1000000)::text,6,'0');
+end $$;
+
+create or replace function admin.otp_match(secret bytea, code text, last_step bigint) returns bigint language sql volatile
+set search_path=pg_catalog,pg_temp as $$
+  select max(step)
+  from generate_series(floor(extract(epoch from clock_timestamp())/30)::bigint-1,
+    floor(extract(epoch from clock_timestamp())/30)::bigint+1) step
+  where code ~ '^[0-9]{6}$' and step>coalesce(last_step,-1) and admin.otp_code(secret,step)=code
+$$;
+
+create or replace function admin.setup(token_hash text, secret text, session_hash text, code text) returns boolean
 language plpgsql security definer set search_path=pg_catalog,pg_temp as $$
-declare account admin.owners;
+declare account admin.owners; next_step bigint;
 begin
   if secret is null or secret !~ '^[0-9a-f]{64}$' or token_hash !~ '^[0-9a-f]{64}$' then return false; end if;
   select * into account from admin.owners where setup_digest=token_hash and setup_until>clock_timestamp() for update;
   if not found then return false; end if;
+  if account.otp_secret is not null then
+    if account.attempt_start is not null and account.attempt_start>now()-interval '15 minutes' and account.attempts>=5 then
+      return false;
+    end if;
+    next_step:=admin.otp_match(account.otp_secret,code,account.otp_last_step);
+    if next_step is null then
+      if nullif(code,'') is not null then
+        update admin.owners set attempts=case when account.attempt_start>now()-interval '15 minutes'
+          then attempts+1 else 1 end,attempt_start=case when account.attempt_start>now()-interval '15 minutes'
+          then attempt_start else now() end where id=account.id;
+      end if;
+      return false;
+    end if;
+  end if;
   update admin.owners set password_hash=admin_crypto.crypt(secret,admin_crypto.gen_salt('bf',12)),
-    setup_digest=null,setup_until=null,attempts=0,attempt_start=null where id=account.id;
+    setup_digest=null,setup_until=null,attempts=0,attempt_start=null,otp_last_step=next_step where id=account.id;
   delete from admin.sessions where owner_id=account.id;
-  insert into admin.sessions values(session_hash,account.id,now()+interval '12 hours');
+  insert into admin.sessions(digest,owner_id,expires_at) values(session_hash,account.id,now()+interval '12 hours');
   insert into admin.journal(actor,action,target) values(account.email,'owner.password',account.email);
   return true;
 end $$;
-create or replace function admin.sign_in(address text, secret text, session_hash text) returns text
+create or replace function admin.setup(token_hash text, secret text, session_hash text) returns boolean
+language sql security definer set search_path=pg_catalog,pg_temp as $$
+  select admin.setup(token_hash,secret,session_hash,null)
+$$;
+create or replace function admin.sign_in(address text, secret text, session_hash text, code text) returns text
 language plpgsql security definer set search_path=pg_catalog,pg_temp as $$
-declare account admin.owners;
+declare account admin.owners; next_step bigint;
 begin
   select * into account from admin.owners where email=lower(trim(address)) for update;
   if not found or account.password_hash is null or secret !~ '^[0-9a-f]{64}$' then return 'invalid'; end if;
@@ -85,12 +126,24 @@ begin
     update admin.owners set attempts=attempts+1 where id=account.id;
     return 'invalid';
   end if;
-  update admin.owners set attempts=0,attempt_start=null where id=account.id;
+  if account.otp_secret is not null then
+    if nullif(code,'') is null then return 'otp'; end if;
+    next_step:=admin.otp_match(account.otp_secret,code,account.otp_last_step);
+    if next_step is null then
+      update admin.owners set attempts=attempts+1 where id=account.id;
+      return 'otp_invalid';
+    end if;
+  end if;
+  update admin.owners set attempts=0,attempt_start=null,otp_last_step=next_step where id=account.id;
   delete from admin.sessions where owner_id=account.id and expires_at<=now();
-  insert into admin.sessions values(session_hash,account.id,now()+interval '12 hours');
+  insert into admin.sessions(digest,owner_id,expires_at) values(session_hash,account.id,now()+interval '12 hours');
   insert into admin.journal(actor,action) values(account.email,'owner.login');
   return 'ok';
 end $$;
+create or replace function admin.sign_in(address text, secret text, session_hash text) returns text
+language sql security definer set search_path=pg_catalog,pg_temp as $$
+  select admin.sign_in(address,secret,session_hash,null)
+$$;
 create or replace function admin.sign_out() returns void language plpgsql security definer
 set search_path=pg_catalog,pg_temp as $$
 declare actor text:=admin.require_owner();
@@ -98,6 +151,41 @@ begin
   delete from admin.sessions where digest=current_setting('admin.session_digest');
   insert into admin.journal(actor,action) values(actor,'owner.logout');
 end $$;
+
+create or replace function admin.configure_otp(password_digest text, new_secret text, code text) returns boolean
+language plpgsql security definer set search_path=pg_catalog,pg_temp as $$
+declare actor text:=admin.require_owner(); account admin.owners; proposed bytea; next_step bigint;
+begin
+  select * into strict account from admin.owners where email=actor for update;
+  if account.attempt_start is null or account.attempt_start<=now()-interval '15 minutes' then
+    account.attempts:=0;
+    update admin.owners set attempts=0,attempt_start=now() where id=account.id;
+  end if;
+  if account.attempts>=5 then return false; end if;
+  if password_digest is null or password_digest !~ '^[0-9a-f]{64}$' or
+    admin_crypto.crypt(password_digest,account.password_hash) is distinct from account.password_hash
+    or account.password_hash is null then
+    update admin.owners set attempts=attempts+1 where id=account.id;
+    return false;
+  end if;
+  if account.otp_secret is not null then
+    if new_secret is not null then return false; end if;
+    next_step:=admin.otp_match(account.otp_secret,code,account.otp_last_step);
+  elsif new_secret ~ '^[0-9a-f]{40}$' then
+    proposed:=decode(new_secret,'hex');
+    next_step:=admin.otp_match(proposed,code,null);
+  end if;
+  if next_step is null then
+    update admin.owners set attempts=attempts+1 where id=account.id;
+    return false;
+  end if;
+  update admin.owners set otp_secret=proposed,otp_last_step=case when proposed is not null then next_step end,
+    attempts=0,attempt_start=null where id=account.id;
+  delete from admin.sessions where owner_id=account.id and digest<>current_setting('admin.session_digest');
+  insert into admin.journal(actor,action,details) values(actor,'owner.otp',jsonb_build_object('enabled',proposed is not null));
+  return true;
+end $$;
+grant execute on function admin.configure_otp(text,text,text),admin.sign_in(text,text,text,text),admin.setup(text,text,text,text) to glow_admin;
 
 revoke all on all functions in schema admin from public;
 grant execute on function admin.identity(),admin.setup(text,text,text),admin.sign_in(text,text,text),admin.sign_out() to glow_admin;
@@ -193,12 +281,80 @@ create table if not exists admin.server_errors (
 
 -- Triggers capture each changed business row, including non-UI writes. Only already-public business
 -- fields reach the journal; invitations, notes, messages, credentials and sessions are never copied.
+alter table admin.settings add column if not exists service_name text not null default 'Glow Data' check(length(btrim(service_name)) between 1 and 120);
+alter table admin.settings add column if not exists owner_contact text not null default '' check(length(owner_contact)<=250);
+alter table admin.settings add column if not exists invoice_details text not null default '' check(length(invoice_details)<=3000);
+alter table admin.leads add column if not exists loss_reason text not null default '' check(length(loss_reason)<=500);
+alter table admin.leads add column if not exists due_time time;
+alter table admin.cabinet_notes add column if not exists tag text not null default '' check(length(tag)<=80);
+alter table admin.inbox_states add column if not exists tag text not null default '' check(length(tag)<=80);
+alter table admin.tariffs add column if not exists annual_price_sum bigint check(annual_price_sum>=0);
+alter table admin.subscriptions add column if not exists billing_months int check(billing_months between 1 and 24);
+alter table admin.subscriptions add column if not exists cancelled_at timestamptz;
+create or replace function admin.track_cancellation() returns trigger language plpgsql set search_path=pg_catalog,pg_temp as $$
+begin
+  if new.status='cancelled' then
+    if tg_op='INSERT' then new.cancelled_at:=now();
+    elsif old.status<>'cancelled' then new.cancelled_at:=now(); end if;
+  else new.cancelled_at:=null;
+  end if;
+  return new;
+end $$;
+create or replace trigger admin_track_cancellation before insert or update of status on admin.subscriptions
+for each row execute function admin.track_cancellation();
+
+create table if not exists admin.month_goals (
+  month date primary key check(extract(day from month)=1),
+  cabinet_goal int not null check(cabinet_goal>=0), income_goal_sum bigint not null check(income_goal_sum>=0)
+);
+create table if not exists admin.task_states (
+  owner_email text not null references admin.owners(email) on delete cascade,
+  kind text not null check(kind in ('lead','cabinet','trial','overdue','message')),
+  id uuid not null, source_day date not null, done boolean not null default false, snooze_until date,
+  primary key(owner_email,kind,id,source_day)
+);
+create table if not exists admin.touches (
+  id uuid primary key, cabinet_id uuid references glow.cabinets on delete cascade,
+  lead_id uuid references admin.leads on delete cascade,
+  medium text not null check(medium in ('telegram','whatsapp','call','email','other')),
+  note text not null check(length(note) between 1 and 1000), created_at timestamptz not null default now(),
+  check(num_nonnulls(cabinet_id,lead_id)=1)
+);
+create table if not exists admin.bulk_requests (
+  id uuid primary key, request jsonb not null
+);
+create table if not exists admin.service_expenses (
+  id uuid primary key, title text not null check(length(btrim(title)) between 1 and 160),
+  category text not null check(category in ('hosting','ads','other')), incurred_on date not null,
+  amount_sum bigint not null check(amount_sum>0)
+);
+create table if not exists admin.promotions (
+  id uuid primary key, code text not null unique check(code ~ '^[A-Z0-9_-]{3,32}$'),
+  discount int not null check(discount between 1 and 100), valid_until date not null, enabled boolean not null default true
+);
+create table if not exists admin.ideas (
+  id uuid primary key, title text not null check(length(btrim(title)) between 1 and 200),
+  status text not null check(status in ('new','next','doing','done','declined')),
+  note text not null default '' check(length(note)<=1500),
+  updated_at timestamptz not null default now()
+);
+create table if not exists admin.ops_observations (
+  id boolean primary key default true check(id),
+  deployed_at timestamptz, deployed_version text check(length(deployed_version)<=100),
+  backup_at timestamptz, vercel_requests int check(vercel_requests>=0),
+  vercel_transfer_mb bigint check(vercel_transfer_mb>=0), measured_on date
+);
+insert into admin.ops_observations default values on conflict do nothing;
+
 create or replace function admin.audit_fields(row_data jsonb) returns jsonb
 language sql immutable set search_path=pg_catalog,pg_temp as $$
   select coalesce(jsonb_object_agg(key,value),'{}') from jsonb_each(row_data)
   where key in ('tier','status','blocked','stage','amount_sum','price_sum','agreed_price_sum','period_months','trial_days',
     'paid_until','trial_until','paid_on','method','feature','enabled','published','title','reversal_of',
-    'due_on','invite_only','self_tier','downgrade_expired','show_internal','tag')
+    'due_on','invite_only','self_tier','downgrade_expired','show_internal','tag','billing_months',
+    'annual_price_sum','loss_reason','due_time','category','incurred_on','discount','valid_until','medium','done',
+    'snooze_until','cabinet_goal','income_goal_sum','month','service_name','deployed_at','deployed_version','backup_at',
+    'vercel_requests','vercel_transfer_mb','measured_on','effective_mrr')
 $$;
 create or replace function admin.audit_change() returns trigger language plpgsql security definer
 set search_path=pg_catalog,pg_temp as $$
@@ -215,6 +371,11 @@ begin
   summary:=jsonb_strip_nulls(jsonb_build_object('tier',r->'tier','previous_tier',prev->'tier',
     'status',r->'status','blocked',r->'blocked','stage',r->'stage','amount_sum',r->'amount_sum',
     'feature',r->'feature','enabled',r->'enabled','published',r->'published','reversal_of',r->'reversal_of'));
+  if tg_table_name='subscriptions' and tg_op<>'DELETE' then
+    r:=r||jsonb_build_object('effective_mrr',case when r->>'status'='active' then
+      (select coalesce((r->>'agreed_price_sum')::numeric,t.price_sum)/coalesce((r->>'billing_months')::int,t.period_months)
+        from admin.tariffs t where t.tier=r->>'tier') end);
+  end if;
   summary:=summary || jsonb_build_object('before',admin.audit_fields(prev),
     'after',admin.audit_fields(case when tg_op='DELETE' then null else r end));
   insert into admin.journal(actor,action,target,cabinet_id,details)
@@ -224,7 +385,8 @@ begin
 end $$;
 do $$ declare t text; begin
   foreach t in array array['tariffs','subscriptions','payments','leads','invitations','cabinet_notes','blocks','news',
-                            'inbox_states','flags','settings','saved_filters'] loop
+                            'inbox_states','flags','settings','saved_filters',
+                            'month_goals','task_states','touches','service_expenses','promotions','ideas','ops_observations'] loop
     execute format('create or replace trigger admin_audit after insert or update or delete on admin.%I
                     for each row execute function admin.audit_change()',t);
   end loop;
@@ -235,19 +397,25 @@ create or replace function admin.change(op text, p jsonb) returns uuid language 
 set search_path=pg_catalog,pg_temp as $$
 declare actor text:=admin.require_owner(); item uuid:=(p->>'id')::uuid; cab uuid:=(p->>'cabinet_id')::uuid;
   original admin.payments; posted admin.payments; result uuid; entry admin.payments;
+  candidate uuid; coupon admin.promotions; charge bigint; duration int; until_date date;
+  period_price bigint; discount_pct int;
 begin
   if p is null or jsonb_typeof(p)<>'object' or octet_length(p::text)>12000 then raise exception 'Неподходящие данные'; end if;
   case op
     when 'tariff' then
       update admin.tariffs set price_sum=(p->>'price_sum')::bigint,period_months=(p->>'period_months')::int,
-        trial_days=(p->>'trial_days')::int where tier=p->>'tier';
+        trial_days=(p->>'trial_days')::int,
+        annual_price_sum=case when p ? 'annual_price_sum' then (p->>'annual_price_sum')::bigint else annual_price_sum end where tier=p->>'tier';
       if not found then raise exception 'Тариф не найден'; end if;
     when 'subscription' then
-      insert into admin.subscriptions(cabinet_id,tier,status,paid_until,trial_until,agreed_price_sum)
-      values(cab,p->>'tier',p->>'status',(p->>'paid_until')::date,(p->>'trial_until')::date,(p->>'agreed_price_sum')::bigint)
+      perform from glow.cabinets where id=cab for update;
+      insert into admin.subscriptions(cabinet_id,tier,status,paid_until,trial_until,agreed_price_sum,billing_months)
+      values(cab,p->>'tier',p->>'status',(p->>'paid_until')::date,(p->>'trial_until')::date,
+        (p->>'agreed_price_sum')::bigint,(p->>'billing_months')::int)
       on conflict(cabinet_id) do update set tier=excluded.tier,status=excluded.status,paid_until=excluded.paid_until,
         trial_until=excluded.trial_until,agreed_price_sum=case when p ? 'agreed_price_sum' then excluded.agreed_price_sum
-          else admin.subscriptions.agreed_price_sum end,updated_at=now();
+          else admin.subscriptions.agreed_price_sum end,billing_months=case when p ? 'billing_months' then excluded.billing_months
+          else admin.subscriptions.billing_months end,updated_at=now();
     when 'payment','reverse_payment' then
       if item is null then raise exception 'Нужен идентификатор платежа'; end if;
       entry.id:=item; entry.paid_on:=coalesce((p->>'paid_on')::date,glow.business_date());
@@ -266,14 +434,47 @@ begin
     when 'payment_renew' then
       perform from glow.cabinets where id=cab for update;
       if not found then raise exception 'Кабинет не найден'; end if;
-      if (p->>'paid_until')::date is null or (p->>'paid_until')::date<glow.business_date() then
-        raise exception 'Укажите новое окончание подписки';
-      end if;
       select * into posted from admin.payments where id=item;
+      if posted.id is not null and exists(select from admin.bulk_requests where id=item) then
+        if posted.cabinet_id is distinct from cab or posted.method is distinct from p->>'method'
+          or posted.paid_on is distinct from coalesce((p->>'paid_on')::date,glow.business_date())
+          or posted.reversal_of is not null then raise exception 'Номер платежа уже использован'; end if;
+        if not exists(select from admin.bulk_requests where id=item and request=p) then
+          raise exception 'Номер платежа уже использован';
+        end if;
+        return item;
+      end if;
+      until_date:=(p->>'paid_until')::date;
+      if p ? 'apply_terms' then
+        select case when p->>'apply_terms'='annual' then annual_price_sum else price_sum end,
+          case when p->>'apply_terms'='annual' then 12 else period_months end
+        into period_price,duration from admin.tariffs where tier=p->>'tier';
+        if period_price is null or p->>'apply_terms' not in ('annual','standard') then raise exception 'Цена тарифа не задана'; end if;
+        discount_pct:=coalesce((p->>'discount_pct')::int,0);
+        if discount_pct not between 0 and 99 then raise exception 'Скидка должна быть от 0 до 99 процентов'; end if;
+        if nullif(p->>'promo_code','') is not null then
+          if discount_pct<>0 then raise exception 'Выберите скидку или промокод'; end if;
+          select * into coupon from admin.promotions where code=upper(p->>'promo_code') and enabled and valid_until>=glow.business_date();
+          if not found then raise exception 'Промокод не действует'; end if;
+          discount_pct:=coupon.discount;
+        end if;
+        charge:=round(period_price::numeric*(100-discount_pct)/100);
+        if charge<=0 then raise exception 'Бесплатный период оформляется в подписке'; end if;
+        if (p->>'amount_sum')::bigint is distinct from charge then
+          raise exception 'Сумма должна совпасть с ценой после скидки';
+        end if;
+        until_date:=(greatest(glow.business_date(),(select paid_until from admin.subscriptions where cabinet_id=cab))
+          + make_interval(months=>duration))::date;
+      end if;
+      if posted.id is null and (until_date is null or until_date<glow.business_date()) then raise exception 'Укажите новое окончание подписки'; end if;
       perform admin.change('payment',p);
       if posted.id is null then
+        insert into admin.bulk_requests(id,request) values(item,p);
+        if duration is not null then
+          p:=p||jsonb_build_object('billing_months',duration,'agreed_price_sum',period_price);
+        end if;
         perform admin.change('subscription',p||jsonb_build_object('status','active','paid_until',
-          greatest((p->>'paid_until')::date,(select paid_until from admin.subscriptions where cabinet_id=cab))));
+          greatest(until_date,(select paid_until from admin.subscriptions where cabinet_id=cab))));
       end if;
     when 'block' then
       perform from glow.cabinets where id=cab for update;
@@ -283,16 +484,18 @@ begin
         delete from glow.sessions where account_id in(select id from glow.accounts where cabinet_id=cab);
       end if;
     when 'cabinet_note' then
-      insert into admin.cabinet_notes values(cab,coalesce(p->>'note',''),coalesce(p->>'source',''),
+      insert into admin.cabinet_notes(cabinet_id,note,source,contact,next_action,due_on) values(cab,coalesce(p->>'note',''),coalesce(p->>'source',''),
         coalesce(p->>'contact',''),coalesce(p->>'next_action',''),(p->>'due_on')::date)
       on conflict(cabinet_id) do update set note=excluded.note,source=excluded.source,contact=excluded.contact,
         next_action=excluded.next_action,due_on=excluded.due_on;
     when 'lead' then
-      insert into admin.leads(id,name,contact,source,stage,next_action,due_on,note)
+      insert into admin.leads(id,name,contact,source,stage,next_action,due_on,note,loss_reason,due_time)
       values(item,p->>'name',p->>'contact',coalesce(p->>'source',''),p->>'stage',coalesce(p->>'next_action',''),
-        (p->>'due_on')::date,coalesce(p->>'note',''))
+        (p->>'due_on')::date,coalesce(p->>'note',''),coalesce(p->>'loss_reason',''),(p->>'due_time')::time)
       on conflict(id) do update set name=excluded.name,contact=excluded.contact,source=excluded.source,
-        stage=excluded.stage,next_action=excluded.next_action,due_on=excluded.due_on,note=excluded.note;
+        stage=excluded.stage,next_action=excluded.next_action,due_on=excluded.due_on,note=excluded.note,
+        loss_reason=case when p ? 'loss_reason' then excluded.loss_reason else admin.leads.loss_reason end,
+        due_time=case when p ? 'due_time' then excluded.due_time else admin.leads.due_time end;
     when 'invitation' then
       insert into admin.invitations(id,tier,trial_days,lead_id,valid_until)
       values(item,p->>'tier',(p->>'trial_days')::int,(p->>'lead_id')::uuid,(p->>'valid_until')::date);
@@ -302,8 +505,10 @@ begin
       on conflict(id) do update set title=excluded.title,body=excluded.body,published=excluded.published,
         published_at=case when excluded.published then coalesce(admin.news.published_at,now()) end,updated_at=now();
     when 'inbox' then
-      insert into admin.inbox_states values(cab,item,p->>'status',coalesce(p->>'note',''))
-      on conflict(cabinet_id,id) do update set status=excluded.status,note=excluded.note;
+      insert into admin.inbox_states(cabinet_id,id,status,note,tag)
+      values(cab,item,p->>'status',coalesce(p->>'note',''),coalesce(p->>'tag',''))
+      on conflict(cabinet_id,id) do update set status=excluded.status,note=excluded.note,
+        tag=case when p ? 'tag' then excluded.tag else admin.inbox_states.tag end;
     when 'flag' then
       if p->>'feature' in ('publicBooking','publicReview') and (p->>'enabled')::boolean then
         raise exception 'Для страниц без входа нужно отдельное решение';
@@ -315,7 +520,8 @@ begin
         on conflict(cabinet_id,feature) do update set enabled=excluded.enabled,tier=excluded.tier returning id into result;
       end if;
     when 'settings' then
-      update admin.settings set show_internal=coalesce((p->>'show_internal')::boolean,show_internal),
+      update admin.settings set service_name=coalesce(p->>'service_name',service_name),owner_contact=coalesce(p->>'owner_contact',owner_contact),
+        invoice_details=coalesce(p->>'invoice_details',invoice_details),show_internal=coalesce((p->>'show_internal')::boolean,show_internal),
         invite_only=coalesce((p->>'invite_only')::boolean,invite_only),
         self_tier=coalesce((p->>'self_tier')::boolean,self_tier),
         downgrade_expired=coalesce((p->>'downgrade_expired')::boolean,downgrade_expired),
@@ -324,6 +530,83 @@ begin
       insert into admin.saved_filters values(item,actor,p->>'name',p->'filters')
       on conflict(id) do update set name=excluded.name,filters=excluded.filters where admin.saved_filters.owner_email=actor;
       if not found then raise exception 'Набор не найден'; end if;
+    when 'goal' then
+      insert into admin.month_goals values(date_trunc('month',glow.business_date())::date,
+        (p->>'cabinet_goal')::int,(p->>'income_goal_sum')::bigint)
+      on conflict(month) do update set cabinet_goal=excluded.cabinet_goal,income_goal_sum=excluded.income_goal_sum;
+    when 'grant_pro' then
+      perform from glow.cabinets where id=cab for update;
+      if not found or not exists(select from admin.visible_cabinets where id=cab)
+        or exists(select from admin.blocks where cabinet_id=cab and blocked) then raise exception 'Кабинет недоступен'; end if;
+      if not exists(select from admin.subscriptions where cabinet_id=cab) then
+        insert into admin.subscriptions(cabinet_id,tier,status,trial_until)
+          select cab,'pro','trial',glow.business_date()+trial_days from admin.tariffs where tier='pro';
+      else
+        update admin.subscriptions set tier='pro',updated_at=now()
+          where cabinet_id=cab and tier<>'pro';
+      end if;
+    when 'task' then
+      insert into admin.task_states(owner_email,kind,id,source_day,done,snooze_until)
+        values(actor,p->>'kind',item,(p->>'source_day')::date,coalesce((p->>'done')::boolean,false),
+          case when (p->>'done')::boolean is false then glow.business_date()+1 end)
+      on conflict(owner_email,kind,id,source_day) do update set done=excluded.done,snooze_until=excluded.snooze_until;
+    when 'touch' then
+      insert into admin.touches(id,cabinet_id,lead_id,medium,note)
+        values(item,cab,(p->>'lead_id')::uuid,p->>'medium',p->>'note') on conflict(id) do nothing;
+    when 'bulk_trial','bulk_tag' then
+      if jsonb_typeof(p->'ids') is distinct from 'array' or jsonb_array_length(p->'ids') not between 1 and 100 then
+        raise exception 'Выберите от одного до ста кабинетов';
+      end if;
+      insert into admin.bulk_requests values(item,p) on conflict(id) do nothing;
+      if not found then
+        if not exists(select from admin.bulk_requests where id=item and request=p) then raise exception 'Номер уже использован'; end if;
+        return item;
+      end if;
+      for candidate in select distinct value::uuid from jsonb_array_elements_text(p->'ids') order by 1 loop
+        if not exists(select from admin.visible_cabinets where id=candidate) then raise exception 'Кабинет не найден'; end if;
+        if op='bulk_trial' then
+          update admin.subscriptions set trial_until=greatest(trial_until,glow.business_date())+7,updated_at=now()
+            where cabinet_id=candidate and status='trial' and not exists(select from admin.blocks where cabinet_id=candidate and blocked);
+        else
+          insert into admin.cabinet_notes(cabinet_id,tag) values(candidate,coalesce(p->>'tag',''))
+          on conflict(cabinet_id) do update set tag=excluded.tag;
+        end if;
+      end loop;
+    when 'lead_import' then
+      if jsonb_typeof(p->'rows') is distinct from 'array' or jsonb_array_length(p->'rows') not between 1 and 40 then
+        raise exception 'Добавьте до 40 лидов';
+      end if;
+      insert into admin.bulk_requests values(item,p) on conflict(id) do nothing;
+      if not found then
+        if not exists(select from admin.bulk_requests where id=item and request=p) then raise exception 'Номер уже использован'; end if;
+        return item;
+      end if;
+      insert into admin.leads(id,name,contact,source)
+        select gen_random_uuid(),btrim(row->>'name'),btrim(row->>'contact'),coalesce(btrim(row->>'source'),'')
+        from jsonb_array_elements(p->'rows') row;
+    when 'expense' then
+      if (p->>'incurred_on')::date>glow.business_date() then raise exception 'Дата расхода в будущем'; end if;
+      insert into admin.service_expenses values(item,p->>'title',p->>'category',(p->>'incurred_on')::date,
+        (p->>'amount_sum')::bigint) on conflict(id) do nothing;
+    when 'promotion' then
+      insert into admin.promotions values(item,upper(p->>'code'),(p->>'discount')::int,(p->>'valid_until')::date,
+        (p->>'enabled')::boolean) on conflict(id) do update set discount=excluded.discount,valid_until=excluded.valid_until,enabled=excluded.enabled;
+    when 'idea' then
+      insert into admin.ideas(id,title,status,note) values(item,p->>'title',p->>'status',coalesce(p->>'note',''))
+      on conflict(id) do update set title=excluded.title,status=excluded.status,note=excluded.note,updated_at=now();
+    when 'ops_observation' then
+      update admin.ops_observations set deployed_at=(p->>'deployed_at')::timestamp at time zone 'Asia/Tashkent',deployed_version=p->>'deployed_version',
+        backup_at=(p->>'backup_at')::timestamp at time zone 'Asia/Tashkent',vercel_requests=(p->>'vercel_requests')::int,
+        vercel_transfer_mb=(p->>'vercel_transfer_mb')::bigint,measured_on=(p->>'measured_on')::date;
+    when 'sessions_end' then
+      perform from admin.owners where email=actor for update;
+      delete from admin.sessions where owner_id=(select id from admin.owners where email=actor)
+        and (item is null or public_id=item);
+      insert into admin.journal(actor,action,target) values(actor,'owner.sessions_end',item::text);
+    when 'owner_profile' then
+      update admin.owners set display_name=p->>'display_name' where email=actor;
+      insert into admin.journal(actor,action) values(actor,'owner.profile');
+
     when 'remove_filter' then delete from admin.saved_filters where id=item and owner_email=actor;
     else raise exception 'Неизвестное действие';
   end case;
@@ -405,11 +688,11 @@ select c.id cabinet_id,a.email,p.owner_name,p.cabinet_title,c.registered_at,p.na
   admin.effective_tier(s.tier,s.status,s.paid_until,s.trial_until,st.downgrade_expired,pref.value) tier,
   case when s.status='active' and s.paid_until<glow.business_date() or s.status='trial' and s.trial_until<glow.business_date()
     then 'overdue' else coalesce(s.status,'none') end status,
-  s.paid_until,s.trial_until,coalesce(s.agreed_price_sum,t.price_sum) price_sum,t.period_months,
+  s.paid_until,s.trial_until,coalesce(s.agreed_price_sum,t.price_sum) price_sum,coalesce(s.billing_months,t.period_months) period_months,
   coalesce(b.blocked,false) blocked,n.note,n.contact,n.next_action,n.due_on,coalesce(nullif(n.source,''),l.source) source,
   case when x.last_active>=glow.business_date()-6 then 'active' when x.last_active is null then 'new'
     when x.last_active<glow.business_date()-29 then 'silent' else 'at_risk' end health,
-  s.agreed_price_sum,coalesce(s.tier,case when pref.value='basic' then 'basic' else 'pro' end) assigned_tier,c.panel_kind
+  s.agreed_price_sum,coalesce(s.tier,case when pref.value='basic' then 'basic' else 'pro' end) assigned_tier,c.panel_kind,coalesce(n.tag,'') tag
 from admin.visible_cabinets c join glow.accounts a on a.cabinet_id=c.id left join glow.profiles p on p.cabinet_id=c.id
 left join clients cl on cl.cabinet_id=c.id left join visits v on v.cabinet_id=c.id left join photos ph on ph.cabinet_id=c.id
 left join activity x on x.cabinet_id=c.id left join admin.subscriptions s on s.cabinet_id=c.id
@@ -418,7 +701,7 @@ left join admin.tariffs t on t.tier=s.tier left join admin.blocks b on b.cabinet
 left join admin.cabinet_notes n on n.cabinet_id=c.id left join admin.leads l on l.cabinet_id=c.id cross join admin.settings st;
 
 create or replace view admin.inbox as
-select f.cabinet_id,f.id,f.body,f.submitted_at,coalesce(i.status,'new') status,coalesce(i.note,'') note
+select f.cabinet_id,f.id,f.body,f.submitted_at,coalesce(i.status,'new') status,coalesce(i.note,'') note,coalesce(i.tag,'') tag
 from glow.developer_feedback f left join admin.inbox_states i using(cabinet_id,id)
 where f.cabinet_id in(select id from admin.visible_cabinets);
 
@@ -428,6 +711,13 @@ select distinct feature,cabinet_id from (
   select 'healthForm' feature,cabinet_id,reviewed_on as day from glow.medical_health
   union all select 'procedurePassport',m.cabinet_id,v.visited_on from glow.medical_passport_entries m join glow.visits v on v.id=m.visit_id
   union all select 'growthTools',cabinet_id,(submitted_at at time zone 'Asia/Tashkent')::date from glow.developer_feedback
+  union all select 'services',cabinet_id,(created_at at time zone 'Asia/Tashkent')::date from glow.appointments where service_id is not null
+  union all select 'schedule',cabinet_id,(created_at at time zone 'Asia/Tashkent')::date from glow.appointments
+  union all select 'faceMap',m.cabinet_id,a.scheduled_on from glow.medical_face_maps m
+    join glow.appointments a on a.cabinet_id=m.cabinet_id and a.id=m.appointment_id
+  union all select 'plannedPrices',cabinet_id,effective_on from glow.service_prices
+  union all select 'incomeGoal',cabinet_id,greatest(month,glow.business_date()-29) from glow.profit_goals
+    where (month+interval '1 month' - interval '1 day')::date>=glow.business_date()-29
   union all select 'stockMovements',cabinet_id,recorded_on from glow.stock_movements
   union all select 'stock2',cabinet_id,recorded_on from glow.stock_movements where in_thousandths
   union all select 'openVials',cabinet_id,opened_on from glow.stock2_vials
@@ -451,7 +741,7 @@ select distinct feature,cabinet_id from (
 create or replace view admin.feature_counts as
 select key feature,count(s.cabinet_id) cabinets from unnest(array['healthForm','procedurePassport','growthTools',
  'stockMovements','stock2','openVials','inventory','batchReactions','waitlist','courseBooking','calendar','visitNotes',
- 'discounts','protocols','courses','retention','campaigns','expenses','cashCheck','paymentPromises','usdPurchases','bookingDeposits']) key
+ 'services','schedule','faceMap','plannedPrices','incomeGoal','discounts','protocols','courses','retention','campaigns','expenses','cashCheck','paymentPromises','usdPurchases','bookingDeposits']) key
 left join admin.feature_signals s on s.feature=key group by key;
 
 create or replace function admin.weekly(cab uuid) returns jsonb language sql stable
@@ -496,6 +786,22 @@ with months as (
  select m.month,coalesce(t.income_sum,0) income_sum from months m left join totals t using(month)) t
 $$;
 
+create or replace function admin.service_churn() returns jsonb language sql stable
+set search_path=pg_catalog,pg_temp as $$
+with bounds as (
+  select date_trunc('month',glow.business_date())::date as month
+), terms as (
+  select s.status,(s.cancelled_at at time zone 'Asia/Tashkent')::date changed,
+    (select min(p.paid_on) from admin.payments p where p.cabinet_id=s.cabinet_id and p.reversal_of is null
+      and not exists(select from admin.payments r where r.reversal_of=p.id)) started
+  from admin.subscriptions s join admin.visible_cabinets c on c.id=s.cabinet_id
+)
+select jsonb_build_object('cancelled',count(*) filter(where status='cancelled' and changed>=month and started<month),
+  'base',count(*) filter(where started<month and (status<>'cancelled' or changed>=month)),
+  'lifetime_days',round(avg(changed-started) filter(where status='cancelled' and changed>=started)))
+from terms cross join bounds
+$$;
+
 -- No dynamic SQL, SQL expression, arbitrary date range or client identifier enters the reporting API.
 create or replace function admin.report(section text, cab uuid default null) returns jsonb
 language plpgsql stable security definer set search_path=pg_catalog,pg_temp set jit=off as $$
@@ -503,11 +809,25 @@ declare actor text:=admin.require_owner(); result jsonb; today date:=glow.busine
 begin
   case section
   when 'overview' then
-    with directory as materialized (select * from admin.directory), metrics as (
+    with directory as materialized (select * from admin.directory),
+    last_terms as (
+      select distinct on (j.cabinet_id) j.cabinet_id,j.details->'after' changes
+      from admin.journal j join directory d using (cabinet_id) where j.action like 'subscriptions.%'
+        and (j.occurred_at at time zone 'Asia/Tashkent')::date < date_trunc('month',today)::date
+      order by j.cabinet_id,j.id desc
+    ), metrics as (
       select count(*) cabinets,count(*) filter(where last_active>=today-6) active_7d,
         count(*) filter(where last_active>=today-29) active_30d,
+        (select count(distinct cabinet_id) from admin.activity_days where day between today-13 and today-7) previous_active_7d,
+        count(*) filter(where (registered_at at time zone 'Asia/Tashkent')::date between today-29 and today) new_30d,
+        count(*) filter(where (registered_at at time zone 'Asia/Tashkent')::date between today-59 and today-30) previous_new_30d,
+        (select count(*) from admin.directory d where (d.registered_at at time zone 'Asia/Tashkent')::date=today-1) registered_yesterday,
         count(*) filter(where (registered_at at time zone 'Asia/Tashkent')::date>=date_trunc('month',today)::date) new_month,
         count(*) filter(where tier='basic') basic,count(*) filter(where tier='pro') pro,
+        count(*) filter(where tier='pro' and (registered_at at time zone 'Asia/Tashkent')::date between today-29 and today) new_pro_30d,
+        (select case when count(*)>0 and bool_and(coalesce(changes ? 'effective_mrr',false)) then
+          round(coalesce(sum((changes->>'effective_mrr')::numeric) filter(where (changes->>'paid_until')::date>=date_trunc('month',today)::date),0))
+          end from last_terms) mrr_previous,
         coalesce(round(sum(price_sum::numeric/period_months) filter(where status='active')),0) mrr_sum,
         count(*) filter(where status='overdue') overdue,
         coalesce(sum(price_sum) filter(where status='overdue'),0) overdue_period_sum,
@@ -520,45 +840,101 @@ begin
         count(*) filter(where nullif(cabinet_title,'') is not null and clients>0 and visits>0) first_visit,
         count(*) filter(where nullif(cabinet_title,'') is not null and clients>0 and visits>0 and second_week is not null) returned_week_two
       from directory
+    ), pending as (
+      select 'lead' kind,id target,id,concat_ws(' · ',nullif(next_action,''),to_char(due_time,'HH24:MI')) label,due_on as source_day
+      from admin.leads
+        where due_on<=today+7 and stage not in ('paid','lost')
+          and (cabinet_id is null or cabinet_id in(select id from admin.visible_cabinets))
+      union all select 'cabinet',cabinet_id,cabinet_id,next_action,due_on from directory where due_on<=today+7
+      union all select 'trial',cabinet_id,cabinet_id,coalesce(cabinet_title,owner_name),trial_until from directory
+        where status='trial' and trial_until between today and today+7
+      union all select 'overdue',cabinet_id,cabinet_id,coalesce(cabinet_title,owner_name),
+        coalesce(directory.paid_until,directory.trial_until,(updated_at at time zone 'Asia/Tashkent')::date)
+        from directory join admin.subscriptions using(cabinet_id) where directory.status='overdue'
+      union all select 'message',cabinet_id,id,'Новое сообщение',(submitted_at at time zone 'Asia/Tashkent')::date
+        from admin.inbox where status='new'
     ), todo as (
-      select 'lead' kind,id target,next_action label,due_on as day from admin.leads where due_on<=today and stage not in ('paid','lost')
-      union all select 'cabinet',cabinet_id,next_action,due_on from directory where due_on<=today
-      union all select 'trial',cabinet_id,coalesce(cabinet_title,email),trial_until from directory where status='trial' and trial_until between today and today+7
-      union all select 'overdue',cabinet_id,coalesce(cabinet_title,email),coalesce(paid_until,trial_until) from directory where status='overdue'
-      union all select 'message',cabinet_id,'Новое сообщение',(submitted_at at time zone 'Asia/Tashkent')::date from admin.inbox where status='new'
+      select p.*,greatest(p.source_day,t.snooze_until) as day from pending p
+      left join admin.task_states t on (t.kind,t.id,t.source_day,t.owner_email)=(p.kind,p.id,p.source_day,actor)
+      where not coalesce(t.done,false)
     ) select jsonb_build_object('metrics',(select to_jsonb(m) from metrics m),'funnel',(select to_jsonb(f) from funnel f),
+      'goals',(select to_jsonb(g) from admin.month_goals g where month=date_trunc('month',today)::date),
+      'unread',(select count(*) from admin.inbox where status='new'),
       'weekly',admin.weekly(null),'todo',coalesce((select jsonb_agg(to_jsonb(t) order by day,kind,target) from todo t),'[]'),
       'risk',coalesce((select jsonb_agg(to_jsonb(t) order by last_active) from
         (select cabinet_id,email,cabinet_title,last_active from directory where health in ('silent','at_risk')) t),'[]')) into result;
   when 'cabinets' then
     select coalesce(jsonb_agg(to_jsonb(d) order by registered_at desc nulls last,email),'[]') into result from admin.directory d;
   when 'cabinet' then
-    select to_jsonb(d)||jsonb_build_object('weekly',admin.weekly(cab),'features',
-      coalesce((select jsonb_agg(feature order by feature) from admin.feature_signals where cabinet_id=cab),'[]'),
+    select to_jsonb(d)||jsonb_build_object('weekly',admin.weekly(cab),
+      'touches',coalesce((select jsonb_agg(to_jsonb(t) order by created_at desc) from admin.touches t where cabinet_id=cab),'[]'),
+      'features',coalesce((select jsonb_agg(feature order by feature) from admin.feature_signals where cabinet_id=cab),'[]'),
       'payments',coalesce((select jsonb_agg(to_jsonb(p) order by paid_on desc,id) from admin.payments p where cabinet_id=cab),'[]'),
       'messages',coalesce((select jsonb_agg(to_jsonb(m) order by submitted_at desc) from admin.inbox m where cabinet_id=cab),'[]'))
     into result from admin.directory d where cabinet_id=cab;
+  when 'lead' then
+    select to_jsonb(l)||jsonb_build_object('touches',coalesce((select jsonb_agg(to_jsonb(t) order by created_at desc)
+      from admin.touches t where t.lead_id=cab),'[]'),
+      'history',coalesce((select jsonb_agg(jsonb_build_object('action',events.action,'when',events.happened_at,'stage',events.stage)
+        order by happened_at desc) from (
+          select j.action,j.occurred_at as happened_at,j.details->>'stage' stage from admin.journal j
+            where j.action='leads.update' and j.target=cab::text and j.actor<>'postgres'
+          union all select 'leads.created',l.created_at,null
+          union all select 'invitations.created',i.created_at,null from admin.invitations i where i.lead_id=cab
+          union all select 'invitations.used',i.used_at,null from admin.invitations i where i.lead_id=cab and i.used_at is not null
+        ) events),'[]'))
+    into result from admin.leads l where l.id=cab
+      and (l.cabinet_id is null or l.cabinet_id in(select id from admin.visible_cabinets));
   when 'sales' then
-    select jsonb_build_object('leads',coalesce((select jsonb_agg(to_jsonb(l) order by created_at desc) from admin.leads l),'[]'),
-      'invitations',coalesce((select jsonb_agg(to_jsonb(i) order by created_at desc) from admin.invitations i),'[]'),
+    with visible_leads as (
+      select * from admin.leads l where l.cabinet_id is null or l.cabinet_id in(select id from admin.visible_cabinets)
+    ),stage_rank(stage,rank) as (values('new',1),('demo',2),('trial',3),('paid',4)),
+    progress as (
+      select l.id,greatest(coalesce(r.rank,1),coalesce(max(h.rank),1)) reached
+      from visible_leads l left join stage_rank r on r.stage=l.stage
+      left join admin.journal j on j.target=l.id::text and j.action like 'leads.%'
+      left join stage_rank h on h.stage=j.details->>'stage' or h.stage=j.details->'before'->>'stage'
+      group by l.id,r.rank
+    )
+    select jsonb_build_object('funnel',(select jsonb_object_agg(r.stage,
+      (select count(*) from progress p where p.reached>=r.rank)) from stage_rank r),'leads',coalesce((select jsonb_agg(to_jsonb(l) order by created_at desc) from visible_leads l),'[]'),
+      'invitations',coalesce((select jsonb_agg(to_jsonb(i) order by created_at desc) from admin.invitations i
+        where (i.used_by is null or i.used_by in(select id from admin.visible_cabinets))
+          and (i.lead_id is null or i.lead_id in(select id from visible_leads))),'[]'),
       'invite_only',(select invite_only from admin.settings)) into result;
   when 'payments' then
-    select jsonb_build_object('monthly',admin.income(),'tariffs',(select jsonb_agg(to_jsonb(t) order by tier) from admin.tariffs t),
-      'payments',coalesce((select jsonb_agg(to_jsonb(p) order by paid_on desc,id) from admin.payments p where p.cabinet_id in(select id from admin.visible_cabinets)),'[]'),
+    select jsonb_build_object('monthly',admin.income(),
+      'expenses',coalesce((select jsonb_agg(to_jsonb(e) order by incurred_on desc,id) from admin.service_expenses e),'[]'),
+      'promotions',coalesce((select jsonb_agg(to_jsonb(p) order by code) from admin.promotions p),'[]'),
+      'churn',admin.service_churn(),'tariffs',(select jsonb_agg(to_jsonb(t) order by tier) from admin.tariffs t),
+      'payments',coalesce((select jsonb_agg(to_jsonb(p)||jsonb_strip_nulls(jsonb_build_object('promo_code',r.request->>'promo_code',
+        'discount_pct',(r.request->>'discount_pct')::int)) order by p.paid_on desc,p.id)
+        from admin.payments p left join admin.bulk_requests r on r.id=p.id
+        where p.cabinet_id in(select id from admin.visible_cabinets)),'[]'),
       'subscriptions',coalesce((select jsonb_agg(to_jsonb(s)) from (select cabinet_id,email,cabinet_title,owner_name,tier,status,paid_until,trial_until,price_sum,period_months from admin.directory) s),'[]')) into result;
   when 'messages' then
     select jsonb_build_object('inbox',coalesce((select jsonb_agg(to_jsonb(i) order by submitted_at desc) from admin.inbox i),'[]'),
       'news',coalesce((select jsonb_agg(to_jsonb(n) order by updated_at desc) from admin.news n),'[]'),
       'announcement',(select announcement from admin.settings)) into result;
   when 'product' then
-    select jsonb_build_object('cohorts',admin.cohorts(),'features',(select jsonb_agg(to_jsonb(f) order by feature) from admin.feature_counts f),
+    select jsonb_build_object('cohorts',admin.cohorts(),
+      'usage',coalesce((select jsonb_agg(to_jsonb(u) order by u.cabinet_id) from
+        (select cabinet_id,jsonb_agg(feature order by feature) features from admin.feature_signals group by cabinet_id) u),'[]'),
+      'topics',coalesce((select jsonb_agg(to_jsonb(t) order by t.count desc,t.tag) from
+        (select tag,count(*) from admin.inbox where tag<>'' group by tag) t),'[]'),
+      'ideas',coalesce((select jsonb_agg(to_jsonb(i) order by updated_at desc) from admin.ideas i),'[]'),'features',(select jsonb_agg(to_jsonb(f) order by feature) from admin.feature_counts f),
       'cabinets',count(*),'visits',coalesce(sum(visits),0),'photos',coalesce(sum(photos),0),
-      'upgrades',(select count(*) from admin.journal where (action like 'subscriptions.%' or action='cabinet.tier') and details->>'previous_tier'='basic' and details->>'tier'='pro')) into result from admin.directory;
+      'upgrades',(select count(*) from admin.journal where (action like 'subscriptions.%' or action='cabinet.tier') and details->>'previous_tier'='basic' and details->>'tier'='pro'
+        and cabinet_id in(select id from admin.visible_cabinets))) into result from admin.directory;
   when 'system' then
     select jsonb_build_object('database_bytes',pg_database_size(current_database()),'storage_bytes',coalesce(sum(storage_bytes),0),
-      'cabinets',count(*),'sessions',(select count(*) from glow.sessions where expires_at>now()),
+      'cabinets',count(*),'sessions',(select count(*) from glow.sessions s join glow.accounts a on a.id=s.account_id
+        where s.expires_at>now() and a.cabinet_id in(select id from admin.visible_cabinets)),
+      'observation',(select to_jsonb(o)-'id' from admin.ops_observations o),
+      'owner_name',(select display_name from admin.owners where email=actor),
       'errors',coalesce((select jsonb_agg(to_jsonb(e) order by id desc) from (select * from admin.server_errors order by id desc limit 100)e),'[]'),
-      'flags',coalesce((select jsonb_agg(to_jsonb(f) order by feature) from admin.flags f),'[]'),'settings',(select to_jsonb(s) from admin.settings s)) into result from admin.directory;
+      'flags',coalesce((select jsonb_agg(to_jsonb(f) order by feature) from admin.flags f
+        where f.cabinet_id is null or f.cabinet_id in(select id from admin.visible_cabinets)),'[]'),'settings',(select to_jsonb(s)-'id' from admin.settings s)) into result from admin.directory;
   when 'journal' then
     select coalesce(jsonb_agg(to_jsonb(j)||jsonb_build_object('actor',coalesce(o.display_name,j.actor)) order by j.id desc),'[]')
     into result from admin.journal j left join admin.owners o on o.email=j.actor
@@ -570,6 +946,12 @@ begin
         or (j.action like 'leads.%' and exists(select from admin.leads l where l.id::text=j.target and l.contact like '%@aa-demo.example.test'))
         or (j.action like 'invitations.%' and exists(select from admin.invitations i join glow.cabinets c on c.id=i.used_by
           where i.id::text=j.target and c.panel_kind='training'))));
+  when 'security' then
+    select jsonb_build_object('otp_enabled',o.otp_secret is not null,
+      'sessions',coalesce((select jsonb_agg(jsonb_build_object('id',s.public_id,'started_at',s.started_at,
+        'expires_at',s.expires_at,'current',s.digest=current_setting('admin.session_digest')) order by s.started_at desc)
+        from admin.sessions s where s.owner_id=o.id and s.expires_at>now()),'[]')) into result
+    from admin.owners o where o.email=actor;
   when 'filters' then
     select coalesce(jsonb_agg(to_jsonb(f) order by name),'[]') into result from admin.saved_filters f where owner_email=actor;
   else raise exception 'Неизвестный раздел';
@@ -582,7 +964,7 @@ grant execute on function admin.report(text,uuid) to glow_admin;
 create or replace function admin.policy_for(cab uuid) returns jsonb language sql stable
 set search_path=pg_catalog,pg_temp as $$
   select jsonb_build_object('tier',admin.effective_tier(s.tier,s.status,s.paid_until,s.trial_until,st.downgrade_expired,p.value),
-    'self_tier',st.self_tier,'announcement',st.announcement,'blocked',coalesce(b.blocked,false),'flags',coalesce((
+    'self_tier',st.self_tier,'announcement',st.announcement,'service_name',st.service_name,'owner_contact',st.owner_contact,'blocked',coalesce(b.blocked,false),'flags',coalesce((
       select jsonb_object_agg(feature,rule) from (
         select coalesce(local.feature,global.feature) feature,jsonb_strip_nulls(jsonb_build_object(
           'enabled',coalesce(local.enabled,global.enabled),'tier',coalesce(local.tier,global.tier))) rule

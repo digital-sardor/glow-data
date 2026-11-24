@@ -9,6 +9,8 @@ export type CabinetPolicy = {
   self_tier: boolean;
   blocked: boolean;
   announcement: string;
+  service_name: string;
+  owner_contact: string;
   flags: Partial<Record<FeatureKey, { enabled?: boolean; tier?: Tier }>>;
 };
 

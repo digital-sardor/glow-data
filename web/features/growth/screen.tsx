@@ -19,15 +19,16 @@ export async function GrowthPage({ params }: { params: Promise<{ section?: strin
   const { section = [] } = await params;
   if (section.length > 1) notFound();
   const access = await inCabinet(async sql => {
-    const { tier, flags } = await readCabinetPolicy(sql);
+    const { tier, flags, service_name, owner_contact } = await readCabinetPolicy(sql);
     return {
+      serviceName: service_name || "Glow Data", ownerContact: owner_contact || "",
       start: accessFor("growthStart", tier, flags) === "open",
       share: accessFor("growthShare", tier, flags) === "open",
       tools: accessFor("growthTools", tier, flags) === "open",
     };
   });
   if (!access) redirect(await hadSession() ? "/login?expired=1" : "/login");
-  if (!Object.values(access).some(Boolean)) notFound();
+  if (!access.start && !access.share && !access.tools) notFound();
 
   const search = access.start ? <span className="only-narrow"><GrowthSearchButton /></span> : undefined;
   const current = section[0];
@@ -75,8 +76,9 @@ export async function GrowthPage({ params }: { params: Promise<{ section?: strin
   </div>;
   if (current === "feedback" && access.tools) return <div className="page growth-page">
     <PageHeader actions={search} title="Написать разработчику" back={root} backLabel="Инструменты кабинета" />
-    <Section title="Сообщение" className="growth-editor" description="Сообщение увидит команда Glow Data. Не указывайте данные клиенток.">
+    <Section title="Сообщение" className="growth-editor" description={`Сообщение увидит команда ${access.serviceName}. Не указывайте данные клиенток.`}>
       <FeedbackForm />
+      {access.ownerContact && <p className="small muted">Другой способ связи с разработчиком · {access.ownerContact}</p>}
     </Section>
   </div>;
   if (current) notFound();

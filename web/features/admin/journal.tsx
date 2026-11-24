@@ -1,5 +1,5 @@
-import { ActionLink, Button, Disclosure, Empty, PageHeader, Section } from "../../components/ui";
-import { Diff, EventFeed } from "../../components/ui/insight";
+import { ActionLink, Button, Disclosure, Empty, Icon, PageHeader, Section } from "../../components/ui";
+import { Diff } from "../../components/ui/insight";
 import { readAdmin } from "./data";
 import { DateField, Frame, Pick, Views } from "./parts";
 import {
@@ -29,12 +29,17 @@ const objects: Record<string, string> = {
   flags: "Правило функции",
   settings: "Настройки",
   saved_filters: "Набор фильтров",
+  month_goals: "Цель месяца", task_states: "Дело", touches: "Касание", service_expenses: "Расход сервиса",
+  promotions: "Промокод", ideas: "Идея", ops_observations: "Состояние системы",
 };
 const auth: Record<string, string> = {
   "cabinet.tier": "Косметолог изменил версию",
   "owner.login": "Вход владельца",
   "owner.password": "Установка пароля",
   "owner.logout": "Выход владельца",
+  "owner.profile": "Имя владельца изменено",
+  "owner.otp": "Второй шаг входа изменён",
+  "owner.sessions_end": "Завершение сессий",
   "owner.invite": "Выдана ссылка для установки пароля",
 };
 function describe(row: Journal) {
@@ -61,7 +66,7 @@ export async function JournalScreen({ params }: { params: Record<string, string 
   const kind = ["all", "access"].includes(params.kind || "") ? params.kind! : "changes";
   const sections = { "": "Все разделы", ...objects, owner: "Доступ", cabinet: "Кабинет" };
   const verbs = { "": "Любое действие", insert: "Создание", update: "Изменение", delete: "Удаление",
-    login: "Вход", logout: "Выход", password: "Установка пароля", invite: "Ссылка установки", tier: "Смена версии" };
+    login: "Вход", logout: "Выход", password: "Установка пароля", invite: "Ссылка установки", tier: "Смена версии", otp: "Второй шаг", profile: "Имя владельца", sessions_end: "Завершение сессий" };
   const events = all.filter(event => {
     const [section, verb] = event.action.split(".");
     const local = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tashkent", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(event.occurred_at));
@@ -91,7 +96,7 @@ export async function JournalScreen({ params }: { params: Record<string, string 
       <PageHeader
         title="Журнал"
         subtitle="Кто и когда изменил данные сервиса"
-        actions={<ActionLink href="/admin/system">Настройки</ActionLink>}
+        actions={<a className="btn btn-secondary" href="/admin/log/export" download>Выгрузить журнал</a>}
       >
         <Views
           label="Тип действий"
@@ -114,29 +119,25 @@ export async function JournalScreen({ params }: { params: Record<string, string 
       {!events.length && <Empty title="Действий пока нет" />}
       {Array.from(groups, ([month, rows]) => (
         <Section key={month} title={month} icon="table">
-          <EventFeed
-            label="Действия владельца"
-            items={rows.map((r) => ({
-              when: [
-                day(r.occurred_at),
-                new Date(r.occurred_at).toLocaleTimeString("ru-RU", {
-                  timeZone: "Asia/Tashkent",
-                  hour: "2-digit",
-                  minute: "2-digit",
-                }),
-                r.actor,
-              ].join(" · "),
-              // Значок по смыслу записи: деньги, вход и доступ, подписка — остальное карандашом.
-              icon: r.action.startsWith("payments.") ? "cash" : r.action.startsWith("owner.") || /password|link|login|access/.test(r.action) ? "lock" : r.action.startsWith("subscriptions.") ? "card" : "edit",
-              text: (
-                <>
-                  {describe(r)}
-                  {r.cabinet_id && names.has(r.cabinet_id) && <span> · {names.get(r.cabinet_id)}</span>}
-                  <JournalDiff row={r} />
-                </>
-              ),
-            }))}
-          />
+          <ul className="feed" aria-label="Действия владельца">
+            {rows.map(row => {
+              const icon = row.action.startsWith("payments.") ? "cash" :
+                row.action.startsWith("owner.") ? "lock" : row.action.startsWith("subscriptions.") ? "card" : "edit";
+              const time = new Date(row.occurred_at).toLocaleTimeString("ru-RU", {
+                timeZone: "Asia/Tashkent", hour: "2-digit", minute: "2-digit",
+              });
+              return <li key={row.id}>
+                <span className="feed-mark" aria-hidden="true"><Icon name={icon} /></span>
+                <div className="stack-sm">
+                  <div>
+                    <p className="feed-text">{describe(row)}{row.cabinet_id && names.has(row.cabinet_id) && " · " + names.get(row.cabinet_id)}</p>
+                    <p className="feed-when">{day(row.occurred_at)} · {time} · {row.actor}</p>
+                  </div>
+                  <JournalDiff row={row} />
+                </div>
+              </li>;
+            })}
+          </ul>
         </Section>
       ))}
       {pages > 1 && (
@@ -159,6 +160,12 @@ const fieldLabels: Record<string, string> = { tier: "Версия", status: "С�
   trial_days: "Пробных дней", period_months: "Месяцев в периоде", due_on: "Дата следующего дела",
   invite_only: "По приглашению", self_tier: "Самостоятельная смена версии", downgrade_expired: "Смена версии после срока",
   show_internal: "Показывать служебные", reversal_of: "Обратная запись", tag: "Метка",
+  billing_months: "Оплаченный период, мес.", annual_price_sum: "Цена за год", effective_mrr: "Доход в месяц",
+  loss_reason: "Причина отказа", due_time: "Время", category: "Категория", incurred_on: "Дата расхода",
+  discount: "Скидка, %", valid_until: "Срок действия", medium: "Канал", done: "Сделано", snooze_until: "Отложено до",
+  cabinet_goal: "Цель по кабинетам", income_goal_sum: "Цель по доходу", month: "Месяц", service_name: "Сервис",
+  deployed_at: "Время публикации", deployed_version: "Версия публикации", backup_at: "Резервная копия",
+  vercel_requests: "Вызовы Vercel", vercel_transfer_mb: "Трафик Vercel", measured_on: "Дата замера",
 };
 
 function JournalDiff({ row }: { row: Journal }) {

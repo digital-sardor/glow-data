@@ -7,6 +7,7 @@ export type Tier = keyof typeof tiers;
 export type Cabinet = {
   cabinet_id: string;
   email: string;
+  tag: string;
   panel_kind: "customer" | "internal" | "training";
   owner_name: string | null;
   cabinet_title: string | null;
@@ -45,6 +46,8 @@ export type Payment = {
   method: keyof typeof methods;
   paid_on: string;
   reversal_of: string | null;
+  promo_code?: string;
+  discount_pct?: number;
 };
 export type Message = {
   id: string;
@@ -53,13 +56,18 @@ export type Message = {
   submitted_at: string;
   status: keyof typeof inboxStates;
   note: string;
+  tag: string;
 };
-export type CabinetDetail = Cabinet & { weekly: Week[]; features: string[]; payments: Payment[]; messages: Message[] };
+export type CabinetDetail = Cabinet & { weekly: Week[]; features: string[]; touches: Touch[]; payments: Payment[]; messages: Message[] };
 export type Overview = {
-  metrics: Record<
+  metrics: { mrr_previous: number | null; new_pro_30d: number } & Record<
     | "cabinets"
     | "active_7d"
     | "active_30d"
+    | "previous_active_7d"
+    | "previous_new_30d"
+    | "new_30d"
+    | "registered_yesterday"
     | "new_month"
     | "basic"
     | "pro"
@@ -72,9 +80,13 @@ export type Overview = {
   >;
   funnel: Record<"registered" | "named" | "first_client" | "first_visit" | "returned_week_two", number>;
   weekly: Week[];
+  goals: { cabinet_goal: number; income_goal_sum: number } | null;
+  unread: number;
   todo: {
     kind: "lead" | "cabinet" | "trial" | "overdue" | "message";
     target: string;
+    id: string;
+    source_day: string;
     label: string;
     day: string | null;
   }[];
@@ -94,10 +106,15 @@ export type Lead = {
   source: string;
   stage: keyof typeof stages;
   next_action: string;
+  loss_reason: string;
+  due_time: string | null;
   due_on: string | null;
   note: string;
   cabinet_id: string | null;
 };
+export const contactMedia = { telegram: "Telegram", whatsapp: "WhatsApp", call: "Звонок", email: "Почта", other: "Другое" };
+export type Touch = { id: string; medium: keyof typeof contactMedia; note: string; created_at: string };
+export type LeadDetail = Lead & { touches: Touch[]; history: { action: string; when: string; stage: Lead["stage"] | null }[] };
 export type Invitation = {
   id: string;
   code: string;
@@ -107,11 +124,14 @@ export type Invitation = {
   lead_id: string | null;
   used_by: string | null;
 };
-export type Sales = { leads: Lead[]; invitations: Invitation[]; invite_only: boolean };
+export type Sales = { funnel: Record<"new" | "demo" | "trial" | "paid", number>; leads: Lead[]; invitations: Invitation[]; invite_only: boolean };
 export type Billing = {
   monthly: { month: string; income_sum: number }[];
-  tariffs: { tier: Tier; price_sum: number | null; period_months: number; trial_days: number }[];
+  tariffs: { tier: Tier; price_sum: number | null; annual_price_sum: number | null; period_months: number; trial_days: number }[];
   payments: Payment[];
+  expenses: { id: string; title: string; category: "hosting" | "ads" | "other"; incurred_on: string; amount_sum: number }[];
+  promotions: { id: string; code: string; discount: number; valid_until: string; enabled: boolean }[];
+  churn: { cancelled: number; base: number; lifetime_days: number | null };
   subscriptions: Pick<
     Cabinet,
     "cabinet_id" | "email" | "owner_name" | "cabinet_title" | "tier" | "status" | "paid_until" | "trial_until" | "price_sum" | "period_months"
@@ -133,13 +153,21 @@ export type Product = {
   visits: number;
   photos: number;
   upgrades: number;
+  usage: { cabinet_id: string; features: string[] }[];
+  topics: { tag: string; count: number }[];
+  ideas: { id: string; title: string; status: keyof typeof ideaStates; note: string }[];
 };
+export const ideaStates = { new: "Новая", next: "Запланирована", doing: "В работе", done: "Сделана", declined: "Отложена" };
 export type Flag = {
   id: string;
   cabinet_id: string | null;
   feature: string;
   enabled: boolean | null;
   tier: Tier | null;
+};
+export type OwnerSecurity = {
+  otp_enabled: boolean;
+  sessions: { id: string; started_at: string; expires_at: string; current: boolean }[];
 };
 export type System = {
   database_bytes: number;
@@ -148,7 +176,10 @@ export type System = {
   sessions: number;
   errors: { occurred_at: string; area: string; code: string }[];
   flags: Flag[];
-  settings: { invite_only: boolean; self_tier: boolean; downgrade_expired: boolean; show_internal: boolean; announcement: string };
+  owner_name: string;
+  observation: { deployed_at: string | null; deployed_version: string | null; backup_at: string | null;
+    vercel_requests: number | null; vercel_transfer_mb: number | null; measured_on: string | null };
+  settings: { invite_only: boolean; self_tier: boolean; downgrade_expired: boolean; show_internal: boolean; announcement: string; service_name: string; owner_contact: string; invoice_details: string };
 };
 export type Journal = {
   id: number;
@@ -179,7 +210,7 @@ export const day = (value?: string | null, short = false) =>
     : "—";
 export const addDays = (iso: string, count: number) =>
   new Date(Date.parse(iso.slice(0, 10)) + count * 86400000).toISOString().slice(0, 10);
-export const money = (n: number | null) => (n == null ? "Цена не задана" : n.toLocaleString("ru-RU") + " сум");
+export const money = (n: number | null) => (n == null ? "Цена не задана" : (n < 0 ? "−" : "") + Math.abs(n).toLocaleString("ru-RU") + " сум");
 export const bytes = (n: number) =>
   n < 1024
     ? n + " Б"

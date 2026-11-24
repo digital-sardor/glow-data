@@ -1,0 +1,106 @@
+import assert from "node:assert/strict";
+import { createHmac, randomBytes, randomUUID } from "node:crypto";
+import { rollbackFixture } from "./n3-admin-operations.mjs";
+
+const codeAt = (secret, step) => {
+  const counter = Buffer.alloc(8);
+  counter.writeBigInt64BE(BigInt(step));
+  const hash = createHmac("sha1", Buffer.from(secret, "hex")).update(counter).digest();
+  return String((hash.readUInt32BE(hash[19] & 15) & 0x7fffffff) % 1000000).padStart(6, "0");
+};
+
+await rollbackFixture(async ({ sql, change, cab, email, digest }) => {
+  const report = async (section, id = null) => (await sql`select admin.report(${section},${id}) result`)[0].result;
+  const date = (await report("overview")).weekly.at(-1).week;
+  const fixture = await report("filters");
+  assert.ok(Array.isArray(fixture));
+
+  await change("goal", { cabinet_goal: 9, income_goal_sum: 4000000 });
+  assert.equal((await report("overview")).goals.income_goal_sum, 4000000);
+  await change("lead_import", { id: randomUUID(), rows: [{ name: "Учебная Севара", contact: "@training", source: "Instagram" }] });
+  assert.ok((await report("sales")).leads.some(l => l.name === "Учебная Севара"));
+  const lead = randomUUID();
+  await change("lead", { id: lead, name: "Вымышленный лид", stage: "demo", contact: "@training", due_on: date, due_time: "15:30", next_action: "Показ" });
+  await change("touch", { id: randomUUID(), lead_id: lead, medium: "call", note: "Назначили показ" });
+  const detail = await report("lead", lead);
+  assert.ok(detail.history.some(event => event.action === "leads.created"));
+  assert.equal(detail.touches[0].note, "Назначили показ");
+  assert.equal(detail.due_time, "15:30:00");
+  const task = (await report("overview")).todo.find(t => t.id === lead);
+  assert.equal(task.kind, "lead");
+  await change("task", { kind: task.kind, id: task.id, source_day: task.source_day, done: false });
+  assert.ok((await report("overview")).todo.find(t => t.id === lead).day > date);
+  await change("task", { kind: task.kind, id: task.id, source_day: task.source_day, done: true });
+  assert.ok(!(await report("overview")).todo.some(t => t.id === lead));
+  await change("grant_pro", { cabinet_id: cab });
+  const firstTrial = (await report("cabinet", cab)).trial_until;
+  await change("grant_pro", { cabinet_id: cab });
+  assert.equal((await report("cabinet", cab)).trial_until, firstTrial);
+  const bulk = { id: randomUUID(), ids: [cab] };
+  await change("bulk_trial", bulk);
+  const extended = (await report("cabinet", cab)).trial_until;
+  assert.equal((Date.parse(extended) - Date.parse(firstTrial)) / 86400000, 7);
+  await change("bulk_trial", bulk);
+  assert.equal((await report("cabinet", cab)).trial_until, extended);
+  await change("bulk_tag", { ...bulk, id: randomUUID(), tag: "На сопровождении" });
+  await change("touch", { id: randomUUID(), cabinet_id: cab, medium: "telegram", note: "Сообщение подготовлено" });
+  assert.equal((await report("cabinet", cab)).tag, "На сопровождении");
+  assert.equal((await report("cabinet", cab)).touches.length, 1);
+
+  await change("tariff", { tier: "pro", amount_sum: 250000, price_sum: 250000, annual_price_sum: 2500000, period_months: 1, trial_days: 14 });
+  await change("promotion", { id: randomUUID(), code: "AC_" + randomBytes(4).toString("hex"), discount: 20, valid_until: "2035-02-01", enabled: true });
+  const promo = (await report("payments")).promotions.find(p => p.code.startsWith("AC_") && p.valid_until === "2035-02-01");
+  const renewal = { id: randomUUID(), cabinet_id: cab, tier: "pro", apply_terms: "annual",
+    promo_code: promo.code, amount_sum: 2000000, method: "transfer", paid_on: date };
+  await assert.rejects(sql.savepoint(() => change("payment_renew", { ...renewal, amount_sum: 3 })));
+  await change("payment_renew", renewal);
+  await change("payment_renew", renewal);
+  const renewed = await report("cabinet", cab);
+  assert.equal(renewed.period_months, 12);
+  assert.equal(renewed.price_sum, 2500000);
+  assert.equal(renewed.payments.length, 1);
+  assert.equal(renewed.payments[0].amount_sum, 2000000);
+
+  await change("expense", { id: randomUUID(), title: "Учебный расход", category: "hosting", incurred_on: date, amount_sum: 20000 });
+  assert.ok((await report("payments")).expenses.some(e => e.title === "Учебный расход"));
+  await change("idea", { id: randomUUID(), title: "Тема разработки", status: "next", note: "Проверить сценарий" });
+  assert.ok((await report("product")).ideas.some(i => i.title === "Тема разработки"));
+  await change("settings", { service_name: "Glow Demo", owner_contact: "@glow_demo", invoice_details: "Вымышленные реквизиты" });
+  await change("ops_observation", { deployed_version: "ac-fixture", backup_at: "2026-11-23T10:00", vercel_requests: 10, measured_on: date });
+  const sys = await report("system");
+  assert.equal(sys.settings.invoice_details, "Вымышленные реквизиты");
+  assert.equal(sys.observation.vercel_requests, 10);
+  assert.match(sys.observation.backup_at, /2026-11-23T05:00/);
+
+  const stay = randomBytes(32).toString("hex");
+  const password = randomBytes(32).toString("hex");
+  const secret = randomBytes(20).toString("hex");
+  const step = Math.floor(Date.now() / 30000);
+  await sql`reset role`;
+  assert.equal((await sql`select admin.otp_code(convert_to('12345678901234567890','UTF8'),1) code`)[0].code, "287082");
+  await sql`update admin.owners set password_hash=admin_crypto.crypt(${password},admin_crypto.gen_salt('bf',4)) where email=${email}`;
+  await sql`insert into admin.sessions(digest,owner_id,expires_at) select ${stay},id,now()+interval '1 minute' from admin.owners where email=${email}`;
+  await sql`set local role glow_admin`;
+  assert.equal((await report("security")).sessions.length, 2);
+  assert.equal((await sql`select admin.configure_otp(${password},${secret},${codeAt(secret, step - 1)}) ok`)[0].ok, true);
+  assert.equal((await report("security")).sessions.length, 1);
+  assert.ok((await report("security")).otp_enabled);
+  assert.ok(!JSON.stringify(await report("security")).includes(digest));
+  assert.ok(!JSON.stringify(await report("journal")).includes(secret));
+  const newSession = randomBytes(32).toString("hex");
+  assert.equal((await sql`select admin.sign_in(${email},${password},${newSession}) status`)[0].status, "otp");
+  assert.equal((await sql`select admin.sign_in(${email},${password},${newSession},${codeAt(secret, step)}) status`)[0].status, "ok");
+  assert.equal((await sql`select admin.sign_in(${email},${password},${randomBytes(32).toString("hex")},${codeAt(secret, step)}) status`)[0].status, "otp_invalid");
+  const other = (await report("security")).sessions.find(s => !s.current);
+  await sql`reset role`;
+  const setupToken = randomBytes(32).toString("hex");
+  await sql`select admin.issue_setup(${email},${setupToken})`;
+  await sql`set local role glow_admin`;
+  assert.equal((await sql`select admin.setup(${setupToken},${password},${randomBytes(32).toString("hex")}) ok`)[0].ok, false);
+  await change("sessions_end", { id: other.id });
+  assert.equal((await report("security")).sessions.length, 1);
+  await change("sessions_end", {});
+  assert.equal((await sql`select admin.identity() email`)[0].email, null);
+  await assert.rejects(sql.savepoint(() => report("security")), { code: "42501" });
+});
+console.log("Пульт, продажи, касания, массовые действия, промокод и оплата, расходы, идеи, настройки, коды и сессии проверены.");

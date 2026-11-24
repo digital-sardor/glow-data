@@ -1,18 +1,21 @@
-import { ActionLink, Disclosure, Empty, PageHeader, Section } from "../../components/ui";
+import { ActionLink, Disclosure, Empty, Input, PageHeader, Section } from "../../components/ui";
 import { LineChart } from "../../components/ui/charts";
 import { ActionList, ActionItem } from "../../components/ui/cards";
-import { Brief, KpiStrip, Funnel } from "../../components/ui/insight";
+import { Brief, KpiStrip, Funnel, Goal } from "../../components/ui/insight";
+import { OwnerStart } from "./owner-start";
+import { AdminForm } from "./form";
+import { TaskActions } from "./task-actions";
 import { Frame, ListRow } from "./parts";
 import { readAdmin } from "./data";
 import {
   cabinetUrl,
-  cabinetName,
   ownerLabel,
   type Cabinet,
   day,
   money,
   today,
   type Billing,
+  type Inbox,
   type Overview,
   type Sales,
   type Week,
@@ -76,11 +79,12 @@ export function Activation({ f }: { f: Overview["funnel"] }) {
   );
 }
 export async function OverviewScreen() {
-  const [data, billing, sales, cabs] = await Promise.all([
+  const [data, billing, sales, cabs, inbox] = await Promise.all([
     readAdmin<Overview>("overview"),
     readAdmin<Billing>("payments"),
     readAdmin<Sales>("sales"),
     readAdmin<Cabinet[]>("cabinets"),
+    readAdmin<Inbox>("messages"),
   ]);
   const m = data.metrics;
   const leads = new Map(sales.leads.map((l) => [l.id, l.name])),
@@ -92,29 +96,24 @@ export async function OverviewScreen() {
     overdue: "Оплата просрочена",
     message: "Новое сообщение",
   };
-  const groups = [
-    { key: "money", label: "Деньги", kinds: ["overdue", "trial"], href: "/admin/billing" },
-    { key: "messages", label: "Сообщения", kinds: ["message"], href: "/admin/inbox" },
-    { key: "sales", label: "Продажи", kinds: ["lead"], href: "/admin/sales" },
-    { key: "cabinets", label: "Кабинеты", kinds: ["cabinet"], href: "/admin/cabinets" },
-  ];
   const verbs = { lead: "К лиду", cabinet: "Написать", trial: "Продлить", overdue: "К оплате", message: "Разобрать" };
-  function task(t: Overview["todo"][number], i: number) {
+  function task(t: Overview["todo"][number]) {
     const href = {
-      lead: "/admin/sales?lead=" + t.target,
+      lead: "/admin/sales/leads/" + t.target,
       message: "/admin/inbox?cabinet=" + t.target,
       cabinet: cabinetUrl(t.target) + "#contact",
       trial: cabinetUrl(t.target) + "?edit=subscription#subscription",
-      overdue: "/admin/billing?cabinet=" + t.target + "#payment",
+      overdue: "/admin/billing?cabinet=" + t.target + "&renew=1#payment",
     }[t.kind];
     const cabinet = directory.get(t.target);
     const isRenewal = t.kind === "trial" || t.kind === "overdue";
     return (
       <ActionItem
-        key={i}
+        key={t.kind + t.id + t.source_day}
         icon={t.kind === "message" ? "send" : t.kind === "overdue" ? "debt" : t.kind === "lead" ? "tag" : "clock"}
         tone={t.kind === "overdue" ? "bad" : "accent"}
-        title={t.kind === "lead" ? leads.get(t.target) || t.label : cabinet ? ownerLabel(cabinet) : t.label}
+        title={t.kind === "lead" ? leads.get(t.target) || t.label : cabinet ? ownerLabel(cabinet) : t.label || "Кабинет"}
+        secondary={<TaskActions task={t} />}
         amount={isRenewal ? (cabinet?.price_sum ?? undefined) : undefined}
         amountLabel={t.kind === "overdue" ? "за просроченный период" : "за продление"}
         reason={[reasons[t.kind], t.kind === "cabinet" || t.kind === "lead" ? t.label : "", day(t.day)]
@@ -128,133 +127,67 @@ export async function OverviewScreen() {
       />
     );
   }
+  const now = today();
+  const groups = [
+    { label: "Сегодня", items: data.todo.filter(task => !task.day || task.day <= now) },
+    { label: "На неделе", items: data.todo.filter(task => task.day && task.day > now) },
+  ];
+  const [year, month, date] = now.split("-").map(Number);
+  const pace = date / new Date(Date.UTC(year, month, 0)).getUTCDate();
+  const difference = (value: number, past: number, period: string) =>
+    (value - past > 0 ? "+" : "") + (value - past).toLocaleString("ru-RU") + " " + period;
   return (
     <Frame section="overview">
-      <Brief when="Сегодня">
-        Просроченных подписок {m.overdue} на {money(m.overdue_period_sum)} за один период.
-        Новых сообщений {data.todo.filter(t => t.kind === "message").length}.
-      </Brief>
       <PageHeader
         title="Обзор"
-        subtitle={new Date(today()).toLocaleDateString("ru-RU", {
-          weekday: "long",
-          day: "numeric",
-          month: "long",
-          timeZone: "Asia/Tashkent",
+        subtitle={new Date(now).toLocaleDateString("ru-RU", {
+          weekday: "long", day: "numeric", month: "long", timeZone: "Asia/Tashkent",
         })}
+        actions={<ActionLink href="/admin/sales?lead=new" variant="primary" icon="plus">Новый лид</ActionLink>}
       />
+      <Brief when="Утренняя сводка">
+        Вчера зарегистрировались {m.registered_yesterday}. Просроченных подписок {m.overdue} на {money(m.overdue_period_sum)} за один период.
+        Новых сообщений {data.unread}.
+      </Brief>
+      <KpiStrip label="Сервис сейчас" items={[
+        { label: "Регулярный доход", value: m.mrr_sum.toLocaleString("ru-RU"), unit: "сум", note: m.mrr_previous == null ? "В месяц по активным подпискам" : difference(m.mrr_sum, m.mrr_previous, "сум к началу месяца"), href: "/admin/billing" },
+        { label: "Кабинеты", value: m.cabinets, note: "+" + m.new_30d + " за 30 дней", href: "/admin/cabinets" },
+        { label: "Активны за 7 дней", value: m.active_7d, note: difference(m.active_7d, m.previous_active_7d, "к прошлым 7 дням") },
+        { label: "Новые за 30 дней", value: m.new_30d, note: difference(m.new_30d, m.previous_new_30d, "к прошлым 30 дням") },
+        { label: "На Pro", value: m.pro, note: m.cabinets ? m.new_pro_30d + " новых на Pro за 30 дней" : undefined, href: "/admin/cabinets?set=pro" },
+      ]} />
+      {!m.cabinets && <OwnerStart billing={billing} sales={sales} inbox={inbox} />}
       <div className="adm-cols">
-        <Section
-          title="Сегодня"
-          icon="plan"
-          className="adm-span-rows"
-          count={data.todo.length}
-          description={`Просрочено за один период · ${money(m.overdue_period_sum)}. Новых сообщений · ${data.todo.filter((t) => t.kind === "message").length}.`}
-        >
-          {!data.todo.length && <Empty title="Срочных дел нет" />}
-
-          {groups.map((g) => {
-            const items = data.todo.filter((t) => g.kinds.includes(t.kind));
-            if (!items.length) return null;
-            return (
-              <div key={g.key} className="todo-group">
-                <h3 className="todo-head">
-                  <span>{g.label}</span>
-                  <span className="count">{items.length}</span>
-                </h3>
-                <ActionList label={g.label}>{items.slice(0, 3).map(task)}</ActionList>
-                {items.length > 3 && (
-                  <Disclosure quiet summary={"Ещё " + (items.length - 3)}>
-                    <ActionList label={"Другие дела · " + g.label}>{items.slice(3).map(task)}</ActionList>
-                  </Disclosure>
-                )}
-              </div>
-            );
-          })}
+        <Section title="Дела" icon="plan" className="adm-span-rows" count={data.todo.length}>
+          {!data.todo.length && <Empty title="На ближайшую неделю дел нет" />}
+          {groups.map(group => group.items.length > 0 && <div className="todo-group" key={group.label}>
+            <h3 className="todo-head"><span>{group.label}</span><span className="count">{group.items.length}</span></h3>
+            <ActionList label={group.label}>{group.items.slice(0, 5).map(task)}</ActionList>
+            {group.items.length > 5 && <Disclosure quiet summary={"Ещё " + (group.items.length - 5)}>
+              <ActionList label={"Другие дела · " + group.label}>{group.items.slice(5).map(task)}</ActionList>
+            </Disclosure>}
+          </div>)}
         </Section>
-        <Section
-          title="Деньги"
-          icon="finance"
-          className="adm-first-narrow"
-          action={
-            <ActionLink href="/admin/billing" size="sm" variant="ghost">
-              Оплаты
-            </ActionLink>
-          }
-        >
-          <dl className="money-head">
-            <dt>Регулярный доход в месяц</dt>
-            <dd className="money-big">
-              {m.mrr_sum == null ? (
-                money(null)
-              ) : (
-                <>
-                  {m.mrr_sum.toLocaleString("ru-RU")}
-                  <span className="unit"> сум</span>
-                </>
-              )}
-            </dd>
-          </dl>
-          <p className="money-line">
-            <span>
-              Получено в этом месяце, с оплатами вперёд, <b>{money(m.income_sum)}</b>
-            </span>
-            <span>
-              Долги <b>{money(m.overdue_period_sum)}</b> · не оплатили {m.overdue}{" "}
-              {m.overdue % 10 === 1 && m.overdue % 100 !== 11
-                ? "кабинет"
-                : m.overdue % 10 >= 2 && m.overdue % 10 <= 4 && (m.overdue % 100 < 12 || m.overdue % 100 > 14)
-                  ? "кабинета"
-                  : "кабинетов"}
-            </span>
-          </p>
-          {m.unpriced > 0 && <p className="small muted">Без назначенной цены в расчётах · {m.unpriced}</p>}
-          <div className="adm-wide-only">
-            <IncomeChart months={billing.monthly.slice(-6)} />
-          </div>
+        <Section title="Цели на месяц" icon="line">
+          {data.goals?.cabinet_goal ? <Goal label="Новые кабинеты" value={m.new_month} target={data.goals.cabinet_goal} pace={pace} /> : null}
+          {data.goals?.income_goal_sum ? <Goal label="Получено" value={Math.max(0, m.income_sum)} target={data.goals.income_goal_sum}
+            pace={pace} unit="сум" note={m.income_sum < 0 ? "С учётом возвратов: " + money(m.income_sum) : undefined} /> : null}
+          <Disclosure quiet summary={data.goals ? "Изменить цели" : "Задать цели"}>
+            <AdminForm op="goal" label="Сохранить цели">
+              <Input name="cabinet_goal" label="Новых кабинетов" type="number" min={0} max={2147483647} defaultValue={data.goals?.cabinet_goal ?? 0} required />
+              <Input name="income_goal_sum" label="Получить за месяц, сум" inputMode="numeric" pattern="[0-9]+" defaultValue={data.goals?.income_goal_sum ?? 0} required />
+            </AdminForm>
+          </Disclosure>
         </Section>
-        <Section
-          title="Замолчали"
-          icon="warn"
-          count={data.risk.length}
-          description="Последняя активность была семь дней назад или раньше"
-        >
-          <ul className="list">
-            {data.risk.slice(0, 3).map((c) => (
-              <ListRow
-                key={c.cabinet_id}
-                href={cabinetUrl(c.cabinet_id)}
-                title={cabinetName(c)}
-                sub={day(c.last_active)}
-              />
-            ))}
-          </ul>
-          {data.risk.length > 3 && (
-            <ActionLink href="/admin/cabinets?set=silent" variant="ghost">
-              Все под риском
-            </ActionLink>
-          )}
-          {!data.risk.length && <p className="small muted">Таких кабинетов сейчас нет.</p>}
+        <Section title="Получено по месяцам" icon="finance" action={<ActionLink href="/admin/billing" variant="ghost" size="sm">Оплаты</ActionLink>}>
+          <IncomeChart months={billing.monthly.slice(-6)} />
         </Section>
       </div>
-      <KpiStrip
-        label="Сервис сейчас"
-        items={[
-          { label: "Кабинеты", value: m.cabinets, note: "Новых за месяц · " + m.new_month, href: "/admin/cabinets" },
-          { label: "Активны за 7 дней", value: m.active_7d },
-          { label: "Активны за 30 дней", value: m.active_30d },
-          { label: "На Pro", value: m.pro, href: "/admin/cabinets?set=pro" },
-          { label: "На базовой", value: m.basic, href: "/admin/cabinets?set=basic" },
-        ]}
-      />
+      {m.cabinets > 0 && <OwnerStart billing={billing} sales={sales} inbox={inbox} />}
       <Disclosure summary="Рост и активация кабинетов">
         <div className="adm-cols adm-cols-even">
-          <Section title="Регистрации и активность по неделям" icon="line">
-            <GrowthChart weeks={data.weekly} />
-          </Section>
-          <Section title="Активация" icon="plan">
-            <Activation f={data.funnel} />
-          </Section>
+          <Section title="Регистрации и активность по неделям" icon="line"><GrowthChart weeks={data.weekly} /></Section>
+          <Section title="Активация" icon="plan"><Activation f={data.funnel} /></Section>
         </div>
       </Disclosure>
     </Frame>

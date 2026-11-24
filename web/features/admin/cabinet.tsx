@@ -1,25 +1,19 @@
 import { ActionLink, Disclosure, Empty, Input, PageHeader, Section } from "../../components/ui";
-import { EventFeed, KpiStrip, Steps } from "../../components/ui/insight";
+import { EventFeed, KpiStrip, Reasons, Steps } from "../../components/ui/insight";
 import { features, type FeatureKey } from "../../lib/features";
 import { Activity, Subscription } from "./status";
 import { DateField, Frame, Hidden, ListRow, Pick, TextBox } from "./parts";
 import { AdminForm } from "./form";
 import { GrowthChart } from "./overview";
-import { tiers, states, cabinetName, bytes, day, inboxStates, methods, money, type CabinetDetail } from "./model";
+import { cabinetHealth } from "./health";
+import { Outreach, Touches } from "./outreach";
+import { tiers, states, cabinetName, bytes, day, inboxStates, methods, money, today, type CabinetDetail, type System } from "./model";
 
-function contactLinks(contact: string, name: string) {
-  const number = contact.replace(/[()\s-]/g, ""),
-    phone = /^\+?\d{8,15}$/.test(number) ? number.replace(/^\+/, "") : null;
-  const username = /^(?:@|https:\/\/t\.me\/)([a-zA-Z][\w]{3,31})\/?$/.exec(contact)?.[1];
-  const msg = encodeURIComponent("Здравствуйте" + (name ? ", " + name : "") + "! Пишу по вашему кабинету Glow Data.");
-  return {
-    telegram: username || phone ? "https://t.me/" + (username || "+" + phone) + "?text=" + msg : null,
-    whatsapp: phone ? "https://wa.me/" + phone + "?text=" + msg : null,
-  };
-}
-export function CabinetScreen({ c, editSubscription }: { c: CabinetDetail; editSubscription?: boolean }) {
-  const id = c.cabinet_id,
-    recipient = contactLinks(c.contact?.trim() || "", c.owner_name || "");
+export function CabinetScreen({ c, settings, editSubscription, grantPro }: {
+  c: CabinetDetail; settings: System["settings"]; editSubscription?: boolean; grantPro?: boolean;
+}) {
+  const id = c.cabinet_id;
+  const health = cabinetHealth(c, today());
   return (
     <Frame section="cabinets">
       <PageHeader
@@ -49,6 +43,9 @@ export function CabinetScreen({ c, editSubscription }: { c: CabinetDetail; editS
               { label: "Активность", value: day(c.last_active, true) },
             ]}
           />
+          <Outreach name={c.owner_name || ""} contact={c.contact || ""} suggested={health.template}
+            service={settings.service_name} ownerContact={settings.owner_contact} />
+          <Touches rows={c.touches} id={id} target="cabinet_id" />
           <Section title="Приёмы по неделям" icon="line">
             <GrowthChart cabinet weeks={c.weekly} />
           </Section>
@@ -99,6 +96,10 @@ export function CabinetScreen({ c, editSubscription }: { c: CabinetDetail; editS
           </Section>
         </div>
         <div className="admin-stack adm-first-narrow">
+          <Section title="Здоровье кабинета" icon="check">
+            <Reasons label="Причины оценки" items={health.reasons.length ? health.reasons :
+              [{ text: "Регулярно работает, подписка в порядке", tone: "good" }]} />
+          </Section>
           <Section id="subscription" title="Подписка" icon="card">
             <dl className="facts">
               <div>
@@ -118,6 +119,12 @@ export function CabinetScreen({ c, editSubscription }: { c: CabinetDetail; editS
                 <dd>{day(c.trial_until)}</dd>
               </div>
             </dl>
+            <ActionLink href={"/admin/billing/invoice/" + id} size="sm">Счёт на оплату</ActionLink>
+            {grantPro && c.assigned_tier !== "pro" && (
+              <AdminForm op="grant_pro" label="Выдать Pro" confirmation="Выдать этому кабинету Pro? Оплата при этом не записывается.">
+                <Hidden name="cabinet_id" value={id} />
+              </AdminForm>
+            )}
             <Disclosure summary="Изменить подписку" open={editSubscription}>
               <AdminForm
                 op="subscription"
@@ -125,7 +132,7 @@ export function CabinetScreen({ c, editSubscription }: { c: CabinetDetail; editS
                 confirmation="Применить версию, цену и сроки к этому кабинету?"
               >
                 <Hidden name="cabinet_id" value={id} />
-                <Pick label="Версия" name="tier" values={tiers} value={c.assigned_tier} />
+                <Pick label="Версия" name="tier" values={tiers} value={grantPro ? "pro" : c.assigned_tier} />
                 <Pick
                   label="Статус подписки"
                   name="status"
@@ -165,18 +172,6 @@ export function CabinetScreen({ c, editSubscription }: { c: CabinetDetail; editS
             <p className="small muted">
               {[c.source, c.contact, c.next_action, c.due_on && day(c.due_on)].filter(Boolean).join(" · ")}
             </p>
-            <div className="row">
-              {recipient.telegram && (
-                <ActionLink href={recipient.telegram} target="_blank" rel="noreferrer">
-                  Telegram
-                </ActionLink>
-              )}
-              {recipient.whatsapp && (
-                <ActionLink href={recipient.whatsapp} target="_blank" rel="noreferrer">
-                  WhatsApp
-                </ActionLink>
-              )}
-            </div>
             <Disclosure summary="Изменить заметку и контакт">
               <AdminForm op="cabinet_note" label="Сохранить заметку">
                 <Hidden name="cabinet_id" value={id} />

@@ -4,6 +4,7 @@ import { Field, Icon } from "../../components/ui";
 import { ADMIN_SECTIONS, AdminShell, type AdminSectionKey } from "../../components/ui/admin-shell";
 import { ownerLogout } from "./auth-actions";
 import { inAdmin } from "../../lib/admin-session";
+import { QuickActions } from "./quick-actions";
 import "./workspace.css";
 
 export async function Frame({ section, children }: { section: AdminSectionKey; children: ReactNode }) {
@@ -25,7 +26,7 @@ export async function Frame({ section, children }: { section: AdminSectionKey; c
         </form>
       }
     >
-      <div className="page">{children}</div>
+      <div className="page"><div className="adm-quick"><QuickActions /></div>{children}</div>
     </AdminShell>
   );
 }

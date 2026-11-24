@@ -35,7 +35,7 @@ await rollbackFixture(async({sql,cab,change})=>{
   await change("inbox",{id:feedback,cabinet_id:cab,status:"working",note:"Получено"});
   const report=async(section,id=null)=>(await sql`select admin.report(${section},${id}) value`)[0].value;
   const times={};
-  for(const name of ["overview","cabinets","cabinet","sales","payments","messages","product","system","journal","filters"]) {
+  for(const name of ["overview","cabinets","cabinet","sales","payments","messages","product","system","security","journal","filters"]) {
     const runs=[];
     for(let i=0;i<4;i++) {
       const start=performance.now();
@@ -59,7 +59,7 @@ await rollbackFixture(async({sql,cab,change})=>{
   assert.equal(await report("cabinet",randomUUID()),null);
   const exposure=await sql`select p.proname name from pg_proc p join pg_namespace n on n.oid=p.pronamespace
     where n.nspname='admin' and has_function_privilege(current_user,p.oid,'execute') order by name`;
-  assert.deepEqual(exposure.map(p=>p.name),["change","identity","owner_name","record_error","report","setup","sign_in","sign_out"]);
+  assert.deepEqual(exposure.map(p=>p.name),["change","configure_otp","identity","owner_name","record_error","report","setup","setup","sign_in","sign_in","sign_out"]);
   assert.equal((await sql`select count(*)::int n from pg_class c join pg_namespace n on n.oid=c.relnamespace
     where n.nspname in ('glow','admin') and c.relkind in ('r','v','m','p') and has_any_column_privilege(current_user,c.oid,'select')`)[0].n,0);
   await sql`select set_config('admin.session_digest','',true)`;

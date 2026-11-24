@@ -1,10 +1,11 @@
-import { Disclosure, Empty, PageHeader, Section } from "../../components/ui";
+import { ActionLink, Disclosure, Empty, Input, PageHeader, Section, Tag } from "../../components/ui";
 import { KpiStrip, Shares } from "../../components/ui/insight";
 import { features, type FeatureKey } from "../../lib/features";
 import { readAdmin } from "./data";
-import { Frame } from "./parts";
+import { AdminForm } from "./form";
+import { Frame, Hidden, ListRow, Pick, TextBox } from "./parts";
 import { Activation } from "./overview";
-import { day, type Product, type Overview } from "./model";
+import { cabinetName, cabinetUrl, day, ideaStates, type Cabinet, type Product, type Overview } from "./model";
 const title = (key: string) => features[key as FeatureKey]?.title || key;
 function Cohorts({ cells }: { cells: Product["cohorts"] }) {
   const weeks = new Map<string, Map<number, Product["cohorts"][number]>>();
@@ -59,8 +60,11 @@ function Cohorts({ cells }: { cells: Product["cohorts"] }) {
     </div>
   );
 }
-export async function ProductScreen() {
-  const [p, ov] = await Promise.all([readAdmin<Product>("product"), readAdmin<Overview>("overview")]);
+export async function ProductScreen({ params }: { params: { feature?: string; idea?: string } }) {
+  const [p, ov, cabinets] = await Promise.all([readAdmin<Product>("product"), readAdmin<Overview>("overview"), readAdmin<Cabinet[]>("cabinets")]);
+  const byId = new Map(cabinets.map(c => [c.cabinet_id, c]));
+  const usage = p.usage.filter(row => !params.feature || row.features.includes(params.feature));
+  const idea = p.ideas.find(row => row.id === params.idea);
   const measured = new Set(p.features.map((f) => f.feature));
   const unknown = Object.keys(features).filter((f) => !measured.has(f));
   return (
@@ -75,6 +79,46 @@ export async function ProductScreen() {
           { label: "Переходы с базовой на Pro", value: p.upgrades },
         ]}
       />
+      <div className="adm-cols">
+        <Section title="Кто чем пользуется" icon="table" count={usage.length}
+          description="Сохранённые действия за 30 дней, без деталей приёмов.">
+          <form className="adm-journal-filters" method="get">
+            <Pick name="feature" label="Функция" value={params.feature}
+              values={{ "": "Все измеряемые", ...Object.fromEntries(p.features.map(item => [item.feature, title(item.feature)])) }} />
+            <button type="submit" className="btn">Показать</button>
+          </form>
+          {!usage.length && <Empty title="Действий за 30 дней нет" />}
+          <ul className="list">{usage.slice(0, 15).map(row => {
+            const cabinet = byId.get(row.cabinet_id);
+            return <ListRow key={row.cabinet_id} title={cabinet ? cabinetName(cabinet) : "Кабинет"}
+              href={cabinetUrl(row.cabinet_id)} sub={row.features.map(title).join(" · ")} />;
+          })}</ul>
+          {usage.length > 15 && <Disclosure quiet summary={"Ещё " + (usage.length - 15)}><ul className="list">
+            {usage.slice(15).map(row => {
+              const cabinet = byId.get(row.cabinet_id);
+              return <ListRow key={row.cabinet_id} title={cabinet ? cabinetName(cabinet) : "Кабинет"}
+                href={cabinetUrl(row.cabinet_id)} sub={row.features.map(title).join(" · ")} />;
+            })}
+          </ul></Disclosure>}
+        </Section>
+        <div className="admin-stack">
+          <Section title="О чём просят" icon="send">
+            {p.topics.length ? <ul className="list">{p.topics.map(row => <ListRow key={row.tag} title={row.tag}
+              end={"Просили " + row.count + " раз"} href={"/admin/inbox?tag=" + encodeURIComponent(row.tag)} />)}</ul> :
+              <Empty title="У сообщений пока нет меток" />}
+          </Section>
+          <Section title="Идеи" icon="sparkle" action={<ActionLink href="/admin/product?idea=new#ideas" size="sm">Новая идея</ActionLink>} id="ideas">
+            {(idea || params.idea === "new") && <AdminForm op="idea" label="Сохранить идею" create={!idea} key={params.idea}>
+              {idea && <Hidden name="id" value={idea.id} />}
+              <Input name="title" label="Название идеи" maxLength={200} defaultValue={idea?.title} required />
+              <Pick name="status" label="Статус идеи" values={ideaStates} value={idea?.status ?? "new"} />
+              <TextBox name="note" label="Что нужно сделать" value={idea?.note} />
+            </AdminForm>}
+            <ul className="list">{p.ideas.map(row => <ListRow key={row.id} title={row.title} href={"/admin/product?idea=" + row.id + "#ideas"}
+              end={<Tag>{ideaStates[row.status]}</Tag>} />)}</ul>
+          </Section>
+        </div>
+      </div>
       <div className="adm-cols">
         <Section title="Функции за 30 дней" icon="bars" description={"Доля от всех кабинетов · " + p.cabinets}>
           {p.cabinets ? (

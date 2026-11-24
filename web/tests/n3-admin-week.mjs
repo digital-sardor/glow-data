@@ -6,7 +6,7 @@ import { withAdminBrowser } from "./n3-admin-browser-fixture.mjs";
 await isolatedPanel(async (fixture) => {
   const base = new URL(await fixture.start());
   await withAdminBrowser(
-    async ({ context, report, email }) => {
+    async ({ context, report }) => {
       const ctx = await context(1440);
       let p = await ctx.newPage();
       async function visit(path) {
@@ -149,7 +149,7 @@ await isolatedPanel(async (fixture) => {
       assert.equal((await report("product")).cabinets, 1);
       await visit("/admin/log");
       await p.getByRole("heading", { name: "Журнал", exact: true }).waitFor();
-      await p.getByText(/−?180/).first().waitFor();
+      await p.locator(".feed-text").filter({ hasText: /180/ }).first().waitFor();
       const journal = await report("journal");
       for (const action of [
         "leads.update",
@@ -163,7 +163,7 @@ await isolatedPanel(async (fixture) => {
         "flags.insert",
       ])
         assert.ok(
-          journal.some((r) => r.actor === email && r.action === action),
+          journal.some((r) => r.actor === "Сардор" && r.action === action),
           action,
         );
       assert.ok(confirmed >= 9);

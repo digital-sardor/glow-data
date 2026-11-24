@@ -18,6 +18,7 @@ export async function seedAdminDemo() {
       await sql`select pg_advisory_xact_lock(742167083)`;
       await sql`select set_config('admin.training_seed','on',true)`;
       await sql`update admin.tariffs set price_sum=case when tier='basic' then 90000 else 190000 end where price_sum is null`;
+      await sql`update admin.tariffs set annual_price_sum=case when tier='basic' then 900000 else 1900000 end where annual_price_sum is null`;
       let created=0;
       for (let i=0;i<40;i++) {
         const cab=id("cab/"+i), label=owners[i%8]+" "+families[Math.floor(i/8)], address=email(i);
@@ -74,6 +75,26 @@ export async function seedAdminDemo() {
           values(${id("prospect/"+i)},${owners[i%8]+" "+families[i%5]},${"lead-"+i+"@aa-demo.example.test"},
           ${sources[i%4]},${stage},${i%5<3?"Назначить показ":""},
           case when ${i%5<3} then glow.business_date()+${i%4-1}::int end) on conflict(id) do nothing`;
+      }
+      // Follow-up examples are inserted once, even into the previously loaded training set.
+      for (let i=0;i<15;i++) {
+        if (i%5===0) continue;
+        const lead=id("prospect/"+i);
+        await sql`insert into admin.touches(id,lead_id,medium,note,created_at)
+          values(${id("touch/lead/"+i)},${lead},'call',${i%5===4 ? "Отложили запуск на следующий сезон." :
+            "Обсудили задачу кабинета и формат показа."},now()-make_interval(days=>${i%4+1})) on conflict(id) do nothing`;
+      }
+      for (let i=0;i<40;i++) {
+        if (i%3!==0 || i%11===0 || i%4===1) continue;
+        const cabinet=id("cab/"+i), feedback=id("feedback/"+i);
+        const tag=["Рекомендации","Продление пробного","Расписание"][(i/3)%3];
+        const status=["new","working","resolved"][(i/3)%3];
+        await sql`insert into admin.inbox_states(cabinet_id,id,status,tag)
+          select cabinet_id,id,${status},${tag} from glow.developer_feedback where cabinet_id=${cabinet} and id=${feedback}
+          on conflict(cabinet_id,id) do nothing`;
+        await sql`insert into admin.touches(id,cabinet_id,medium,note,created_at)
+          values(${id("touch/cab/"+i)},${cabinet},'call','Обсудили первые шаги в кабинете.',now()-interval '2 days')
+          on conflict(id) do nothing`;
       }
       return created;
     });

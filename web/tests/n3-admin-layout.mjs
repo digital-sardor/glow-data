@@ -16,6 +16,7 @@ export async function checkAdminLayout(check, pathsToCheck) {
     withAdminBrowser(async ({ context, report }) => {
       const rows = await report("cabinets"),
         card = rows.find((c) => c.email.endsWith("@aa-demo.example.test") && c.cabinet_title && c.visits > 0);
+      const lead = (await report("sales")).leads.find(item => item.contact.endsWith("@aa-demo.example.test"));
       const routes = {
         "/admin": "Обзор",
         "/admin/cabinets": "Кабинеты",
@@ -26,6 +27,9 @@ export async function checkAdminLayout(check, pathsToCheck) {
         "/admin/product": "Продукт",
         "/admin/system": "Система",
         "/admin/log": "Журнал",
+        "/admin/search?q=мята": "Поиск по панели",
+        ["/admin/billing/invoice/" + (card?.cabinet_id || user.id)]: "Счёт на оплату",
+        ...(lead ? { ["/admin/sales/leads/" + lead.id]: lead.name } : {}),
       };
       const paths = pathsToCheck ?? (process.env.N2_LAYOUT_PATHS
         ? process.env.N2_LAYOUT_PATHS.split(",").map(p=>p.trim()).filter(p=>/^\/admin(?:[/?#]|$)/.test(p))

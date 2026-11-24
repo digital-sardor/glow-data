@@ -118,3 +118,43 @@
 .adm-journal-filters > * {
   min-width: 0;
 }
+
+.adm-quick {
+  display: flex;
+  justify-content: flex-end;
+}
+.adm-search {
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg, 16px);
+  background: var(--surface);
+  color: var(--ink);
+  padding: var(--sp-5, 20px);
+  width: min(36rem, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+}
+.adm-search::backdrop { background: rgb(0 0 0 / .38); }
+.adm-search header { justify-content: space-between; }
+#ledger li[data-selected] { background: var(--accent-wash, var(--wash)); }
+
+@media print {
+  body:has(.invoice) { background: white; color: black; }
+  body:has(.invoice) .adm,
+  body:has(.invoice) .adm-main { padding: 0; background: white; }
+  body:has(.invoice) .adm-quick,
+  body:has(.invoice) .adm-print-controls { display: none; }
+  body:has(.invoice) .invoice {
+    color: black;
+    background: white;
+    --ink-2: #222;
+    --ink-3: #333;
+    --line-soft: #ccc;
+  }
+}
+
+.adm-otp-key {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  user-select: all;
+}

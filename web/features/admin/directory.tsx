@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { ActionLink, Empty, Input, PageHeader, Sheet } from "../../components/ui";
+import { ActionLink, Disclosure, Empty, Input, PageHeader, Sheet } from "../../components/ui";
 import { DataTable, type DtColumn, type DtSet } from "../../components/ui/data-table";
 import {
   cabinetName,
@@ -13,11 +13,12 @@ import {
   type FilterSpec,
   type SavedFilter,
 } from "./model";
-import { Clip } from "../../components/ui/insight";
-import { Activity, Subscription } from "./status";
+import { Clip, Health } from "../../components/ui/insight";
+import { Subscription } from "./status";
+import { cabinetHealth } from "./health";
 import { AdminForm } from "./form";
-const search = (c: Cabinet) => [c.cabinet_title, c.owner_name, c.email, c.source].filter(Boolean).join(" ");
-const columns: DtColumn<Cabinet>[] = [
+const search = (c: Cabinet) => [c.cabinet_title, c.owner_name, c.email, c.source, c.tag].filter(Boolean).join(" ");
+const columns = (date: string): DtColumn<Cabinet>[] => [
   {
     key: "name",
     label: "Кабинет",
@@ -25,7 +26,8 @@ const columns: DtColumn<Cabinet>[] = [
     cell: (c) => (
       <>
         <Clip strong text={cabinetName(c)} />
-        <small><Clip text={[c.owner_name || c.email, c.panel_kind === "training" ? "Учебный" : c.panel_kind === "internal" ? "Служебный" : ""].filter(Boolean).join(" · ")} /></small>
+        {c.owner_name && <small><Clip text={c.owner_name} /></small>}
+        <small><Clip text={[c.email, c.panel_kind === "training" ? "Учебный" : c.panel_kind === "internal" ? "Служебный" : ""].filter(Boolean).join(" · ")} /></small>
       </>
     ),
   },
@@ -38,7 +40,8 @@ const columns: DtColumn<Cabinet>[] = [
       <>
         {day(c.last_active, true)}
         <br />
-        <Activity c={c} />
+        <Health value={cabinetHealth(c, date).level} />
+        <small><Clip text={cabinetHealth(c, date).reasons[0]?.text || "Работает регулярно"} /></small>
       </>
     ),
   },
@@ -58,7 +61,6 @@ const columns: DtColumn<Cabinet>[] = [
     ),
   },
   { key: "reg", label: "Регистрация", sort: (c) => c.registered_at || "", cell: (c) => day(c.registered_at) },
-  { key: "email", label: "Почта", sort: (c) => c.email, cell: (c) => <Clip text={c.email} /> },
   { key: "source", label: "Источник", sort: (c) => c.source || "", cell: (c) => c.source || "—" },
 ];
 export function Directory({
@@ -96,6 +98,10 @@ export function Directory({
       label: "Новые за 30 дней",
       test: (c) => !!c.registered_at && c.registered_at.slice(0, 10) >= addDays(date, -29),
     },
+    { key: "risk", label: "Риск", test: (c) => cabinetHealth(c, date).level === "risk" },
+    { key: "watch", label: "Нужно внимание", test: (c) => cabinetHealth(c, date).level === "watch" },
+    { key: "healthy", label: "Работают", test: (c) => cabinetHealth(c, date).level === "good" },
+    { key: "grant", label: "Можно выдать Pro", test: (c) => c.tier !== "pro" && !c.blocked },
   ];
   const sets = [
     ...base,
@@ -145,17 +151,34 @@ export function Directory({
           label="Кабинеты"
           rows={rows}
           rowKey={(c) => c.cabinet_id}
-          columns={columns}
+          columns={columns(date)}
           sets={first ? [first, ...sets.filter((s) => s !== first)] : sets}
           search={search}
           noun={["кабинет", "кабинета", "кабинетов"]}
-          href={(c) => cabinetUrl(c.cabinet_id)}
+          href={(c) => cabinetUrl(c.cabinet_id) + (initial === "grant" ? "?edit=pro#subscription" : "")}
           card={(c) => ({
             title: cabinetName(c),
             sub: c.owner_name || c.email,
-            end: <Activity c={c} />,
-            facts: [<Subscription key="status" c={c} />, "Клиенток " + c.clients, "Приёмов за 30 дней " + c.visits_30d],
+            end: <Health value={cabinetHealth(c, date).level} />,
+            facts: [c.tag && "Метка: " + c.tag, <Subscription key="status" c={c} />, "Клиенток " + c.clients, "Приёмов за 30 дней " + c.visits_30d],
           })}
+          bulk={(picked, clear) => {
+            const ids = picked.map(c => c.cabinet_id).join(",");
+            const trialIds = picked.filter(c => c.status === "trial" || (c.status === "overdue" && c.trial_until && !c.paid_until))
+              .map(c => c.cabinet_id);
+            return <>
+              {trialIds.length > 0 && <AdminForm op="bulk_trial" label={"Продлить пробный на 7 дней · " + trialIds.length}
+                create confirmation="Продлить пробный срок выбранным кабинетам?" onSaved={clear}>
+                <input type="hidden" name="ids" value={trialIds.join(",")} />
+              </AdminForm>}
+              <Disclosure quiet summary="Пометить">
+                <AdminForm op="bulk_tag" label="Поставить метку" create onSaved={clear}>
+                  <input type="hidden" name="ids" value={ids} />
+                  <Input name="tag" label="Метка" maxLength={80} />
+                </AdminForm>
+              </Disclosure>
+            </>;
+          }}
           empty={<Empty title="Таких кабинетов нет">Измените запрос или выберите другой набор.</Empty>}
           onSaveSet={(s) => {
             const parent = saved.find((f) => f.id === s.filter)?.filters;

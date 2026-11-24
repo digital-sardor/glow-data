@@ -1,6 +1,8 @@
 import { ActionLink, Disclosure, Empty, Input, PageHeader, Section } from "../../components/ui";
 import { KpiStrip } from "../../components/ui/insight";
 import { readAdmin } from "./data";
+import { RenewalFields } from "./renewal-fields";
+import { ServiceMoney } from "./service-money";
 import { AdminForm } from "./form";
 import { DateField, Frame, Hidden, ListRow, Pick } from "./parts";
 import { IncomeChart } from "./overview";
@@ -11,7 +13,6 @@ import {
   tiers,
   methods,
   money,
-  cabinetUrl,
   expiry,
   ownerLabel,
   type Cabinet,
@@ -42,6 +43,8 @@ export async function BillingScreen({ params }: { params: Record<string, string 
   const pageSize = 20,
     pages = Math.max(1, Math.ceil(b.payments.length / pageSize)),
     page = Math.min(pages, Math.max(1, Number.parseInt(params.page || "1", 10) || 1));
+  const entryIndex = params.entry ? b.payments.findIndex(p => p.id === params.entry) : -1;
+  const ledgerPage = entryIndex >= 0 ? Math.floor(entryIndex / pageSize) + 1 : page;
   const waiting = [...overdue, ...renew].sort(
     (a, b) =>
       Number(b.status === "overdue") - Number(a.status === "overdue") ||
@@ -52,24 +55,24 @@ export async function BillingScreen({ params }: { params: Record<string, string 
       <ListRow
         key={c.cabinet_id}
         href={
-          c.status === "overdue"
-            ? "/admin/billing?cabinet=" + c.cabinet_id + "&renew=1#payment"
-            : cabinetUrl(c.cabinet_id) + "?edit=subscription#subscription"
+          "/admin/billing?cabinet=" + c.cabinet_id + "&renew=1#payment"
         }
         title={names[c.cabinet_id] || c.email}
-        sub={(c.status === "overdue" ? "Оплачено и продлить" : "Продлить") + " · " + day(expiry(c))}
+        sub={"Оплачено и продлить · " + day(expiry(c))}
         end={money(c.price_sum)}
       />
     );
   }
   function entry(p: Payment) {
     return (
-      <li key={p.id} className="stack-sm">
+      <li key={p.id} className="stack-sm" data-selected={p.id === params.entry ? "" : undefined}>
         <div className="lrow">
           <span className="lrow-main">
             <b className="lrow-title">{money(p.amount_sum)}</b>
             <span className="lrow-sub">
               {names[p.cabinet_id]} · {day(p.paid_on)} · {methods[p.method]}
+              {p.promo_code && " · Код " + p.promo_code.toUpperCase()}
+              {!!p.discount_pct && " · Скидка " + p.discount_pct + "%"}
               {p.reversal_of ? " · Обратная запись" : reversed.has(p.id) ? " · Исправлена" : ""}
             </span>
           </span>
@@ -122,18 +125,14 @@ export async function BillingScreen({ params }: { params: Record<string, string 
             create
           >
             <div className="adm-cols adm-cols-even">
-              <Pick
-                label="Кабинет"
-                name="cabinet_id"
-                values={{ "": "Выберите кабинет", ...choices }}
-                value={params.cabinet}
-                required
-              />
-              <Input label="Сумма, сум" name="amount_sum" inputMode="numeric" pattern="[0-9]+"
-                defaultValue={params.renew ? renewCabinet?.price_sum ?? undefined : undefined} required />
-              {params.renew && renewCabinet && <>
-                <Pick label="Версия" name="tier" values={tiers} value={renewCabinet.assigned_tier} required />
-                <DateField label="Оплачено до" name="paid_until" min={date} required />
+              {params.renew && renewCabinet ? <>
+                <Hidden name="cabinet_id" value={renewCabinet.cabinet_id} />
+                <p>Кабинет · <b>{ownerLabel(renewCabinet)}</b></p>
+                <RenewalFields tier={renewCabinet.assigned_tier} amount={renewCabinet.price_sum} date={date} tariffs={b.tariffs} />
+              </> : <>
+                <Pick label="Кабинет" name="cabinet_id" values={{ "": "Выберите кабинет", ...choices }}
+                  value={params.cabinet} required />
+                <Input label="Сумма, сум" name="amount_sum" inputMode="numeric" pattern="[0-9]+" required />
               </>}
               <Pick label="Способ оплаты" name="method" values={methods} value="transfer" />
               <DateField label="Дата оплаты" name="paid_on" value={date} max={date} required />
@@ -152,7 +151,7 @@ export async function BillingScreen({ params }: { params: Record<string, string 
           )}
         </Section>
         <div className="admin-stack">
-          <Section title="Тарифы" icon="tag">
+          <Section title="Тарифы" id="tariffs" icon="tag">
             {b.tariffs.map((t) => (
               <Disclosure key={t.tier} summary={tiers[t.tier] + " · " + money(t.price_sum)}>
                 <AdminForm
@@ -177,6 +176,8 @@ export async function BillingScreen({ params }: { params: Record<string, string 
                     defaultValue={t.period_months}
                     required
                   />
+                  <Input label="Цена за год, сум" name="annual_price_sum" inputMode="numeric"
+                    pattern="[0-9]+" defaultValue={t.annual_price_sum ?? ""} />
                   <Input
                     label="Пробный срок, дней"
                     name="trial_days"
@@ -205,19 +206,20 @@ export async function BillingScreen({ params }: { params: Record<string, string 
           </Section>
         </div>
       </div>
+      <ServiceMoney billing={b} overview={ov} />
       <Section id="ledger" title="Последние оплаты" icon="cash" count={b.payments.length}>
         {b.payments.length ? (
-          <ul className="list">{b.payments.slice((page - 1) * pageSize, page * pageSize).map(entry)}</ul>
+          <ul className="list">{b.payments.slice((ledgerPage - 1) * pageSize, ledgerPage * pageSize).map(entry)}</ul>
         ) : (
           <Empty title="Пока нет оплат" />
         )}
         {pages > 1 && (
           <div className="row">
-            {page > 1 && <ActionLink href={"/admin/billing?page=" + (page - 1) + "#ledger"}>Новее</ActionLink>}
+            {ledgerPage > 1 && <ActionLink href={"/admin/billing?page=" + (ledgerPage - 1) + "#ledger"}>Новее</ActionLink>}
             <span className="small">
-              Страница {page} из {pages}
+              Страница {ledgerPage} из {pages}
             </span>
-            {page < pages && <ActionLink href={"/admin/billing?page=" + (page + 1) + "#ledger"}>Раньше</ActionLink>}
+            {ledgerPage < pages && <ActionLink href={"/admin/billing?page=" + (ledgerPage + 1) + "#ledger"}>Раньше</ActionLink>}
           </div>
         )}
       </Section>

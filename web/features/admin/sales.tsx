@@ -1,5 +1,5 @@
 import { ActionLink, Disclosure, Empty, Input, PageHeader, Section, Tag } from "../../components/ui";
-import { BoardCard, KpiStrip, Shares, StatusBoard } from "../../components/ui/insight";
+import { BoardCard, Funnel, KpiStrip, StatusBoard } from "../../components/ui/insight";
 import { readAdmin } from "./data";
 import { AdminForm } from "./form";
 import { DateField, Frame, Hidden, Pick, TextBox, Views } from "./parts";
@@ -8,10 +8,10 @@ import { InvitationTerms } from "./invitation-terms";
 import { InviteLink } from "./invite-link";
 import Link from "next/link";
 
-function LeadEditor({ lead }: { lead?: Lead }) {
+export function LeadEditor({ lead }: { lead?: Lead }) {
   return (
     <Section
-      title={lead ? lead.name : "Новый лид"}
+      title={lead ? "Данные лида" : "Новый лид"}
       icon="tag"
       action={
         <ActionLink href="/admin/sales" variant="ghost">
@@ -28,7 +28,9 @@ function LeadEditor({ lead }: { lead?: Lead }) {
           <Pick label="Стадия" name="stage" values={stages} value={lead?.stage || "new"} />
           <Input label="Следующее действие" name="next_action" defaultValue={lead?.next_action} />
           <DateField label="Дата действия" name="due_on" value={lead?.due_on} />
+          <Input label="Время показа или звонка" type="time" name="due_time" defaultValue={lead?.due_time?.slice(0, 5)} />
         </div>
+        <TextBox name="loss_reason" label="Причина отказа" value={lead?.loss_reason} maxLength={500} />
         <TextBox label="Заметка о лиде" name="note" value={lead?.note} />
       </AdminForm>
       {lead && (
@@ -50,9 +52,13 @@ export async function SalesScreen({ params }: { params: Record<string, string | 
     lead = s.leads.find((l) => l.id === params.lead);
   const open = s.leads.filter((l) => l.stage !== "paid" && l.stage !== "lost"),
     paid = s.leads.filter((l) => l.stage === "paid");
-  const sources = new Map<string, number>();
-  for (const l of paid) sources.set(l.source || "Не указан", (sources.get(l.source || "Не указан") || 0) + 1);
-  const names = new Map(b.subscriptions.map((c) => [c.cabinet_id, c.email])),
+  const sources = new Map<string, { paid: number; all: number }>();
+  for (const lead of s.leads) {
+    const source = lead.source || "Не указан";
+    const counts = sources.get(source) ?? { paid: 0, all: 0 };
+    sources.set(source, { all: counts.all + 1, paid: counts.paid + (lead.stage === "paid" ? 1 : 0) });
+  }
+  const names = new Map(b.subscriptions.map((c) => [c.cabinet_id, c.cabinet_title || c.owner_name || "Кабинет"])),
     leads = new Map(s.leads.map((l) => [l.id, l]));
   return (
     <Frame section="sales">
@@ -86,6 +92,12 @@ export async function SalesScreen({ params }: { params: Record<string, string | 
         />
       </PageHeader>
       {(lead || params.lead === "new") && <LeadEditor key={params.lead} lead={lead} />}
+      <Disclosure quiet summary="Вставить список лидов">
+        <AdminForm op="lead_import" label="Добавить список" create confirmation="Добавить лидов из всех строк?">
+          <p className="small muted">Один лид на строку. Имя, контакт и источник через точку с запятой. Источник можно пропустить.</p>
+          <TextBox label="Список лидов" name="rows" required maxLength={8000} />
+        </AdminForm>
+      </Disclosure>
       {params.invite === "new" && (
         <Section title="Новое приглашение" icon="link">
           <AdminForm
@@ -160,7 +172,7 @@ export async function SalesScreen({ params }: { params: Record<string, string | 
                 {s.leads.map((l) => (
                   <tr key={l.id}>
                     <td>
-                      <Link className="btn btn-ghost btn-sm" href={"/admin/sales?view=table&lead=" + l.id}>
+                      <Link className="btn btn-ghost btn-sm" href={"/admin/sales/leads/" + l.id}>
                         {l.name}
                       </Link>
                     </td>
@@ -191,7 +203,7 @@ export async function SalesScreen({ params }: { params: Record<string, string | 
                   due={
                     l.due_on && open.includes(l) && l.due_on <= date ? (l.due_on < date ? "late" : "today") : undefined
                   }
-                  href={"/admin/sales?lead=" + l.id}
+                  href={"/admin/sales/leads/" + l.id}
                 />
               )),
           }))}
@@ -210,16 +222,6 @@ export async function SalesScreen({ params }: { params: Record<string, string | 
               },
             ]}
           />
-          {paid.length > 0 && (
-            <Shares
-              label="Источники оплативших лидов"
-              rows={Array.from(sources, ([key, count]) => ({
-                key,
-                label: key + " · " + count,
-                value: Math.round((100 * count) / paid.length),
-              })).sort((a, b) => b.value - a.value)}
-            />
-          )}
         </Section>
         <Section title="Регистрация" icon="lock">
           <p>{s.invite_only ? "Только по приглашению" : "Открыта всем"}</p>
@@ -239,6 +241,15 @@ export async function SalesScreen({ params }: { params: Record<string, string | 
           </Disclosure>
         </Section>
       </div>
+      <Section title="Конверсия по источникам" icon="bars">
+        <dl className="facts">{[...sources].sort(([, a], [, b]) => b.paid - a.paid).map(([name, n]) =>
+          <div key={name}><dt>{name}</dt><dd>{n.paid} из {n.all} оплатили · {Math.round(100 * n.paid / n.all)}%</dd></div>)}</dl>
+        <Funnel label="Воронка продаж" steps={(["new", "demo", "trial", "paid"] as const).map(key => ({
+          label: { new: "Лиды", demo: "Дошли до показа", trial: "Попробовали", paid: "Оплатили" }[key],
+          value: s.funnel[key],
+        }))} />
+        <p className="small muted">Число лидов, дошедших до каждой стадии. Следующая стадия включает предыдущие.</p>
+      </Section>
     </Frame>
   );
 }

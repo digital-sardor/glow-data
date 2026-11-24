@@ -8,6 +8,7 @@ export function OwnerAuthForm({ setup = false }: { setup?: boolean }) {
   const [message, action, pending] = useActionState(setup ? ownerSetup : ownerLogin, "");
   const [token, setToken] = useState("");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   useEffect(() => {
     if (setup && window.location.hash) {
       setToken(window.location.hash.slice(1));
@@ -23,9 +24,14 @@ export function OwnerAuthForm({ setup = false }: { setup?: boolean }) {
         <label htmlFor="owner-email">Почта владельца</label><input id="owner-email" type="email" name="email"
           value={email} onChange={e => setEmail(e.target.value)} maxLength={254} autoComplete="username" required /></div>}
       <div className="field"><label htmlFor="owner-password">{setup ? "Новый пароль" : "Пароль"}</label>
-        <input id="owner-password" type="password" name="password" minLength={12} maxLength={128}
+        <input id="owner-password" type="password" name="password" value={password} onChange={event => setPassword(event.target.value)} minLength={12} maxLength={128}
           autoComplete={setup ? "new-password" : "current-password"} required />
         {setup && <p className="field-hint">От 12 до 128 символов.</p>}</div>
+      <div className="field"><label htmlFor="owner-code">Код аутентификатора</label>
+        <input id="owner-code" name="code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code"
+          aria-describedby="owner-code-hint" />
+        <p className="field-hint" id="owner-code-hint">Заполните, если включали второй шаг.</p>
+      </div>
       {message && <Notice error>{message}</Notice>}
       <button className="btn btn-primary btn-lg btn-block" disabled={pending}>{setup ? "Сохранить пароль и войти" : "Войти"}</button>
     </form></div></main>;
