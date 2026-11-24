@@ -1,6 +1,7 @@
 import type { ModuleSlots } from "../tier/slots";
 import { CalendarSettings, calendarPreview } from "./calendar-settings";
 import { AppointmentSchedule } from "./appointment";
+import { AppointmentCourse } from "./appointment-course";
 import { ClientWaiting, ScheduleWaitlist, waitlistPreview } from "./planning";
 import { WorkplaceAppointment, WorkplaceSettings, workplacesPreview } from "./workplace-ui";
 import { ScheduleSettings } from "./settings";
@@ -25,6 +26,8 @@ export const slots: ModuleSlots = {
   appointment: [
     { feature: "schedule", Component: AppointmentSchedule },
     { feature: "workplaces", Component: WorkplaceAppointment },
+    // Закрытый приём курса: «Записать весь курс» одной строкой (K, 24.11).
+    { feature: "courseBooking", Component: AppointmentCourse },
   ],
   settingsSchedule: [
     { feature: "schedule", Component: ScheduleSettings },
