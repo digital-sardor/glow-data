@@ -158,3 +158,53 @@
   overflow-wrap: anywhere;
   user-select: all;
 }
+
+/* Рабочий экран владельца на телефоне. */
+.adm-mobile,
+.dt-select-start,
+.dt-select-stop {
+  display: none;
+}
+.adm-desktop:has(> .board),
+.adm-overview-summary,
+.adm-overview-numbers {
+  display: contents;
+}
+@media (max-width: 480px) {
+  .adm .adm-mobile { display: block; }
+  .adm .adm-desktop { display: none; }
+
+  .adm .dt-select-start,
+  .adm .dt-select-stop { display: inline-flex; justify-self: start; min-height: var(--h-touch); }
+  .adm .dt-tools:has(> .dt-select-start) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--s-2);
+  }
+  .adm .dt-tools:has(> .dt-select-start) > .dt-sets { grid-column: 1 / -1; }
+  .adm [data-compact-selection="off"] :is(.dt-check, .dt-pick, .dt-bulk) { display: none; }
+  .adm [data-compact-selection="off"] .dt-cards > li[data-pick] { display: block; padding-inline-start: 0; }
+  .adm [data-compact-selection] .dt-card {
+    column-gap: var(--s-2);
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    padding-block: var(--s-2);
+  }
+  .adm [data-compact-selection="off"] .dt-cards > li[data-pick] > .dt-card { padding-inline-start: var(--s-4); }
+  .adm [data-compact-selection] .dt-card-sub { grid-column: 1; }
+  .adm [data-compact-selection] .dt-card-end { grid-row: 1 / span 2; align-self: stretch; align-content: center; }
+  .adm [data-compact-selection] .dt-card-facts { display: none; }
+  .adm .adm-directory-state { text-align: end; font-size: var(--t-xs); font-variant-numeric: tabular-nums; }
+  .adm .adm-directory-state > span + span { display: block; white-space: nowrap; }
+
+  .adm-overview-columns { display: contents; }
+  .adm .page:has(> .adm-overview-columns) { reading-flow: grid-order; }
+  .adm-overview-tasks { order: 1; }
+  .adm-overview-summary { display: block; order: 2; }
+  .adm-overview-numbers { display: block; order: 3; }
+  .adm-overview-columns > .stack { order: 4; }
+  .adm-overview-columns + .disclosure { order: 5; }
+
+  .adm-sales-stages .board { gap: var(--s-3); }
+  .adm-sales-stages .board-col { gap: var(--s-2); }
+  .adm-sales-stages .board-more { display: flex; align-items: center; min-height: var(--h-touch); }
+}

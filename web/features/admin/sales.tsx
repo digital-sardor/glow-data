@@ -59,6 +59,23 @@ export async function SalesScreen({ params }: { params: Record<string, string | 
     lead = s.leads.find((l) => l.id === params.lead);
   const open = s.leads.filter((l) => l.stage !== "paid" && l.stage !== "lost"),
     paid = s.leads.filter((l) => l.stage === "paid");
+  const overdue = (lead: Lead) => !!(lead.due_on && lead.due_on < date && open.includes(lead));
+  const byUrgency = (a: Lead, b: Lead) => Number(overdue(b)) - Number(overdue(a))
+    || (overdue(a) && overdue(b) ? a.due_on!.localeCompare(b.due_on!) : 0);
+  const stageColumns = (mobile: boolean) => Object.entries(stages).map(([key, label]) => {
+    const leads = s.leads.filter(l => l.stage === key);
+    if (mobile) leads.sort(byUrgency);
+    return {
+      key, label, more: mobile ? "/admin/sales?view=table" : undefined,
+      items: leads.map(l => (
+        <BoardCard key={l.id} title={l.name}
+          sub={[l.source, l.contact && !l.contact.includes("@") ? l.contact : null].filter(Boolean).join(" · ") || "Источник не указан"}
+          next={[l.next_action, l.due_on && day(l.due_on)].filter(Boolean).join(" · ") || undefined}
+          due={overdue(l) ? "late" : l.due_on === date && open.includes(l) ? "today" : undefined}
+          href={"/admin/sales/leads/" + l.id} />
+      )),
+    };
+  });
   const sources = new Map<string, { paid: number; all: number }>();
   for (const lead of s.leads) {
     const source = lead.source || "Не указан";
@@ -194,27 +211,10 @@ export async function SalesScreen({ params }: { params: Record<string, string | 
           </div>
         </Section>
       ) : (
-        <StatusBoard
-          label="Лиды по статусам"
-          columns={Object.entries(stages).map(([key, label]) => ({
-            key,
-            label,
-            items: s.leads
-              .filter((l) => l.stage === key)
-              .map((l) => (
-                <BoardCard
-                  key={l.id}
-                  title={l.name}
-                  sub={[l.source, l.contact && !l.contact.includes("@") ? l.contact : null].filter(Boolean).join(" · ") || "Источник не указан"}
-                  next={[l.next_action, l.due_on && day(l.due_on)].filter(Boolean).join(" · ") || undefined}
-                  due={
-                    l.due_on && open.includes(l) && l.due_on <= date ? (l.due_on < date ? "late" : "today") : undefined
-                  }
-                  href={"/admin/sales/leads/" + l.id}
-                />
-              )),
-          }))}
-        />
+        <>
+          <div className="adm-desktop"><StatusBoard label="Лиды по статусам" columns={stageColumns(false)} /></div>
+          <div className="adm-mobile adm-sales-stages"><StatusBoard label="Лиды по статусам" columns={stageColumns(true)} /></div>
+        </>
       )}
       <div className="adm-cols adm-cols-even">
         <Section title="Итоги продаж" icon="bars">

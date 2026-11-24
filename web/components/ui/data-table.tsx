@@ -17,18 +17,19 @@ export type DtColumn<T> = {
 };
 export type DtSet<T> = { key: string; label: string; test: (row: T) => boolean; sort?: { key: string; dir: "asc" | "desc" }; saved?: boolean };
 
-export function DataTable<T>({ rows, rowKey, columns, sets, search, href, card, label, noun = ["строка", "строки", "строк"], onSaveSet, empty, pageSize = 25, bulk, placeholder = "Имя, кабинет, почта или город", visibleSets = 6 }: {
+export function DataTable<T>({ rows, rowKey, columns, sets, search, href, card, label, noun = ["строка", "строки", "строк"], onSaveSet, empty, pageSize = 25, bulk, compactSelection = false, placeholder = "Имя, кабинет, почта или город", visibleSets = 6 }: {
   rows: T[]; rowKey: (row: T) => string; columns: DtColumn<T>[];
   /** Первый набор — «Все». */ sets: DtSet<T>[];
   /** Текст, по которому ищет поле поиска. */ search?: (row: T) => string;
   href?: (row: T) => string;
-  /** Вид строки на телефоне. */ card: (row: T) => { title: ReactNode; sub: ReactNode; end?: ReactNode; facts?: ReactNode[] };
+  /** Вид строки на телефоне. */ card: (row: T) => { title: ReactNode; sub: ReactNode; end?: ReactNode; facts?: ReactNode[]; selectionLabel?: string };
   label: string; noun?: [string, string, string];
   onSaveSet?: (set: { filter: string; sort: { key: string; dir: "asc" | "desc" } | null; query: string }) => void;
   empty?: ReactNode;
   /** Сколько строк показать сразу; остальные — кнопкой «Показать ещё» (длинный список не превращается в ленту). */ pageSize?: number;
   /** Действия над несколькими строками: появляется столбец выбора и полоса действий над таблицей. */
   bulk?: (picked: T[], clear: () => void) => ReactNode;
+  compactSelection?: boolean;
   placeholder?: string;
   /** Сколько наборов видно сразу; остальные — под «Ещё». */ visibleSets?: number;
 }) {
@@ -55,6 +56,7 @@ export function DataTable<T>({ rows, rowKey, columns, sets, search, href, card, 
   const pick = (item: DtSet<T>) => { setSetKey(item.key); setLimit(pageSize); if (item.sort) setSort(item.sort); };
   const toggleSort = (key: string) => setSort(prev => prev?.key === key ? { key, dir: prev.dir === "asc" ? "desc" : "asc" } : { key, dir: "desc" });
   const word = (n: number) => { const a = n % 10, b = n % 100; return a === 1 && b !== 11 ? noun[0] : a >= 2 && a <= 4 && (b < 12 || b > 14) ? noun[1] : noun[2]; };
+  const [selecting, setSelecting] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(() => new Set());
   const pickedRows = rows.filter(row => picked.has(rowKey(row)));
   const flip = (key: string) => setPicked(prev => { const next = new Set(prev); if (next.has(key)) next.delete(key); else next.add(key); return next; });
@@ -70,10 +72,12 @@ export function DataTable<T>({ rows, rowKey, columns, sets, search, href, card, 
   const moreSets = sets.filter(item => !mainSets.includes(item));
   const changed = query.trim() !== "" || (sort && (sort.key !== active?.sort?.key || sort.dir !== active?.sort?.dir));
 
-  return <div className="dt">
+  return <div className="dt" data-compact-selection={bulk && compactSelection ? (selecting ? "on" : "off") : undefined}>
     <div className="dt-tools">
       {search && <label className="dt-search"><Icon name="search" /><span className="visually-hidden">Поиск</span>
         <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={placeholder} /></label>}
+      {bulk && compactSelection && !selecting && shown.length > 0 &&
+        <button type="button" className="btn btn-ghost dt-select-start" onClick={() => setSelecting(true)}>Выбрать</button>}
       <div className="dt-sets" role="group" aria-label="Наборы">
         {mainSets.map(chip)}
         {moreSets.length > 0 && <details className="dt-more-sets">
@@ -84,6 +88,10 @@ export function DataTable<T>({ rows, rowKey, columns, sets, search, href, card, 
           <Icon name="plus" />Сохранить набор</button>}
       </div>
     </div>
+    {bulk && compactSelection && selecting && <button type="button" className="btn btn-ghost dt-select-stop" onClick={() => {
+      setSelecting(false);
+      setPicked(new Set());
+    }}>Закончить выбор</button>}
     {bulk && pickedRows.length > 0
       ? <div className="dt-bulk" role="region" aria-label="Действия с выбранными"><b>Выбрано {pickedRows.length}</b><div className="row">{bulk(pickedRows, () => setPicked(new Set()))}</div>
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPicked(new Set())}>Снять выбор</button></div>
@@ -115,7 +123,7 @@ export function DataTable<T>({ rows, rowKey, columns, sets, search, href, card, 
             {view.end && <span className="dt-card-end">{view.end}</span>}
             {view.facts && <span className="dt-card-facts">{view.facts.map((fact, index) => <span key={index}>{fact}</span>)}</span>}
           </>;
-          return <li key={rowKey(row)} data-pick={bulk ? "" : undefined}>{bulk && pick1(row, typeof view.title === "string" ? view.title : rowKey(row))}{href ? <Link className="dt-card" href={href(row)} prefetch={false}>{body}</Link> : <div className="dt-card">{body}</div>}</li>;
+          return <li key={rowKey(row)} data-pick={bulk ? "" : undefined}>{bulk && pick1(row, view.selectionLabel ?? (typeof view.title === "string" ? view.title : rowKey(row)))}{href ? <Link className="dt-card" href={href(row)} prefetch={false}>{body}</Link> : <div className="dt-card">{body}</div>}</li>;
         })}
       </ul>
     </div>}

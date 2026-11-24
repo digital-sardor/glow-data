@@ -145,21 +145,23 @@ export async function OverviewScreen() {
         })}
         actions={<ActionLink href="/admin/sales?lead=new" variant="primary" icon="plus">Новый лид</ActionLink>}
       />
-      <Brief when="Утренняя сводка">
+      <div className="adm-overview-summary"><Brief when="Утренняя сводка">
         {m.registered_yesterday ? <>Вчера {plural(m.registered_yesterday, "зарегистрировался", "зарегистрировались", "зарегистрировались")} <b>{m.registered_yesterday} {plural(m.registered_yesterday, "кабинет", "кабинета", "кабинетов")}</b>. </> : "Вчера новых регистраций не было. "}
         {m.overdue ? <>Не оплатили <b>{m.overdue} {plural(m.overdue, "кабинет", "кабинета", "кабинетов")}</b> — это <b>{money(m.overdue_period_sum)}</b> за один период. </> : "Просроченных оплат нет. "}
         {data.unread ? <>Ждут ответа <b>{data.unread} {plural(data.unread, "сообщение", "сообщения", "сообщений")}</b>.</> : "Новых сообщений нет."}
       </Brief>
-      <KpiStrip label="Сервис сейчас" items={[
+      </div>
+      <div className="adm-overview-numbers"><KpiStrip label="Сервис сейчас" items={[
         { label: "Регулярный доход", value: m.mrr_sum.toLocaleString("ru-RU"), unit: "сум", note: m.mrr_previous == null ? "В месяц по активным подпискам" : difference(m.mrr_sum, m.mrr_previous, "сум к началу месяца"), href: "/admin/billing" },
         { label: "Кабинеты", value: m.cabinets, note: "+" + m.new_30d + " за 30 дней", href: "/admin/cabinets" },
         { label: "Активны за 7 дней", value: m.active_7d, note: difference(m.active_7d, m.previous_active_7d, "к прошлым 7 дням") },
         { label: "Новые за 30 дней", value: m.new_30d, note: difference(m.new_30d, m.previous_new_30d, "к прошлым 30 дням") },
         { label: "На Pro", value: m.pro, note: m.cabinets ? m.new_pro_30d + " новых на Pro за 30 дней" : undefined, href: "/admin/cabinets?set=pro" },
       ]} />
-      {!m.cabinets && <OwnerStart billing={billing} sales={sales} inbox={inbox} />}
-      <div className="adm-cols">
-        <Section title="Дела" icon="plan" count={data.todo.length}>
+      </div>
+      {!m.cabinets && <div className="adm-overview-numbers"><OwnerStart billing={billing} sales={sales} inbox={inbox} /></div>}
+      <div className="adm-cols adm-overview-columns">
+        <Section className="adm-overview-tasks" title="Дела" icon="plan" count={data.todo.length}>
           {!data.todo.length && <Empty title="На ближайшую неделю дел нет" />}
           {groups.map(group => group.items.length > 0 && <div className="todo-group" key={group.label}>
             <h3 className="todo-head"><span>{group.label}</span><span className="count">{group.items.length}</span></h3>

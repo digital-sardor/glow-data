@@ -1,11 +1,11 @@
 "use client";
 import { useState } from "react";
-import { ActionLink, Disclosure, Empty, Input, PageHeader, Sheet } from "../../components/ui";
+import { ActionLink, Disclosure, Empty, Input, PageHeader, Sheet, Tag } from "../../components/ui";
 import { DataTable, type DtColumn, type DtSet } from "../../components/ui/data-table";
 import {
   cabinetName,
   cabinetUrl,
-  bytes,
+  money,
   day,
   expiry,
   addDays,
@@ -18,6 +18,9 @@ import { Subscription } from "./status";
 import { cabinetHealth } from "./health";
 import { AdminForm } from "./form";
 const search = (c: Cabinet) => [c.cabinet_title, c.owner_name, c.email, c.source, c.tag].filter(Boolean).join(" ");
+const compactStatus = {
+  trial: "Пробный", active: "Оплачен", overdue: "Просрочен", cancelled: "Отменён", none: "Без подписки",
+};
 const columns = (date: string): DtColumn<Cabinet>[] => [
   {
     key: "name",
@@ -140,10 +143,23 @@ export function Directory({
           search={search}
           noun={["кабинет", "кабинета", "кабинетов"]}
           href={(c) => cabinetUrl(c.cabinet_id) + (initial === "grant" ? "?edit=pro#subscription" : "")}
+          compactSelection
           card={(c) => ({
-            title: cabinetName(c),
-            sub: [c.owner_name || c.email, cabinetHealth(c, date).reasons[0]?.text].filter(Boolean).join(" · "),
-            end: <Health value={cabinetHealth(c, date).level} />,
+            selectionLabel: cabinetName(c),
+            title: <><span className="adm-desktop">{cabinetName(c)}</span><span className="adm-mobile"><Clip strong text={cabinetName(c)} /></span></>,
+            sub: <>
+              <span className="adm-desktop">{[c.owner_name || c.email, cabinetHealth(c, date).reasons[0]?.text].filter(Boolean).join(" · ")}</span>
+              <span className="adm-mobile"><Clip text={c.owner_name || c.email} /></span>
+            </>,
+            end: <>
+              <span className="adm-desktop"><Health value={cabinetHealth(c, date).level} /></span>
+              <span className="adm-mobile adm-directory-state">
+                <Tag tone={c.blocked || c.status === "overdue" ? "bad" : c.status === "active" ? "good" : "neutral"}>
+                  {c.blocked ? "Закрыт" : compactStatus[c.status]}
+                </Tag>
+                {c.status === "overdue" && c.price_sum != null && <span>{money(c.price_sum)}</span>}
+              </span>
+            </>,
             facts: [<Subscription key="status" c={c} />, c.visits_30d + " приёмов за 30 дн.", c.tag && "Метка: " + c.tag],
           })}
           bulk={(picked, clear) => {
