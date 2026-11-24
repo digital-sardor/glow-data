@@ -32,7 +32,7 @@ export function CabinetScreen({ c, settings, editSubscription, grantPro }: {
           <Activity c={c} />
         </div>
       </PageHeader>
-      <div className="adm-cols">
+      <div className="adm-cols" data-phone-order="">
         <div className="admin-stack">
           <KpiStrip
             label="Использование"

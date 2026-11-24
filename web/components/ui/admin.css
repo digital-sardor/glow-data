@@ -506,9 +506,41 @@ a.board-more { color: var(--accent-ink); }
 /* ---------- круг Q2-2: телефон ---------- */
 /* Вкладки не рвутся посреди слова («Состоян/ие»): полоса прокручивается вбок. */
 .adm .seg a, .adm .seg button { white-space: nowrap; }
-/* Полоса цифр на телефоне — одна строка с прокруткой вбок, чтобы «Дела» были ближе к верху. */
+
+/* ---------- круг Q3: только телефон ---------- */
 @container page (max-width: 639px) {
-  .kpi-strip { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 46%; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }
-  .kpi-strip > * { scroll-snap-align: start; }
-  .kpi-strip > :last-child:nth-child(odd) { grid-column: auto; }
+  /* Колонки доски по своей высоте: короткая колонка не тянется до самой длинной, под доской нет пустоты. */
+  .board { align-items: start; }
+  /* Карточка кабинета в списке: метка состояния только у имени, подпись на всю ширину. */
+  .dt-card-end { grid-row: 1; align-content: start; }
+  .dt-card-sub { grid-column: 1 / -1; }
+  /* Карточка кабинета: сначала состояние и подписка, потом цифры, что написать и касания, потом остальное. */
+  .adm-cols[data-phone-order] > .admin-stack { display: contents; }
+  .adm-cols[data-phone-order] > .adm-first-narrow > :nth-child(-n+2) { order: -3; }
+  .adm-cols[data-phone-order] > .admin-stack:not(.adm-first-narrow) > :nth-child(-n+3) { order: -2; }
+  .adm-cols[data-phone-order] > .adm-first-narrow > :nth-child(n+3) { order: -1; }
+  /* Кнопки формы на всю ширину: легче попасть большим пальцем. */
+  .adm-main .ui-section form > .btn, .adm-main .ui-section form > .row > .btn:only-child { width: 100%; }
+}
+@container page (max-width: 639px) {
+  /* Строка с суммой и кнопкой: имя на всю ширину, сумма и кнопка — второй строкой (имя не рвётся на три строки). */
+  .adm .list .lrow:has(> .lrow-end .btn) { flex-wrap: wrap; row-gap: 6px; }
+  .adm .list .lrow:has(> .lrow-end .btn) > .lrow-main { flex-basis: 100%; }
+  .adm .list .lrow:has(> .lrow-end .btn) > .lrow-end { width: 100%; justify-content: space-between; }
+  /* «Исправить» у каждой оплаты — тихий серый, а не синий: десять синих ссылок подряд спорили с суммами. */
+  .adm .ledger-row .disclosure-quiet:not([open]) > summary { color: var(--ink-3); }
+  .adm .ledger-row { padding-bottom: 6px; }
+}
+@container page (max-width: 639px) {
+  /* Q3 по критикам: полоса цифр — сетка 2×2 без прокрутки вбок, ячейки плотнее. */
+  .kpi-strip > div, .kpi-strip > a { padding: 12px 14px; }
+  /* Доска продаж на телефоне — стадии одна под другой, без обрезанной второй колонки. */
+  .board { grid-auto-flow: row; grid-auto-columns: auto; overflow: visible; scroll-snap-type: none; margin-inline: 0; padding-inline: 0; }
+  .board-col:not(:has(.board-card)) { padding-block: 8px; }
+  /* Наборы-фильтры переносятся, а не уходят за край. */
+  .dt-sets { flex-wrap: wrap; overflow: visible; margin-inline: 0; padding-inline: 0; mask-image: none; }
+  /* Карточка кабинета: подписка выше здоровья. */
+  .adm-cols[data-phone-order] > .adm-first-narrow > :nth-child(2) { order: -4; }
+  /* Сумма слева, кнопка «Оплачено» у правого края. */
+  .adm .list .lrow:has(> .lrow-end .btn) > .lrow-end > .row { width: 100%; justify-content: space-between; }
 }
