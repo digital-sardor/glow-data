@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const config: NextConfig = {
   agentRules: false,
+  // `npm run fast` builds the production copy into its own folder, so it never collides with `next dev`.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   // The dev badge sits over the phone tab bar and blocks taps in browser tests.
   devIndicators: false,
   outputFileTracingRoot: __dirname,

@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "fast": "NEXT_DIST_DIR=.next-fast next build && NEXT_DIST_DIR=.next-fast next start -p 3100",
     "typecheck": "next typegen && tsc --noEmit",
     "test:isolation": "node --env-file=.env.local tests/isolation.mjs",
     "test:domain": "sh tests/domain.sh",
