@@ -14,8 +14,9 @@ export function GrowthChart({weeks, cabinet=false}: {weeks:Week[]; cabinet?:bool
       : [{label:"Работали",color:"var(--s1)",values:rows.map(w=>w.active)}, {label:"Зарегистрировались",color:"var(--s3)",values:rows.map(w=>w.registrations)}]}/>;
 }
 export function IncomeChart({months}: {months:Billing["monthly"]}) {
+  if (months.some(m=>m.income_sum<0)) return <ul className="list">{months.map(m=><ListRow key={m.month} title={day(m.month).slice(3)} end={money(m.income_sum)}/>)}</ul>;
   return <LineChart labels={months.map(m=>new Date(m.month).toLocaleDateString("ru-RU",{month:"short",year:"2-digit",timeZone:"Asia/Tashkent"}))}
-    unit="сум" partialLast height={180} caption="Доход с учётом обратных записей, текущий месяц ещё идёт"
+    unit="млн сум" partialLast height={180} caption="Доход с учётом обратных записей, текущий месяц ещё идёт"
     series={[{label:"Получено", color:"var(--s1)", area:true, values:months.map(m=>m.income_sum)}]}/>;
 }
 export function Activation({f}: {f:Overview["funnel"]}) {

@@ -26,3 +26,6 @@ export function ListRow({title,sub,end,href}: {title:ReactNode;sub?:ReactNode;en
   const body = <><span className="lrow-main"><span className="lrow-title">{title}</span>{sub && <span className="lrow-sub">{sub}</span>}</span>{end && <span className="lrow-end">{end}</span>}</>;
   return <li>{href ? <Link prefetch={false} className="lrow" href={href}>{body}</Link> : <div className="lrow">{body}</div>}</li>;
 }
+export function Views({label,current,links}: {label:string;current:string;links:{key:string;name:string;href:string}[]}) {
+  return <nav className="seg" aria-label={label}>{links.map(l=><Link key={l.key} prefetch={false} href={l.href} aria-current={current===l.key ? "page" : undefined}>{l.name}</Link>)}</nav>;
+}

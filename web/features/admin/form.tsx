@@ -29,7 +29,7 @@ export function AdminForm({ op, label, confirmation, children, danger, create, o
     } catch { setResult({error:"Связь прервалась. Повторите сохранение."}); }
     finally { setBusy(false); locked.current = false; }
   }
-  return <form className="stack-sm admin-form" aria-label={label} onSubmit={submit} onChange={() => setResult({})}>
+  return <form method="post" className="stack-sm admin-form" aria-label={label} onSubmit={submit} onChange={() => setResult({})}>
     {children}
     <div><Button type="submit" variant={danger ? "danger" : "primary"} disabled={busy}>{busy ? "Сохраняем…" : label}</Button></div>
     {result.error && <Notice error>{result.error}</Notice>}{result.ok && <Notice tone="good">Сохранено</Notice>}

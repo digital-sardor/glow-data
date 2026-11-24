@@ -1,0 +1,35 @@
+import { ActionLink,Disclosure,Empty,Input,PageHeader,Section,Tag } from "../../components/ui";
+import { AdminForm } from "./form";
+import { Frame,Hidden,Pick,TextBox,Views } from "./parts";
+import { readAdmin } from "./data";
+import { day,inboxStates,cabinetUrl,cabinetName,type Inbox,type Cabinet } from "./model";
+export async function InboxScreen({params}: {params:Record<string,string|undefined>}) {
+  const [data,rows]=await Promise.all([readAdmin<Inbox>("messages"),readAdmin<Cabinet[]>("cabinets")]);
+  const names=new Map(rows.map(c=>[c.cabinet_id,cabinetName(c)])),view=params.view || "inbox";
+  const messages=data.inbox.filter(m=>!params.cabinet || m.cabinet_id===params.cabinet);
+  const news=data.news.find(n=>n.id===params.edit);
+  return <Frame section="inbox"><PageHeader title="Сообщения" subtitle={"Новых от косметологов · "+data.inbox.filter(m=>m.status==="new").length}
+    actions={view==="news" && <ActionLink href="/admin/inbox?view=news&edit=new" variant="primary" icon="plus">Написать новость</ActionLink>}>
+    <Views label="Разделы сообщений" current={view} links={[{key:"inbox",name:"Входящие",href:"/admin/inbox"},{key:"news",name:"Что нового",href:"/admin/inbox?view=news"},{key:"announcement",name:"Объявление",href:"/admin/inbox?view=announcement"}]}/></PageHeader>
+    {view==="announcement" ? <Section title="Объявление в кабинетах" icon="send"><AdminForm op="settings" label="Сохранить объявление" confirmation="Изменить строку объявления во всех кабинетах? Пустой текст снимет объявление.">
+      <TextBox name="announcement" label="Текст объявления" value={data.announcement} maxLength={500}/>
+    </AdminForm></Section> : view==="news" ? <>
+      {(news || params.edit==="new") && <Section title={news ? "Редактировать новость" : "Новая новость"} icon="edit"><AdminForm key={params.edit} op="news" label="Сохранить новость" confirmation="Сохранить текст и выбранный статус публикации?" create={!news}>
+        {news && <Hidden name="id" value={news.id}/>}<Input name="title" label="Заголовок" defaultValue={news?.title} required maxLength={160}/>
+        <TextBox name="body" label="Текст новости" value={news?.body} maxLength={5000} required/>
+        <Pick name="published" label="Публикация" values={{false:"Черновик",true:"Опубликовать для всех кабинетов"}} value={String(news?.published || false)}/>
+      </AdminForm></Section>}
+      <Section title="Что нового" icon="sparkle">{data.news.length ? <ul className="list">{data.news.map(n=><li className="lrow" key={n.id}><div className="lrow-main">
+        <b className="lrow-title">{n.title}</b><span className="lrow-sub">{n.published ? "Опубликовано · "+day(n.published_at) : "Черновик"}</span>
+        <p className="admin-text">{n.body}</p><ActionLink href={"/admin/inbox?view=news&edit="+n.id} variant="ghost" size="sm">Редактировать</ActionLink>
+      </div></li>)}</ul> : <Empty title="Новостей пока нет"/>}</Section></>
+      : <Section title="Входящие" icon="send" count={messages.length} action={params.cabinet && <ActionLink href="/admin/inbox" size="sm" variant="ghost">Все кабинеты</ActionLink>}>
+        {messages.length ? <ul className="list">{messages.map(m=><li key={m.id} className="stack-sm"><div className="lrow"><div className="lrow-main"><b className="lrow-title">{names.get(m.cabinet_id)}</b>
+          <span className="lrow-sub">{day(m.submitted_at)}</span></div><Tag tone={m.status==="new"?"accent":"neutral"}>{inboxStates[m.status]}</Tag></div><p className="admin-text">{m.body}</p>
+          <Disclosure summary="Разобрать сообщение"><ActionLink href={cabinetUrl(m.cabinet_id)} variant="ghost">Карточка кабинета</ActionLink>
+            <AdminForm op="inbox" label="Сохранить разбор"><Hidden name="id" value={m.id}/><Hidden name="cabinet_id" value={m.cabinet_id}/>
+              <Pick name="status" label="Статус сообщения" value={m.status} values={inboxStates}/><TextBox label="Внутренняя заметка" name="note" value={m.note}/>
+            </AdminForm></Disclosure></li>)}</ul> : <Empty title="Сообщений пока нет"/>}
+      </Section>}
+  </Frame>;
+}
