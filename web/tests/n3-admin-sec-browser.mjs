@@ -53,7 +53,7 @@ await isolatedPanel(async fixture => {
     await page.getByText(/^0 кабинетов по запросу/).waitFor();
     await page.setViewportSize({ width: 375, height: 812 });
     await page.goto("/admin/inbox");
-    await page.getByText(message, { exact: true }).waitFor();
+    await page.getByText(message, { exact: true }).filter({ visible: true }).waitFor();
     assert.equal(await page.locator("strong").filter({ hasText: "Учебное сообщение SEC" }).count(), 0);
     await page.goto("/admin/cabinets/" + client);
     await page.getByRole("heading", { name: "Страница не найдена" }).waitFor();

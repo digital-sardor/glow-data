@@ -19,7 +19,7 @@ import { cabinetHealth } from "./health";
 import { AdminForm } from "./form";
 const search = (c: Cabinet) => [c.cabinet_title, c.owner_name, c.email, c.source, c.tag].filter(Boolean).join(" ");
 const compactStatus = {
-  trial: "Пробный", active: "Оплачен", overdue: "Просрочен", cancelled: "Отменён", none: "Без подписки",
+  trial: "Пробный", active: "Оплачен", overdue: "Просрочен", cancelled: "Отменён", none: "Неактивен",
 };
 const columns = (date: string): DtColumn<Cabinet>[] => [
   {

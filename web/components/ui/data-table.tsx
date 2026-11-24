@@ -76,8 +76,11 @@ export function DataTable<T>({ rows, rowKey, columns, sets, search, href, card, 
     <div className="dt-tools">
       {search && <label className="dt-search"><Icon name="search" /><span className="visually-hidden">Поиск</span>
         <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={placeholder} /></label>}
-      {bulk && compactSelection && !selecting && shown.length > 0 &&
-        <button type="button" className="btn btn-ghost dt-select-start" onClick={() => setSelecting(true)}>Выбрать</button>}
+      {bulk && compactSelection && (selecting || shown.length > 0) &&
+        <button type="button" className="btn btn-ghost dt-select-toggle" onClick={() => {
+          if (selecting) setPicked(new Set());
+          setSelecting(!selecting);
+        }}>{selecting ? "Готово" : "Выбрать"}</button>}
       <div className="dt-sets" role="group" aria-label="Наборы">
         {mainSets.map(chip)}
         {moreSets.length > 0 && <details className="dt-more-sets">
@@ -88,10 +91,6 @@ export function DataTable<T>({ rows, rowKey, columns, sets, search, href, card, 
           <Icon name="plus" />Сохранить набор</button>}
       </div>
     </div>
-    {bulk && compactSelection && selecting && <button type="button" className="btn btn-ghost dt-select-stop" onClick={() => {
-      setSelecting(false);
-      setPicked(new Set());
-    }}>Закончить выбор</button>}
     {bulk && pickedRows.length > 0
       ? <div className="dt-bulk" role="region" aria-label="Действия с выбранными"><b>Выбрано {pickedRows.length}</b><div className="row">{bulk(pickedRows, () => setPicked(new Set()))}</div>
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPicked(new Set())}>Снять выбор</button></div>

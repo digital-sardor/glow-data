@@ -67,6 +67,61 @@ function describe(row: Journal) {
     ({ insert: "новая запись", update: "изменение", delete: "удаление" } as Record<string, string>)[change] || change;
   return [objects[obj] || obj, verb, ...details].join(" · ");
 }
+const journalSubjects: Record<string, string> = {
+  tariffs: "тариф", subscriptions: "подписку", payments: "оплату", leads: "карточку лида",
+  invitations: "приглашение", cabinet_notes: "заметку о кабинете", blocks: "доступ в кабинет",
+  news: "новость", inbox_states: "статус сообщения", flags: "доступность функции",
+  settings: "настройки сервиса", saved_filters: "набор фильтров", month_goals: "цель месяца",
+  task_states: "состояние дела", touches: "касание", service_expenses: "расход",
+  promotions: "промокод", ideas: "идею", ops_observations: "данные о состоянии системы",
+};
+const journalActions: Record<string, [string, string, string?]> = {
+  "owner.login": ["вошёл", "в панель", "вошла"],
+  "owner.logout": ["вышел", "из панели", "вышла"],
+  "owner.password": ["задал", "пароль"],
+  "owner.profile": ["изменил", "имя в профиле"],
+  "owner.otp": ["изменил", "второй шаг входа"],
+  "owner.sessions_end": ["завершил", "сессии"],
+  "owner.invite": ["создал", "ссылку для установки пароля"],
+  "cabinet.tier": ["сменил", "версию"],
+};
+
+function describeMobile(row: Journal, cabinet: string | undefined) {
+  const actor = row.actor === "glow_app" ? "Косметолог" : who(row.actor);
+  const actorName = actor === "система" ? "Система" : actor;
+  const sentence = (verb: string, rest: string, feminine = verb + "а") =>
+    actorName + " " + (actorName === "Система" ? feminine : verb) + " " + rest;
+  const place = cabinet ? " для кабинета «" + cabinet + "»" : "";
+  const action = journalActions[row.action];
+  if (action) return sentence(action[0], action[1] + place, action[2]);
+  const [object, change] = row.action.split(".");
+  const { after, before, ...d } = row.details;
+  const trialUntil = after?.trial_until;
+  if (object === "subscriptions" && typeof trialUntil === "string" &&
+    (typeof before?.trial_until !== "string" || trialUntil > before.trial_until)) {
+    return sentence(before?.trial_until ? "продлил" : "назначил",
+      "пробный срок" + (cabinet ? " кабинету «" + cabinet + "»" : "") + " до " + day(trialUntil, true));
+  }
+  if (object === "subscriptions" && change !== "delete" && typeof after?.paid_until === "string" &&
+    after.paid_until !== before?.paid_until) {
+    return sentence("продлил", "подписку" + place + " до " + day(after.paid_until, true));
+  }
+  if (object === "payments" && typeof d.amount_sum === "number") {
+    const amount = "оплату" + place + " на " + money(Math.abs(d.amount_sum));
+    return after?.reversal_of || d.amount_sum < 0
+      ? sentence("исправил", amount)
+      : sentence("внёс", amount, "внесла");
+  }
+  if (object === "blocks" && typeof d.blocked === "boolean")
+    return sentence(d.blocked ? "закрыл" : "открыл", "вход" + place);
+  if (object === "news" && after?.published === true && before?.published !== true)
+    return sentence("опубликовал", "новость");
+  if (object === "inbox_states" && after?.status === "resolved" && before?.status !== "resolved")
+    return sentence("закрыл", "обращение" + place);
+  const verb = change === "insert" ? "добавил" : change === "delete" ? "удалил" : "изменил";
+  return sentence(verb, (journalSubjects[object] || "запись") + place);
+}
+
 export async function JournalScreen({ params }: { params: Record<string, string | undefined> }) {
   const [all, cabs] = await Promise.all([readAdmin<Journal[]>("journal"), readAdmin<Cabinet[]>("cabinets")]);
   const kind = ["all", "access"].includes(params.kind || "") ? params.kind! : "changes";
@@ -142,8 +197,14 @@ export async function JournalScreen({ params }: { params: Record<string, string 
                 <span className="feed-mark" aria-hidden="true"><Icon name={icon} /></span>
                 <div className="stack-sm">
                   <div>
-                    <p className="feed-text">{describe(row)}{row.cabinet_id && names.has(row.cabinet_id) && " · " + names.get(row.cabinet_id)}</p>
-                    <p className="feed-when">{day(row.occurred_at)} · {time} · {who(row.actor)}</p>
+                    <div className="adm-desktop">
+                      <p className="feed-text">{describe(row)}{row.cabinet_id && names.has(row.cabinet_id) && " · " + names.get(row.cabinet_id)}</p>
+                      <p className="feed-when">{day(row.occurred_at)} · {time} · {who(row.actor)}</p>
+                    </div>
+                    <div className="adm-mobile">
+                      <p className="feed-text">{describeMobile(row, row.cabinet_id ? names.get(row.cabinet_id) : undefined)}</p>
+                      <p className="feed-when">{day(row.occurred_at)} · {time}</p>
+                    </div>
                   </div>
                   <JournalDiff row={row} />
                 </div>

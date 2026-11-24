@@ -1,9 +1,9 @@
-import { ActionLink, Disclosure, Empty, Input, PageHeader, Section, Tag } from "../../components/ui";
+import { ActionLink, Disclosure, Empty, Icon, Input, PageHeader, Section, Tag } from "../../components/ui";
 import { CopyText } from "./copy-text";
 import { AdminForm } from "./form";
 import { Frame, Hidden, Pick, TextBox, Views } from "./parts";
 import { readAdmin } from "./data";
-import { day, inboxStates, cabinetUrl, cabinetName, type Inbox, type Cabinet } from "./model";
+import { day, inboxStates, cabinetUrl, cabinetName, type Inbox, type Cabinet, type Message } from "./model";
 const replies = [
   { label: "Скопировать подтверждение", text: "Спасибо, что написали. Я посмотрю и вернусь с ответом." },
   { label: "Скопировать ответ об исправлении", text: "Исправление готово. Проверьте, пожалуйста, в своём кабинете." },
@@ -115,69 +115,10 @@ export async function InboxScreen({ params }: { params: Record<string, string | 
           }
         >
           {messages.length ? (<>
-            {/* Сначала новые, потом «в работе»; решённые — свёрнуты ниже (круг Q2-1 критиков). */}
-            <ul className="list">{open.map((m) => (
-                <li key={m.id} className="stack-sm">
-                  <div className="lrow">
-                    <div className="lrow-main">
-                      <b className="lrow-title">{names.get(m.cabinet_id)}</b>
-                      <span className="lrow-sub">{day(m.submitted_at)}</span>
-                    </div>
-                    <Tag tone={m.status === "new" ? "accent" : "neutral"}>{inboxStates[m.status]}</Tag>
-                  </div>
-                  <p className="admin-text">{m.body}</p>
-                  <Disclosure quiet summary="Ответить и разобрать">
-                    <ActionLink href={cabinetUrl(m.cabinet_id)} variant="ghost">
-                      Карточка кабинета
-                    </ActionLink>
-                    <AdminForm op="inbox" label="Сохранить разбор">
-                      <Hidden name="id" value={m.id} />
-                      <Hidden name="cabinet_id" value={m.cabinet_id} />
-                      <Pick name="status" label="Статус сообщения" value={m.status} values={inboxStates} />
-                      <Disclosure quiet summary="Шаблоны ответа">
-                        {replies.map(reply => <div className="stack-sm" key={reply.label}>
-                          <p>{reply.text}</p>
-                          <div><CopyText text={reply.text} label={reply.label} /></div>
-                        </div>)}
-                      </Disclosure>
-                      <Input name="tag" label="Тема запроса" defaultValue={m.tag} maxLength={80}
-                        hint="Сообщения с одинаковой меткой считаются вместе в разделе «Продукт»." />
-                      <TextBox label="Внутренняя заметка" name="note" value={m.note} />
-                    </AdminForm>
-                  </Disclosure>
-                </li>
-              ))}</ul>
-            {done.length > 0 && <Disclosure quiet summary={"Решённые · " + done.length}><ul className="list">{done.map((m) => (
-                <li key={m.id} className="stack-sm">
-                  <div className="lrow">
-                    <div className="lrow-main">
-                      <b className="lrow-title">{names.get(m.cabinet_id)}</b>
-                      <span className="lrow-sub">{day(m.submitted_at)}</span>
-                    </div>
-                    <Tag tone={m.status === "new" ? "accent" : "neutral"}>{inboxStates[m.status]}</Tag>
-                  </div>
-                  <p className="admin-text">{m.body}</p>
-                  <Disclosure quiet summary="Ответить и разобрать">
-                    <ActionLink href={cabinetUrl(m.cabinet_id)} variant="ghost">
-                      Карточка кабинета
-                    </ActionLink>
-                    <AdminForm op="inbox" label="Сохранить разбор">
-                      <Hidden name="id" value={m.id} />
-                      <Hidden name="cabinet_id" value={m.cabinet_id} />
-                      <Pick name="status" label="Статус сообщения" value={m.status} values={inboxStates} />
-                      <Disclosure quiet summary="Шаблоны ответа">
-                        {replies.map(reply => <div className="stack-sm" key={reply.label}>
-                          <p>{reply.text}</p>
-                          <div><CopyText text={reply.text} label={reply.label} /></div>
-                        </div>)}
-                      </Disclosure>
-                      <Input name="tag" label="Тема запроса" defaultValue={m.tag} maxLength={80}
-                        hint="Сообщения с одинаковой меткой считаются вместе в разделе «Продукт»." />
-                      <TextBox label="Внутренняя заметка" name="note" value={m.note} />
-                    </AdminForm>
-                  </Disclosure>
-                </li>
-              ))}</ul></Disclosure>}
+            <MessageList rows={open} names={names} />
+            {done.length > 0 && <Disclosure quiet summary={"Решённые · " + done.length}>
+              <MessageList rows={done} names={names} />
+            </Disclosure>}
           </>
           ) : (
             <Empty title="Сообщений пока нет" />
@@ -186,4 +127,85 @@ export async function InboxScreen({ params }: { params: Record<string, string | 
       )}
     </Frame>
   );
+}
+
+
+function MessageList({ rows, names }: { rows: Message[]; names: Map<string, string> }) {
+  if (!rows.length) return null;
+  const groups = new Map<string, Message[]>();
+  for (const message of rows) {
+    const key = message.body.trim().replace(/\s+/g, " ");
+    const group = groups.get(key);
+    if (group) group.push(message);
+    else groups.set(key, [message]);
+  }
+  return <>
+    <div className="adm-desktop adm-inbox-desktop">
+      <ul className="list">{rows.map(message => <li key={message.id} className="stack-sm">
+        <div className="lrow">
+          <div className="lrow-main">
+            <b className="lrow-title">{names.get(message.cabinet_id)}</b>
+            <span className="lrow-sub">{day(message.submitted_at)}</span>
+          </div>
+          <Tag tone={message.status === "new" ? "accent" : "neutral"}>{inboxStates[message.status]}</Tag>
+        </div>
+        <p className="admin-text">{message.body}</p>
+        <Disclosure quiet summary="Ответить и разобрать"><MessageReply message={message} /></Disclosure>
+      </li>)}</ul>
+    </div>
+    <ul className="adm-mobile list adm-inbox-mobile">
+      {[...groups.values()].map(group => <li key={group[0].id}>
+        {group.length === 1 ? <CompactMessage message={group[0]} name={names.get(group[0].cabinet_id)} /> :
+          <details className="disclosure disclosure-quiet adm-inbox-item">
+            <summary>
+              <span className="adm-inbox-preview">
+                <b data-layout-ok="">{group[0].body}</b>
+                <span>Повторов · {group.length}</span>
+              </span>
+              <span className="btn btn-secondary">Ответить<Icon name="chevron-down" /></span>
+            </summary>
+            <div className="disclosure-body">
+              {group.map(message => <CompactMessage key={message.id} message={message} name={names.get(message.cabinet_id)} />)}
+            </div>
+          </details>}
+      </li>)}
+    </ul>
+  </>;
+}
+
+function CompactMessage({ message, name }: { message: Message; name?: string }) {
+  return <details className="disclosure disclosure-quiet adm-inbox-item">
+    <summary>
+      <span className="adm-inbox-preview">
+        <b>{name || "Кабинет"}</b>
+        <span data-layout-ok="">{message.body}</span>
+      </span>
+      <span className="btn btn-secondary">Ответить</span>
+    </summary>
+    <div className="disclosure-body">
+      <p className="small muted">{day(message.submitted_at)} · {inboxStates[message.status]}</p>
+      <p className="admin-text">{message.body}</p>
+      <MessageReply message={message} />
+    </div>
+  </details>;
+}
+
+function MessageReply({ message }: { message: Message }) {
+  return <>
+    <ActionLink href={cabinetUrl(message.cabinet_id)} variant="ghost">Карточка кабинета</ActionLink>
+    <AdminForm op="inbox" label="Сохранить разбор">
+      <Hidden name="id" value={message.id} />
+      <Hidden name="cabinet_id" value={message.cabinet_id} />
+      <Pick name="status" label="Статус сообщения" value={message.status} values={inboxStates} />
+      <Disclosure quiet summary="Шаблоны ответа">
+        {replies.map(reply => <div className="stack-sm" key={reply.label}>
+          <p>{reply.text}</p>
+          <div><CopyText text={reply.text} label={reply.label} /></div>
+        </div>)}
+      </Disclosure>
+      <Input name="tag" label="Тема запроса" defaultValue={message.tag} maxLength={80}
+        hint="Сообщения с одинаковой меткой считаются вместе в разделе «Продукт»." />
+      <TextBox label="Внутренняя заметка" name="note" value={message.note} />
+    </AdminForm>
+  </>;
 }

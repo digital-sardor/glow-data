@@ -35,9 +35,41 @@ export async function SystemScreen({ params }: { params: Record<string, string |
   const registration = sys.settings.invite_only ? "По приглашению" : "Открыта всем";
   // Если открыта настройка функции — вкладка «Режимы и функции», иначе по адресу.
   const view = params.view === "modes" || params.feature || params.cabinet ? "modes" : params.view === "settings" ? "settings" : "state";
+  const numbers = <KpiStrip label="Состояние системы" items={[
+    { label: "Объём базы", value: measuredMb(sys.database_bytes) },
+    { label: "Хранилище фото", value: measuredMb(sys.storage_bytes) },
+    { label: "Кабинеты", value: sys.cabinets },
+    { label: "Сессии кабинетов", value: sys.sessions },
+  ]} />;
+  const limits = <Section title="Лимиты бесплатных планов" icon="bars"
+    description="Цифры базы и фото относятся к текущей среде. Показатели Vercel можно записать по данным кабинета хостинга.">
+    <Meter label="База · Supabase Free" used={sys.database_bytes / 1000000} limit={500} unit="МБ" />
+    <Meter label="Фото · Supabase Free" used={sys.storage_bytes / 1000000} limit={1000} unit="МБ"
+      note="Сумма размеров загруженных фото по учёту приложения." />
+    {observation.vercel_requests == null ? <p>Вызовы Vercel Hobby · замера нет, лимит 1 000 000</p> :
+      <Meter label="Вызовы · Vercel Hobby" used={observation.vercel_requests} limit={1000000} unit="вызовов" />}
+    {observation.vercel_transfer_mb == null ? <p>Трафик Vercel Hobby · замера нет, лимит 100 ГБ</p> :
+      <Meter label="Трафик · Vercel Hobby" used={observation.vercel_transfer_mb / 1000} limit={100} unit="ГБ" />}
+    {observation.measured_on && <p className="small muted">Замер Vercel · {day(observation.measured_on)}</p>}
+    <div className="row">
+      <ActionLink size="sm" variant="ghost" href="https://supabase.com/pricing" target="_blank" rel="noreferrer">Лимиты Supabase</ActionLink>
+      <ActionLink size="sm" variant="ghost" href="https://vercel.com/docs/limits" target="_blank" rel="noreferrer">Лимиты Vercel</ActionLink>
+    </div>
+  </Section>;
+  const checks = <EventFeed label="Состояние платформы" items={[
+    { icon: "check", text: "База отвечает", when: "При открытии страницы" },
+    { icon: storage === "ready" ? "check" : "warn", text: checked, when: "При открытии страницы" },
+    { icon: "clock", text: <>Последняя публикация · {deployed || <>
+      <span className="adm-desktop">версия неизвестна</span><span className="adm-mobile adm-inline">Не отмечено</span>
+    </>}</>, when: dateTime(deployedAt).replace("T", " · ") || "Время не записано" },
+    { icon: "lock", text: "Резервная копия", when: dateTime(observation.backup_at).replace("T", " · ") || "Дата не записана" },
+  ]} />;
   return (
     <Frame section="system">
-      <PageHeader title="Система" subtitle={"База отвечает · " + checked.toLowerCase()}>
+      <PageHeader title="Система" subtitle={<>
+        <span className="adm-desktop">База отвечает · {checked.toLowerCase()}</span>
+        <span className="adm-mobile" title={checked}>{storage === "ready" ? "Всё работает" : "Есть проблема"}</span>
+      </>}>
         {/* Один экран — одна задача: состояние, режимы и функции, настройки и вход — на отдельных вкладках. */}
         <Views label="Разделы системы" current={view} links={[
           { key: "state", name: "Состояние", href: "/admin/system" },
@@ -46,42 +78,19 @@ export async function SystemScreen({ params }: { params: Record<string, string |
         ]} />
       </PageHeader>
       {view === "state" && <>
-      <KpiStrip
-        label="Состояние системы"
-        items={[
-          { label: "Объём базы", value: measuredMb(sys.database_bytes) },
-          { label: "Хранилище фото", value: measuredMb(sys.storage_bytes) },
-          { label: "Кабинеты", value: sys.cabinets },
-          { label: "Сессии кабинетов", value: sys.sessions },
-        ]}
-      />
-      <div className="adm-cols adm-cols-even">
-        <div className="stack">
-        <Section title="Лимиты бесплатных планов" icon="bars"
-          description="Цифры базы и фото относятся к текущей среде. Показатели Vercel можно записать по данным кабинета хостинга.">
-          <Meter label="База · Supabase Free" used={sys.database_bytes / 1000000} limit={500} unit="МБ" />
-          <Meter label="Фото · Supabase Free" used={sys.storage_bytes / 1000000} limit={1000} unit="МБ"
-            note="Сумма размеров загруженных фото по учёту приложения." />
-          {observation.vercel_requests == null ? <p>Вызовы Vercel Hobby · замера нет, лимит 1 000 000</p> :
-            <Meter label="Вызовы · Vercel Hobby" used={observation.vercel_requests} limit={1000000} unit="вызовов" />}
-          {observation.vercel_transfer_mb == null ? <p>Трафик Vercel Hobby · замера нет, лимит 100 ГБ</p> :
-            <Meter label="Трафик · Vercel Hobby" used={observation.vercel_transfer_mb / 1000} limit={100} unit="ГБ" />}
-          {observation.measured_on && <p className="small muted">Замер Vercel · {day(observation.measured_on)}</p>}
-          <div className="row">
-            <ActionLink size="sm" variant="ghost" href="https://supabase.com/pricing" target="_blank" rel="noreferrer">Лимиты Supabase</ActionLink>
-            <ActionLink size="sm" variant="ghost" href="https://vercel.com/docs/limits" target="_blank" rel="noreferrer">Лимиты Vercel</ActionLink>
-          </div>
-        </Section>
+      <div className="adm-desktop adm-system-numbers">{numbers}</div>
+      <div className="adm-cols adm-cols-even adm-system-state">
+        <div className="stack adm-desktop">{limits}</div>
+        <div className="adm-mobile">
+          <Disclosure quiet summary="Лимиты и технические данные">
+            {numbers}
+            {limits}
+            {checks}
+          </Disclosure>
         </div>
         <div className="stack">
         <Section title="Проверка" icon="check">
-          <EventFeed label="Состояние платформы" items={[
-            { icon: "check", text: "База отвечает", when: "При открытии страницы" },
-            { icon: storage === "ready" ? "check" : "warn", text: checked, when: "При открытии страницы" },
-            { icon: "clock", text: "Последняя публикация · " + (deployed || "версия неизвестна"),
-              when: dateTime(deployedAt).replace("T", " · ") || "Время не записано" },
-            { icon: "lock", text: "Резервная копия", when: dateTime(observation.backup_at).replace("T", " · ") || "Дата не записана" },
-          ]} />
+          <div className="adm-desktop adm-system-numbers">{checks}</div>
           <Disclosure quiet summary="Указать публикацию, резервную копию и замеры">
             <AdminForm op="ops_observation" label="Сохранить данные проверки">
               <Input name="deployed_version" label="Версия публикации" maxLength={100} defaultValue={observation.deployed_version ?? ""} />

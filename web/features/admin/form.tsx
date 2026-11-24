@@ -55,6 +55,15 @@ export function AdminForm({
       locked.current = false;
     }
   }
+  const submitButton = <div>
+    <Button type="submit" variant={danger ? "danger" : undefined} disabled={busy}>
+      {busy ? "Сохраняем…" : phoneSave ? <><span className="adm-desktop">{label}</span><span className="adm-mobile">Сохранить</span></> : label}
+    </Button>
+  </div>;
+  const feedback = <>
+    {result.error && <Notice error>{result.error}</Notice>}
+    {result.ok && <Notice tone="good">Сохранено</Notice>}
+  </>;
   return (
     <form
       method="post"
@@ -64,13 +73,7 @@ export function AdminForm({
       onChange={() => setResult({})}
     >
       {children}
-      <div className={phoneSave ? "adm-save-dock" : undefined}>
-        <Button type="submit" variant={danger ? "danger" : undefined} disabled={busy}>
-          {busy ? "Сохраняем…" : phoneSave ? <><span className="adm-desktop">{label}</span><span className="adm-mobile">Сохранить</span></> : label}
-        </Button>
-      </div>
-      {result.error && <Notice error>{result.error}</Notice>}
-      {result.ok && <Notice tone="good">Сохранено</Notice>}
+      {phoneSave ? <div className="adm-save-dock">{submitButton}{feedback}</div> : <>{submitButton}{feedback}</>}
     </form>
   );
 }
