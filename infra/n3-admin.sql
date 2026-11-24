@@ -8,6 +8,23 @@ end $$;
 create schema if not exists admin;
 create schema if not exists admin_crypto;
 create extension if not exists pgcrypto with schema admin_crypto;
+-- В Supabase pgcrypto уже установлен в другой схеме (extensions), и строка выше ничего не делает.
+-- Тогда четыре нужные функции создаются в admin_crypto как тонкие обёртки над установленными.
+do $$
+declare home text;
+begin
+  select n.nspname into home from pg_extension e join pg_namespace n on n.oid = e.extnamespace where e.extname = 'pgcrypto';
+  if home is distinct from 'admin_crypto' then
+    execute format('create or replace function admin_crypto.hmac(bytea, bytea, text) returns bytea language sql immutable strict set search_path = pg_catalog as %L',
+      format('select %I.hmac($1, $2, $3)', home));
+    execute format('create or replace function admin_crypto.crypt(text, text) returns text language sql stable strict set search_path = pg_catalog as %L',
+      format('select %I.crypt($1, $2)', home));
+    execute format('create or replace function admin_crypto.gen_salt(text, integer) returns text language sql volatile strict set search_path = pg_catalog as %L',
+      format('select %I.gen_salt($1, $2)', home));
+    execute format('create or replace function admin_crypto.gen_random_bytes(integer) returns bytea language sql volatile strict set search_path = pg_catalog as %L',
+      format('select %I.gen_random_bytes($1)', home));
+  end if;
+end $$;
 revoke all on schema admin, admin_crypto from public;
 grant usage on schema admin to glow_admin;
 alter default privileges in schema admin revoke execute on functions from public;
