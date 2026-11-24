@@ -694,3 +694,7 @@
 @container page (min-width: 1100px) {
   .cl-root:not(.st-root) .cl-tools .btn:not(:first-child) .cl-tool-label { display: inline; }
 }
+
+/* K, 24.11: «Надёжность клиентки» — строкой в шапке карточки, рядом с ритмом. */
+.cl-card-reliability { display: inline-flex; align-items: center; gap: 4px; }
+.cl-card-reliability svg { width: 14px; height: 14px; flex: none; }

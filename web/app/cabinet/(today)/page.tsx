@@ -290,7 +290,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     <FeatureSlot name="todayEnd" context={{ date: day }} />
     <QuickAppointment key={`${day}-${bookingTime}-${bookingMinutes ?? ""}-${preset ?? ""}`} suggestedMinutes={bookingMinutes} save={quickAppointment} clients={[...data.clients]} services={[...data.services]} rules={data.rules}
       day={bookingDay} time={bookingTime} client={data.clients.some(item => item.id === preset) ? preset : undefined}
-      stamp={`${day}:${data.appointments.length}`} busy={[...data.busy]} today={clock.day} />
+      stamp={`${day}:${data.appointments.length}`} busy={[...data.busy]} today={clock.day} now={clock.time} />
     {!data.rules && <div className="dock only-narrow-block">
       <ActionLink href="#quick-appointment" variant="primary" size="lg" icon="plus" block>Записать клиента</ActionLink>
     </div>}

@@ -1,9 +1,7 @@
 import type { ModuleSlots } from "../tier/slots";
 import { CalendarSettings, calendarPreview } from "./calendar-settings";
 import { AppointmentSchedule } from "./appointment";
-import { ClientReliability, reliabilityPreview } from "./reliability";
-import { ClientWaiting, CourseBooking, ScheduleGaps, ScheduleWaitlist, coursePreview, gapPreview, waitlistPreview } from "./planning";
-import { TomorrowCard, tomorrowPreview } from "./tomorrow-ui";
+import { ClientWaiting, ScheduleWaitlist, waitlistPreview } from "./planning";
 import { WorkplaceAppointment, WorkplaceSettings, workplacesPreview } from "./workplace-ui";
 import { ScheduleSettings } from "./settings";
 import { CapacityCard, capacityPreview, ScheduleViews } from "./views";
@@ -15,14 +13,14 @@ export const slots: ModuleSlots = {
     { feature: "capacity", Component: CapacityCard, preview: capacityPreview },
   ],
   todayEnd: [
-    { feature: "scheduleGaps", Component: ScheduleGaps, preview: gapPreview },
+    // «Свободные окна» живут чипами в листе записи (gap-chips.tsx), отдельной карточки на «Сегодня» нет (K, 24.11).
     { feature: "waitlist", Component: ScheduleWaitlist, preview: waitlistPreview },
-    { feature: "tomorrow", Component: TomorrowCard, preview: tomorrowPreview },
+    // «Подготовка к завтра» — шагом внутри «Закрыть день» (features/dayplan/close.tsx), не карточкой (K, 24.11).
   ],
   client: [
-    { feature: "courseBooking", Component: CourseBooking, preview: coursePreview },
+    // «Запись курса» — строкой «Записать весь курс» в плане клиентки (client-plans.tsx), не отдельной карточкой (K, 24.11).
     { feature: "waitlist", Component: ClientWaiting },
-    { feature: "clientReliability", Component: ClientReliability, preview: reliabilityPreview },
+    // «Надёжность клиентки» — строкой в шапке карточки («2 неявки из 12 записей»), без отдельного блока (K, 24.11).
   ],
   appointment: [
     { feature: "schedule", Component: AppointmentSchedule },

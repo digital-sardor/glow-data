@@ -18,7 +18,7 @@ export async function saveGroup(clientId: string, _: FormState, data: FormData) 
       every: whole(data, "every", { min: 1, max: 365, label: "Интервал" }),
       minutes: whole(data, "durationMinutes", { min: 1, max: 1440, optional: true, label: "Длительность" }),
     });
-    return `/cabinet/clients/${clientId}#schedule-course`;
+    return `/cabinet/clients/${clientId}#plans`;
   });
 }
 

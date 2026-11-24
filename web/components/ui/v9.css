@@ -724,3 +724,13 @@ html body .close-main:has(.service-visit-field) .service-visit-field { border-bo
 /* K, 05:20: сравнивать не с чем — одна строка «Сравнение с … · нет данных» вместо двух подряд. */
 html body:has([data-testid="compare-empty"]) [data-testid="compare-line"]::after { content: " · нет данных"; }
 
+/* K, 24.11: «Свободные окна» — одна строка чипов под датой и временем в листе записи. */
+.gap-chips { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: -4px; }
+.gap-chips-label { font-size: var(--t-xs, 0.75rem); color: var(--ink-3); font-weight: 600; }
+.gap-chips .chip { font-variant-numeric: tabular-nums; }
+@media (pointer: coarse) { .gap-chips .chip { min-height: 44px; min-width: 64px; justify-content: center; } }
+
+/* K, 24.11: «Подготовка к завтра» шагом в «Закрыть день». */
+.tomorrow-step-group { display: grid; gap: 6px; justify-items: start; }
+.tomorrow-step-stock { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tomorrow-step-stock li { display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: var(--t-sm); }

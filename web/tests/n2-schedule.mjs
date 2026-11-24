@@ -167,25 +167,34 @@ async function planningUi(page, user, fixture) {
   const allReady = [features.courseBooking, features.waitlist, features.scheduleGaps, features.clientReliability].every(feature => feature.ready);
   if (!allReady && process.env.N2_SCHEDULE_ADVANCED !== "1") return false;
   const clientPath = `/cabinet/clients/${fixture.client}`;
-  await page.goto(clientPath);
-  const course = page.getByRole("heading", { name: "Запись курса", exact: true });
+  // K, 24.11: «Запись курса» — строкой «Записать весь курс» в плане клиентки, отдельной карточки нет.
+  await user.inCabinet(async sql => {
+    const [plan] = await sql`insert into glow.plans (client_id,name) values (${fixture.client}, 'План · весь курс') returning id`;
+    await sql`insert into glow.plan_steps (client_id,plan_id,service_id,position)
+      values (${fixture.client},${plan.id},${fixture.service},1),(${fixture.client},${plan.id},${fixture.service},2)`;
+  });
+  await page.goto(clientPath + "#plans");
+  const courseSection = page.locator("#plans");
+  const course = courseSection.getByText(/^Записать весь курс · 2 процедуры$/);
+  await course.waitFor({ timeout: 10000 }).catch(() => {});
   if (!await course.isVisible()) {
     assert.notEqual(process.env.N2_SCHEDULE_ADVANCED, "1", "Для проверки планирования нужен стенд с открытыми флажками Б");
     return false;
   }
-  const courseSection = page.locator("#schedule-course");
-  await courseSection.getByText("Записать несколько приёмов", { exact: true }).click();
-  await courseSection.getByLabel("Число процедур").fill("2");
+  await course.click();
   await courseSection.getByLabel("Первая дата").fill(fixture.tue);
   await courseSection.getByLabel("Время всех приёмов").fill("17:00");
   await courseSection.getByLabel("Интервал, дней").fill("7");
-  await courseSection.getByLabel("Длительность, мин").fill("30");
+  await courseSection.getByText(/^Даты: /).waitFor();
   await courseSection.getByRole("button", { name: "Записать курс" }).click();
-  await page.waitForURL("**#schedule-course");
+  // Записанные шаги уходят из «незаписанных» — строка «Записать весь курс» пропадает.
+  await courseSection.getByText(/^Записать весь курс/).waitFor({ state: "detached" });
   assert.equal(await user.inCabinet(async sql => (await sql`select id from glow.appointments
     where schedule_course_id is not null and scheduled_at = '17:00'`).length), 2);
-  await page.getByRole("heading", { name: "Надёжность клиентки" }).waitFor();
+  // «Надёжность клиентки» — строкой в шапке карточки (у клиентки стенда одна неявка и одна поздняя отмена).
+  assert.equal(await page.getByTestId("client-reliability").innerText(), "1 неявка и 1 поздняя отмена из 3 записей");
 
+  await page.goto(clientPath); // подвал карточки свёрнут на вкладке «План»
   await page.getByText("Добавить в лист ожидания", { exact: true }).click();
   const waiting = page.locator("#schedule-waiting");
   await waiting.getByLabel("С даты").fill(fixture.thu);
@@ -198,6 +207,7 @@ async function planningUi(page, user, fixture) {
 
   await page.goto(`/cabinet?day=${fixture.tue}`);
   const waitlist = page.locator("#schedule-waitlist");
+  await waitlist.getByText(/^Ждут свободного окна · 1$/).click();
   await waitlist.getByRole("link", { name: /09:45/ }).click();
   await page.waitForURL(url => url.searchParams.get("day") === fixture.thu && url.searchParams.get("time") === "09:45");
   const dialog = page.getByRole("dialog", { name: "Записать клиента" });
@@ -207,22 +217,26 @@ async function planningUi(page, user, fixture) {
   assert.equal(await dialog.getByLabel("Длительность, мин").inputValue(), "30");
   await dialog.getByText("Выбран существующий клиент").waitFor();
   await page.goto(`/cabinet?day=${fixture.thu}`);
+  await waitlist.getByText(/^Ждут свободного окна · 1$/).click();
   await waitlist.getByRole("link", { name: /09:45/ }).click();
   await page.waitForURL(url => url.searchParams.get("day") === fixture.thu && url.searchParams.get("time") === "09:45");
   await page.waitForFunction(() => document.querySelector('[role="dialog"] input[name="time"]')?.value === "09:45");
   assert.equal(await dialog.getByLabel("Длительность, мин").inputValue(), "30");
   await page.goto(`/cabinet?day=${fixture.tue}`);
+  await waitlist.getByText(/^Ждут свободного окна · 1$/).click();
   await waitlist.getByRole("button", { name: "Снять с ожидания" }).click();
-  await waitlist.getByText("Добавьте клиентку в лист ожидания из её карточки.").waitFor();
+  await waitlist.waitFor({ state: "detached" });
 
-  await page.getByText("Подобрать свободное время", { exact: true }).click();
-  const gaps = page.locator("#schedule-gaps");
-  await gaps.getByLabel("Длительность, мин").fill("25");
-  await gaps.getByRole("button", { name: "Подобрать окна" }).click();
-  await gaps.getByRole("form", { name: "Окна по 25 мин" }).getByRole("radio").first().click();
-  await gaps.getByRole("button", { name: "Записать в это окно" }).click();
+  // K, 24.11: «Свободные окна» — чипы под датой и временем в листе записи.
+  await page.goto(`/cabinet?day=${fixture.tue}#quick-appointment`);
   await dialog.waitFor();
-  assert.equal(await dialog.getByLabel("Длительность, мин").inputValue(), "25");
+  await dialog.getByLabel("Дата записи").fill(fixture.thu);
+  const chips = dialog.getByRole("group", { name: "Свободное время в этот день" }).getByRole("button");
+  await chips.first().waitFor();
+  assert.ok(await chips.count() >= 1 && await chips.count() <= 4, "от одного до четырёх окон");
+  const picked = await chips.first().innerText();
+  await chips.first().click();
+  assert.equal(await dialog.getByLabel("Время записи").inputValue(), picked);
   return true;
 }
 
@@ -495,8 +509,7 @@ async function uiChecks(user, fixture) {
       ["month", `/cabinet?day=${fixture.tue}&view=month`, /Загрузка месяца/],
       ["appointment", `/cabinet/appointments/${fixture.appointment}`, /Подтверждение записи/],
       ...(advanced ? [
-        ["planning", `/cabinet?day=${fixture.tue}`, /^День без дыр$/],
-        ["client", `/cabinet/clients/${fixture.client}`, /^Запись курса$/],
+        ["client", `/cabinet/clients/${fixture.client}#plans`, /^План процедур$/],
       ] : []),
       ...(extras ? [["tomorrow", "/cabinet", /Подготовка к завтра/]] : []),
     ];

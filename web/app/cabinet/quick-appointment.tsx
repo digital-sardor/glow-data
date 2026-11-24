@@ -7,6 +7,7 @@ import { Sheet } from "../../components/ui/pickers";
 import { MutationForm } from "../../components/ui/mutation-form";
 import type { ScheduleRules } from "../../features/schedule/time";
 import { ScheduleBookingFields } from "../../features/schedule/booking-fields";
+import { GapChips } from "../../features/schedule/gap-chips";
 import { matchBookingService, type BookingService } from "../../features/services/booking-match";
 import styles from "./booking-client.module.css";
 import { nameMatches } from "../../lib/translit";
@@ -23,13 +24,13 @@ const longDay = (day: string) => `${Number(day.slice(8))} ${monthsGen[Number(day
    ведёт на #quick-appointment, и форма открывается листом снизу (на ноутбуке — окном по центру).
    Поле «Клиент» одно: при вводе видны совпадения среди клиентов (и по латинице), выбор не создаёт дубль (находка U № 1).
    Пересечение по времени и прошлая дата — предупреждения, не запрет (№ 5, № 6). */
-export function QuickAppointment({ save, clients, services, day, time, client, stamp, busy, today, rules, suggestedMinutes }: {
+export function QuickAppointment({ save, clients, services, day, time, client, stamp, busy, today, now = "00:00", rules, suggestedMinutes }: {
   save: (state: FormState, data: FormData) => Promise<FormState>;
   clients: { id: string; name: string }[]; services: BookingService[]; rules: ScheduleRules | null; suggestedMinutes?: number;
   day: string; time: string; client?: string;
   /** Меняется после новой записи (день и число записей): лист закрывается сам. */
   stamp: string;
-  busy: Busy[]; today: string;
+  busy: Busy[]; today: string; now?: string;
 }) {
   const [open, setOpen] = useState(false);
   const search = useSearchParams().toString();
@@ -54,13 +55,13 @@ export function QuickAppointment({ save, clients, services, day, time, client, s
   }, []);
 
   return <Sheet open={open} onClose={close} title="Записать клиента">
-    <QuickForm key={`${open}-${day}-${time}-${suggestedMinutes ?? ""}-${client ?? ""}`} save={save} clients={clients} services={services} day={day} time={time} client={client} busy={busy} today={today} rules={rules} suggestedMinutes={suggestedMinutes} />
+    <QuickForm key={`${open}-${day}-${time}-${suggestedMinutes ?? ""}-${client ?? ""}`} save={save} clients={clients} services={services} day={day} time={time} client={client} busy={busy} today={today} now={now} rules={rules} suggestedMinutes={suggestedMinutes} />
   </Sheet>;
 }
 
-function QuickForm({ save, clients, services, day: initialDay, time: initialTime, client, busy, today, rules, suggestedMinutes }: {
+function QuickForm({ save, clients, services, day: initialDay, time: initialTime, client, busy, today, now, rules, suggestedMinutes }: {
   save: (state: FormState, data: FormData) => Promise<FormState>; clients: { id: string; name: string }[]; services: BookingService[]; rules: ScheduleRules | null; suggestedMinutes?: number;
-  day: string; time: string; client?: string; busy: Busy[]; today: string;
+  day: string; time: string; client?: string; busy: Busy[]; today: string; now: string;
 }) {
   const preset = clients.find(item => item.id === client) ?? null;
   const [chosen, setChosen] = useState(preset);
@@ -127,6 +128,7 @@ function QuickForm({ save, clients, services, day: initialDay, time: initialTime
       <Input type="date" label="Дата записи" name="day" value={day} onChange={event => setDay(event.target.value)} required />
       <Input type="time" label="Время записи" name="time" value={time} onChange={event => setTime(event.target.value)} required />
     </Row>
+    <GapChips day={day} rules={rules} busy={busy} minutes={newMinutes} today={today} now={now} value={time} onPick={setTime} />
     {rules && <div onChange={event => {
       const target = event.target;
       if (target instanceof HTMLInputElement && target.name === "durationMinutes") setDuration(target.value);

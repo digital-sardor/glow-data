@@ -4,6 +4,7 @@ import { ClientArchive } from "../../../../features/growth/archive-control";
 import { currentTier } from "../../../../features/tier/data";
 import { can } from "../../../../lib/features";
 import { workHours } from "../../../../features/schedule";
+import { reliability } from "../../../../features/schedule/metrics";
 import { FeatureSlot, hasVisibleSlot } from "../../../../features/tier/outlet";
 import "../../../../components/clients/clients.css";
 import Link from "next/link";
@@ -70,6 +71,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
       tags: await cabinetTags(sql),
       notes: await clientNotes(sql, id),
       plans: await plansFor(sql, id),
+      reliability: await can("clientReliability", sql) ? await reliability(sql, id) : null,
       balance: await clientBalance(sql, id),
       refundable: Number((await sql`select glow.refundable_sum(${id}) as amount`)[0].amount),
       entries: await clientEntries(sql, id),
@@ -175,6 +177,11 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
     // «Последний визит» плиткой повторял строку ритма в шапке («последний визит 14 дней назад», круг 9, K).
   ];
 
+  const r = data.reliability;
+  const missedLine = r && r.percent !== null && r.missed + r.late > 0 ? [
+    r.missed ? `${r.missed} ${plural(r.missed, "неявка", "неявки", "неявок")}` : "",
+    r.late ? `${r.late} ${plural(r.late, "поздняя отмена", "поздние отмены", "поздних отмен")}` : "",
+  ].filter(Boolean).join(" и ") + ` из ${r.attended + r.missed + r.late} ${plural(r.attended + r.missed + r.late, "записи", "записей", "записей")}` : null;
   const archive = await can("growthTools");
   const nextForArchive = upcoming.find(appointment => appointment.day > today || appointment.time >= data.clock.time);
   const tools = (archive || hasVisibleSlot("client", await currentTier())) ? <div className={`${styles.tools} list`}>
@@ -193,6 +200,8 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
         <StatusPill status={c.status} />
         {advance === ZERO && debt === ZERO && <span className="cl-muted">Аванса и долга нет</span>}
         <span className="cl-muted cl-card-rhythm" title={statusHints[c.status]}>{rhythmText(c.interval, c.daysSince)}</span>
+        {/* Pro «Надёжность клиентки» (K, 24.11): одна строка в шапке и только когда есть что сказать — неявки или поздние отмены. */}
+        {missedLine && <span className="cl-muted cl-card-reliability" data-testid="client-reliability"><Icon name="info" />{missedLine}</span>}
         {c.tags.map(tag => <Link key={tag} className="cl-tag" href={`/cabinet/clients?tag=${encodeURIComponent(tag)}`}><Icon name="tag" />{tag}</Link>)}
       </div>
     </PageHeader>
@@ -348,7 +357,7 @@ export default async function ClientPage({ params, searchParams }: { params: Pro
 
       {/* ---------- План ---------- */}
       <div className="stack">
-        <ClientPlans clientId={id} plans={[...data.plans]} clock={data.clock} rules={data.rules} />
+        <ClientPlans clientId={id} plans={[...data.plans]} clock={data.clock} rules={data.rules} courseBooking={await can("courseBooking")} />
       </div>
 
       {/* ---------- Фото ---------- */}

@@ -10,6 +10,7 @@ import { CashMovement } from "../profit/payments";
 import { messageHref } from "../retention/messages";
 import { appointmentUrl, openBookings } from "./bookings";
 import { countCash, reviewReminder } from "./close-actions";
+import { TomorrowStep } from "../schedule/tomorrow-ui";
 
 export async function DayClose({ date }: { date: string }) {
   const data = await inCabinet(async (sql) => {
@@ -57,6 +58,8 @@ export async function DayClose({ date }: { date: string }) {
               </MutationForm>
             </Stack>
           </Disclosure>
+          {/* Pro «Подготовка к завтра» — шагом здесь, без отдельной карточки (K, 24.11). */}
+          <TomorrowStep date={date} />
           {!reminders.length && <p><Icon name="check" /> Напоминания на завтра обработаны</p>}
           {reminders.map((row) => {
             const href = messageHref(

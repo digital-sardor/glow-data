@@ -45,6 +45,7 @@ export async function CourseBooking({ clientId }: { clientId: string }) {
   </Section>;
 }
 
+/* «Лист ожидания» (K, 24.11): в карточке — одна строка в подвале; на «Сегодня» — свёрнутая строка, только когда кто-то ждёт. */
 export async function ClientWaiting({ clientId }: { clientId: string }) {
   const { entry } = await cabinet(async sql => {
     const [entry] = await sql<{ id: string; start: string | null; end: string | null; minutes: number; note: string }[]>`
@@ -52,11 +53,10 @@ export async function ClientWaiting({ clientId }: { clientId: string }) {
       from glow.schedule_waitlist where client_id = ${clientId} and resolved_at is null`;
     return { entry: entry ?? null };
   });
-  return <Section id="schedule-waiting" title="Ожидание свободного окна" className="schedule-planning">
-    {entry ? <div className="ui-stack">
-      <p className="small">{entry.start ? windowText(entry.start, entry.end) : "Любая дата"} · {durationText(entry.minutes)}{entry.note && ` · ${entry.note}`}</p>
+  return <div id="schedule-waiting">
+    {entry ? <Disclosure icon="clock" summary={`Ждёт свободного окна · ${entry.start ? windowText(entry.start, entry.end) : "любая дата"} · ${durationText(entry.minutes)}${entry.note ? ` · ${entry.note}` : ""}`}>
       <MutationForm save={endWaiting.bind(null, entry.id, "client")} submit="Снять с ожидания" done="Ожидание закрыто"><></></MutationForm>
-    </div> : <Disclosure summary="Добавить в лист ожидания" icon="clock">
+    </Disclosure> : <Disclosure summary="Добавить в лист ожидания" icon="clock">
       <MutationForm save={addWaiting.bind(null, clientId)} submit="Добавить в лист" done="Ожидание сохранено">
         <Row>
           <Input label="С даты" name="from" type="date" />
@@ -66,7 +66,7 @@ export async function ClientWaiting({ clientId }: { clientId: string }) {
         <Input label="Пожелание" name="note" maxLength={240} />
       </MutationForm>
     </Disclosure>}
-  </Section>;
+  </div>;
 }
 
 export async function ScheduleWaitlist({ date }: { date: string }) {
@@ -74,23 +74,25 @@ export async function ScheduleWaitlist({ date }: { date: string }) {
     const { day } = await businessClock(sql);
     return waitingList(sql, date < day ? day : date);
   });
-  return <Section id="schedule-waitlist" title="Лист ожидания" className="schedule-planning" description="Подходящие окна на ближайшие две недели от выбранной даты.">
-    {entries.length ? <ul className="ui-stack schedule-list">
-      {entries.map(entry => <li key={entry.id}>
-        <div className="schedule-list-label">
-          <b>{entry.name}</b>
-          <span className="small">{entry.start ? windowText(entry.start, entry.end) : "Любая дата"} · {durationText(entry.minutes)}</span>
-          {entry.note && <span className="small">{entry.note}</span>}
-        </div>
-        {entry.suggestion ? <ActionLink href={quickLink(entry.suggestion.date, entry.suggestion.time, entry.minutes, entry.client_id)}>
-          {dateText(entry.suggestion.date)} · {entry.suggestion.time}
-        </ActionLink> : <span className="small muted">{entry.expired ? "Срок пожелания прошёл" : "Подходящих окон пока нет"}</span>}
-        <MutationForm save={endWaiting.bind(null, entry.id, "today")} submit="Снять с ожидания" done="Ожидание закрыто">
-          <input type="hidden" name="day" value={date} />
-        </MutationForm>
-      </li>)}
-    </ul> : <p className="small muted">Добавьте клиентку в лист ожидания из её карточки.</p>}
-  </Section>;
+  if (!entries.length) return null;
+  return <section id="schedule-waitlist" className="schedule-planning order-2" aria-label="Лист ожидания">
+    <Disclosure summary={`Ждут свободного окна · ${entries.length}`} icon="clock">
+      <ul className="ui-stack schedule-list">
+        {entries.map(entry => <li key={entry.id}>
+          <div className="schedule-list-label">
+            <b>{entry.name}</b>
+            <span className="small">{entry.start ? windowText(entry.start, entry.end) : "Любая дата"} · {durationText(entry.minutes)}{entry.note && ` · ${entry.note}`}</span>
+          </div>
+          {entry.suggestion ? <ActionLink href={quickLink(entry.suggestion.date, entry.suggestion.time, entry.minutes, entry.client_id)}>
+            {dateText(entry.suggestion.date)} · {entry.suggestion.time}
+          </ActionLink> : <span className="small muted">{entry.expired ? "Срок пожелания прошёл" : "Подходящих окон пока нет"}</span>}
+          <MutationForm save={endWaiting.bind(null, entry.id, "today")} submit="Снять с ожидания" done="Ожидание закрыто">
+            <input type="hidden" name="day" value={date} />
+          </MutationForm>
+        </li>)}
+      </ul>
+    </Disclosure>
+  </section>;
 }
 
 export async function gapPreview({ date }: { date: string }) {
