@@ -1,0 +1,13 @@
+.adm .admin-form, .adm .stack, .adm .ui-section, .adm .field {min-width:0}
+.adm .admin-form select, .adm .admin-form input, .adm .admin-form textarea {max-width:100%}
+.adm .adm-logout {width:100%; background:transparent; border:0; font:inherit; text-align:left}
+.adm .adm-me {min-width:0; overflow-wrap:anywhere}
+.adm .adm-main {overflow-wrap:anywhere}
+.adm .dt-table td:first-child {white-space:normal}
+.adm .dt-table td:first-child a {justify-content:center; min-height:var(--h-field)}
+.adm .disclosure-body {min-width:0}
+.adm .admin-stack {display:grid; gap:var(--gap-section); min-width:0; align-content:start}
+.adm .admin-text {white-space:pre-wrap; overflow-wrap:anywhere}
+.adm .admin-table {overflow-x:auto}
+.adm .admin-table table {width:100%; border-collapse:collapse; font-size:var(--t-sm)}
+.adm .admin-table th,.adm .admin-table td {padding:var(--s-2, 0.5rem); text-align:left; border-bottom:1px solid var(--line-soft)}
