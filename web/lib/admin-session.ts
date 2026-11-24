@@ -9,7 +9,9 @@ const digest = (value: string) => createHash("sha256").update(value).digest("hex
 let connection: ReturnType<typeof postgres> | undefined;
 function database() {
   const url = process.env.ADMIN_DATABASE_URL;
-  if (!url || new URL(url).username !== "glow_admin") throw new Error("Подключение панели не настроено.");
+  // Через пул соединений Supabase имя пользователя выглядит как «glow_admin.<проект>» — это та же роль.
+  const user = url ? new URL(url).username : "";
+  if (user !== "glow_admin" && !user.startsWith("glow_admin.")) throw new Error("Подключение панели не настроено.");
   return connection ??= postgres(url, { max: 4, prepare: false, idle_timeout: 20, connect_timeout: 5, onnotice() {} });
 }
 
