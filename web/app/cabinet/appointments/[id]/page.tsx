@@ -85,7 +85,16 @@ async function AppointmentPage({ params }: { params: Promise<{ id: string }> }) 
   const advance = BigInt(balance.advance), debt = BigInt(balance.debt);
   return <div className={`page ${styles.appointment}`}>
     <PageHeader title={appointment.client} back={`/cabinet?day=${appointment.day}`} backLabel="К расписанию"
-      subtitle={<>{dateText(appointment.day)} · {appointment.time}{appointment.minutes && `–${endTime(appointment.time, appointment.minutes)} · ${appointment.minutes} мин`}{appointment.confirmed && !current && " · подтвердила"}{appointment.service && <span className={styles.service}><span className={styles.separator} aria-hidden="true"> · </span>{appointment.service}</span>}{appointment.step && ` · шаг ${appointment.step} плана`}</>}
+      subtitle={<>
+        {dateText(appointment.day)} · {appointment.time}
+        {appointment.minutes && `–${endTime(appointment.time, appointment.minutes)} · ${appointment.minutes} мин`}
+        {appointment.confirmed && !current && " · подтвердила"}
+        {(appointment.service || appointment.step) && <span className={styles.details}>
+          <span className={styles.separator} aria-hidden="true"> · </span>
+          {appointment.service}
+          {appointment.step && `${appointment.service ? "\u00a0· " : ""}шаг ${appointment.step} плана`}
+        </span>}
+      </>}
       actions={<>{await loadSlot({ name: "appointment", where: key => key === "schedule", context: slotContext })}<ActionLink href={clientPath} size="sm" variant="quiet" icon="clients" className="act-compact" aria-label="Карточка клиента">
         <span className="act-label">Карточка клиента</span></ActionLink></>} />
     {await loadSlot({ name: "appointment", where: key => key !== "schedule" && key !== "coursePhotos", context: slotContext })}

@@ -81,7 +81,11 @@ export async function readPhoto(key: string, thumbnail = false) {
     const type = object.ContentType ?? "";
     let body: BodyInit;
     let contentType = isPhotoType(type) ? type : "application/octet-stream";
-    if (thumbnail && isPhotoType(type)) {
+    if (thumbnail) {
+      if (!isPhotoType(type)) {
+        await object.Body.transformToWebStream().cancel();
+        return null;
+      }
       const original = await object.Body.transformToByteArray();
       try {
         const { default: sharp } = await import("sharp");
