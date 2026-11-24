@@ -187,6 +187,20 @@ try {
     if (failed) throw failed.reason;
   }
 
+  if (process.env.DEMO_TARGET === "cloud") {
+    // В облаке нет psql: кабинет и вход создаются служебным запросом, данные — ролью приложения.
+    if (existing) throw new Error("В облаке демо-кабинет уже есть: замена через --replace там не поддержана.");
+    const cabinetId = query(`with c as (insert into glow.cabinets default values returning id),
+      a as (insert into glow.accounts (cabinet_id, email, password_hash) select id, ${q(email)}, ${q(hash)} from c),
+      p as (insert into glow.profiles (cabinet_id, owner_name, cabinet_title) select id, 'Ойдин Рашидова', 'Кабинет на Чиланзаре' from c)
+      select id from c;`);
+    if (!/^[0-9a-f-]{36}$/.test(cabinetId)) throw new Error("Не удалось создать облачный демо-кабинет");
+    query(`begin;
+      select set_config('glow.cabinet_id', ${q(cabinetId)}, true) \\g /dev/null
+      set local role glow_app;
+      ${sql.join("\n")}
+      commit;`);
+  } else
   query(`begin;
     select pg_advisory_xact_lock(hashtextextended(${q("demo:" + email)}, 0)) \\g /dev/null
     ${replaceCabinet}
