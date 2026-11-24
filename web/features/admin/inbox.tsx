@@ -15,6 +15,9 @@ export async function InboxScreen({ params }: { params: Record<string, string | 
     view = params.view || "inbox";
   const messages = data.inbox.filter((m) => (!params.cabinet || m.cabinet_id === params.cabinet) && (!params.tag || m.tag === params.tag));
   const news = data.news.find((n) => n.id === params.edit);
+  const rank = { new: 0, working: 1, resolved: 2 } as Record<string, number>;
+  const open = messages.filter(m => m.status !== "resolved").sort((x, y) => (rank[x.status] ?? 1) - (rank[y.status] ?? 1));
+  const done = messages.filter(m => m.status === "resolved");
   return (
     <Frame section="inbox">
       <PageHeader
@@ -111,9 +114,9 @@ export async function InboxScreen({ params }: { params: Record<string, string | 
             )
           }
         >
-          {messages.length ? (
-            <ul className="list">
-              {messages.map((m) => (
+          {messages.length ? (<>
+            {/* Сначала новые, потом «в работе»; решённые — свёрнуты ниже (круг Q2-1 критиков). */}
+            <ul className="list">{open.map((m) => (
                 <li key={m.id} className="stack-sm">
                   <div className="lrow">
                     <div className="lrow-main">
@@ -123,7 +126,7 @@ export async function InboxScreen({ params }: { params: Record<string, string | 
                     <Tag tone={m.status === "new" ? "accent" : "neutral"}>{inboxStates[m.status]}</Tag>
                   </div>
                   <p className="admin-text">{m.body}</p>
-                  <Disclosure quiet summary="Разобрать сообщение">
+                  <Disclosure quiet summary="Ответить и разобрать">
                     <ActionLink href={cabinetUrl(m.cabinet_id)} variant="ghost">
                       Карточка кабинета
                     </ActionLink>
@@ -143,8 +146,39 @@ export async function InboxScreen({ params }: { params: Record<string, string | 
                     </AdminForm>
                   </Disclosure>
                 </li>
-              ))}
-            </ul>
+              ))}</ul>
+            {done.length > 0 && <Disclosure quiet summary={"Решённые · " + done.length}><ul className="list">{done.map((m) => (
+                <li key={m.id} className="stack-sm">
+                  <div className="lrow">
+                    <div className="lrow-main">
+                      <b className="lrow-title">{names.get(m.cabinet_id)}</b>
+                      <span className="lrow-sub">{day(m.submitted_at)}</span>
+                    </div>
+                    <Tag tone={m.status === "new" ? "accent" : "neutral"}>{inboxStates[m.status]}</Tag>
+                  </div>
+                  <p className="admin-text">{m.body}</p>
+                  <Disclosure quiet summary="Ответить и разобрать">
+                    <ActionLink href={cabinetUrl(m.cabinet_id)} variant="ghost">
+                      Карточка кабинета
+                    </ActionLink>
+                    <AdminForm op="inbox" label="Сохранить разбор">
+                      <Hidden name="id" value={m.id} />
+                      <Hidden name="cabinet_id" value={m.cabinet_id} />
+                      <Pick name="status" label="Статус сообщения" value={m.status} values={inboxStates} />
+                      <Disclosure quiet summary="Шаблоны ответа">
+                        {replies.map(reply => <div className="stack-sm" key={reply.label}>
+                          <p>{reply.text}</p>
+                          <div><CopyText text={reply.text} label={reply.label} /></div>
+                        </div>)}
+                      </Disclosure>
+                      <Input name="tag" label="Тема запроса" defaultValue={m.tag} maxLength={80}
+                        hint="Сообщения с одинаковой меткой считаются вместе в разделе «Продукт»." />
+                      <TextBox label="Внутренняя заметка" name="note" value={m.note} />
+                    </AdminForm>
+                  </Disclosure>
+                </li>
+              ))}</ul></Disclosure>}
+          </>
           ) : (
             <Empty title="Сообщений пока нет" />
           )}

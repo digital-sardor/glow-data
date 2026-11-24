@@ -4,8 +4,7 @@ import { readAdmin } from "./data";
 import { RenewalFields } from "./renewal-fields";
 import { ServiceMoney } from "./service-money";
 import { AdminForm } from "./form";
-import { DateField, Frame, Hidden, ListRow, Pick } from "./parts";
-import { IncomeChart } from "./overview";
+import { DateField, Frame, Hidden, ListRow, Pick, Views } from "./parts";
 import {
   today,
   addDays,
@@ -50,6 +49,8 @@ export async function BillingScreen({ params }: { params: Record<string, string 
       Number(b.status === "overdue") - Number(a.status === "overdue") ||
       (expiry(a) || "").localeCompare(expiry(b) || ""),
   );
+  // Дней просрочки: владельцу понятнее «4 дн.», чем дата (круг Q2-2).
+  const late = (from: string) => Math.max(1, Math.round((Date.parse(date) - Date.parse(from)) / 864e5));
   function waitingRow(c: Billing["subscriptions"][number]) {
     return (
       <ListRow
@@ -58,8 +59,11 @@ export async function BillingScreen({ params }: { params: Record<string, string 
           "/admin/billing?cabinet=" + c.cabinet_id + "&renew=1#payment"
         }
         title={names[c.cabinet_id] || c.email}
-        sub={"Оплачено и продлить · " + day(expiry(c))}
-        end={money(c.price_sum)}
+        sub={c.status === "overdue" && expiry(c)
+          ? "Просрочено " + late(expiry(c)!) + " дн. · с " + day(expiry(c))
+          : "Продлить до " + day(expiry(c))}
+        // Вся строка — ссылка на «Оплачено и продлить»; видимая метка-кнопка говорит, что нажатие сделает (круг Q2-1).
+        end={<span className="row row-center nb">{money(c.price_sum)}<span className="btn btn-sm" aria-hidden="true">Оплачено</span></span>}
       />
     );
   }
@@ -93,6 +97,7 @@ export async function BillingScreen({ params }: { params: Record<string, string 
       </li>
     );
   }
+  const view = params.view === "money" ? "money" : "payments";
   return (
     <Frame section="billing">
       <PageHeader
@@ -103,7 +108,14 @@ export async function BillingScreen({ params }: { params: Record<string, string 
             Внести оплату
           </ActionLink>
         }
-      />
+      >
+        {/* Одна задача на вкладке: «Оплаты» — кто должен и что пришло; «Деньги и тарифы» — прибыль, расходы, цены. */}
+        <Views label="Разделы оплат" current={view} links={[
+          { key: "payments", name: "Оплаты", href: "/admin/billing" },
+          { key: "money", name: "Деньги и тарифы", href: "/admin/billing?view=money" },
+        ]} />
+      </PageHeader>
+      {view === "payments" ? <>
       <KpiStrip
         label="Деньги сервиса"
         items={[
@@ -141,6 +153,7 @@ export async function BillingScreen({ params }: { params: Record<string, string 
         </Section>
       )}
       <div className="adm-cols">
+        <div className="stack">
         <Section title="Ждут оплаты" icon="debt" count={overdue.length + renew.length}>
           {overdue.length + renew.length === 0 && <Empty title="Ближайших продлений и долгов нет" />}
           <ul className="list">{waiting.slice(0, 7).map(waitingRow)}</ul>
@@ -150,7 +163,29 @@ export async function BillingScreen({ params }: { params: Record<string, string 
             </Disclosure>
           )}
         </Section>
-        <div className="admin-stack">
+        </div>
+        <div className="stack">
+      <Section id="ledger" title="Последние оплаты" icon="cash" count={b.payments.length}>
+          {b.payments.length ? (
+            <ul className="list">{b.payments.slice((ledgerPage - 1) * pageSize, ledgerPage * pageSize).map(entry)}</ul>
+          ) : (
+            <Empty title="Пока нет оплат" />
+          )}
+          {pages > 1 && (
+            <div className="row">
+              {ledgerPage > 1 && <ActionLink href={"/admin/billing?page=" + (ledgerPage - 1) + "#ledger"}>Новее</ActionLink>}
+              <span className="small">
+                Страница {ledgerPage} из {pages}
+              </span>
+              {ledgerPage < pages && <ActionLink href={"/admin/billing?page=" + (ledgerPage + 1) + "#ledger"}>Раньше</ActionLink>}
+            </div>
+          )}
+        </Section>
+        </div>
+      </div>
+      </> : <>
+      <ServiceMoney billing={b} overview={ov} />
+      <div className="adm-cols adm-cols-even">
           <Section title="Тарифы" id="tariffs" icon="tag">
             {b.tariffs.map((t) => (
               <Disclosure key={t.tier} summary={tiers[t.tier] + " · " + money(t.price_sum)}>
@@ -191,38 +226,8 @@ export async function BillingScreen({ params }: { params: Record<string, string 
               </Disclosure>
             ))}
           </Section>
-          <Section title="Доход по месяцам" icon="line">
-            <IncomeChart months={b.monthly} />
-            <Disclosure quiet summary="Суммы по месяцам">
-              <ul className="list">
-                {b.monthly
-                  .slice()
-                  .reverse()
-                  .map((row) => (
-                    <ListRow key={row.month} title={day(row.month).slice(3)} end={money(row.income_sum)} />
-                  ))}
-              </ul>
-            </Disclosure>
-          </Section>
-        </div>
       </div>
-      <ServiceMoney billing={b} overview={ov} />
-      <Section id="ledger" title="Последние оплаты" icon="cash" count={b.payments.length}>
-        {b.payments.length ? (
-          <ul className="list">{b.payments.slice((ledgerPage - 1) * pageSize, ledgerPage * pageSize).map(entry)}</ul>
-        ) : (
-          <Empty title="Пока нет оплат" />
-        )}
-        {pages > 1 && (
-          <div className="row">
-            {ledgerPage > 1 && <ActionLink href={"/admin/billing?page=" + (ledgerPage - 1) + "#ledger"}>Новее</ActionLink>}
-            <span className="small">
-              Страница {ledgerPage} из {pages}
-            </span>
-            {ledgerPage < pages && <ActionLink href={"/admin/billing?page=" + (ledgerPage + 1) + "#ledger"}>Раньше</ActionLink>}
-          </div>
-        )}
-      </Section>
+      </>}
     </Frame>
   );
 }

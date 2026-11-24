@@ -324,9 +324,9 @@ a.board-more { color: var(--accent-ink); }
   .adm-main { position: relative; }
   .adm::before { content: ""; position: fixed; z-index: var(--z-header); inset: 0 0 auto 248px; height: 3px; background: var(--accent); pointer-events: none; }
 }
-/* Доска на телефоне: стадии друг под другом, а не листаются вбок; колонка не тянется до высоты соседней. */
+/* Доска на телефоне: одна стадия на экран, листается вбок; край следующей виден (стопкой стадий страница уходила на 3 экрана). */
 @container page (max-width: 639px) {
-  .board { grid-auto-flow: row; grid-auto-columns: auto; overflow: visible; scroll-snap-type: none; }
+  .board { grid-auto-columns: 86%; margin-inline: -16px; padding-inline: 16px; scroll-padding-inline: 16px; }
 }
 .board { align-items: start; }
 /* Длинная почта в карточке лида и в строках — переносится по «@» и точкам, а не посреди слова. */
@@ -493,3 +493,22 @@ a.board-more { color: var(--accent-ink); }
 .adm .ui-section > .btn, .adm .ui-section > form > .btn { justify-self: start; }
 /* На телефоне кнопка в шапке раздела уходит под заголовок, если вместе тесно: заголовок не сжимается в столбик. */
 @container page (max-width: 639px) { .adm .card-head { flex-wrap: wrap; row-gap: 10px; } .adm .card-head > div:first-child { flex-basis: 12rem; } }
+
+/* Наборы сверх шести — под «Ещё»: всплывающая панель под чипом. */
+.dt-more-sets { position: relative; }
+.dt-more-sets > summary { list-style: none; cursor: pointer; gap: 4px; }
+.dt-more-sets > summary::-webkit-details-marker { display: none; }
+.dt-more-sets > summary svg { width: 14px; height: 14px; }
+.dt-more-panel { position: absolute; z-index: 5; top: calc(100% + 6px); left: 0; display: grid; gap: 6px; justify-items: start; min-width: 220px; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-3); }
+@container page (max-width: 639px) { .dt-more-panel { position: fixed; left: 16px; right: 16px; top: auto; bottom: calc(var(--h-bar, 64px) + 16px); } }
+@container page (max-width: 639px) { .dt-sets:has(.dt-more-sets[open]) { mask-image: none; } }
+
+/* ---------- круг Q2-2: телефон ---------- */
+/* Вкладки не рвутся посреди слова («Состоян/ие»): полоса прокручивается вбок. */
+.adm .seg a, .adm .seg button { white-space: nowrap; }
+/* Полоса цифр на телефоне — одна строка с прокруткой вбок, чтобы «Дела» были ближе к верху. */
+@container page (max-width: 639px) {
+  .kpi-strip { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 46%; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; }
+  .kpi-strip > * { scroll-snap-align: start; }
+  .kpi-strip > :last-child:nth-child(odd) { grid-column: auto; }
+}

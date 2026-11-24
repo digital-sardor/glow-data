@@ -3,7 +3,7 @@ import { KpiStrip, Shares } from "../../components/ui/insight";
 import { features, type FeatureKey } from "../../lib/features";
 import { readAdmin } from "./data";
 import { AdminForm } from "./form";
-import { Frame, Hidden, ListRow, Pick, TextBox } from "./parts";
+import { Frame, Hidden, ListRow, Pick, TextBox, Views } from "./parts";
 import { Activation } from "./overview";
 import { cabinetName, cabinetUrl, day, ideaStates, type Cabinet, type Product, type Overview } from "./model";
 const title = (key: string) => features[key as FeatureKey]?.title || key;
@@ -61,16 +61,23 @@ function Cohorts({ cells }: { cells: Product["cohorts"] }) {
     </div>
   );
 }
-export async function ProductScreen({ params }: { params: { feature?: string; idea?: string } }) {
+export async function ProductScreen({ params }: { params: { feature?: string; idea?: string; view?: string } }) {
   const [p, ov, cabinets] = await Promise.all([readAdmin<Product>("product"), readAdmin<Overview>("overview"), readAdmin<Cabinet[]>("cabinets")]);
   const byId = new Map(cabinets.map(c => [c.cabinet_id, c]));
   const usage = p.usage.filter(row => !params.feature || row.features.includes(params.feature));
   const idea = p.ideas.find(row => row.id === params.idea);
   const measured = new Set(p.features.map((f) => f.feature));
   const unknown = Object.keys(features).filter((f) => !measured.has(f));
+  const view = params.view === "growth" ? "growth" : "use";
   return (
     <Frame section="product">
-      <PageHeader title="Продукт" subtitle="Как кабинеты начинают работать, возвращаются и пользуются функциями" />
+      <PageHeader title="Продукт" subtitle="Как кабинеты начинают работать, возвращаются и пользуются функциями">
+        <Views label="Разделы продукта" current={view} links={[
+          { key: "use", name: "Использование", href: "/admin/product" },
+          { key: "growth", name: "Активация и удержание", href: "/admin/product?view=growth" },
+        ]} />
+      </PageHeader>
+      {view === "use" ? <>
       <KpiStrip
         label="Платформа"
         items={[
@@ -115,12 +122,12 @@ export async function ProductScreen({ params }: { params: { feature?: string; id
               <Pick name="status" label="Статус идеи" values={ideaStates} value={idea?.status ?? "new"} />
               <TextBox name="note" label="Что нужно сделать" value={idea?.note} />
             </AdminForm>}
+            {!p.ideas.length && !idea && params.idea !== "new" && <p className="small muted">Идей пока нет. Запишите первую, когда клиент попросит то, чего нет.</p>}
             <ul className="list">{p.ideas.map(row => <ListRow key={row.id} title={row.title} href={"/admin/product?idea=" + row.id + "#ideas"}
               end={<Tag>{ideaStates[row.status]}</Tag>} />)}</ul>
           </Section>
         </div>
       </div>
-      <div className="adm-cols">
         <Section title="Функции за 30 дней" icon="bars" description={"Доля от всех кабинетов · " + p.cabinets}>
           {p.cabinets ? (
             <Shares
@@ -152,10 +159,10 @@ export async function ProductScreen({ params }: { params: { feature?: string; id
             <p className="small muted">{unknown.map((k) => title(k)).join(", ")}</p>
           </Disclosure>
         </Section>
-        <Section title="Активация" icon="plan">
+      </> : <>
+        <Section title="Активация" icon="plan" description="Сколько зарегистрированных кабинетов дошли до каждого шага">
           <Activation f={ov.funnel} />
         </Section>
-      </div>
       <Section
         title="Удержание по неделям регистрации"
         icon="heat"
@@ -163,6 +170,7 @@ export async function ProductScreen({ params }: { params: { feature?: string; id
       >
         <Cohorts cells={p.cohorts} />
       </Section>
+      </>}
     </Frame>
   );
 }

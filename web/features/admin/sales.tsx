@@ -30,7 +30,14 @@ export function LeadEditor({ lead }: { lead?: Lead }) {
           <DateField label="Дата действия" name="due_on" value={lead?.due_on} />
           <Input label="Время показа или звонка" type="time" name="due_time" defaultValue={lead?.due_time?.slice(0, 5)} />
         </div>
-        <TextBox name="loss_reason" label="Причина отказа" value={lead?.loss_reason} maxLength={500} />
+        {/* Причина отказа нужна только на стадии «Отказ»; на остальных стадиях — под раскрытием (круг Q2-1). */}
+        {lead?.stage === "lost" ? (
+          <TextBox name="loss_reason" label="Причина отказа" value={lead?.loss_reason} maxLength={500} />
+        ) : (
+          <Disclosure quiet summary="Причина отказа">
+            <TextBox name="loss_reason" label="Причина отказа" value={lead?.loss_reason} maxLength={500} />
+          </Disclosure>
+        )}
         <TextBox label="Заметка о лиде" name="note" value={lead?.note} />
       </AdminForm>
       {lead && (

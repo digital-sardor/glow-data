@@ -117,6 +117,8 @@ export async function JournalScreen({ params }: { params: Record<string, string 
           ]}
         />
       </PageHeader>
+      {/* Фильтры свёрнуты, пока не заданы: лента — главное на экране. */}
+      <Disclosure quiet summary="Фильтры" open={!!(params.section || params.verb || params.from || params.to)}>
       <form className="adm-journal-filters" method="get">
         <input type="hidden" name="kind" value={kind} />
         <Pick name="section" label="Раздел" value={params.section} values={sections} />
@@ -125,6 +127,7 @@ export async function JournalScreen({ params }: { params: Record<string, string 
         <DateField name="to" label="По дату" value={params.to} min={params.from} max={today()} />
         <Button type="submit">Применить</Button>
       </form>
+      </Disclosure>
       {!events.length && <Empty title="Действий пока нет" />}
       {Array.from(groups, ([month, rows]) => (
         <Section key={month} title={month} icon="table">

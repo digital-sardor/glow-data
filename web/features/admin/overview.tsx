@@ -163,10 +163,26 @@ export async function OverviewScreen() {
           {!data.todo.length && <Empty title="На ближайшую неделю дел нет" />}
           {groups.map(group => group.items.length > 0 && <div className="todo-group" key={group.label}>
             <h3 className="todo-head"><span>{group.label}</span><span className="count">{group.items.length}</span></h3>
-            <ActionList label={group.label}>{group.items.slice(0, 5).map(task)}</ActionList>
-            {group.items.length > 5 && <Disclosure quiet summary={"Ещё " + (group.items.length - 5)}>
-              <ActionList label={"Другие дела · " + group.label}>{group.items.slice(5).map(task)}</ActionList>
-            </Disclosure>}
+            {(() => {
+              // Несколько неоплат — одна строка-сводка с переходом в «Оплаты», а не три одинаковые (круг Q2-2).
+              const owe = group.items.filter(t => t.kind === "overdue");
+              const rest = owe.length > 1 ? group.items.filter(t => t.kind !== "overdue") : group.items;
+              const oweSum = owe.reduce((s, t) => s + (directory.get(t.target)?.price_sum ?? 0), 0);
+              const shown = rest.slice(0, owe.length > 1 ? 2 : 3);
+              return <>
+                <ActionList label={group.label}>
+                  {owe.length > 1 && <ActionItem key="owe" icon="debt" tone="bad"
+                    title={"Не оплатили " + owe.length + " " + plural(owe.length, "кабинет", "кабинета", "кабинетов")}
+                    amount={oweSum || undefined} amountLabel="за просроченный период"
+                    reason={owe.map(t => { const c = directory.get(t.target); return c ? ownerLabel(c) : "Кабинет"; }).join(", ")}
+                    action={<ActionLink href="/admin/billing" size="sm">К оплатам</ActionLink>} />}
+                  {shown.map(task)}
+                </ActionList>
+                {rest.length > shown.length && <Disclosure quiet summary={"Ещё " + (rest.length - shown.length)}>
+                  <ActionList label={"Другие дела · " + group.label}>{rest.slice(shown.length).map(task)}</ActionList>
+                </Disclosure>}
+              </>;
+            })()}
           </div>)}
         </Section>
         <div className="stack">

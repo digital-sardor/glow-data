@@ -43,7 +43,6 @@ const columns = (date: string): DtColumn<Cabinet>[] => [
       </>
     ),
   },
-  { key: "clients", label: "Клиентки", sort: (c) => c.clients, num: true, cell: (c) => c.clients },
   { key: "visits", label: "Приёмы · 30 дн.", sort: (c) => c.visits_30d, num: true, cell: (c) => c.visits_30d },
   { key: "reg", label: "Регистрация", sort: (c) => c.registered_at || "", cell: (c) => day(c.registered_at) },
 ];
@@ -75,6 +74,9 @@ export function Directory({
         c.status === "trial" && !!c.trial_until && c.trial_until >= date && c.trial_until <= addDays(date, 7),
     },
     { key: "overdue", label: "Без оплаты", test: (c) => c.status === "overdue" || c.status === "none" },
+    // Первые шесть наборов видны сразу (частые вопросы: кто не платит, у кого кончается пробный, кто под риском); остальные — под «Ещё».
+    { key: "risk", label: "Риск", test: (c) => cabinetHealth(c, date).level === "risk" },
+    { key: "watch", label: "Нужно внимание", test: (c) => cabinetHealth(c, date).level === "watch" },
     { key: "pro", label: "Pro", test: (c) => c.tier === "pro" },
     { key: "basic", label: "Базовая", test: (c) => c.tier === "basic" },
     {
@@ -82,8 +84,6 @@ export function Directory({
       label: "Новые за 30 дней",
       test: (c) => !!c.registered_at && c.registered_at.slice(0, 10) >= addDays(date, -29),
     },
-    { key: "risk", label: "Риск", test: (c) => cabinetHealth(c, date).level === "risk" },
-    { key: "watch", label: "Нужно внимание", test: (c) => cabinetHealth(c, date).level === "watch" },
     { key: "healthy", label: "Работают", test: (c) => cabinetHealth(c, date).level === "good" },
     { key: "grant", label: "Можно выдать Pro", test: (c) => c.tier !== "pro" && !c.blocked },
   ];

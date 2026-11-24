@@ -17,7 +17,7 @@ export type DtColumn<T> = {
 };
 export type DtSet<T> = { key: string; label: string; test: (row: T) => boolean; sort?: { key: string; dir: "asc" | "desc" }; saved?: boolean };
 
-export function DataTable<T>({ rows, rowKey, columns, sets, search, href, card, label, noun = ["строка", "строки", "строк"], onSaveSet, empty, pageSize = 25, bulk, placeholder = "Имя, кабинет, почта или город" }: {
+export function DataTable<T>({ rows, rowKey, columns, sets, search, href, card, label, noun = ["строка", "строки", "строк"], onSaveSet, empty, pageSize = 25, bulk, placeholder = "Имя, кабинет, почта или город", visibleSets = 6 }: {
   rows: T[]; rowKey: (row: T) => string; columns: DtColumn<T>[];
   /** Первый набор — «Все». */ sets: DtSet<T>[];
   /** Текст, по которому ищет поле поиска. */ search?: (row: T) => string;
@@ -30,6 +30,7 @@ export function DataTable<T>({ rows, rowKey, columns, sets, search, href, card, 
   /** Действия над несколькими строками: появляется столбец выбора и полоса действий над таблицей. */
   bulk?: (picked: T[], clear: () => void) => ReactNode;
   placeholder?: string;
+  /** Сколько наборов видно сразу; остальные — под «Ещё». */ visibleSets?: number;
 }) {
   const [setKey, setSetKey] = useState(sets[0]?.key);
   const [query, setQuery] = useState("");
@@ -61,6 +62,12 @@ export function DataTable<T>({ rows, rowKey, columns, sets, search, href, card, 
   const allPicked = page.length > 0 && page.every(row => picked.has(rowKey(row)));
   const flipAll = () => setPicked(prev => { const next = new Set(prev); page.forEach(row => allPicked ? next.delete(rowKey(row)) : next.add(rowKey(row))); return next; });
   const pick1 = (row: T, title: string) => <input type="checkbox" className="dt-check" checked={picked.has(rowKey(row))} onChange={() => flip(rowKey(row))} aria-label={`Выбрать: ${title}`} />;
+  // На виду — первые шесть наборов и выбранный; остальные под «Ещё», чтобы фильтры не шли в два ряда.
+  const chip = (item: DtSet<T>) => <button key={item.key} type="button" className="chip" aria-pressed={item.key === active?.key} onClick={() => pick(item)}>
+    {item.saved && <Icon name="check" />}{item.label}<span className="count">{counts[item.key]}</span>
+  </button>;
+  const mainSets = sets.filter((item, index) => index < visibleSets || item.key === active?.key);
+  const moreSets = sets.filter(item => !mainSets.includes(item));
   const changed = query.trim() !== "" || (sort && (sort.key !== active?.sort?.key || sort.dir !== active?.sort?.dir));
 
   return <div className="dt">
@@ -68,9 +75,11 @@ export function DataTable<T>({ rows, rowKey, columns, sets, search, href, card, 
       {search && <label className="dt-search"><Icon name="search" /><span className="visually-hidden">Поиск</span>
         <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder={placeholder} /></label>}
       <div className="dt-sets" role="group" aria-label="Наборы">
-        {sets.map(item => <button key={item.key} type="button" className="chip" aria-pressed={item.key === active?.key} onClick={() => pick(item)}>
-          {item.saved && <Icon name="check" />}{item.label}<span className="count">{counts[item.key]}</span>
-        </button>)}
+        {mainSets.map(chip)}
+        {moreSets.length > 0 && <details className="dt-more-sets">
+          <summary className="chip">Ещё · {moreSets.length}<Icon name="chevron-down" /></summary>
+          <div className="dt-more-panel">{moreSets.map(chip)}</div>
+        </details>}
         {onSaveSet && changed && <button type="button" className="btn btn-ghost btn-sm dt-sets-save" onClick={() => onSaveSet({ filter: active.key, sort, query })}>
           <Icon name="plus" />Сохранить набор</button>}
       </div>
