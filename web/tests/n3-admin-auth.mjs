@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { randomBytes, createHash, randomUUID } from "node:crypto";
+import { withTestCabinet } from "./helpers/n2-cabinet.mjs";
 import { chromium } from "playwright";
 import { localPanel, maintenance } from "../scripts/admin-local.mjs";
 
@@ -21,6 +22,19 @@ try {
   }
   await root`select admin.issue_setup(${address},${hash(invite)})`;
   browser = await chromium.launch({ channel: "chrome" });
+  await withTestCabinet("aa-auth", async user => {
+    const cabinet=await browser.newContext({ baseURL, viewport: { width: 375, height: 812 } });
+    try {
+      const tab=await cabinet.newPage();
+      await tab.goto("/login");
+      await tab.getByLabel("Почта", { exact:true }).fill(user.email);
+      await tab.getByLabel("Пароль", { exact:true }).fill(user.password);
+      await tab.getByRole("button",{name:"Войти",exact:true}).click();
+      await tab.waitForURL("**/cabinet");
+      await tab.goto("/admin");
+      await tab.waitForURL("**/admin/login");
+    } finally { await cabinet.close(); }
+  });
   const context = await browser.newContext({ baseURL, viewport: { width: 375, height: 812 } });
   const page = await context.newPage();
   await page.goto("/admin");
