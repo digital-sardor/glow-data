@@ -22,18 +22,18 @@ export async function reliability(sql: TransactionSql, clientId: string) {
     Те же правила, что у reliability(), одним запросом на кабинет. */
 export async function reliabilityFlags(sql: TransactionSql) {
   return sql<{ client_id: string; attended: number; missed: number; late: number }[]>`
-    with history as (
-      select a.client_id, a.status, a.schedule_status_at,
-        ((a.scheduled_on + a.scheduled_at) at time zone 'Asia/Tashkent') as starts_at,
-        exists (select from glow.visits v where v.cabinet_id = a.cabinet_id and v.appointment_id = a.id) as attended
+    with flagged as (
+      select a.client_id,
+        count(*) filter (where a.status='no_show')::int as missed,
+        count(*) filter (where a.status='cancelled')::int as late
       from glow.appointments a
-    ), counted as (
-      select client_id, count(*) filter (where attended)::int as attended,
-        count(*) filter (where not attended and status = 'no_show' and starts_at <= now())::int as missed,
-        count(*) filter (where not attended and status = 'cancelled' and schedule_status_at > starts_at - interval '24 hours')::int as late
-      from history group by client_id
+      where ((a.status='no_show' and (a.scheduled_on+a.scheduled_at) at time zone 'Asia/Tashkent' <= now())
+          or (a.status='cancelled' and a.schedule_status_at > (a.scheduled_on+a.scheduled_at) at time zone 'Asia/Tashkent' - interval '24 hours'))
+        and not exists(select from glow.visits v where v.cabinet_id=a.cabinet_id and v.appointment_id=a.id)
+      group by a.client_id
     )
-    select * from counted where missed + late > 0`;
+    select f.*, (select count(*)::int from glow.visits v join glow.appointments a on a.id=v.appointment_id
+      where a.client_id=f.client_id) as attended from flagged f`;
 }
 
 export async function emptyHoursValue(sql: TransactionSql, { days, clock }: Awaited<ReturnType<typeof capacity>>) {

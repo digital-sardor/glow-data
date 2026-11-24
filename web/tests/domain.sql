@@ -156,5 +156,20 @@ begin
     end;
   end loop;
 end $$;
+-- Месячный ряд после оптимизации должен совпадать с отдельным расчётом каждого месяца,
+-- включая старый аванс в начале периода, долг другого клиента, отмены и неполный декабрь.
+do $$
+begin
+  assert (select count(*) = 4 from glow.finance_month_series('2026-09-01','2026-12-09',null)),
+    'Нужны также месяцы без движений';
+  assert not exists (
+    with targets as (select null::uuid as id union all select id from glow.clients),
+    cutoffs as (select f::date as first, '2026-12-09'::date as last from (values ('2026-09-01'),('2026-12-01')) x(f))
+    select from targets t cross join cutoffs d cross join lateral glow.finance_month_series(d.first,d.last,t.id) series
+    cross join lateral glow.finance_totals(series.month,least((series.month+interval '1 month - 1 day')::date,d.last),t.id) expected
+    where (series.cash,series.revenue,series.after_costs,series.advance,series.debt) is distinct from
+      (expected.cash,expected.revenue,expected.after_costs,expected.advance,expected.debt)
+  ), 'Месячный ряд расходится с журналом';
+end $$;
 rollback;
 \echo PASS: оба примера, остатки партий, повтор закрытия и платежа, обратные записи и запрет удаления.

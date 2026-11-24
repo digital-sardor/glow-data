@@ -84,21 +84,22 @@ export function hypothesisFor(visits: { day: string; price: number }[], range: R
 
 async function visitsIn(sql: TransactionSql, range: Range) {
   const rows = await sql<{ id: string; client: string; day: string; hour: number | null; price: string; cost: string; service: string | null }[]>`
-    with prices as (
+    with selected as materialized (
+      select id,client_id,visited_on,appointment_id from glow.visits where visited_on between ${range.from} and ${range.to}
+    ), prices as (
       select visit_id, sum(amount_sum) as price,
         (array_agg(service_id order by amount_sum desc) filter (where reversal_of is null))[1] as service
-      from glow.charges where visit_id is not null group by visit_id
+      from glow.charges k join selected v on v.id=k.visit_id group by visit_id
     ), costs as (
       select visit_id, sum(-amount_delta_sum) as cost
-      from glow.stock2_movements where visit_id is not null group by visit_id
+      from glow.stock2_movements m join selected v on v.id=m.visit_id group by visit_id
     )
     select v.id, v.client_id as client, v.visited_on::text as day, extract(hour from a.scheduled_at)::int as hour,
       coalesce(p.price, 0)::text as price, coalesce(c.cost, 0)::text as cost, coalesce(p.service, a.service_id) as service
-    from glow.visits v
+    from selected v
     left join glow.appointments a on a.id = v.appointment_id
     left join prices p on p.visit_id = v.id
     left join costs c on c.visit_id = v.id
-    where v.visited_on between ${range.from} and ${range.to}
     order by v.visited_on, a.scheduled_at nulls last`;
   return rows.map<VisitRow>(row => ({ ...row, price: Number(row.price), cost: Number(row.cost) }));
 }
@@ -127,10 +128,17 @@ export async function analyticsFor(sql: TransactionSql, range: Range, today: str
       select to_char(recorded_on, 'YYYY-MM') as month, sum(revenue)::text as revenue, sum(cash)::text as cash from r group by 1`,
     sql<{ id: string; name: string; source: string }[]>`select id, name, source from glow.clients`,
     sql<{ id: string; name: string }[]>`select id, name from glow.services`,
-    sql<{ client: string; day: string; price: string }[]>`
-      select v.client_id as client, v.visited_on::text as day,
-        coalesce((select sum(amount_sum) from glow.charges c where c.visit_id = v.id), 0)::text as price
-      from glow.visits v where v.visited_on <= ${today} order by v.client_id, v.visited_on`,
+    sql<{ client: string; days: string[]; visits: number; total: string }[]>`
+      with history as (
+        select client_id,array_agg(distinct visited_on::text order by visited_on::text) as days,
+          count(*)::int as visits,max(visited_on) as last from glow.visits where visited_on<=${today} group by client_id
+      ), lapsed_sums as (
+        select v.client_id,sum(c.amount_sum) as total from history h join glow.visits v on v.client_id=h.client_id
+        join glow.charges c on c.visit_id=v.id where h.last<=${addDays(today,-LAPSED_DAYS)} and v.visited_on<=${today}
+        group by v.client_id
+      )
+      select h.client_id as client,h.days,h.visits,coalesce(s.total,0)::text as total
+      from history h left join lapsed_sums s on s.client_id=h.client_id order by h.client_id`,
     sql<{ client: string }[]>`
       select distinct a.client_id as client from glow.appointments a
       where a.scheduled_on >= ${today} and a.status = 'booked' and not exists (select 1 from glow.visits v where v.appointment_id = a.id)`,
@@ -192,38 +200,47 @@ export async function analyticsFor(sql: TransactionSql, range: Range, today: str
   const decades = [part("1–10", n => n <= 10), part("11–20", n => n > 10 && n <= 20), part("21–31", n => n > 20)];
   const halves = [part("1–15", n => n <= 15), part("16–31", n => n > 15)];
   const hypothesis = hypothesisFor(visits, range);
+  const visitsByDay = new Map<string,number>();
+  const weekdayVisits = Array<number>(7).fill(0);
+  const weekdayHours = Array.from({length:7}, () => Array<number>(24).fill(0));
+  for (const visit of visits) {
+    visitsByDay.set(visit.day, (visitsByDay.get(visit.day) ?? 0) + 1);
+    const day = weekday(visit.day);
+    weekdayVisits[day]++;
+    if (visit.hour !== null) weekdayHours[day][visit.hour]++;
+  }
   const calendar = monthRows.map(row => ({
     label: row.label, full: row.full,
     values: Array.from({ length: 31 }, (_, index) => {
       const day = `${row.month.slice(0, 8)}${String(index + 1).padStart(2, "0")}`;
       if (Number(monthEnd(row.month).slice(8)) < index + 1 || day < range.from || day > range.to) return null;
-      return visits.filter(visit => visit.day === day).length;
+      return visitsByDay.get(day) ?? 0;
     }),
   }));
 
   // 4. Дни недели и часы.
   const weekdayCount = Array(7).fill(0) as number[];
   for (const day of days) weekdayCount[weekday(day)]++;
-  const hours = visits.map(visit => visit.hour).filter((hour): hour is number => hour !== null);
+  const hours = Array.from({ length: 24 }, (_, hour) => hour).filter(hour => weekdayHours.some(row => row[hour] > 0));
   const hourFrom = hours.length ? Math.min(...hours) : 9, hourTo = hours.length ? Math.max(...hours) : 18;
   const week = weekdayShort.map((label, index) => ({
     label, name: weekdayNames[index], days: weekdayCount[index],
-    visits: visits.filter(visit => weekday(visit.day) === index).length,
-    hours: Array.from({ length: hourTo - hourFrom + 1 }, (_, h) => visits.filter(visit => weekday(visit.day) === index && visit.hour === hourFrom + h).length),
+    visits: weekdayVisits[index],
+    hours: Array.from({ length: hourTo - hourFrom + 1 }, (_, h) => weekdayHours[index][hourFrom + h]),
   }));
 
   // 5. Клиенты.
-  const byClient = new Map<string, { day: string; price: number }[]>();
-  for (const row of history) { const list = byClient.get(row.client) ?? []; list.push({ day: row.day, price: Number(row.price) }); byClient.set(row.client, list); }
+  const neighbors = new Map<string, Map<string, { before?: string; after?: string }>>();
+  for (const row of history) {
+    neighbors.set(row.client, new Map(row.days.map((day,index) => [day, { before: row.days[index-1], after: row.days[index+1] }])));
+  }
   const cutoff = addDays(today, -RETURN_DAYS);
   let returnBase = 0, returned = 0;
   const gaps: number[] = [];
   for (const visit of visits) {
-    const own = byClient.get(visit.client) ?? [];
-    const next = own.find(item => item.day > visit.day);
-    if (visit.day <= cutoff) { returnBase++; if (next && daysBetween(visit.day, next.day) <= RETURN_DAYS) returned++; }
-    const previous = [...own].reverse().find(item => item.day < visit.day);
-    if (previous) gaps.push(daysBetween(previous.day, visit.day));
+    const nearby = neighbors.get(visit.client)?.get(visit.day);
+    if (visit.day <= cutoff) { returnBase++; if (nearby?.after && daysBetween(visit.day, nearby.after) <= RETURN_DAYS) returned++; }
+    if (nearby?.before) gaps.push(daysBetween(nearby.before, visit.day));
   }
   const revenueByClient = new Map<string, number>();
   for (const visit of visits) revenueByClient.set(visit.client, (revenueByClient.get(visit.client) ?? 0) + visit.price);
@@ -242,9 +259,9 @@ export async function analyticsFor(sql: TransactionSql, range: Range, today: str
   }
   const lapsedCut = addDays(today, -LAPSED_DAYS);
   const waiting = new Set(upcoming.map(row => row.client));
-  const lapsed = [...byClient].map(([client, list]) => ({
-    id: client, name: clientById.get(client)?.name ?? "", last: list[list.length - 1].day, visits: list.length,
-    total: list.reduce((all, item) => all + item.price, 0),
+  const lapsed = history.map(row => ({
+    id: row.client, name: clientById.get(row.client)?.name ?? "", last: row.days[row.days.length-1], visits: row.visits,
+    total: Number(row.total),
   })).filter(item => item.last <= lapsedCut && !waiting.has(item.id)).sort((a, b) => b.total - a.total);
 
   // 6. Услуги.

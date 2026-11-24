@@ -102,13 +102,13 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
       reliability: await can("clientReliability", sql) ? [...await reliabilityFlags(sql)] : [],
       busy: await sql<{ day: string; time: string; minutes: number; name: string }[]>`
         select coalesce(v.visited_on,a.scheduled_on)::text as day, to_char(a.scheduled_at, 'HH24:MI') as time, coalesce(${duration}, 60)::int as minutes, c.name
-        from glow.appointments a join glow.clients c on c.id = a.client_id left join glow.services s on s.id = a.service_id
-        left join glow.visits v on v.appointment_id=a.id
-        where a.status = 'booked' and coalesce(v.visited_on,a.scheduled_on) between ${addDays(clock.day, -7)} and ${addDays(clock.day, 120)}`,
+        from glow.appointments_in_period(${addDays(clock.day, -7)},${addDays(clock.day, 120)}) d join glow.appointments a on a.id=d.appointment_id join glow.clients c on c.id = a.client_id left join glow.services s on s.id = a.service_id
+        left join glow.visits v on v.id=d.visit_id
+        where a.status = 'booked'`,
       week: await sql<{ day: string; count: number }[]>`
-        select coalesce(v.visited_on,a.scheduled_on)::text as day, count(*)::int as count from glow.appointments a
-        left join glow.visits v on v.appointment_id=a.id
-        where a.status='booked' and coalesce(v.visited_on,a.scheduled_on) between ${monday} and ${addDays(monday, 6)} group by 1`,
+        select coalesce(v.visited_on,a.scheduled_on)::text as day, count(*)::int as count from glow.appointments_in_period(${monday},${addDays(monday, 6)}) d join glow.appointments a on a.id=d.appointment_id
+        left join glow.visits v on v.id=d.visit_id
+        where a.status='booked' group by 1`,
       appointments: await sql<Appointment[]>`
         select a.id, c.id as client_id, c.name, to_char(a.scheduled_at, 'HH24:MI') as time,
           -- У завершённой записи — услуга визита (находка T1 № 15), иначе — записанная.
@@ -122,9 +122,9 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
           (select coalesce(sum(case when p.kind = 'receipt' then p.amount_sum else -p.amount_sum end), 0)
              from glow.payments p where p.client_id = c.id)
           - (select coalesce(sum(ch.amount_sum), 0) from glow.charges ch where ch.client_id = c.id) as balance
-        from glow.appointments a join glow.clients c on c.id = a.client_id
-        left join glow.services s on s.id = a.service_id left join glow.visits v on v.appointment_id = a.id
-        where coalesce(v.visited_on,a.scheduled_on) = ${day} order by a.scheduled_at, a.created_at`,
+        from glow.appointments_in_period(${day},${day}) d join glow.appointments a on a.id=d.appointment_id join glow.clients c on c.id = a.client_id
+        left join glow.services s on s.id = a.service_id left join glow.visits v on v.id=d.visit_id
+         order by a.scheduled_at, a.created_at`,
       agreements: await sql<Agreement[]>`
         select a.id, a.client_id, c.name, case when a.note in ('Написать о следующей процедуре', 'Написать о следующей процедуре через 2 недели',
             'Написать о следующей процедуре через 3–4 недели') then coalesce(

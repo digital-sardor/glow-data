@@ -1,4 +1,4 @@
-import { loadCabinetPage } from "../../../lib/session";
+import { loadReportPage, type ReportBody } from "../../../lib/report-page";
 import styles from "./report.module.css";
 import { Tabs } from "../../../components/ui/tabs";
 import { can, type FeatureKey } from "../../../lib/features";
@@ -31,22 +31,15 @@ const methodKeys = [
   { key: "transfer", label: "Перевод", color: "var(--s3)" },
 ];
 
-const shift = (day: string, days: number) => {
-  const date = new Date(day + "T00:00:00Z");
-  date.setUTCDate(date.getUTCDate() + days);
-  return date.toISOString().slice(0, 10);
-};
 const monthStart = (day: string, offset = 0) => {
   const date = new Date(day.slice(0, 7) + "-01T00:00:00Z");
   date.setUTCMonth(date.getUTCMonth() + offset);
   return date.toISOString().slice(0, 10);
 };
-const monthEnd = (day: string) => shift(monthStart(day, 1), -1);
 const short = (day: string) => dateText(day);
 
 async function monthly(sql: TransactionSql, client: string | null, to: string, cut: string) {
   // Последний месяц считаем по концу выбранного периода, чтобы столбик совпадал с «Кассой».
-  const end = (month: string) => (monthEnd(month) < cut ? monthEnd(month) : cut);
   const first = monthStart(to, -11);
   const months = Array.from({ length: 12 }, (_, index) => monthStart(first, index));
   const payments = await sql<{ month: string; method: string; kind: string; amount: string }[]>`
@@ -56,7 +49,8 @@ async function monthly(sql: TransactionSql, client: string | null, to: string, c
       sum(case when reversal_of is null then amount_sum else -amount_sum end)::text as amount
     from glow.payments where recorded_on between ${first} and ${cut} and (${client}::uuid is null or client_id = ${client})
     group by 1, 2, 3`;
-  const totals = await Promise.all(months.map(month => totalsFor(sql, client, month, end(month))));
+  const totals = await sql<Pick<Totals, "cash" | "revenue" | "after_costs" | "advance" | "debt">[]>`
+    select cash,revenue,after_costs,advance,debt from glow.finance_month_series(${first},${cut},${client}) order by month`;
   return months.map((month, index) => {
     const parts: Record<string, number> = {};
     let refunds = 0;
@@ -107,7 +101,7 @@ async function dailyFor(sql: TransactionSql, client: string | null, range: Range
   return new Map(rows.map(row => [row.day, { revenue: Number(row.revenue), cash: Number(row.cash) }]));
 }
 
-async function FinancesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+async function FinancesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }, body: ReportBody) {
   const requested = await searchParams;
   // Сначала короткая проверка (клиент из адреса — свой?), и только потом поток с каркасом: чужой клиент отвечает 404, а не 200.
   const prefs = await cabinet(async sql => await readPrefs(sql));
@@ -162,14 +156,12 @@ async function FinancesPage({ searchParams }: { searchParams: Promise<Record<str
     <PageHeader title="Финансы" subtitle={<>{rangeText(state, today)}{clientName && <> · {clientName}</>}</>} actions={actions} />
     {picker(state, cmp)}
     <Suspense key={periodHref(state)} fallback={<Skeleton kind="finances" />}>
-      <FinanceBody page={page} state={state} cmp={cmp} client={head.client} blank={head.blank} today={today} />
+      {body(() => loadFinanceBody({ page, state, cmp, client: head.client, blank: head.blank, today }))}
     </Suspense>
   </div>;
 }
 
 /** Тяжёлая часть отчёта: суммы, ряды, списки. Только чтение, кабинет — через общее место. */
-const FinanceBody = loadCabinetPage(loadFinanceBody);
-
 async function loadFinanceBody({ page, state, cmp, client, blank, today }: { page: number; state: PeriodState; cmp: Range | null; client: string | null; blank: boolean; today: string }) {
   const tier = await currentTier();
   // «Скидки» и «Маржа услуг» живут во вкладке «Услуги», остальное — в «Планировании» (K, 24.11).
@@ -434,4 +426,4 @@ async function loadFinanceBody({ page, state, cmp, client, blank, today }: { pag
   </>;
 }
 
-export default loadCabinetPage(FinancesPage);
+export default loadReportPage(FinancesPage);

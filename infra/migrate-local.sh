@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 set -- -f /schema/cabinets.sql -f /schema/practice.sql -f /schema/ledger.sql -f /schema/clients.sql
-for migration in /schema/n2-*.sql; do
+for migration in /schema/n2-*.sql /schema/n3-*.sql; do
   [ -f "$migration" ] || continue
   set -- "$@" -f "$migration"
 done

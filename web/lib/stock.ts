@@ -84,8 +84,12 @@ export async function stockOverview(sql: TransactionSql, today: string): Promise
 
   const receivedBy = new Map(received.map(row => [row.batch_id, row]));
   const traceBy = new Map<string, StockBatch["trace"]>();
-  for (const row of trace) traceBy.set(row.batch_id, [...(traceBy.get(row.batch_id) ?? []),
-    { day: row.day, visitId: row.visit_id, clientId: row.client_id, client: row.client, qty: n(row.qty) }]);
+  for (const row of trace) {
+    const item = { day: row.day, visitId: row.visit_id, clientId: row.client_id, client: row.client, qty: n(row.qty) };
+    const group = traceBy.get(row.batch_id);
+    if (group) group.push(item);
+    else traceBy.set(row.batch_id, [item]);
+  }
   const batchList: StockBatch[] = batches.map(b => {
     const quantity = n(b.quantity), got = receivedBy.get(b.id);
     return { id: b.id, productId: b.product_id, name: b.name, series: b.series, expiry: b.expiry, unit: b.unit, cost: n(b.cost),

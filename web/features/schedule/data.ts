@@ -36,11 +36,11 @@ export async function scheduleAppointments(sql: TransactionSql, from: string, to
       least(1440, coalesce(a.duration_minutes, s.minutes, 60)) as minutes, c.name as client, s.name as service,
       v.id is not null as done,
       a.confirmed_at is not null as confirmed
-    from glow.appointments a
+    from glow.appointments_in_period(${from},${to}) d join glow.appointments a on a.id=d.appointment_id
     join glow.clients c on c.cabinet_id = a.cabinet_id and c.id = a.client_id
     left join glow.services s on s.cabinet_id = a.cabinet_id and s.id = a.service_id
-    left join glow.visits v on v.appointment_id=a.id
-    where a.status = 'booked' and coalesce(v.visited_on,a.scheduled_on) between ${from} and ${to}
+    left join glow.visits v on v.id=d.visit_id
+    where a.status = 'booked'
     order by date, a.scheduled_at, a.id`;
 }
 

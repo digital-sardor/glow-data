@@ -1,14 +1,17 @@
 import type { TransactionSql } from "postgres";
-import { capacity } from "../schedule/data";
+import { InputError, validDay } from "../../lib/practice";
+import { workHours } from "../schedule/data";
+import { dateRange, minutesOf, monthRange, scheduleFor } from "../schedule/time";
 
 export async function workCalendar(sql: TransactionSql, month: string) {
-  const calendar = await capacity(month.slice(0, 7), sql);
-  return calendar.days
-    .filter((day) => day.totalMinutes > 0)
-    .map((day) => ({
-      day: day.date,
-      minutes: day.totalMinutes,
-      start: day.hours!.from,
-      end: day.hours!.to,
-    }));
+  const key = month.slice(0, 7);
+  if (!/^\d{4}-\d{2}$/.test(key) || !validDay(key + "-01")) throw new InputError("Проверьте месяц.");
+  const { from, to } = monthRange(key);
+  const rules = await workHours(from, to, sql);
+  return dateRange(from, to).flatMap(day => {
+    const { hours } = scheduleFor(day, rules);
+    if (!hours) return [];
+    const minutes = minutesOf(hours.to) - minutesOf(hours.from);
+    return minutes > 0 ? [{ day, minutes, start: hours.from, end: hours.to }] : [];
+  });
 }

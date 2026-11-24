@@ -1,4 +1,4 @@
-import { loadCabinetPage } from "../../../lib/session";
+import { loadReportPage, type ReportBody } from "../../../lib/report-page";
 import styles from "./layout.module.css";
 import { loadSlot } from "../../../features/tier/outlet";
 import Link from "next/link";
@@ -43,7 +43,7 @@ function Finding({ children, base, few }: { children: React.ReactNode; base?: Re
 const Few = ({ have, need, what = "визитов" }: { have: number; need: number; what?: string }) =>
   <Finding few base={`Сейчас ${have.toLocaleString("ru-RU")}, для вывода нужно хотя бы ${need} ${what}. Выберите период длиннее.`}>Данных мало — вывод не делаем.</Finding>;
 
-async function AnalyticsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+async function AnalyticsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }, body: ReportBody) {
   if (!await can("analytics")) {
     if (!features.analytics.ready) notFound();
     return <div className={`page ${styles.screen}`}>
@@ -96,14 +96,12 @@ async function AnalyticsPage({ searchParams }: { searchParams: Promise<Record<st
     <PageHeader title="Аналитика" subtitle={rangeText(state, today)} actions={<ProfileButton place="head" />} />
     {picker(state, cmp)}
     <Suspense key={periodHref(state, {}, BASE)} fallback={<Skeleton kind="finances" />}>
-      <AnalyticsBody range={{ from: state.from, to: state.to }} cmp={cmp} today={today} />
+      {body(() => loadAnalyticsBody({ range: { from: state.from, to: state.to }, cmp, today }))}
     </Suspense>
     {/* Блоки модулей («Что вернули напоминания», загрузка, «Ещё в Pro») — после главных цифр периода (круг 8, K). */}
     {await loadSlot({ name: "analytics", context: { date: today, from: state.from, to: state.to, clientId: null } })}
   </div>;
 }
-
-const AnalyticsBody = loadCabinetPage(loadAnalyticsBody);
 
 async function loadAnalyticsBody({ range, cmp, today }: { range: Range; cmp: Range | null; today: string }) {
   const { data, now, before } = await cabinet(async sql => {
@@ -366,4 +364,4 @@ function ServicesBlock({ data }: { data: Analytics }) {
   </Section>;
 }
 
-export default loadCabinetPage(AnalyticsPage);
+export default loadReportPage(AnalyticsPage);
