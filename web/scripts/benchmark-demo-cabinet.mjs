@@ -8,7 +8,7 @@ const clientCount = 2_000;
 const visitsPerClient = 12;
 const visitCount = clientCount * visitsPerClient;
 
-async function seed(inCabinet) {
+export async function seedBenchmarkCabinet(inCabinet) {
   return inCabinet(async sql => {
     // Свежие массовые вставки ещё не попали в статистику. Этот режим нужен только при заполнении.
     await sql`set local enable_nestloop = off`;
@@ -147,7 +147,7 @@ async function profileStock(inCabinet) {
 
 export async function benchmarkDemoCabinet({ explain = false, sqlOnly = false } = {}) {
   await withTestCabinet("demo-speed", async user => {
-    await seed(user.inCabinet);
+    await seedBenchmarkCabinet(user.inCabinet);
     // Статистика нужна после массовой вставки. Строки других кабинетов остаются без изменений.
     query("analyze glow.clients; analyze glow.appointments; analyze glow.visits; analyze glow.charges; analyze glow.stock_movements; analyze glow.payments;");
     console.log(`Большой кабинет: ${clientCount} клиентов, ${visitCount} визитов, 1092 дня.`);
