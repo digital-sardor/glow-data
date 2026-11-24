@@ -28,8 +28,9 @@ export async function checkAdminLayout(check = audit) {
         "/admin/log": "Журнал",
       };
       const paths =
-        process.env.N2_LAYOUT_PATHS?.split(",").filter((p) => p === "/admin" || p.startsWith("/admin/")) ||
-        Object.keys(routes);
+        process.env.N2_LAYOUT_PATHS?.split(",")
+          .map((p) => p.trim())
+          .filter((p) => p === "/admin" || p.startsWith("/admin/")) || Object.keys(routes);
       for (const theme of themes)
         for (const width of widths) {
           const ctx = await context(width, theme),
@@ -43,7 +44,11 @@ export async function checkAdminLayout(check = audit) {
             await page.evaluate(() => document.fonts.ready);
             await page.waitForTimeout(150);
             assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), theme);
-            const found = await page.evaluate(check, { touch: width < 1024, viewportWidth: width, scope: null });
+            const found = await page.evaluate(check, {
+              touch: width < 1024,
+              viewportWidth: width,
+              scope: process.env.N2_LAYOUT_SCOPE || null,
+            });
             problems.push(...found.map((p) => ({ ...p, width, theme, path })));
             if (process.env.N2_LAYOUT_SHOTS) {
               await mkdir(process.env.N2_LAYOUT_SHOTS, { recursive: true });

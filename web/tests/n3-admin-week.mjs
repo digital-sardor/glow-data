@@ -7,8 +7,22 @@ await isolatedPanel(async (fixture) => {
   const base = new URL(await fixture.start());
   await withAdminBrowser(
     async ({ context, report, email }) => {
-      const ctx = await context(1440),
-        p = await ctx.newPage();
+      const ctx = await context(1440);
+      let p = await ctx.newPage();
+      async function visit(path) {
+        // Обычный переход идёт через меню. Прямую ссылку открываем отдельно,
+        // чтобы dev-перезагрузка старой вкладки WebKit не прервала новый документ.
+        const nav = p.locator(".adm-rail").getByRole("link").and(p.locator('a[href="'+path+'"]'));
+        if (await nav.count()) {
+          await nav.click();
+          await p.waitForURL(url => url.pathname+url.search===path);
+        } else {
+          const previous=p;
+          p=await ctx.newPage();
+          await p.goto(path);
+          await previous.close();
+        }
+      }
       const click = (scope, text) => scope.getByRole("button", { name: text, exact: true }).click();
       const form = (name) => p.getByRole("form", { name, exact: true });
       async function save(name) {
@@ -17,17 +31,23 @@ await isolatedPanel(async (fixture) => {
         await f.getByText("Сохранено", { exact: true }).waitFor();
       }
       let confirmed = 0;
-      p.on("dialog", async (dialog) => {
+      let cancelNext = false;
+      ctx.on("dialog", async (dialog) => {
+        if (cancelNext) {
+          cancelNext = false;
+          await dialog.dismiss();
+          return;
+        }
         confirmed++;
         await dialog.accept();
       });
-      await p.goto("/admin/sales?lead=new");
+      await visit("/admin/sales?lead=new");
       await p.getByLabel("Имя лида").fill("Учебный специалист");
       await p.getByLabel("Контакт", { exact: true }).fill("@example_training");
       await p.getByLabel("Источник", { exact: true }).fill("Рекомендация");
       await save("Добавить лида");
       const [lead] = (await report("sales")).leads;
-      await p.goto("/admin/sales?lead=" + lead.id);
+      await visit("/admin/sales?lead=" + lead.id);
       await p.getByLabel("Стадия", { exact: true }).selectOption("demo");
       await save("Сохранить лида");
       await p.getByRole("link", { name: "Пригласить лида" }).click();
@@ -41,7 +61,11 @@ await isolatedPanel(async (fixture) => {
       const cab = sales.leads[0].cabinet_id;
       assert.ok(cab);
       assert.equal(sales.invitations[0].used_by, cab);
-      await p.goto("/admin/cabinets");
+      await p
+        .getByRole("navigation", { name: "Панель сервиса", exact: true })
+        .getByRole("link", { name: "Кабинеты", exact: true })
+        .click();
+      await p.waitForURL("**/admin/cabinets");
       await p.getByRole("searchbox").fill(address);
       await click(p, "Сохранить набор");
       await p.getByLabel("Название набора").fill("Наш показ");
@@ -50,17 +74,20 @@ await isolatedPanel(async (fixture) => {
       await p.reload();
       await p.getByRole("button", { name: /Наш показ/ }).click();
       assert.equal(await p.locator(".dt-table tbody tr").count(), 1);
-      await p.goto("/admin/billing");
+      await visit("/admin/billing");
       await p.getByText("Pro · Цена не задана", { exact: true }).click();
       const tariff = form("Сохранить тариф Pro");
       await tariff.getByLabel("Цена за период, сум").fill("180000");
       await save("Сохранить тариф Pro");
       assert.equal((await report("payments")).tariffs.find((t) => t.tier === "pro").price_sum, 180000);
-      await p.goto("/admin/billing?cabinet=" + cab);
+      await visit("/admin/billing?cabinet=" + cab);
       await p.getByLabel("Сумма, сум").fill("180000");
+      cancelNext = true;
+      await click(form("Записать оплату"), "Записать оплату");
+      assert.equal((await report("payments")).payments.length, 0);
       await save("Записать оплату");
       assert.equal((await report("payments")).payments.length, 1);
-      await p.goto("/admin/cabinets/" + cab);
+      await visit("/admin/cabinets/" + cab);
       await p.getByText("Изменить подписку", { exact: true }).click();
       await p.getByLabel("Версия", { exact: true }).selectOption("pro");
       await p.getByLabel("Статус подписки").selectOption("active");
@@ -77,27 +104,27 @@ await isolatedPanel(async (fixture) => {
         await tx`select set_config('glow.cabinet_id',${cab},true)`;
         await tx`insert into glow.developer_feedback(cabinet_id,id,body) values(${cab},${randomUUID()},'Учебный вопрос об оплате')`;
       });
-      await p.goto("/admin/inbox?cabinet=" + cab);
+      await visit("/admin/inbox?cabinet=" + cab);
       await p.getByText("Разобрать сообщение", { exact: true }).click();
       await p.getByLabel("Статус сообщения").selectOption("resolved");
       await p.getByLabel("Внутренняя заметка").fill("Ответили");
       await save("Сохранить разбор");
       assert.equal((await report("messages")).inbox[0].status, "resolved");
-      await p.goto("/admin/inbox?view=news&edit=new");
+      await visit("/admin/inbox?view=news&edit=new");
       await p.getByLabel("Заголовок").fill("Учебная новость");
       await p.getByLabel("Текст новости").fill("Открыта новая форма");
       await save("Сохранить новость");
       const [draft] = (await report("messages")).news;
       assert.equal(draft.published, false);
-      await p.goto("/admin/inbox?view=news&edit=" + draft.id);
+      await visit("/admin/inbox?view=news&edit=" + draft.id);
       await p.getByLabel("Публикация", { exact: true }).selectOption("true");
       await save("Сохранить новость");
       assert.equal((await report("messages")).news[0].published, true);
-      await p.goto("/admin/inbox?view=announcement");
+      await visit("/admin/inbox?view=announcement");
       await p.getByLabel("Текст объявления").fill("Учебное объявление");
       await save("Сохранить объявление");
       assert.equal((await report("messages")).announcement, "Учебное объявление");
-      await p.goto("/admin/system?feature=services&cabinet=" + cab);
+      await visit("/admin/system?feature=services&cabinet=" + cab);
       await p.getByLabel("Доступность", { exact: true }).selectOption("false");
       await save("Сохранить правило");
       const sys = await report("system");
@@ -106,7 +133,7 @@ await isolatedPanel(async (fixture) => {
       await p.getByLabel("Версию меняет сам косметолог").selectOption("false");
       await save("Сохранить режимы");
       assert.equal((await report("system")).settings.self_tier, false);
-      await p.goto("/admin/billing");
+      await visit("/admin/billing");
       await p.getByText("Исправить оплату", { exact: true }).click();
       await click(form("Внести обратную запись"), "Внести обратную запись");
       await p
@@ -117,10 +144,10 @@ await isolatedPanel(async (fixture) => {
         (await report("payments")).payments.reduce((n, x) => n + x.amount_sum, 0),
         0,
       );
-      await p.goto("/admin/product");
+      await visit("/admin/product");
       await p.getByRole("table", { name: "Удержание по неделям регистрации" }).waitFor();
       assert.equal((await report("product")).cabinets, 1);
-      await p.goto("/admin/log");
+      await visit("/admin/log");
       await p.getByRole("heading", { name: "Журнал", exact: true }).waitFor();
       await p.getByText(/−?180/).first().waitFor();
       const journal = await report("journal");

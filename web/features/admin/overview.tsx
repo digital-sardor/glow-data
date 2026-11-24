@@ -1,4 +1,4 @@
-import { ActionLink, Empty, PageHeader, Section } from "../../components/ui";
+import { ActionLink, Disclosure, Empty, PageHeader, Section } from "../../components/ui";
 import { LineChart } from "../../components/ui/charts";
 import { ActionList, ActionItem } from "../../components/ui/cards";
 import { KpiStrip, Funnel } from "../../components/ui/insight";
@@ -23,7 +23,7 @@ export function GrowthChart({ weeks, cabinet = false }: { weeks: Week[]; cabinet
   return (
     <LineChart
       labels={rows.map((w) => day(w.week, true))}
-      unit={cabinet ? "приёмов" : "кабинетов"}
+      unit={cabinet ? ["приём", "приёма", "приёмов"] : ["кабинет", "кабинета", "кабинетов"]}
       whole
       partialLast
       height={200}
@@ -98,14 +98,15 @@ export async function OverviewScreen() {
     { key: "sales", label: "Продажи", kinds: ["lead"], href: "/admin/sales" },
     { key: "cabinets", label: "Кабинеты", kinds: ["cabinet"], href: "/admin/cabinets" },
   ];
-  const verbs = { lead: "К лиду", cabinet: "Написать", trial: "Продлить", overdue: "К оплате", message: "Ответить" };
+  const verbs = { lead: "К лиду", cabinet: "Написать", trial: "Продлить", overdue: "К оплате", message: "Разобрать" };
   function task(t: Overview["todo"][number], i: number) {
-    const href =
-      t.kind === "lead"
-        ? "/admin/sales?lead=" + t.target
-        : t.kind === "message"
-          ? "/admin/inbox?cabinet=" + t.target
-          : cabinetUrl(t.target);
+    const href = {
+      lead: "/admin/sales?lead=" + t.target,
+      message: "/admin/inbox?cabinet=" + t.target,
+      cabinet: cabinetUrl(t.target) + "#contact",
+      trial: cabinetUrl(t.target) + "?edit=subscription#subscription",
+      overdue: "/admin/billing?cabinet=" + t.target + "#payment",
+    }[t.kind];
     const cabinet = directory.get(t.target);
     const isRenewal = t.kind === "trial" || t.kind === "overdue";
     return (
@@ -144,10 +145,10 @@ export async function OverviewScreen() {
           icon="plan"
           className="adm-span-rows"
           count={data.todo.length}
-          description="По группам: деньги, сообщения, продажи, кабинеты"
+          description={`Просрочено за один период · ${money(m.overdue_period_sum)}. Новых сообщений · ${data.todo.filter((t) => t.kind === "message").length}.`}
         >
           {!data.todo.length && <Empty title="Срочных дел нет" />}
-          {/* Круг 1 критиков: дела одного вида — вместе, у строки глагол вместо «Открыть»; в группе три строки и «Ещё N» в свой раздел. */}
+
           {groups.map((g) => {
             const items = data.todo.filter((t) => g.kinds.includes(t.kind));
             if (!items.length) return null;
@@ -159,9 +160,9 @@ export async function OverviewScreen() {
                 </h3>
                 <ActionList label={g.label}>{items.slice(0, 3).map(task)}</ActionList>
                 {items.length > 3 && (
-                  <ActionLink href={g.href} size="sm" variant="ghost" icon="arrow-right">
-                    Ещё {items.length - 3}
-                  </ActionLink>
+                  <Disclosure quiet summary={"Ещё " + (items.length - 3)}>
+                    <ActionList label={"Другие дела · " + g.label}>{items.slice(3).map(task)}</ActionList>
+                  </Disclosure>
                 )}
               </div>
             );
@@ -242,6 +243,16 @@ export async function OverviewScreen() {
           { label: "На базовой", value: m.basic, href: "/admin/cabinets?set=basic" },
         ]}
       />
+      <Disclosure summary="Рост и активация кабинетов">
+        <div className="adm-cols adm-cols-even">
+          <Section title="Регистрации и активность по неделям" icon="line">
+            <GrowthChart weeks={data.weekly} />
+          </Section>
+          <Section title="Активация" icon="plan">
+            <Activation f={data.funnel} />
+          </Section>
+        </div>
+      </Disclosure>
     </Frame>
   );
 }

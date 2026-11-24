@@ -41,6 +41,26 @@ export async function BillingScreen({ params }: { params: Record<string, string 
   const pageSize = 20,
     pages = Math.max(1, Math.ceil(b.payments.length / pageSize)),
     page = Math.min(pages, Math.max(1, Number.parseInt(params.page || "1", 10) || 1));
+  const waiting = [...overdue, ...renew].sort(
+    (a, b) =>
+      Number(b.status === "overdue") - Number(a.status === "overdue") ||
+      (expiry(a) || "").localeCompare(expiry(b) || ""),
+  );
+  function waitingRow(c: Billing["subscriptions"][number]) {
+    return (
+      <ListRow
+        key={c.cabinet_id}
+        href={
+          c.status === "overdue"
+            ? "/admin/billing?cabinet=" + c.cabinet_id + "#payment"
+            : cabinetUrl(c.cabinet_id) + "?edit=subscription#subscription"
+        }
+        title={names[c.cabinet_id] || c.email}
+        sub={(c.status === "overdue" ? "Внести оплату" : "Продлить") + " · " + day(expiry(c))}
+        end={money(c.price_sum)}
+      />
+    );
+  }
   function entry(p: Payment) {
     return (
       <li key={p.id} className="stack-sm">
@@ -118,23 +138,12 @@ export async function BillingScreen({ params }: { params: Record<string, string 
       <div className="adm-cols">
         <Section title="Ждут оплаты" icon="debt" count={overdue.length + renew.length}>
           {overdue.length + renew.length === 0 && <Empty title="Ближайших продлений и долгов нет" />}
-          <ul className="list">
-            {[...overdue, ...renew]
-              .sort(
-                (a, b) =>
-                  Number(b.status === "overdue") - Number(a.status === "overdue") ||
-                  (expiry(a) || "").localeCompare(expiry(b) || ""),
-              )
-              .map((c) => (
-                <ListRow
-                  key={c.cabinet_id}
-                  href={cabinetUrl(c.cabinet_id)}
-                  title={names[c.cabinet_id] || c.email}
-                  sub={(c.status === "overdue" ? "Просрочено" : "Продлить") + " · " + day(expiry(c))}
-                  end={money(c.price_sum)}
-                />
-              ))}
-          </ul>
+          <ul className="list">{waiting.slice(0, 7).map(waitingRow)}</ul>
+          {waiting.length > 7 && (
+            <Disclosure quiet summary={"Ещё кабинетов · " + (waiting.length - 7)}>
+              <ul className="list">{waiting.slice(7).map(waitingRow)}</ul>
+            </Disclosure>
+          )}
         </Section>
         <div className="admin-stack">
           <Section title="Тарифы" icon="tag">

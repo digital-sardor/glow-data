@@ -43,6 +43,7 @@
 .adm .admin-text {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+  max-width: 72ch; /* текст письма читается строкой разумной длины, а не во всю ширину экрана */
 }
 .adm .admin-table {
   overflow-x: auto;
@@ -61,5 +62,49 @@
 @media (pointer: coarse) {
   .adm .disclosure-quiet > summary {
     min-height: var(--h-touch);
+  }
+}
+
+.admin-directory-mode {
+  display: none;
+}
+@container page (max-width: 899px) {
+  .admin-directory-mode {
+    display: block;
+  }
+  .admin-directory-grid .dt-cards {
+    display: none;
+  }
+  .admin-directory-grid .dt-table {
+    display: block;
+    overflow-x: auto;
+  }
+  .admin-directory-grid table {
+    border-collapse: collapse;
+    width: max-content;
+    font-size: var(--t-sm);
+  }
+  .admin-directory-grid th,
+  .admin-directory-grid td {
+    text-align: left;
+    padding: 0.5rem;
+    border-bottom: 1px solid var(--line-soft);
+  }
+  .admin-directory-grid th button,
+  .admin-directory-grid td:first-child a {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: var(--h-touch);
+    color: var(--ink);
+    font: inherit;
+    background: transparent;
+    border: 0;
+  }
+  .admin-directory-grid td:first-child a {
+    align-items: start;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0;
   }
 }

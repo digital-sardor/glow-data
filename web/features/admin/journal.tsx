@@ -1,7 +1,7 @@
 import { ActionLink, Empty, PageHeader, Section } from "../../components/ui";
 import { EventFeed } from "../../components/ui/insight";
 import { readAdmin } from "./data";
-import { Frame } from "./parts";
+import { Frame, Views } from "./parts";
 import {
   day,
   money,
@@ -56,7 +56,10 @@ function describe(row: Journal) {
   return [objects[obj] || obj, verb, ...details].join(" · ");
 }
 export async function JournalScreen({ params }: { params: Record<string, string | undefined> }) {
-  const [events, cabs] = await Promise.all([readAdmin<Journal[]>("journal"), readAdmin<Cabinet[]>("cabinets")]);
+  const [all, cabs] = await Promise.all([readAdmin<Journal[]>("journal"), readAdmin<Cabinet[]>("cabinets")]);
+  const kind = ["all", "access"].includes(params.kind || "") ? params.kind! : "changes";
+  const events = all.filter((event) => kind === "all" || (kind === "access") === event.action.startsWith("owner."));
+  const pageUrl = (page: number) => "/admin/log?kind=" + kind + "&page=" + page;
   const names = new Map(cabs.map((c) => [c.cabinet_id, cabinetName(c)]));
   const size = 40,
     pages = Math.max(1, Math.ceil(events.length / size)),
@@ -77,7 +80,17 @@ export async function JournalScreen({ params }: { params: Record<string, string 
         title="Журнал"
         subtitle="Кто и когда изменил данные сервиса"
         actions={<ActionLink href="/admin/system">Настройки</ActionLink>}
-      />
+      >
+        <Views
+          label="Тип действий"
+          current={kind}
+          links={[
+            { key: "changes", name: "Изменения", href: "/admin/log" },
+            { key: "access", name: "Доступ", href: "/admin/log?kind=access" },
+            { key: "all", name: "Все", href: "/admin/log?kind=all" },
+          ]}
+        />
+      </PageHeader>
       {!events.length && <Empty title="Действий пока нет" />}
       {Array.from(groups, ([month, rows]) => (
         <Section key={month} title={month} icon="table">
@@ -93,7 +106,8 @@ export async function JournalScreen({ params }: { params: Record<string, string 
                 }),
                 r.actor,
               ].join(" · "),
-              icon: r.action.startsWith("payments.") ? "cash" : "edit",
+              // Значок по смыслу записи: деньги, вход и доступ, подписка — остальное карандашом.
+              icon: r.action.startsWith("payments.") ? "cash" : r.action.startsWith("owner.") || /password|link|login|access/.test(r.action) ? "lock" : r.action.startsWith("subscriptions.") ? "card" : "edit",
               text: (
                 <>
                   {describe(r)}
@@ -106,11 +120,11 @@ export async function JournalScreen({ params }: { params: Record<string, string 
       ))}
       {pages > 1 && (
         <div className="row">
-          {page > 1 && <ActionLink href={"/admin/log?page=" + (page - 1)}>Новее</ActionLink>}
+          {page > 1 && <ActionLink href={pageUrl(page - 1)}>Новее</ActionLink>}
           <span>
             Страница {page} из {pages}
           </span>
-          {page < pages && <ActionLink href={"/admin/log?page=" + (page + 1)}>Раньше</ActionLink>}
+          {page < pages && <ActionLink href={pageUrl(page + 1)}>Раньше</ActionLink>}
         </div>
       )}
     </Frame>

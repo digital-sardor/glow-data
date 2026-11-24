@@ -4,7 +4,7 @@ import { maintenance, localPanel } from "../scripts/admin-local.mjs";
 import { browserForTest } from "./local.mjs";
 const digest = (v) => createHash("sha256").update(v).digest("hex");
 export async function withAdminBrowser(work, fixture) {
-  const base = fixture?.base ?? new URL(process.env.ADMIN_TEST_BASE || "http://127.0.0.1:3000");
+  const base = fixture?.base ?? new URL(process.env.ADMIN_TEST_BASE || process.env.TEST_BASE_URL || "http://127.0.0.1:3000");
   assert.ok(["127.0.0.1", "localhost"].includes(base.hostname));
   const root = fixture ? null : maintenance(),
     panel = fixture?.owner ?? localPanel(),

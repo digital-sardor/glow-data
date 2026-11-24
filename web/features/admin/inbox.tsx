@@ -33,7 +33,11 @@ export async function InboxScreen({ params }: { params: Record<string, string | 
         />
       </PageHeader>
       {view === "announcement" ? (
-        <Section title="Объявление в кабинетах" icon="send">
+        <Section
+          title="Объявление в кабинетах"
+          icon="send"
+          description="Одна строка для всех кабинетов. Очистите текст, чтобы её снять."
+        >
           <AdminForm
             op="settings"
             label="Сохранить объявление"
@@ -65,7 +69,7 @@ export async function InboxScreen({ params }: { params: Record<string, string | 
               </AdminForm>
             </Section>
           )}
-          <Section title="Что нового" icon="sparkle">
+          <Section title="Что нового" icon="sparkle" description="Опубликованные новости появляются в ленте кабинетов.">
             {data.news.length ? (
               <ul className="list">
                 {data.news.map((n) => (

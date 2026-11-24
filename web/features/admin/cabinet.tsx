@@ -17,7 +17,7 @@ function contactLinks(contact: string, name: string) {
     whatsapp: phone ? "https://wa.me/" + phone + "?text=" + msg : null,
   };
 }
-export function CabinetScreen({ c }: { c: CabinetDetail }) {
+export function CabinetScreen({ c, editSubscription }: { c: CabinetDetail; editSubscription?: boolean }) {
   const id = c.cabinet_id,
     recipient = contactLinks(c.contact?.trim() || "", c.owner_name || "");
   return (
@@ -99,7 +99,7 @@ export function CabinetScreen({ c }: { c: CabinetDetail }) {
           </Section>
         </div>
         <div className="admin-stack adm-first-narrow">
-          <Section title="Подписка" icon="card">
+          <Section id="subscription" title="Подписка" icon="card">
             <dl className="facts">
               <div>
                 <dt>Версия</dt>
@@ -118,7 +118,7 @@ export function CabinetScreen({ c }: { c: CabinetDetail }) {
                 <dd>{day(c.trial_until)}</dd>
               </div>
             </dl>
-            <Disclosure summary="Изменить подписку">
+            <Disclosure summary="Изменить подписку" open={editSubscription}>
               <AdminForm
                 op="subscription"
                 label="Сохранить подписку"
@@ -160,7 +160,7 @@ export function CabinetScreen({ c }: { c: CabinetDetail }) {
               <Empty title="Оплат пока нет" />
             )}
           </Section>
-          <Section title="Заметка и следующий шаг" icon="edit">
+          <Section id="contact" title="Заметка и следующий шаг" icon="edit">
             <p className="admin-text">{c.note || "Заметки пока нет."}</p>
             <p className="small muted">
               {[c.source, c.contact, c.next_action, c.due_on && day(c.due_on)].filter(Boolean).join(" · ")}

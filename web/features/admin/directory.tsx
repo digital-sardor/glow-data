@@ -57,6 +57,7 @@ const columns: DtColumn<Cabinet>[] = [
     ),
   },
   { key: "reg", label: "Регистрация", sort: (c) => c.registered_at || "", cell: (c) => day(c.registered_at) },
+  { key: "email", label: "Почта", sort: (c) => c.email, cell: (c) => c.email },
   { key: "source", label: "Источник", sort: (c) => c.source || "", cell: (c) => c.source || "—" },
 ];
 export function Directory({
@@ -70,6 +71,7 @@ export function Directory({
   date: string;
   initial?: string;
 }) {
+  const [table, setTable] = useState(false);
   const [spec, setSpec] = useState<FilterSpec | null>(null);
   const base: DtSet<Cabinet>[] = [
     { key: "all", label: "Все", test: () => true, sort: { key: "reg", dir: "desc" } },
@@ -127,35 +129,47 @@ export function Directory({
           </ActionLink>
         }
       />
-      <DataTable
-        label="Кабинеты"
-        rows={rows}
-        rowKey={(c) => c.cabinet_id}
-        columns={columns}
-        sets={first ? [first, ...sets.filter((s) => s !== first)] : sets}
-        search={search}
-        noun={["кабинет", "кабинета", "кабинетов"]}
-        href={(c) => cabinetUrl(c.cabinet_id)}
-        card={(c) => ({
-          title: cabinetName(c),
-          sub: c.owner_name || c.email,
-          end: <Activity c={c} />,
-          facts: [<Subscription key="status" c={c} />, "Клиенток " + c.clients, "Приёмов за 30 дней " + c.visits_30d],
-        })}
-        empty={<Empty title="Таких кабинетов нет">Измените запрос или выберите другой набор.</Empty>}
-        onSaveSet={(s) => {
-          const parent = saved.find((f) => f.id === s.filter)?.filters;
-          setSpec(
-            parent
-              ? {
-                  ...s,
-                  filter: parent.filter,
-                  additional: [parent.query, ...(parent.additional || [])].filter(Boolean),
-                }
-              : s,
-          );
-        }}
-      />
+      <div className="admin-directory-mode">
+        <div className="seg" role="group" aria-label="Вид кабинетов">
+          <button type="button" aria-pressed={!table} onClick={() => setTable(false)}>
+            Список
+          </button>
+          <button type="button" aria-pressed={table} onClick={() => setTable(true)}>
+            Таблица
+          </button>
+        </div>
+      </div>
+      <div className={table ? "admin-directory-grid" : undefined}>
+        <DataTable
+          label="Кабинеты"
+          rows={rows}
+          rowKey={(c) => c.cabinet_id}
+          columns={columns}
+          sets={first ? [first, ...sets.filter((s) => s !== first)] : sets}
+          search={search}
+          noun={["кабинет", "кабинета", "кабинетов"]}
+          href={(c) => cabinetUrl(c.cabinet_id)}
+          card={(c) => ({
+            title: cabinetName(c),
+            sub: c.owner_name || c.email,
+            end: <Activity c={c} />,
+            facts: [<Subscription key="status" c={c} />, "Клиенток " + c.clients, "Приёмов за 30 дней " + c.visits_30d],
+          })}
+          empty={<Empty title="Таких кабинетов нет">Измените запрос или выберите другой набор.</Empty>}
+          onSaveSet={(s) => {
+            const parent = saved.find((f) => f.id === s.filter)?.filters;
+            setSpec(
+              parent
+                ? {
+                    ...s,
+                    filter: parent.filter,
+                    additional: [parent.query, ...(parent.additional || [])].filter(Boolean),
+                  }
+                : s,
+            );
+          }}
+        />
+      </div>
       <Sheet open={!!spec} title="Сохранить набор" onClose={() => setSpec(null)}>
         {spec && (
           <>
