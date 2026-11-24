@@ -123,6 +123,11 @@ try {
     const originalVariant = new URL(thumbnail,base);
     originalVariant.searchParams.delete("size");
     assert.equal((await context.request.get(originalVariant.href)).status(), 404);
+    const thumbnailPath = `/api/records/photos/${ids.photos}?size=thumb`;
+    for (const contentType of ["image/png", "application/octet-stream"]) {
+      await storage.send(new PutObjectCommand({ Bucket: bucket, Key: ids.object, Body: Buffer.from("invalid preview"), ContentType: contentType }));
+      assert.equal((await context.request.get(thumbnailPath)).status(), 404, "миниатюра не отдаёт непригодный оригинал");
+    }
     const priorCookies = await context.storageState();
     await logout(page);
     const oldSession = await browser.newContext({ baseURL: base.href, storageState: priorCookies });
