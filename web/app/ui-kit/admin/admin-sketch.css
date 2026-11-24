@@ -1,0 +1,4 @@
+/* Витрина эскизов панели: только фон документа под тёмным эскизом (как у /ui-kit/screens). */
+html:has(.adm[data-theme="dark"]) { background: #0F0F10; color-scheme: dark; }
+.adm[data-theme="dark"] { color-scheme: dark; }
+.adm-logout { width: 100%; border: 0; background: transparent; font-family: inherit; text-align: left; }

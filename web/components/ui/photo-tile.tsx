@@ -9,7 +9,7 @@ export function PhotoTile({ photo, href }: { photo: Photo; href: string }) {
   const short = photo.kind === "control" ? "Контроль" : photoLabels[photo.kind].replace(/^Фото (\S)/, (_, letter: string) => letter.toUpperCase());
   return <Link prefetch={false} className="photo-tile" data-kind={photo.kind} href={href} aria-label={label} title={label}>
     <Icon name="image" />
-    <img className="photo-thumb" src={`/api/records/photos/${photo.id}`} alt="" loading="lazy" decoding="async" />
+    <img className="photo-thumb" src={`/api/records/photos/${photo.id}?size=thumb`} alt="" loading="lazy" decoding="async" />
     <span aria-hidden="true"><b>{short}</b>{photo.angle && <small>{photo.angle}</small>}</span>
   </Link>;
 }

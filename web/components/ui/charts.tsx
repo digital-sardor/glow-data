@@ -131,20 +131,23 @@ export function Legend({ items }: { items: { label: string; color: string; kind?
 }
 
 /** Плавная линия с областью и прошлым периодом пунктиром. */
-export function LineChart({ labels, series, height = 240, unit = "млн сум", caption, partialLast = false }: {
+export function LineChart({ labels, series, height = 240, unit: unitForms = "млн сум", caption, partialLast = false, whole = false }: {
   labels: string[];
   series: { label: string; color: string; values: (number | null)[]; dashed?: boolean; area?: boolean;
     /** Подпись точки в подсказке (своя дата у каждого ряда при сравнении). */ points?: string[] }[];
-  height?: number; unit?: string; caption: string;
+  height?: number; /** Для рядов в штуках можно дать три формы: ["приём", "приёма", "приёмов"]. */ unit?: string | [string, string, string]; caption: string;
   /** Последняя точка — неполная неделя или месяц (находка T1-14): отрезок к ней пунктиром, подпись «идёт». */
   partialLast?: boolean;
+  /** Ряды — штуки, а не деньги (кабинеты, приёмы): деления и подписи целыми числами, без «млн». Панель сервиса. */ whole?: boolean;
 }) {
   const [ref, width] = useWidth(640);
   const [hover, setHover] = useHover(ref);
   const gradient = useId();
+  const unitFor = (value: number) => typeof unitForms === "string" ? unitForms : pluralForm(value, unitForms);
+  const unit = unitFor(5);
   const pad = { l: 34, r: 12, t: 14, b: 26 };
   const all = series.flatMap(item => item.values.filter((value): value is number => value !== null));
-  const max = niceMax(Math.max(0, ...all));
+  const max = whole ? Math.max(4, Math.ceil(Math.max(0, ...all) * 1.05 / 4) * 4) : niceMax(Math.max(0, ...all));
   const count = labels.length;
   const x = (index: number) => pad.l + (count <= 1 ? 0 : (index / (count - 1)) * (width - pad.l - pad.r));
   const y = (value: number) => pad.t + (1 - value / max) * (height - pad.t - pad.b);
@@ -169,7 +172,7 @@ export function LineChart({ labels, series, height = 240, unit = "млн сум"
         </linearGradient></defs>
         <g className="chart-grid">{ticks.map(tick => <line key={tick} x1={pad.l} x2={width - pad.r} y1={y(tick)} y2={y(tick)} />)}</g>
         <g className="chart-axis">
-          {ticks.map(tick => <text key={tick} x={pad.l - 8} y={y(tick) + 4} textAnchor="end">{tickText(tick)}</text>)}
+          {ticks.map(tick => <text key={tick} x={pad.l - 8} y={y(tick) + 4} textAnchor="end">{whole ? Math.round(tick).toLocaleString("ru-RU") : tickText(tick)}</text>)}
           {labels.map((label, index) => (index % every === 0 && count - 1 - index >= every) || index === count - 1 ?
             <text key={index} x={x(index)} y={height - 6} textAnchor={index === 0 ? "start" : index === count - 1 ? "end" : "middle"}>{label}</text> : null)}
         </g>
@@ -191,7 +194,7 @@ export function LineChart({ labels, series, height = 240, unit = "млн сум"
           <circle className="chart-dot" cx={x(lastIndex)} cy={y(main.values[lastIndex] ?? 0)} r={4.5} fill={main.color} />
           {/* Подпись последней точки, как в книге: итог виден без наведения. */}
           <text className="chart-last" x={x(lastIndex) - (lastIndex > count / 2 ? 8 : -8)} y={Math.max(pad.t + 10, y(main.values[lastIndex] ?? 0) - 10)}
-            textAnchor={lastIndex > count / 2 ? "end" : "start"}>{mln(main.values[lastIndex] ?? 0)} {unit}{partialLast && lastIndex === count - 1 ? " · идёт" : ""}</text>
+            textAnchor={lastIndex > count / 2 ? "end" : "start"}>{whole ? (main.values[lastIndex] ?? 0).toLocaleString("ru-RU") : mln(main.values[lastIndex] ?? 0)} {whole ? unitFor(main.values[lastIndex] ?? 0) : unit}{partialLast && lastIndex === count - 1 ? " · идёт" : ""}</text>
         </g>}
         {hover !== null && <g>
           <line className="chart-cursor" x1={x(hover)} x2={x(hover)} y1={pad.t} y2={height - pad.b} />
@@ -201,7 +204,7 @@ export function LineChart({ labels, series, height = 240, unit = "млн сум"
       </svg>
       {hover !== null && <Tip x={x(hover)} y={y(Math.max(...series.map(item => item.values[hover] ?? 0)))} width={width}
         title={labels[hover]} rows={series.map(item => ({ label: item.points?.[hover] ?? item.label, color: item.dashed ? "var(--ink-3)" : item.color,
-          value: item.values[hover] === null || item.values[hover] === undefined ? "—" : sum(item.values[hover]!) }))} />}
+          value: item.values[hover] === null || item.values[hover] === undefined ? "—" : whole ? `${item.values[hover]!.toLocaleString("ru-RU")} ${unitFor(item.values[hover]!)}` : sum(item.values[hover]!) }))} />}
     </div>
     <p className="visually-hidden">{caption}. Единица шкалы: {unit}.</p>
   </div>;
@@ -364,4 +367,11 @@ export function ValueBars({ rows, caption }: { rows: { label: string; value: num
       <div className="hbars-track"><i className="hbars-now" style={{ width: `${Math.max((row.value / max) * 100, row.value > 0 ? 2 : 0)}%` }} /></div>
     </li>)}</ul>
   </figure>;
+}
+
+function pluralForm(value: number, [one, few, many]: [string, string, string]) {
+  const n = Math.abs(value) % 100, d = n % 10;
+  if (n > 10 && n < 20) return many;
+  if (d === 1) return one;
+  return d >= 2 && d <= 4 ? few : many;
 }
