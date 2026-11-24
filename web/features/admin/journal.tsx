@@ -42,6 +42,12 @@ const auth: Record<string, string> = {
   "owner.sessions_end": "Завершение сессий",
   "owner.invite": "Выдана ссылка для установки пароля",
 };
+/** Кто сделал — по-человечески: служебные имена базы заменяются словами. */
+function who(actor: string) {
+  if (actor === "glow_app") return "косметолог в кабинете";
+  if (actor === "postgres" || actor === "glow_admin" || actor === "service_role") return "система";
+  return actor;
+}
 function describe(row: Journal) {
   if (auth[row.action]) return auth[row.action];
   const [obj, change] = row.action.split("."),
@@ -67,7 +73,10 @@ export async function JournalScreen({ params }: { params: Record<string, string 
   const sections = { "": "Все разделы", ...objects, owner: "Доступ", cabinet: "Кабинет" };
   const verbs = { "": "Любое действие", insert: "Создание", update: "Изменение", delete: "Удаление",
     login: "Вход", logout: "Выход", password: "Установка пароля", invite: "Ссылка установки", tier: "Смена версии", otp: "Второй шаг", profile: "Имя владельца", sessions_end: "Завершение сессий" };
-  const events = all.filter(event => {
+  // Записи служебных кабинетов (созданных тестами) скрыты так же, как сами кабинеты: если кабинета нет в списке панели —
+  // нет и его записей. Переключатель «показывать служебные» в «Системе» возвращает и то и другое.
+  const shown = new Set(cabs.map(c => c.cabinet_id));
+  const events = all.filter(event => !event.cabinet_id || shown.has(event.cabinet_id)).filter(event => {
     const [section, verb] = event.action.split(".");
     const local = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tashkent", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(event.occurred_at));
     return (kind === "all" || (kind === "access") === event.action.startsWith("owner."))
@@ -131,7 +140,7 @@ export async function JournalScreen({ params }: { params: Record<string, string 
                 <div className="stack-sm">
                   <div>
                     <p className="feed-text">{describe(row)}{row.cabinet_id && names.has(row.cabinet_id) && " · " + names.get(row.cabinet_id)}</p>
-                    <p className="feed-when">{day(row.occurred_at)} · {time} · {row.actor}</p>
+                    <p className="feed-when">{day(row.occurred_at)} · {time} · {who(row.actor)}</p>
                   </div>
                   <JournalDiff row={row} />
                 </div>

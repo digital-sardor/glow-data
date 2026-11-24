@@ -32,6 +32,7 @@ function Cohorts({ cells }: { cells: Product["cohorts"] }) {
         <tbody>
           {Array.from(weeks)
             .reverse()
+            .slice(0, 10) // последние 10 недель регистрации: старые когорты почти не меняются, а таблица растягивалась на экран
             .map(([week, row]) => (
               <tr key={week}>
                 <th scope="row">
@@ -88,13 +89,13 @@ export async function ProductScreen({ params }: { params: { feature?: string; id
             <button type="submit" className="btn">Показать</button>
           </form>
           {!usage.length && <Empty title="Действий за 30 дней нет" />}
-          <ul className="list">{usage.slice(0, 15).map(row => {
+          <ul className="list">{usage.slice(0, 8).map(row => {
             const cabinet = byId.get(row.cabinet_id);
             return <ListRow key={row.cabinet_id} title={cabinet ? cabinetName(cabinet) : "Кабинет"}
               href={cabinetUrl(row.cabinet_id)} sub={row.features.map(title).join(" · ")} />;
           })}</ul>
-          {usage.length > 15 && <Disclosure quiet summary={"Ещё " + (usage.length - 15)}><ul className="list">
-            {usage.slice(15).map(row => {
+          {usage.length > 8 && <Disclosure quiet summary={"Ещё " + (usage.length - 8)}><ul className="list">
+            {usage.slice(8).map(row => {
               const cabinet = byId.get(row.cabinet_id);
               return <ListRow key={row.cabinet_id} title={cabinet ? cabinetName(cabinet) : "Кабинет"}
                 href={cabinetUrl(row.cabinet_id)} sub={row.features.map(title).join(" · ")} />;
@@ -158,7 +159,7 @@ export async function ProductScreen({ params }: { params: { feature?: string; id
       <Section
         title="Удержание по неделям регистрации"
         icon="heat"
-        description="В строке — начало недели и число регистраций. В ячейке — процент активных кабинетов. Звёздочкой отмечена неполная неделя."
+        description="Последние 10 недель. В строке — начало недели и число регистраций. В ячейке — процент активных кабинетов. Звёздочкой отмечена неполная неделя."
       >
         <Cohorts cells={p.cohorts} />
       </Section>

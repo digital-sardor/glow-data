@@ -146,8 +146,9 @@ export async function OverviewScreen() {
         actions={<ActionLink href="/admin/sales?lead=new" variant="primary" icon="plus">Новый лид</ActionLink>}
       />
       <Brief when="Утренняя сводка">
-        Вчера зарегистрировались {m.registered_yesterday}. Просроченных подписок {m.overdue} на {money(m.overdue_period_sum)} за один период.
-        Новых сообщений {data.unread}.
+        {m.registered_yesterday ? <>Вчера {plural(m.registered_yesterday, "зарегистрировался", "зарегистрировались", "зарегистрировались")} <b>{m.registered_yesterday} {plural(m.registered_yesterday, "кабинет", "кабинета", "кабинетов")}</b>. </> : "Вчера новых регистраций не было. "}
+        {m.overdue ? <>Не оплатили <b>{m.overdue} {plural(m.overdue, "кабинет", "кабинета", "кабинетов")}</b> — это <b>{money(m.overdue_period_sum)}</b> за один период. </> : "Просроченных оплат нет. "}
+        {data.unread ? <>Ждут ответа <b>{data.unread} {plural(data.unread, "сообщение", "сообщения", "сообщений")}</b>.</> : "Новых сообщений нет."}
       </Brief>
       <KpiStrip label="Сервис сейчас" items={[
         { label: "Регулярный доход", value: m.mrr_sum.toLocaleString("ru-RU"), unit: "сум", note: m.mrr_previous == null ? "В месяц по активным подпискам" : difference(m.mrr_sum, m.mrr_previous, "сум к началу месяца"), href: "/admin/billing" },
@@ -158,7 +159,7 @@ export async function OverviewScreen() {
       ]} />
       {!m.cabinets && <OwnerStart billing={billing} sales={sales} inbox={inbox} />}
       <div className="adm-cols">
-        <Section title="Дела" icon="plan" className="adm-span-rows" count={data.todo.length}>
+        <Section title="Дела" icon="plan" count={data.todo.length}>
           {!data.todo.length && <Empty title="На ближайшую неделю дел нет" />}
           {groups.map(group => group.items.length > 0 && <div className="todo-group" key={group.label}>
             <h3 className="todo-head"><span>{group.label}</span><span className="count">{group.items.length}</span></h3>
@@ -168,7 +169,9 @@ export async function OverviewScreen() {
             </Disclosure>}
           </div>)}
         </Section>
+        <div className="stack">
         <Section title="Цели на месяц" icon="line">
+          {!data.goals?.cabinet_goal && !data.goals?.income_goal_sum && <p className="small muted">Задайте, сколько новых кабинетов и денег нужно за месяц, — панель покажет, успеваете ли вы.</p>}
           {data.goals?.cabinet_goal ? <Goal label="Новые кабинеты" value={m.new_month} target={data.goals.cabinet_goal} pace={pace} /> : null}
           {data.goals?.income_goal_sum ? <Goal label="Получено" value={Math.max(0, m.income_sum)} target={data.goals.income_goal_sum}
             pace={pace} unit="сум" note={m.income_sum < 0 ? "С учётом возвратов: " + money(m.income_sum) : undefined} /> : null}
@@ -182,8 +185,9 @@ export async function OverviewScreen() {
         <Section title="Получено по месяцам" icon="finance" action={<ActionLink href="/admin/billing" variant="ghost" size="sm">Оплаты</ActionLink>}>
           <IncomeChart months={billing.monthly.slice(-6)} />
         </Section>
+        {m.cabinets > 0 && <OwnerStart billing={billing} sales={sales} inbox={inbox} />}
+        </div>
       </div>
-      {m.cabinets > 0 && <OwnerStart billing={billing} sales={sales} inbox={inbox} />}
       <Disclosure summary="Рост и активация кабинетов">
         <div className="adm-cols adm-cols-even">
           <Section title="Регистрации и активность по неделям" icon="line"><GrowthChart weeks={data.weekly} /></Section>
@@ -192,4 +196,9 @@ export async function OverviewScreen() {
       </Disclosure>
     </Frame>
   );
+}
+
+function plural(n: number, one: string, few: string, many: string) {
+  const a = Math.abs(n) % 10, b = Math.abs(n) % 100;
+  return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many;
 }

@@ -24,10 +24,11 @@ export const ADMIN_SECTIONS: Omit<AdminNavItem, "count" | "tone">[] = [
 /** На телефоне внизу — четыре главных раздела и «Ещё»; остальные открываются из «Ещё». */
 const PHONE_MAIN: AdminSectionKey[] = ["overview", "cabinets", "sales", "billing"];
 
-export function AdminShell({ current, items, owner = "Сардор", theme, children, logout }: {
+export function AdminShell({ current, items, owner = "Сардор", theme, children, logout, search }: {
   current: AdminSectionKey; items: AdminNavItem[]; owner?: string;
   /** Только для эскизов: тема задаётся атрибутом; в приложении тему ставит корень документа. */ theme?: "light" | "dark";
   children: ReactNode; /** Кнопка или форма выхода. */ logout?: ReactNode;
+  /** Показать «Найти» в колонке и в верхней полосе. Окно поиска открывает тот, кто слушает клик по [data-adm-search]. */ search?: boolean;
 }) {
   // Почта в подписи — только имя до «@»: длинный адрес не ломает колонку; полностью — во всплывающей подсказке.
   const shown = owner.includes("@") ? owner.split("@")[0] : owner;
@@ -44,10 +45,12 @@ export function AdminShell({ current, items, owner = "Сардор", theme, chil
   return <div className="adm" data-theme={theme}>
     <header className="adm-top">
       <Brand />
+      {search && <button type="button" className="adm-top-search" data-adm-search="" aria-label="Найти: кабинет, лид или оплата"><Icon name="search" /></button>}
       <span className="adm-who" aria-label={`Вошли как ${owner}, владелец сервиса`}><span className="adm-avatar" aria-hidden="true">{owner.slice(0, 1).toUpperCase()}</span></span>
     </header>
     <nav className="adm-rail" aria-label="Панель сервиса">
       <Brand />
+      {search && <button type="button" className="adm-link adm-link-rail adm-find" data-adm-search=""><Icon name="search" /><span className="adm-link-label">Найти</span><kbd className="kbd">⌘K</kbd></button>}
       <ul className="adm-list">{items.map(item => <li key={item.key}>{link(item, "rail")}</li>)}</ul>
       <div className="adm-rail-foot">
         <span className="adm-me" title={owner} data-layout-ok>{/* длинная учётка режется многоточием, полностью — в подсказке */}<span className="adm-avatar" aria-hidden="true">{owner.slice(0, 1).toUpperCase()}</span><span><b>{shown}</b><small>Владелец сервиса</small></span></span>

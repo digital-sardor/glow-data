@@ -40,7 +40,7 @@ export async function BillingScreen({ params }: { params: Record<string, string 
   );
   const overdue = b.subscriptions.filter((c) => c.status === "overdue");
   const reversed = new Set(b.payments.map((p) => p.reversal_of).filter(Boolean));
-  const pageSize = 20,
+  const pageSize = 10,
     pages = Math.max(1, Math.ceil(b.payments.length / pageSize)),
     page = Math.min(pages, Math.max(1, Number.parseInt(params.page || "1", 10) || 1));
   const entryIndex = params.entry ? b.payments.findIndex(p => p.id === params.entry) : -1;
@@ -65,7 +65,7 @@ export async function BillingScreen({ params }: { params: Record<string, string 
   }
   function entry(p: Payment) {
     return (
-      <li key={p.id} className="stack-sm" data-selected={p.id === params.entry ? "" : undefined}>
+      <li key={p.id} className="ledger-row" data-selected={p.id === params.entry ? "" : undefined}>
         <div className="lrow">
           <span className="lrow-main">
             <b className="lrow-title">{money(p.amount_sum)}</b>
@@ -78,7 +78,7 @@ export async function BillingScreen({ params }: { params: Record<string, string 
           </span>
         </div>
         {!p.reversal_of && !reversed.has(p.id) && (
-          <Disclosure quiet summary="Исправить оплату">
+          <Disclosure quiet summary="Исправить">
             <AdminForm
               op="reverse_payment"
               label="Внести обратную запись"

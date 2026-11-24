@@ -15,11 +15,15 @@ export function QuickActions() {
         open();
       }
     }
+    // «Найти» в колонке разделов и в верхней полосе телефона (AdminShell search) открывают это же окно.
+    function trigger(event: MouseEvent) {
+      if ((event.target as Element | null)?.closest?.("[data-adm-search]")) open();
+    }
     document.addEventListener("keydown", shortcut);
-    return () => document.removeEventListener("keydown", shortcut);
+    document.addEventListener("click", trigger);
+    return () => { document.removeEventListener("keydown", shortcut); document.removeEventListener("click", trigger); };
   }, []);
   return <>
-    <Button variant="ghost" size="sm" icon="search" onClick={open} aria-haspopup="dialog">Найти</Button>
     <dialog className="adm-search" ref={dialog} aria-labelledby="quick-title" onClick={event => {
       if (event.target === event.currentTarget) dialog.current?.close();
     }}>

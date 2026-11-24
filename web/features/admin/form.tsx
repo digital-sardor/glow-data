@@ -63,7 +63,7 @@ export function AdminForm({
     >
       {children}
       <div>
-        <Button type="submit" variant={danger ? "danger" : "primary"} disabled={busy}>
+        <Button type="submit" variant={danger ? "danger" : undefined} disabled={busy}>
           {busy ? "Сохраняем…" : label}
         </Button>
       </div>

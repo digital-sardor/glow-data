@@ -17,6 +17,7 @@ export async function Frame({ section, children }: { section: AdminSectionKey; c
       current={section}
       items={ADMIN_SECTIONS}
       owner={owner}
+      search
       logout={
         <form action={ownerLogout}>
           <button className="adm-link adm-link-rail adm-logout">
@@ -26,7 +27,7 @@ export async function Frame({ section, children }: { section: AdminSectionKey; c
         </form>
       }
     >
-      <div className="page"><div className="adm-quick"><QuickActions /></div>{children}</div>
+      <div className="page"><QuickActions />{children}</div>
     </AdminShell>
   );
 }

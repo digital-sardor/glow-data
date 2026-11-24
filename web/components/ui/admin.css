@@ -314,9 +314,9 @@ a.board-more { color: var(--accent-ink); }
 /* ---------- круг 1 критиков ---------- */
 /* Действие внутри строки списка (разобрать сообщение, исправить оплату) — тихая ссылка по ширине текста, а не плашка во всю строку.
    Открытое раскрытие снова получает рамку — в нём форма. */
-.adm .list .disclosure-quiet:not([open]) { justify-self: start; border-color: transparent; }
-.adm .list .disclosure-quiet:not([open]) > summary { min-height: 36px; padding: 0 8px; margin-left: -8px; touch-action: manipulation; gap: 6px; color: var(--accent-ink); font-size: var(--t-sm); }
-.adm .list .disclosure-quiet:not([open]) > summary .chev { margin-left: 0; color: currentColor; width: 16px; height: 16px; }
+.adm :is(.list, .feed, .ledger-row) .disclosure-quiet:not([open]) { justify-self: start; border-color: transparent; }
+.adm :is(.list, .feed, .ledger-row) .disclosure-quiet:not([open]) > summary { min-height: 36px; padding: 0 8px; margin-left: -8px; touch-action: manipulation; gap: 6px; color: var(--accent-ink); font-size: var(--t-sm); }
+.adm :is(.list, .feed, .ledger-row) .disclosure-quiet:not([open]) > summary .chev { margin-left: 0; color: currentColor; width: 16px; height: 16px; }
 .adm .list > li.stack-sm { padding-block: 12px; }
 
 /* Отличие от кабинета на ноутбуке: кроме тёмной колонки — тонкая линия акцента по верху рабочей области. */
@@ -344,7 +344,7 @@ a.board-more { color: var(--accent-ink); }
     linear-gradient(to right, var(--wash-press), transparent) left / 12px 100% no-repeat scroll,
     linear-gradient(to left, var(--wash-press), transparent) right / 12px 100% no-repeat scroll;
 }
-@media (pointer: coarse) { .adm .list .disclosure-quiet:not([open]) > summary { min-height: var(--h-touch); } }
+@media (pointer: coarse) { .adm :is(.list, .feed, .ledger-row) .disclosure-quiet:not([open]) > summary { min-height: var(--h-touch); } }
 @container page (min-width: 1000px) { .adm-cols:has(> .adm-span-rows) { grid-template-rows: auto 1fr; } }
 
 /* Круг 2 критиков: длинные адреса и служебные учётки переносятся в любом месте, а не по одному слову на строку.
@@ -471,3 +471,25 @@ a.board-more { color: var(--accent-ink); }
 @container page (max-width: 639px) { .page-head .kbd { display: none; } }
 .dt-table .dt-link .clip:not([data-strong]) { font-size: var(--t-xs); font-weight: 600; color: var(--ink-3); }
 @media (hover: hover) and (pointer: fine) { .dt-table .dt-link:hover .clip[data-strong] { text-decoration: underline; text-underline-offset: 3px; } }
+
+/* «Найти» — в колонке разделов (ноутбук) и в верхней полосе (телефон), а не отдельной строкой над заголовком. */
+.adm-find { width: 100%; margin-bottom: 8px; border: 1px solid var(--rail-line, var(--tip-line)); background: none; font: inherit; cursor: pointer; text-align: left; }
+.adm-find .kbd { margin-left: auto; background: none; color: var(--rail-ink-2); border-color: var(--rail-line, var(--tip-line)); }
+.adm-top-search { display: grid; place-items: center; width: 44px; height: 44px; margin-left: auto; border: 0; border-radius: 12px; background: none; color: inherit; cursor: pointer; }
+.adm-top-search svg { width: 20px; height: 20px; }
+.adm-top-search:focus-visible, .adm-find:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* Пустое состояние внутри раздела панели — одна тихая строка, а не плашка со значком: пустых блоков в карточке много. */
+.adm-main .ui-section .empty:not([data-art]) { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; padding: 2px 0; background: none; border: 0; min-height: 0; text-align: left; justify-items: start; }
+.adm-main .ui-section .empty:not([data-art]) .empty-icon { display: none; }
+.adm-main .ui-section .empty:not([data-art]) p:first-of-type { font-size: var(--t-sm); font-weight: 600; color: var(--ink-3); }
+
+/* Лента оплат: «Исправить» — в той же строке справа; раскрытая форма уходит на всю ширину под строку. */
+.ledger-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; }
+.ledger-row > .lrow { flex: 1 1 240px; min-width: 0; }
+.ledger-row > .disclosure { flex: 0 0 auto; margin: 0; }
+.ledger-row > .disclosure[open] { flex-basis: 100%; }
+/* Кнопки-ссылки прямо в разделе — по ширине текста у левого края, а не растянутые по центру. */
+.adm .ui-section > .btn, .adm .ui-section > form > .btn { justify-self: start; }
+/* На телефоне кнопка в шапке раздела уходит под заголовок, если вместе тесно: заголовок не сжимается в столбик. */
+@container page (max-width: 639px) { .adm .card-head { flex-wrap: wrap; row-gap: 10px; } .adm .card-head > div:first-child { flex-basis: 12rem; } }

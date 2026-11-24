@@ -26,20 +26,18 @@ const columns = (date: string): DtColumn<Cabinet>[] => [
     cell: (c) => (
       <>
         <Clip strong text={cabinetName(c)} />
-        {c.owner_name && <small><Clip text={c.owner_name} /></small>}
-        <small><Clip text={[c.email, c.panel_kind === "training" ? "Учебный" : c.panel_kind === "internal" ? "Служебный" : ""].filter(Boolean).join(" · ")} /></small>
+        {/* Второй строкой — имя косметолога (почта — только если имени нет); почта целиком — в карточке. */}
+        <small><Clip text={[c.owner_name || c.email, c.panel_kind === "training" ? "учебный" : c.panel_kind === "internal" ? "служебный" : ""].filter(Boolean).join(" · ")} /></small>
       </>
     ),
   },
   { key: "sub", label: "Подписка", sort: (c) => expiry(c) || "", cell: (c) => <Subscription c={c} /> },
   {
     key: "active",
-    label: "Активность",
+    label: "Здоровье",
     sort: (c) => c.last_active || "",
     cell: (c) => (
       <>
-        {day(c.last_active, true)}
-        <br />
         <Health value={cabinetHealth(c, date).level} />
         <small><Clip text={cabinetHealth(c, date).reasons[0]?.text || "Работает регулярно"} /></small>
       </>
@@ -47,21 +45,7 @@ const columns = (date: string): DtColumn<Cabinet>[] => [
   },
   { key: "clients", label: "Клиентки", sort: (c) => c.clients, num: true, cell: (c) => c.clients },
   { key: "visits", label: "Приёмы · 30 дн.", sort: (c) => c.visits_30d, num: true, cell: (c) => c.visits_30d },
-  {
-    key: "photos",
-    label: "Фото",
-    sort: (c) => c.photos,
-    num: true,
-    cell: (c) => (
-      <>
-        {c.photos}
-        <br />
-        {bytes(c.storage_bytes)}
-      </>
-    ),
-  },
   { key: "reg", label: "Регистрация", sort: (c) => c.registered_at || "", cell: (c) => day(c.registered_at) },
-  { key: "source", label: "Источник", sort: (c) => c.source || "", cell: (c) => c.source || "—" },
 ];
 export function Directory({
   rows,
@@ -158,9 +142,9 @@ export function Directory({
           href={(c) => cabinetUrl(c.cabinet_id) + (initial === "grant" ? "?edit=pro#subscription" : "")}
           card={(c) => ({
             title: cabinetName(c),
-            sub: c.owner_name || c.email,
+            sub: [c.owner_name || c.email, cabinetHealth(c, date).reasons[0]?.text].filter(Boolean).join(" · "),
             end: <Health value={cabinetHealth(c, date).level} />,
-            facts: [c.tag && "Метка: " + c.tag, <Subscription key="status" c={c} />, "Клиенток " + c.clients, "Приёмов за 30 дней " + c.visits_30d],
+            facts: [<Subscription key="status" c={c} />, c.visits_30d + " приёмов за 30 дн.", c.tag && "Метка: " + c.tag],
           })}
           bulk={(picked, clear) => {
             const ids = picked.map(c => c.cabinet_id).join(",");

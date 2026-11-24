@@ -39,7 +39,7 @@ export function ServiceMoney({ billing, overview }: { billing: Billing; overview
           note: "От первой подтверждённой оплаты до отмены" },
       ]} />
       {months.every(row => row.income_sum >= row.expenses) ?
-        <LineChart labels={months.map(row => monthName(row.month))} unit="сум" whole partialLast height={200}
+        <LineChart labels={months.map(row => monthName(row.month))} unit="млн сум" partialLast height={200}
           caption="Прибыль и расходы за полгода"
           series={[
             { label: "Прибыль", color: "var(--s1)", values: months.map(row => row.income_sum - row.expenses) },

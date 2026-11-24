@@ -45,7 +45,9 @@ export async function SystemScreen({ params }: { params: Record<string, string |
           { label: "Сессии кабинетов", value: sys.sessions },
         ]}
       />
+      {/* Две ровные колонки: слева — что настраивается (лимиты, функции, реквизиты), справа — состояние и доступ. */}
       <div className="adm-cols adm-cols-even">
+        <div className="stack">
         <Section title="Лимиты бесплатных планов" icon="bars"
           description="Цифры базы и фото относятся к текущей среде. Показатели Vercel можно записать по данным кабинета хостинга.">
           <Meter label="База · Supabase Free" used={sys.database_bytes / 1000000} limit={500} unit="МБ" />
@@ -61,27 +63,6 @@ export async function SystemScreen({ params }: { params: Record<string, string |
             <ActionLink size="sm" variant="ghost" href="https://vercel.com/docs/limits" target="_blank" rel="noreferrer">Лимиты Vercel</ActionLink>
           </div>
         </Section>
-        <Section title="Проверка" icon="check">
-          <EventFeed label="Состояние платформы" items={[
-            { icon: "check", text: "База отвечает", when: "При открытии страницы" },
-            { icon: storage === "ready" ? "check" : "warn", text: checked, when: "При открытии страницы" },
-            { icon: "clock", text: "Последняя публикация · " + (deployed || "версия неизвестна"),
-              when: dateTime(deployedAt).replace("T", " · ") || "Время не записано" },
-            { icon: "lock", text: "Резервная копия", when: dateTime(observation.backup_at).replace("T", " · ") || "Дата не записана" },
-          ]} />
-          <Disclosure quiet summary="Указать публикацию, резервную копию и замеры">
-            <AdminForm op="ops_observation" label="Сохранить данные проверки">
-              <Input name="deployed_version" label="Версия публикации" maxLength={100} defaultValue={observation.deployed_version ?? ""} />
-              <Input name="deployed_at" label="Дата публикации, Ташкент" type="datetime-local" defaultValue={dateTime(observation.deployed_at)} />
-              <Input name="backup_at" label="Дата резервной копии, Ташкент" type="datetime-local" defaultValue={dateTime(observation.backup_at)} />
-              <Input name="vercel_requests" label="Вызовы Vercel с начала периода" type="number" min={0} max={2147483647} defaultValue={observation.vercel_requests ?? ""} />
-              <Input name="vercel_transfer_mb" label="Трафик Vercel с начала периода, МБ" type="number" min={0} max={Number.MAX_SAFE_INTEGER} defaultValue={observation.vercel_transfer_mb ?? ""} />
-              <DateField name="measured_on" label="Дата замера Vercel" value={observation.measured_on} max={today()} />
-            </AdminForm>
-          </Disclosure>
-        </Section>
-      </div>
-      <div className="adm-cols">
         <Section title="Функции" icon="settings">
           <form className="stack-sm admin-form" method="get" action="/admin/system">
             <Pick
@@ -155,6 +136,39 @@ export async function SystemScreen({ params }: { params: Record<string, string |
             )}
           </Disclosure>
         </Section>
+        <Section title="Настройки сервиса" id="service" icon="settings">
+          <AdminForm op="settings" label="Сохранить реквизиты и контакты">
+            <Input name="service_name" label="Название сервиса" defaultValue={sys.settings.service_name} required maxLength={120} />
+            <Input name="owner_contact" label="Контакт владельца для косметологов" defaultValue={sys.settings.owner_contact}
+              hint="Например, имя в Telegram или почта. Контакт виден на экране обратной связи." maxLength={250} />
+            <TextBox name="invoice_details" label="Реквизиты исполнителя для счёта" value={sys.settings.invoice_details} maxLength={3000} />
+          </AdminForm>
+          <div className="row">
+            <ActionLink href="/admin/billing" size="sm">Тарифы и длина пробного срока</ActionLink>
+            <ActionLink href="/admin/sales" size="sm">Режим регистрации</ActionLink>
+          </div>
+        </Section>
+        </div>
+        <div className="stack">
+        <Section title="Проверка" icon="check">
+          <EventFeed label="Состояние платформы" items={[
+            { icon: "check", text: "База отвечает", when: "При открытии страницы" },
+            { icon: storage === "ready" ? "check" : "warn", text: checked, when: "При открытии страницы" },
+            { icon: "clock", text: "Последняя публикация · " + (deployed || "версия неизвестна"),
+              when: dateTime(deployedAt).replace("T", " · ") || "Время не записано" },
+            { icon: "lock", text: "Резервная копия", when: dateTime(observation.backup_at).replace("T", " · ") || "Дата не записана" },
+          ]} />
+          <Disclosure quiet summary="Указать публикацию, резервную копию и замеры">
+            <AdminForm op="ops_observation" label="Сохранить данные проверки">
+              <Input name="deployed_version" label="Версия публикации" maxLength={100} defaultValue={observation.deployed_version ?? ""} />
+              <Input name="deployed_at" label="Дата публикации, Ташкент" type="datetime-local" defaultValue={dateTime(observation.deployed_at)} />
+              <Input name="backup_at" label="Дата резервной копии, Ташкент" type="datetime-local" defaultValue={dateTime(observation.backup_at)} />
+              <Input name="vercel_requests" label="Вызовы Vercel с начала периода" type="number" min={0} max={2147483647} defaultValue={observation.vercel_requests ?? ""} />
+              <Input name="vercel_transfer_mb" label="Трафик Vercel с начала периода, МБ" type="number" min={0} max={Number.MAX_SAFE_INTEGER} defaultValue={observation.vercel_transfer_mb ?? ""} />
+              <DateField name="measured_on" label="Дата замера Vercel" value={observation.measured_on} max={today()} />
+            </AdminForm>
+          </Disclosure>
+        </Section>
         <div className="admin-stack">
           <Section title="Режимы" icon="lock">
             <p>Регистрация · {registration}</p>
@@ -205,20 +219,6 @@ export async function SystemScreen({ params }: { params: Record<string, string |
             )}
           </Section>
         </div>
-      </div>
-      <div className="adm-cols adm-cols-even">
-        <Section title="Настройки сервиса" id="service" icon="settings">
-          <AdminForm op="settings" label="Сохранить реквизиты и контакты">
-            <Input name="service_name" label="Название сервиса" defaultValue={sys.settings.service_name} required maxLength={120} />
-            <Input name="owner_contact" label="Контакт владельца для косметологов" defaultValue={sys.settings.owner_contact}
-              hint="Например, имя в Telegram или почта. Контакт виден на экране обратной связи." maxLength={250} />
-            <TextBox name="invoice_details" label="Реквизиты исполнителя для счёта" value={sys.settings.invoice_details} maxLength={3000} />
-          </AdminForm>
-          <div className="row">
-            <ActionLink href="/admin/billing" size="sm">Тарифы и длина пробного срока</ActionLink>
-            <ActionLink href="/admin/sales" size="sm">Режим регистрации</ActionLink>
-          </div>
-        </Section>
         <Section title="Вход в панель" id="security" icon="lock">
           <OtpSettings enabled={security.otp_enabled} />
           <Disclosure quiet summary="Имя в панели">
@@ -238,6 +238,7 @@ export async function SystemScreen({ params }: { params: Record<string, string |
           </Disclosure>
           <a className="btn btn-secondary" href="/admin/log/export" download>Выгрузить журнал</a>
         </Section>
+        </div>
       </div>
     </Frame>
   );

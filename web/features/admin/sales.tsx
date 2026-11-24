@@ -198,7 +198,7 @@ export async function SalesScreen({ params }: { params: Record<string, string | 
                 <BoardCard
                   key={l.id}
                   title={l.name}
-                  sub={[l.source, l.contact].filter(Boolean).join(" · ")}
+                  sub={[l.source, l.contact && !l.contact.includes("@") ? l.contact : null].filter(Boolean).join(" · ") || "Источник не указан"}
                   next={[l.next_action, l.due_on && day(l.due_on)].filter(Boolean).join(" · ") || undefined}
                   due={
                     l.due_on && open.includes(l) && l.due_on <= date ? (l.due_on < date ? "late" : "today") : undefined
@@ -241,14 +241,15 @@ export async function SalesScreen({ params }: { params: Record<string, string | 
           </Disclosure>
         </Section>
       </div>
-      <Section title="Конверсия по источникам" icon="bars">
+      <Section title="Конверсия по источникам" icon="bars" description="Число лидов, дошедших до каждой стадии; следующая включает предыдущие">
+        <div className="adm-cols adm-cols-even">
         <dl className="facts">{[...sources].sort(([, a], [, b]) => b.paid - a.paid).map(([name, n]) =>
           <div key={name}><dt>{name}</dt><dd>{n.paid} из {n.all} оплатили · {Math.round(100 * n.paid / n.all)}%</dd></div>)}</dl>
         <Funnel label="Воронка продаж" steps={(["new", "demo", "trial", "paid"] as const).map(key => ({
           label: { new: "Лиды", demo: "Дошли до показа", trial: "Попробовали", paid: "Оплатили" }[key],
           value: s.funnel[key],
         }))} />
-        <p className="small muted">Число лидов, дошедших до каждой стадии. Следующая стадия включает предыдущие.</p>
+        </div>
       </Section>
     </Frame>
   );
