@@ -147,7 +147,7 @@ npm run demo:cabinet -- --replace
 
 ## Публикация тестового приложения
 
-Проект Vercel называется `glow-data-test`. Публикуется только папка `web/`. Облачная база и закрытое хранилище `demo-photos` находятся в одноимённом тестовом проекте Supabase, регион Франкфурт. В настройках Production проекта Vercel заданы `DATABASE_API_URL` (адрес Supabase с окончанием `/rest/v1/`) и `DATABASE_API_KEY` (публикуемый ключ Supabase с ограниченным доступом). Пароль администратора базы и секретный ключ хранилища приложению не нужны.
+Проект Vercel называется `glow-data-test`. Публикуется только папка `web/`. Облачная база и закрытое хранилище `demo-photos` находятся в одноимённом тестовом проекте Supabase, регион Франкфурт. Пароль администратора базы и секретный ключ хранилища приложению не нужны.
 
 С 24.11.2026 по публичной ссылке опубликована вторая версия платформы (D-051). В тестовом Supabase применена вся схема (`infra/cabinets.sql`, `practice.sql`, `ledger.sql`, `clients.sql`, затем `infra/n2-*.sql` по алфавиту), создана роль `glow_app` без прав администратора и обхода ограничений строк. В настройках Production проекта Vercel задан `APP_DATABASE_URL` этой роли через пул соединений Supabase (порт 6543). Тот же адрес лежит в `web/.env.local` под именем `CLOUD_APP_DATABASE_URL` — для загрузки демо и проверок. Функции Vercel работают во Франкфурте (`web/vercel.json`), рядом с базой. Закрытое хранилище фото подключено: в Vercel заданы `PHOTO_ENDPOINT`, `PHOTO_REGION`, `PHOTO_BUCKET`, `PHOTO_ACCESS_KEY`, `PHOTO_SECRET_KEY` (ключ доступа S3 `glow-app-vercel-3` создан владельцем в панели Supabase: Storage → S3). Те же значения лежат в `web/.env.local` с приставкой `CLOUD_`. Демо-кабинет загружен в облако командой `DEMO_TARGET=cloud node --env-file=.env.local scripts/load-demo-cabinet.mjs` из `web/` (вход — те же `DEMO_CABINET_EMAIL` и `DEMO_CABINET_PASSWORD`); сверка в облаке: `DEMO_TARGET=cloud npm run demo:check`. Замена облачного демо через `--replace` пока не поддержана.
 
@@ -165,4 +165,17 @@ npx --yes vercel@latest link --project glow-data-test --scope digitalsardor-7541
 npx --yes vercel@latest deploy --prod
 ```
 
-Откройте публичную ссылку выше в Safari на iPhone при выключенном Mac и обновите страницу. Успешная проверка показывает заголовок Glow Data и строку из базы. Если после долгого перерыва Supabase приостановил бесплатный проект, откройте проект в панели Supabase и нажмите **Resume project**. [Правила паузы Supabase](https://supabase.com/docs/guides/platform/free-project-pausing)
+Откройте публичную ссылку выше в Safari на iPhone при выключенном Mac и обновите страницу. У гостя открывается Glow Data с кнопками «Открыть кабинет» и «Создать кабинет». Вошедший пользователь сразу попадает в кабинет. Если после долгого перерыва Supabase приостановил бесплатный проект, откройте проект в панели Supabase и нажмите **Resume project**. [Правила паузы Supabase](https://supabase.com/docs/guides/platform/free-project-pausing)
+
+
+### Уборка пустых кабинетов проверки запуска
+
+Из папки `web/` служебный скрипт удаляет только пустые кабинеты с адресами `smoke-*@example.test`. Профиль, настройки, записи или любое другое содержимое защищают кабинет от удаления. Обычный пробный период, созданный при регистрации, исчезает вместе с пустым кабинетом и его сессиями.
+
+```sh
+# Проверка на отдельной временной локальной базе
+node --env-file=.env.local tests/cloud-clean-smoke.mjs
+
+# Удаление из тестового Supabase через служебный вход Supabase CLI
+DEMO_TARGET=cloud node --env-file=.env.local scripts/cloud-clean-smoke.mjs
+```
