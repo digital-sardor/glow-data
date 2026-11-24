@@ -415,7 +415,7 @@ set search_path=pg_catalog,pg_temp as $$
 declare actor text:=admin.require_owner(); item uuid:=(p->>'id')::uuid; cab uuid:=(p->>'cabinet_id')::uuid;
   original admin.payments; posted admin.payments; result uuid; entry admin.payments;
   candidate uuid; coupon admin.promotions; charge bigint; duration int; until_date date;
-  period_price bigint; discount_pct int;
+  period_price bigint; discount_pct int; registered_on date;
 begin
   if p is null or jsonb_typeof(p)<>'object' or octet_length(p::text)>12000 then raise exception 'Неподходящие данные'; end if;
   case op
@@ -436,26 +436,41 @@ begin
     when 'payment','reverse_payment' then
       if item is null then raise exception 'Нужен идентификатор платежа'; end if;
       entry.id:=item; entry.paid_on:=coalesce((p->>'paid_on')::date,glow.business_date());
+      if not isfinite(entry.paid_on) then raise exception 'Недопустимая дата оплаты'; end if;
       if entry.paid_on>glow.business_date() then raise exception 'Дата оплаты в будущем'; end if;
       if op='reverse_payment' then
-        select * into strict original from admin.payments where id=(p->>'reversal_of')::uuid and reversal_of is null;
+        select pmt.* into original from admin.payments pmt join admin.visible_cabinets c on c.id=pmt.cabinet_id
+        where pmt.id=(p->>'reversal_of')::uuid and pmt.reversal_of is null;
+        if not found then raise exception 'Платёж недоступен'; end if;
         entry.cabinet_id:=original.cabinet_id; entry.method:=original.method;
         entry.reversal_of:=original.id; entry.amount_sum:=-original.amount_sum;
         if entry.paid_on<original.paid_on then raise exception 'Дата исправления раньше оплаты'; end if;
       else
         entry.cabinet_id:=cab; entry.amount_sum:=(p->>'amount_sum')::bigint; entry.method:=p->>'method';
+        select (c.registered_at at time zone 'Asia/Tashkent')::date into registered_on
+          from glow.cabinets c where c.id=cab and exists(select from admin.visible_cabinets where id=cab)
+          for update;
+        if not found then raise exception 'Кабинет недоступен'; end if;
+        if not exists(select from admin.payments where id=item) then
+          if entry.amount_sum is null or entry.amount_sum not between 1 and 9007199254740991 then
+            raise exception 'Недопустимая сумма оплаты';
+          end if;
+          if entry.paid_on<registered_on then raise exception 'Дата оплаты раньше регистрации кабинета'; end if;
+        end if;
       end if;
       insert into admin.payments select entry.* on conflict(id) do nothing;
       select * into strict posted from admin.payments where id=item;
       if posted is distinct from entry then raise exception 'Номер платежа уже использован'; end if;
     when 'payment_renew' then
       perform from glow.cabinets where id=cab for update;
-      if not found then raise exception 'Кабинет не найден'; end if;
+      if not found or not exists(select from admin.visible_cabinets where id=cab) then
+        raise exception 'Кабинет недоступен';
+      end if;
       select * into posted from admin.payments where id=item;
-      if posted.id is not null and exists(select from admin.bulk_requests where id=item) then
-        if posted.cabinet_id is distinct from cab or posted.method is distinct from p->>'method'
-          or posted.paid_on is distinct from coalesce((p->>'paid_on')::date,glow.business_date())
-          or posted.reversal_of is not null then raise exception 'Номер платежа уже использован'; end if;
+      if posted.id is not null then
+        if posted.cabinet_id is distinct from cab or posted.reversal_of is not null then
+          raise exception 'Номер платежа уже использован';
+        end if;
         if not exists(select from admin.bulk_requests where id=item and request=p) then
           raise exception 'Номер платежа уже использован';
         end if;
@@ -483,16 +498,14 @@ begin
         until_date:=(greatest(glow.business_date(),(select paid_until from admin.subscriptions where cabinet_id=cab))
           + make_interval(months=>duration))::date;
       end if;
-      if posted.id is null and (until_date is null or until_date<glow.business_date()) then raise exception 'Укажите новое окончание подписки'; end if;
+      if until_date is null or until_date<glow.business_date() then raise exception 'Укажите новое окончание подписки'; end if;
       perform admin.change('payment',p);
-      if posted.id is null then
-        insert into admin.bulk_requests(id,request) values(item,p);
-        if duration is not null then
-          p:=p||jsonb_build_object('billing_months',duration,'agreed_price_sum',period_price);
-        end if;
-        perform admin.change('subscription',p||jsonb_build_object('status','active','paid_until',
-          greatest(until_date,(select paid_until from admin.subscriptions where cabinet_id=cab))));
+      insert into admin.bulk_requests(id,request) values(item,p);
+      if duration is not null then
+        p:=p||jsonb_build_object('billing_months',duration,'agreed_price_sum',period_price);
       end if;
+      perform admin.change('subscription',p||jsonb_build_object('status','active','paid_until',
+        greatest(until_date,(select paid_until from admin.subscriptions where cabinet_id=cab))));
     when 'block' then
       perform from glow.cabinets where id=cab for update;
       insert into admin.blocks values(cab,(p->>'blocked')::boolean)
@@ -1111,7 +1124,18 @@ do $$ begin
     or has_schema_privilege('glow_admin','glow','USAGE')
     or exists(select from pg_class c join pg_namespace n on n.oid=c.relnamespace
       where n.nspname in ('admin','glow') and c.relkind in ('r','v','m','p')
-        and has_any_column_privilege('glow_admin',c.oid,'SELECT,INSERT,UPDATE,REFERENCES')) then
+        and (has_any_column_privilege('glow_admin',c.oid,'SELECT,INSERT,UPDATE,REFERENCES')
+          or has_table_privilege('glow_admin',c.oid,'DELETE,TRUNCATE,TRIGGER')))
+    or exists(select from pg_proc p join pg_namespace n on n.oid=p.pronamespace
+      where n.nspname='admin' and has_function_privilege('glow_admin',p.oid,'EXECUTE')
+        and p.oid not in (
+          'admin.identity()'::regprocedure, 'admin.setup(text,text,text)'::regprocedure,
+          'admin.setup(text,text,text,text)'::regprocedure, 'admin.sign_in(text,text,text)'::regprocedure,
+          'admin.sign_in(text,text,text,text)'::regprocedure, 'admin.sign_out()'::regprocedure,
+          'admin.configure_otp(text,text,text)'::regprocedure, 'admin.change(text,jsonb)'::regprocedure,
+          'admin.owner_name()'::regprocedure, 'admin.report(text,uuid)'::regprocedure,
+          'admin.record_error(text)'::regprocedure
+        )) then
     raise exception 'У роли панели обнаружены лишние права';
   end if;
 end $$;
