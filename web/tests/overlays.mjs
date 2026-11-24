@@ -1,36 +1,13 @@
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
-import { base, browserForTest, query } from "./local.mjs";
+import { authenticate, base, browserForTest, query } from "./local.mjs";
+import { withDemoCabinet } from "./helpers/n2-layout-fixture.mjs";
 
 /* Всплывающие окна (замечание владельца 23.11: календарь «День расписания» открывался под карточкой «Записи»).
    На 1440, 768 и 375 открываем всё, что выпадает или всплывает, на каждом экране демо-кабинета,
    и проверяем: окно видно целиком в экране и в пяти точках верхний элемент — само окно.
    Это ловит и перекрытие соседним слоем, и обрезку предком с overflow.
    OVERLAY_SHOTS=папка — сохранить снимок каждого открытого окна (для просмотра глазами). */
-const email = process.env.DEMO_CABINET_EMAIL, password = process.env.DEMO_CABINET_PASSWORD;
-const demo = email && password && query(`select count(*) from glow.accounts where email = '${email.replace(/'/g, "")}';`) === "1";
-if (!demo) { console.log("Демо-кабинета нет — всплывающие окна не проверены."); process.exit(0); }
-
-const shots = process.env.OVERLAY_SHOTS;
-if (shots) await mkdir(shots, { recursive: true });
-const cabinetId = query(`select cabinet_id from glow.accounts where email = '${email.replace(/'/g, "")}';`);
-const client = query(`select c.id from glow.clients c where c.cabinet_id = '${cabinetId}' and exists (select from glow.visits v where v.client_id = c.id) order by c.name limit 1;`);
-const booked = query(`select a.id from glow.appointments a where a.cabinet_id = '${cabinetId}' and a.status = 'booked'
-  and not exists (select from glow.visits v where v.appointment_id = a.id) order by a.scheduled_on, a.scheduled_at limit 1;`);
-// Клиент с наибольшим числом визитов — у него самые длинные суммы в ряду чисел карточки.
-const busiest = query(`select v.client_id from glow.visits v where v.cabinet_id = '${cabinetId}' group by v.client_id order by count(*) desc limit 1;`);
-const pages = [
-  ["today", "/cabinet"],
-  ["quick", "/cabinet#quick-appointment"],
-  ["appointment", `/cabinet/appointments/${booked}`],
-  ["client", `/cabinet/clients/${client}`],
-  ["client-money", `/cabinet/clients/${client}?tab=money`],
-  ["clients", "/cabinet/clients"],
-  ["stock", "/cabinet/stock"],
-  ["stock-receive", "/cabinet/stock?receive"],
-  ["finances", "/cabinet/finances"],
-  ["analytics", "/cabinet/analytics"],
-];
 const POPUP = ".cal-pop, .select-menu, .term-tip, .combo-list, .chart-stage .tip, .profile-menu, .sheet";
 
 /** Проверка в браузере: последнее видимое всплывающее окно лежит в экране и сверху в пяти точках. */
@@ -68,123 +45,6 @@ async function inspect(page, sheetBefore) {
   }, { selector: POPUP, sheetBefore });
 }
 
-const browser = await browserForTest();
-const failures = [];
-let checked = 0;
-try {
-  for (const width of [1440, 768, 440, 375]) {
-    for (const scheme of width === 1440 ? ["light", "dark"] : ["light"]) {
-      const context = await browser.newContext({ baseURL: base.href, viewport: { width, height: width < 768 ? 812 : 900 },
-        isMobile: width < 768, hasTouch: width < 768, locale: "ru-RU", timezoneId: "Asia/Tashkent", colorScheme: scheme });
-      const page = await context.newPage();
-      page.setDefaultTimeout(20000);
-      await page.goto("/login");
-      await page.getByLabel("Почта").fill(email);
-      await page.getByLabel("Пароль", { exact: true }).fill(password);
-      await page.getByRole("button", { name: "Войти", exact: true }).click();
-      await page.waitForURL("**/cabinet");
-      await page.evaluate(theme => { localStorage.setItem("glow-theme", theme); document.documentElement.dataset.theme = theme; }, scheme);
-
-      // Низ страницы доступен (Т3-23): прокрутили до конца — последний элемент управления не закрыт кнопкой и панелью.
-      for (const [name, path] of pages.filter(([name]) => !["quick", "stock-receive"].includes(name))) {
-        await page.goto(path);
-        await page.waitForLoadState("networkidle");
-        await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
-        await page.waitForTimeout(300);
-        const covered = await page.evaluate(() => {
-          const items = [...document.querySelectorAll("main a, main button, main input, main summary")].filter(el => {
-            const r = el.getBoundingClientRect();
-            return r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight + 1 && !el.closest(".dock, .form-actions-dock, .visually-hidden")
-              && getComputedStyle(el).visibility !== "hidden" && el.checkVisibility?.({ opacityProperty: true }) !== false;
-          });
-          const last = items.sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom)[0];
-          if (!last) return null;
-          const r = last.getBoundingClientRect();
-          const top = document.elementFromPoint(r.left + r.width / 2, Math.min(r.top + r.height / 2, innerHeight - 2));
-          return top && (last === top || last.contains(top) || top.contains(last)) ? null : `${last.textContent?.trim().slice(0, 30)} закрыт ${top?.className}`;
-        });
-        if (covered) failures.push(`${name} @${width}: низ страницы — ${covered}`);
-      }
-
-      // Ряд главных чисел карточки клиента: значение с единицей целиком, не закрыто соседней ячейкой и не срезано.
-      for (const id of [client, busiest]) {
-        await page.goto(`/cabinet/clients/${id}`);
-        await page.waitForLoadState("networkidle");
-        const clipped = await page.evaluate(() => [...document.querySelectorAll(".cl-numbers > div")].flatMap((cell, i, all) => {
-          const dd = cell.querySelector("dd");
-          if (!dd) return [];
-          const range = document.createRange(); range.selectNodeContents(dd);
-          const text = range.getBoundingClientRect(), box = dd.getBoundingClientRect(), next = all[i + 1]?.getBoundingClientRect();
-          const bad = dd.scrollWidth > dd.clientWidth + 1 || text.right > box.right + 1 || (next && next.top < box.bottom && next.left < text.right - 1);
-          return bad ? [`«${dd.textContent.trim()}»`] : [];
-        }));
-        if (clipped.length) failures.push(`client @${width}: в ряду чисел обрезано ${clipped.join(", ")}`);
-        // Слово-подсказка («Аванс»): знак «?» стоит после слова и не закрывает его (круг поверх слова — находка 23.11).
-        const covered = await page.evaluate(() => [...document.querySelectorAll(".term-word")].flatMap(word => {
-          const mark = getComputedStyle(word, "::after");
-          return mark.content !== "none" && (mark.position === "absolute" || parseFloat(mark.width) > 24) ? [word.textContent.trim()] : [];
-        }));
-        if (covered.length) failures.push(`client @${width}: знак подсказки поверх слова ${covered.join(", ")}`);
-      }
-
-      // Клавиатура на телефоне (T2-13): пока фокус в поле, нижняя панель разделов не закрывает поле.
-      if (width < 768) {
-        await page.goto("/cabinet/clients");
-        await page.getByRole("searchbox").first().focus();
-        const hidden = await page.evaluate(() => !matchMedia("(pointer: coarse)").matches || getComputedStyle(document.querySelector(".nav")).visibility === "hidden");
-        if (!hidden) failures.push(`clients @${width}: при фокусе в поиске нижняя панель видна`);
-      }
-
-      for (const [name, path] of pages) {
-        const open = async () => {
-          await page.goto(path);
-          await page.waitForLoadState("networkidle");
-          await page.waitForTimeout(400); // анимация появления блоков
-        };
-        await open();
-        const sheetBefore = await page.locator(".sheet").count() > 0;
-        const scope = sheetBefore ? ".sheet " : "";
-        let triggers = await collect(page, scope, name, sheetBefore);
-        for (let i = 0; i < triggers.length; i++) {
-          const [kind, el] = triggers[i];
-          if (!(await el.isVisible()) || await el.isDisabled().catch(() => false)) continue;
-          await el.scrollIntoViewIfNeeded().catch(() => {});
-          if (kind === "график") {
-            const box = await el.boundingBox();
-            if (!box) continue;
-            await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.5);
-          } else if (kind === "клиент") {
-            await el.fill("Ази");
-          } else await el.click({ force: kind === "список" });
-          await page.waitForTimeout(260);
-          const result = await inspect(page, sheetBefore);
-          const label = `${name} @${width}${scheme === "dark" ? " тёмная" : ""} · ${kind} ${i + 1}`;
-          if (!result.found) { if (kind !== "график") failures.push(`${label}: окно не открылось`); }
-          else {
-            checked++;
-            if (result.problems.length) failures.push(`${label} (${result.kind}): ${result.problems.join("; ")}`);
-            if (shots) await page.screenshot({ path: `${shots}/${name}-${width}${scheme === "dark" ? "-dark" : ""}-${kind}-${i + 1}.png` });
-          }
-          // Закрыть: Escape, иначе заново открыть экран.
-          if (kind === "график") await page.mouse.move(2, 2);
-          else await page.keyboard.press("Escape");
-          await page.waitForTimeout(150);
-          const stillOpen = await page.evaluate(({ selector, sheetBefore }) => {
-            const old = sheetBefore ? [...document.querySelectorAll(".sheet")].slice(0, 1) : [];
-            return [...document.querySelectorAll(selector)].filter(el => !old.includes(el) && el.getBoundingClientRect().width > 0).length;
-          }, { selector: POPUP, sheetBefore });
-          const sheetGone = sheetBefore && await page.locator(".sheet").count() === 0;
-          if (stillOpen || sheetGone) {
-            await open();
-            triggers = await collect(page, scope, name, sheetBefore); // те же места в том же порядке
-          }
-        }
-      }
-      await context.close();
-    }
-  }
-} finally { await browser.close(); }
-
 async function collect(page, scope, name, sheetBefore) {
   return [
     ...(await page.locator(`${scope}.date-btn`).all()).map(el => ["дата", el]),
@@ -197,6 +57,143 @@ async function collect(page, scope, name, sheetBefore) {
   ];
 }
 
-assert.ok(checked >= 30, `проверено слишком мало окон: ${checked}`);
-assert.deepEqual(failures, [], `Всплывающие окна перекрыты или за краем:\n${failures.join("\n")}`);
-console.log(`Всплывающие окна: ${checked} проверено на 1440 (обе темы), 768, 440 и 375 — все сверху и целиком в экране; ряд чисел карточки и знак «?» не обрезаны.`);
+await withDemoCabinet("overlays", checkOverlays);
+
+async function checkOverlays(user, cabinetId) {
+  const shots = process.env.OVERLAY_SHOTS;
+  if (shots) await mkdir(shots, { recursive: true });
+  const client = query(`select c.id from glow.clients c where c.cabinet_id = '${cabinetId}' and exists (select from glow.visits v where v.client_id = c.id) order by c.name limit 1;`);
+  const booked = query(`select a.id from glow.appointments a where a.cabinet_id = '${cabinetId}' and a.status = 'booked'
+    and not exists (select from glow.visits v where v.appointment_id = a.id) order by a.scheduled_on, a.scheduled_at limit 1;`);
+  // Клиент с наибольшим числом визитов — у него самые длинные суммы в ряду чисел карточки.
+  const busiest = query(`select v.client_id from glow.visits v where v.cabinet_id = '${cabinetId}' group by v.client_id order by count(*) desc limit 1;`);
+  const pages = [
+    ["today", "/cabinet"],
+    ["quick", "/cabinet#quick-appointment"],
+    ["appointment", `/cabinet/appointments/${booked}`],
+    ["client", `/cabinet/clients/${client}`],
+    ["client-money", `/cabinet/clients/${client}?tab=money`],
+    ["clients", "/cabinet/clients"],
+    ["stock", "/cabinet/stock"],
+    ["stock-receive", "/cabinet/stock?receive"],
+    ["finances", "/cabinet/finances"],
+    ["analytics", "/cabinet/analytics"],
+  ];
+
+  const browser = await browserForTest();
+  const failures = [];
+  let checked = 0;
+  try {
+    for (const width of [1440, 768, 440, 375]) {
+      for (const scheme of width === 1440 ? ["light", "dark"] : ["light"]) {
+        const context = await browser.newContext({ baseURL: base.href, viewport: { width, height: width < 768 ? 812 : 900 },
+          isMobile: width < 768, hasTouch: width < 768, locale: "ru-RU", timezoneId: "Asia/Tashkent", colorScheme: scheme });
+        const page = await context.newPage();
+        page.setDefaultTimeout(20000);
+        await authenticate(page, user, false);
+        await page.evaluate(theme => { localStorage.setItem("glow-theme", theme); document.documentElement.dataset.theme = theme; }, scheme);
+
+        // Низ страницы доступен (Т3-23): прокрутили до конца — последний элемент управления не закрыт кнопкой и панелью.
+        for (const [name, path] of pages.filter(([name]) => !["quick", "stock-receive"].includes(name))) {
+          await page.goto(path);
+          await page.waitForLoadState("networkidle");
+          await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
+          await page.waitForTimeout(300);
+          const covered = await page.evaluate(() => {
+            const items = [...document.querySelectorAll("main a, main button, main input, main summary")].filter(el => {
+              const r = el.getBoundingClientRect();
+              return r.width > 0 && r.height > 0 && r.top >= 0 && r.bottom <= innerHeight + 1 && !el.closest(".dock, .form-actions-dock, .visually-hidden")
+                && getComputedStyle(el).visibility !== "hidden" && el.checkVisibility?.({ opacityProperty: true }) !== false;
+            });
+            const last = items.sort((a, b) => b.getBoundingClientRect().bottom - a.getBoundingClientRect().bottom)[0];
+            if (!last) return null;
+            const r = last.getBoundingClientRect();
+            const top = document.elementFromPoint(r.left + r.width / 2, Math.min(r.top + r.height / 2, innerHeight - 2));
+            return top && (last === top || last.contains(top) || top.contains(last)) ? null : `${last.textContent?.trim().slice(0, 30)} закрыт ${top?.className}`;
+          });
+          if (covered) failures.push(`${name} @${width}: низ страницы — ${covered}`);
+        }
+
+        // Ряд главных чисел карточки клиента: значение с единицей целиком, не закрыто соседней ячейкой и не срезано.
+        for (const id of [client, busiest]) {
+          await page.goto(`/cabinet/clients/${id}`);
+          await page.waitForLoadState("networkidle");
+          const clipped = await page.evaluate(() => [...document.querySelectorAll(".cl-numbers > div")].flatMap((cell, i, all) => {
+            const dd = cell.querySelector("dd");
+            if (!dd) return [];
+            const range = document.createRange(); range.selectNodeContents(dd);
+            const text = range.getBoundingClientRect(), box = dd.getBoundingClientRect(), next = all[i + 1]?.getBoundingClientRect();
+            const bad = dd.scrollWidth > dd.clientWidth + 1 || text.right > box.right + 1 || (next && next.top < box.bottom && next.left < text.right - 1);
+            return bad ? [`«${dd.textContent.trim()}»`] : [];
+          }));
+          if (clipped.length) failures.push(`client @${width}: в ряду чисел обрезано ${clipped.join(", ")}`);
+          // Слово-подсказка («Аванс»): знак «?» стоит после слова и не закрывает его (круг поверх слова — находка 23.11).
+          const covered = await page.evaluate(() => [...document.querySelectorAll(".term-word")].flatMap(word => {
+            const mark = getComputedStyle(word, "::after");
+            return mark.content !== "none" && (mark.position === "absolute" || parseFloat(mark.width) > 24) ? [word.textContent.trim()] : [];
+          }));
+          if (covered.length) failures.push(`client @${width}: знак подсказки поверх слова ${covered.join(", ")}`);
+        }
+
+        // Клавиатура на телефоне (T2-13): пока фокус в поле, нижняя панель разделов не закрывает поле.
+        if (width < 768) {
+          await page.goto("/cabinet/clients");
+          await page.getByRole("searchbox").first().focus();
+          const hidden = await page.evaluate(() => !matchMedia("(pointer: coarse)").matches || getComputedStyle(document.querySelector(".nav")).visibility === "hidden");
+          if (!hidden) failures.push(`clients @${width}: при фокусе в поиске нижняя панель видна`);
+        }
+
+        for (const [name, path] of pages) {
+          const open = async () => {
+            await page.goto(path);
+            await page.waitForLoadState("networkidle");
+            await page.waitForTimeout(400); // анимация появления блоков
+          };
+          await open();
+          const sheetBefore = await page.locator(".sheet").count() > 0;
+          const scope = sheetBefore ? ".sheet " : "";
+          let triggers = await collect(page, scope, name, sheetBefore);
+          for (let i = 0; i < triggers.length; i++) {
+            const [kind, el] = triggers[i];
+            if (!(await el.isVisible()) || await el.isDisabled().catch(() => false)) continue;
+            await el.scrollIntoViewIfNeeded().catch(() => {});
+            if (kind === "график") {
+              const box = await el.boundingBox();
+              if (!box) continue;
+              await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.5);
+            } else if (kind === "клиент") {
+              await el.fill("Ази");
+            } else await el.click({ force: kind === "список" });
+            await page.waitForTimeout(260);
+            const result = await inspect(page, sheetBefore);
+            const label = `${name} @${width}${scheme === "dark" ? " тёмная" : ""} · ${kind} ${i + 1}`;
+            if (!result.found) { if (kind !== "график") failures.push(`${label}: окно не открылось`); }
+            else {
+              checked++;
+              if (result.problems.length) failures.push(`${label} (${result.kind}): ${result.problems.join("; ")}`);
+              if (shots) await page.screenshot({ path: `${shots}/${name}-${width}${scheme === "dark" ? "-dark" : ""}-${kind}-${i + 1}.png` });
+            }
+            // Закрыть: Escape, иначе заново открыть экран.
+            if (kind === "график") await page.mouse.move(2, 2);
+            else await page.keyboard.press("Escape");
+            await page.waitForTimeout(150);
+            const stillOpen = await page.evaluate(({ selector, sheetBefore }) => {
+              const old = sheetBefore ? [...document.querySelectorAll(".sheet")].slice(0, 1) : [];
+              return [...document.querySelectorAll(selector)].filter(el => !old.includes(el) && el.getBoundingClientRect().width > 0).length;
+            }, { selector: POPUP, sheetBefore });
+            const sheetGone = sheetBefore && await page.locator(".sheet").count() === 0;
+            if (stillOpen || sheetGone) {
+              await open();
+              triggers = await collect(page, scope, name, sheetBefore); // те же места в том же порядке
+            }
+          }
+        }
+        await context.close();
+      }
+    }
+  } finally { await browser.close(); }
+
+  assert.ok(checked >= 30, `проверено слишком мало окон: ${checked}`);
+  assert.deepEqual(failures, [], `Всплывающие окна перекрыты или за краем:\n${failures.join("\n")}`);
+  console.log(`Всплывающие окна: ${checked} проверено на 1440 (обе темы), 768, 440 и 375 — все сверху и целиком в экране; ряд чисел карточки и знак «?» не обрезаны.`);
+}

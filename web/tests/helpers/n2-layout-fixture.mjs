@@ -10,6 +10,7 @@ const web = fileURLToPath(new URL("../../", import.meta.url));
 const uuid = /^[a-f0-9-]{36}$/;
 
 export async function withDemoCabinet(label, work) {
+  assert.notEqual(process.env.DEMO_TARGET, "cloud", "Копии для тестов создаются только локально");
   const user = credentials("n2-" + label);
   try {
     execFileSync(process.execPath, ["scripts/load-demo-cabinet.mjs"], {

@@ -1,7 +1,7 @@
 // Local generated fixtures. Disk markers let the next run collect a fixture left by a killed process.
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
-import { mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DeleteObjectCommand } from "@aws-sdk/client-s3";
@@ -12,6 +12,10 @@ const markers = fileURLToPath(new URL("../../tmp/test-cabinets/", import.meta.ur
 const owned = new Set();
 const generated = /^test-[a-z0-9-]+-[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}@example\.test$/;
 let recovery;
+
+export function hasTestCabinetMarker(email) {
+  return typeof email === "string" && generated.test(email) && existsSync(join(markers, email));
+}
 
 export function credentials(label = "cabinet") {
   assert.match(label, /^[a-z0-9-]+$/);

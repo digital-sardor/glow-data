@@ -3,6 +3,7 @@
 // Часть 2 — два свежих кабинета: пустое состояние, приход, «Приход этого препарата», движения, изоляция.
 import assert from "node:assert/strict";
 import { openTestPage, authenticate, base, browserForTest, checkMobile, cleanCabinet, credentials, mobileContext, query } from "./local.mjs";
+import { withDemoCabinet } from "./helpers/n2-layout-fixture.mjs";
 
 const browser = await browserForTest();
 const users = [credentials("stock-a"), credentials("stock-b")];
@@ -11,9 +12,7 @@ const watch = page => page.on("pageerror", error => errors.push(error.message));
 
 try {
   /* ---------- 1. Демо-кабинет ---------- */
-  const demo = process.env.DEMO_CABINET_EMAIL && process.env.DEMO_CABINET_PASSWORD
-    ? query(`select cabinet_id from glow.accounts where email = '${process.env.DEMO_CABINET_EMAIL.replace(/'/g, "")}';`) : "";
-  if (demo) {
+  await withDemoCabinet("stock", async (user, demo) => {
     const batches = query(`select b.id, p.name, b.series, coalesce(sum(m.quantity_milli), 0) / 1000.0
       from glow.batches b join glow.products p on p.id = b.product_id left join glow.stock_movements m on m.batch_id = b.id
       where b.cabinet_id = '${demo}' group by b.id, p.name, b.series;`).split("\n").map(line => {
@@ -22,11 +21,7 @@ try {
     const context = await browser.newContext({ baseURL: base.href, viewport: { width: 1440, height: 900 }, locale: "ru-RU", timezoneId: "Asia/Tashkent" });
     const page = await context.newPage(); watch(page);
     page.setDefaultTimeout(45000);
-    await openTestPage(page, "/login");
-    await page.getByLabel("Почта").fill(process.env.DEMO_CABINET_EMAIL);
-    await page.getByLabel("Пароль", { exact: true }).fill(process.env.DEMO_CABINET_PASSWORD);
-    await page.getByRole("button", { name: "Войти", exact: true }).click();
-    await page.waitForURL("**/cabinet");
+    await authenticate(page, user, false);
 
     // Вид «Партии»: счётчики сегментов «Все / В наличии / Израсходованные» — как в базе.
     await openTestPage(page, "/cabinet/stock?view=batches");
@@ -69,7 +64,7 @@ try {
       await page.locator(`.cl-main[data-view]`).waitFor();
     }
     await context.close();
-  }
+  });
 
   /* ---------- 2. Свежие кабинеты (телефон) ---------- */
   const context = await mobileContext(browser);

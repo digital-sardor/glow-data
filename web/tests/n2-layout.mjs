@@ -16,6 +16,8 @@ import { pathToFileURL } from "node:url";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { authenticate, base, browserForTest } from "./local.mjs";
+import { hasTestCabinetMarker } from "./helpers/test-fixtures.mjs";
+import { withDemoCabinet } from "./helpers/n2-layout-fixture.mjs";
 
 const list = (value, fallback) => (value ? value.split(",").map(item => item.trim()).filter(Boolean) : fallback);
 const WIDTHS = list(process.env.N2_LAYOUT_WIDTHS, ["375", "440", "768", "1440"]).map(Number);
@@ -273,14 +275,21 @@ export function audit({ touch, scope, viewportWidth }) {
 }
 
 async function run({ includeCabinet = true, paths = list(process.env.N2_LAYOUT_PATHS, null) } = {}) {
+  const wantCabinet = includeCabinet && process.env.N2_LAYOUT_CABINET !== "0" &&
+    (!paths || paths.some(path => path.startsWith("/cabinet")));
+  const check = demo => checkRoutes({ includeCabinet, paths, demo });
+  if (!wantCabinet) return check();
+  const email = process.env.DEMO_CABINET_EMAIL;
+  const password = process.env.DEMO_CABINET_PASSWORD;
+  if (password && hasTestCabinetMarker(email)) return check({ email, password });
+  return withDemoCabinet("layout-routes", check);
+}
+
+async function checkRoutes({ includeCabinet, paths, demo }) {
   const all = [];
   const sketches = paths ? paths.filter(path => !path.startsWith("/cabinet")) : process.env.N2_LAYOUT_SKETCHES === "0" ? [] : await sketchPaths(!includeCabinet);
   if (!includeCabinet && !sketches.length) return;
   const browser = await browserForTest();
-  const wantCabinet = includeCabinet && process.env.N2_LAYOUT_CABINET !== "0" && (!paths || paths.some(path => path.startsWith("/cabinet")));
-  const demo = { email: process.env.DEMO_CABINET_EMAIL, password: process.env.DEMO_CABINET_PASSWORD };
-  const hasDemo = Boolean(demo.email && demo.password);
-  if (wantCabinet && !hasDemo) console.log("Кабинет пропущен: в .env.local нет DEMO_CABINET_EMAIL / DEMO_CABINET_PASSWORD.");
   let cabinetPaths = paths ? paths.filter(path => path.startsWith("/cabinet")) : null;
   let checked = 0;
 
@@ -325,7 +334,7 @@ async function run({ includeCabinet = true, paths = list(process.env.N2_LAYOUT_P
           return true;
         };
         for (const path of sketches) await check(path, path + (theme === "dark" ? "?theme=dark" : ""));
-        if (wantCabinet && hasDemo) {
+        if (demo) {
           for (let attempt = 1; ; attempt++) {
             try { await authenticate(page, demo, false); break; }
             catch (error) { if (attempt >= 3) throw error; await page.waitForTimeout(3000); }

@@ -1,6 +1,7 @@
 // Вечер 23.11 (D-043): чип «через 2 недели», настройки в кабинете, одно сравнение, место сообщения, просмотр фото.
 import assert from "node:assert/strict";
 import { authenticate, base, browserForTest, cleanCabinet, credentials, mobileContext, query } from "./local.mjs";
+import { withDemoCabinet } from "./helpers/n2-layout-fixture.mjs";
 
 const one = credentials("evening-a"), two = credentials("evening-b");
 const browser = await browserForTest();
@@ -115,14 +116,12 @@ try {
   assert.equal(await post({ origin: "https://evil.example" }), 403, "чужой сайт не пишет настройки");
   assert.equal(await post({ origin: base.origin, host: base.host }), 400, "без входа настройка не пишется");
 
-  // 8. Просмотр фото — на демо-кабинете, только смотрим: листание стрелками, подпись, Esc закрывает.
-  const demoEmail = process.env.DEMO_CABINET_EMAIL, demoPassword = process.env.DEMO_CABINET_PASSWORD;
-  const demoCab = demoEmail && query(`select coalesce((select cabinet_id::text from glow.accounts where email = '${demoEmail.replace(/'/g, "")}'), '');`);
-  if (demoCab) {
+  // 8. Просмотр фото на временной копии демо: стрелки, подпись, закрытие по Esc.
+  await withDemoCabinet("evening", async (user, demoCab) => {
     const client = query(`select client_id from glow.photos where cabinet_id = '${demoCab}' and uploaded_at is not null group by client_id having count(*) > 2 limit 1;`);
     const photo = query(`select id from glow.photos where client_id = '${client}' and uploaded_at is not null order by created_at limit 1 offset 1;`);
     const viewer = await (await browser.newContext({ baseURL: base.href, viewport: { width: 1440, height: 900 }, locale: "ru-RU", timezoneId: "Asia/Tashkent" })).newPage();
-    await authenticate(viewer, { email: demoEmail, password: demoPassword }, false);
+    await authenticate(viewer, user, false);
     await viewer.goto(`/cabinet/photos/${photo}?back=/cabinet/clients/${client}`);
     const dialog = viewer.getByRole("dialog", { name: /^Фото: / });
     await dialog.waitFor();
@@ -154,7 +153,8 @@ try {
     // Чужой кабинет фото не открывает.
     await otherPage.goto(`/cabinet/photos/${photo}`);
     assert.equal(await otherPage.getByRole("dialog", { name: /^Фото: / }).count(), 0, "чужое фото не открывается");
-  } else console.log("Демо-кабинета нет — просмотр фото пропущен.");
+    await viewer.context().close();
+  });
 
   assert.deepEqual(errors, []);
   console.log("PASS: «через 2 недели», настройки в кабинете на двух устройствах и их изоляция, «% в день» в «Аналитике», место сообщения, просмотр фото.");

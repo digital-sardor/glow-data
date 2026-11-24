@@ -1,7 +1,8 @@
 // Формат сумм (D-037 и слово владельца 23.11): короткая форма — 1 или 3 цифры после запятой, двух не бывает;
 // в плитках сумма целиком, если помещается. Часть 1 — правило модуля, часть 2 — экраны демо-кабинета на 375 и 1440.
 import assert from "node:assert/strict";
-import { browserForTest, base, query } from "./local.mjs";
+import { authenticate, browserForTest, base } from "./local.mjs";
+import { withDemoCabinet } from "./helpers/n2-layout-fixture.mjs";
 import { compactMoney, inUnit, fullNumber, roundedMoney } from "../lib/money-format.ts";
 
 /* ---------- 1. Правило ---------- */
@@ -23,20 +24,14 @@ for (let i = 0; i < 2000; i++) {
 }
 
 /* ---------- 2. Экраны ---------- */
-const demo = process.env.DEMO_CABINET_EMAIL && process.env.DEMO_CABINET_PASSWORD
-  ? query(`select count(*) from glow.accounts where email = '${process.env.DEMO_CABINET_EMAIL.replace(/'/g, "")}';`) === "1" : false;
-if (demo) {
+await withDemoCabinet("money-format", async user => {
   const browser = await browserForTest();
   try {
     for (const width of [375, 1440]) {
       const context = await browser.newContext({ baseURL: base.href, viewport: { width, height: 900 }, isMobile: width < 768, hasTouch: width < 768, locale: "ru-RU", timezoneId: "Asia/Tashkent" });
       const page = await context.newPage();
       page.setDefaultTimeout(45000);
-      await page.goto("/login");
-      await page.getByLabel("Почта").fill(process.env.DEMO_CABINET_EMAIL);
-      await page.getByLabel("Пароль", { exact: true }).fill(process.env.DEMO_CABINET_PASSWORD);
-      await page.getByRole("button", { name: "Войти", exact: true }).click();
-      await page.waitForURL("**/cabinet");
+      await authenticate(page, user, false);
       for (const path of ["/cabinet/finances?p=this-month&cmp=month", "/cabinet/analytics", "/cabinet/clients", "/cabinet/stock", "/cabinet/stock?view=batches"]) {
         await page.goto(path);
         await page.waitForLoadState("networkidle");
@@ -52,5 +47,5 @@ if (demo) {
       await context.close();
     }
   } finally { await browser.close(); }
-} else console.log("Демо-кабинета нет — экраны пропущены, проверено только правило.");
+});
 console.log("Формат сумм: проверки пройдены.");

@@ -3,6 +3,7 @@
 // Часть 2 — на двух свежих тестовых кабинетах: новые поля, метки нескольким, заметки, чужой кабинет их не видит.
 import assert from "node:assert/strict";
 import { openTestPage, authenticate, base, browserForTest, checkMobile, cleanCabinet, credentials, mobileContext, query } from "./local.mjs";
+import { withDemoCabinet } from "./helpers/n2-layout-fixture.mjs";
 
 const browser = await browserForTest();
 const users = [credentials("clients-a"), credentials("clients-b")];
@@ -26,9 +27,7 @@ function expectedStatus(row, today) {
 
 try {
   /* ---------- 1. Демо-кабинет: сегменты, сводка и виды против базы ---------- */
-  const demo = process.env.DEMO_CABINET_EMAIL && process.env.DEMO_CABINET_PASSWORD
-    ? query(`select cabinet_id from glow.accounts where email = '${process.env.DEMO_CABINET_EMAIL.replace(/'/g, "")}';`) : "";
-  if (demo) {
+  await withDemoCabinet("clients", async (user, demo) => {
     const today = query("select glow.business_date();");
     const rows = query(`select c.id, c.name,
         (select count(*) from glow.visits v where v.client_id = c.id),
@@ -71,11 +70,7 @@ try {
     const context = await browser.newContext({ baseURL: base.href, viewport: { width: 1440, height: 900 }, locale: "ru-RU", timezoneId: "Asia/Tashkent" });
     const page = await context.newPage();
     page.on("pageerror", error => errors.push(error.message));
-    await openTestPage(page, "/login");
-    await page.getByLabel("Почта").fill(process.env.DEMO_CABINET_EMAIL);
-    await page.getByLabel("Пароль", { exact: true }).fill(process.env.DEMO_CABINET_PASSWORD);
-    await page.getByRole("button", { name: "Войти", exact: true }).click();
-    await page.waitForURL("**/cabinet");
+    await authenticate(page, user, false);
     await page.evaluate(() => localStorage.removeItem("glow.clients.view"));
     await openTestPage(page, "/cabinet/clients");
     const region = page.getByRole("region", { name: "Все клиенты" });
@@ -155,7 +150,7 @@ try {
     assert.equal(await curtain.getAttribute("aria-valuetext"), "До — 20%", "шторка двигается");
     await context.close();
     console.log(`PASS: демо-кабинет — ${Object.entries(expected).map(([k, v]) => `${k} ${v}`).join(", ")}; виды, поиск, фильтр, просмотр, лента, шторка.`);
-  } else console.log("SKIP: демо-кабинет не загружен — часть 1 пропущена.");
+  });
 
   /* ---------- 2. Свежий кабинет: новые поля, метки нескольким, заметки ---------- */
   const context = await mobileContext(browser);
