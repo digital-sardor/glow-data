@@ -29,7 +29,7 @@ await isolatedPanel(async fixture => {
     await form("Сохранить цели").getByLabel("Получить за месяц, сум").fill("600000");
     await save("Сохранить цели");
     assert.equal((await report("overview")).goals.cabinet_goal, 12);
-    await page.getByRole("button", { name: "Найти", exact: true }).click();
+    await page.getByRole("button", { name: "Найти: кабинет, лид или оплата", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Поиск и действия" });
     await dialog.getByRole("searchbox").fill("studio-ac");
     await dialog.getByRole("button", { name: "Найти в панели" }).click();
@@ -49,7 +49,8 @@ await isolatedPanel(async fixture => {
     assert.equal((await report("lead", lead.id)).touches.length, 1);
     const [cabinet] = await report("cabinets");
 
-    await visit("/admin/system");
+    await visit("/admin/billing/invoice/" + cabinet.cabinet_id);
+    await page.getByRole("link", { name: "Реквизиты исполнителя", exact: true }).click();
     await page.getByLabel("Название сервиса").fill("Glow Учебный");
     await page.getByLabel("Контакт владельца для косметологов").fill("@glow_demo");
     await page.getByLabel("Реквизиты исполнителя для счёта").fill("Реквизиты учебного исполнителя");
@@ -78,6 +79,7 @@ await isolatedPanel(async fixture => {
     assert.ok((await report("product")).ideas.some(row => row.title === "Новая подсказка"));
 
     await visit("/admin/log");
+    await page.getByText("Фильтры", { exact: true }).click();
     await page.getByLabel("Раздел", { exact: true }).selectOption("payments");
     await page.getByRole("button", { name: "Применить", exact: true }).click();
     await page.getByText("Было → стало", { exact: true }).click();
@@ -93,7 +95,8 @@ await isolatedPanel(async fixture => {
     const laptop = await context(1440);
     const desk = await laptop.newPage();
     await desk.goto("/admin");
-    await desk.getByRole("button", { name: "Найти", exact: true }).waitFor();
+    await desk.getByRole("navigation", { name: "Панель сервиса", exact: true })
+      .getByRole("button", { name: /^Найти(?:\s|$)/ }).waitFor();
     await desk.keyboard.press("Control+k");
     await desk.getByRole("dialog", { name: "Поиск и действия" }).waitFor();
     await desk.keyboard.press("Escape");

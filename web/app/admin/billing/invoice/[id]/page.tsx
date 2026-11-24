@@ -27,7 +27,7 @@ export default async function Page({ params, searchParams }: {
         {tariff?.annual_price_sum != null && <ActionLink href={annual ? "?" : "?annual=1"} size="sm">
           {annual ? "Текущий период" : "На год"}
         </ActionLink>}
-        {!ready && <ActionLink href="/admin/system#service" size="sm">Реквизиты исполнителя</ActionLink>}
+        {!ready && <ActionLink href="/admin/system?view=settings#service" size="sm">Реквизиты исполнителя</ActionLink>}
       </div>}
     </div>
     <Section title={"Счёт на оплату от " + day(today())} className="invoice">

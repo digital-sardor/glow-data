@@ -33,7 +33,7 @@ await isolatedPanel(async fixture => {
     const hash = createHash("sha256").update(password).digest("hex");
     fixture.fixture("update admin.owners set password_hash=admin_crypto.crypt('" + hash +
       "',admin_crypto.gen_salt('bf',4)) where email='" + email + "'");
-    await page.goto("/admin/system#security");
+    await page.goto("/admin/system?view=settings#security");
     await page.getByRole("button", { name: "Настроить приложение" }).click();
     const key = decodeBase32(await page.locator(".adm-otp-key").innerText());
     await page.getByLabel("Пароль владельца").fill(password);
