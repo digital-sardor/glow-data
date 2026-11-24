@@ -110,11 +110,12 @@ await isolatedPanel(async (fixture) => {
       });
       await visit("/admin/inbox?cabinet=" + cab);
       await p.getByText("Ответить и разобрать", { exact: true }).click();
-      await p.getByLabel("Статус сообщения").selectOption("resolved");
-      await p.getByLabel("Внутренняя заметка").fill("Ответили");
-      await click(form("Сохранить разбор"), "Сохранить разбор");
+      const reply = form("Сохранить разбор");
+      await reply.getByLabel("Статус сообщения").selectOption("resolved");
+      await reply.getByLabel("Внутренняя заметка").fill("Ответили");
+      await click(reply, "Сохранить разбор");
       await p.getByText("Решённые · 1", { exact: true }).click();
-      await p.getByText("Учебный вопрос об оплате", { exact: true }).waitFor();
+      await p.getByText("Учебный вопрос об оплате", { exact: true }).filter({ visible: true }).waitFor();
       const [resolved] = (await report("messages")).inbox;
       assert.equal(resolved.status, "resolved");
       assert.equal(resolved.note, "Ответили");
