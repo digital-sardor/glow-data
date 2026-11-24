@@ -13,10 +13,9 @@ import { commonUnit, compactMoney, inUnit } from "../../../lib/money-format";
 import { CompareBars, Donut, LineChart, Sparkline, StackedBars } from "../../../components/ui/charts";
 import { totalsFor, type Totals } from "../../../lib/balances";
 import { stockLosses } from "../../../features/profit/data";
-import { ClientFilter, PeriodPicker, RememberPeriod } from "./period-picker";
+import { ClientFilter, PeriodPicker, RememberPeriod, RestorePeriod } from "./period-picker";
 import { Suspense } from "react";
 import { Skeleton } from "../../../components/ui/skeleton";
-import { redirect } from "next/navigation";
 import { SeenFinances } from "./seen";
 import { cleanPeriodQuery, PREF, readPrefs } from "../../../lib/prefs";
 import { buckets, bucketLabel, compareCaption, compareRange, daysText, length, periodHref, rangeText, readPeriod, shiftPeriod, stepAllowed, stepList, type PeriodState, type Range } from "../../../lib/periods";
@@ -109,12 +108,13 @@ async function dailyFor(sql: TransactionSql, client: string | null, range: Range
 }
 
 async function FinancesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-  const params = await searchParams;
+  const requested = await searchParams;
   // Сначала короткая проверка (клиент из адреса — свой?), и только потом поток с каркасом: чужой клиент отвечает 404, а не 200.
   const prefs = await cabinet(async sql => await readPrefs(sql));
   const saved = prefs.get(PREF.financesPeriod), seen = prefs.get(PREF.financesSeen) === "1";
   // Запоминание (D-043): голый адрес из меню открывает последний выбор периода в этом кабинете, на любом устройстве (без клиента).
-  if (Object.keys(params).length === 0 && saved && cleanPeriodQuery(saved)) redirect("/cabinet/finances?" + cleanPeriodQuery(saved));
+  const restored = Object.keys(requested).length === 0 && saved ? cleanPeriodQuery(saved) : "";
+  const params = restored ? Object.fromEntries(new URLSearchParams(restored)) : requested;
   const head = await cabinet(async sql => {
     const { day } = await businessClock(sql);
     const [{ first, blank }] = await sql<{ first: string; blank: boolean }[]>`select coalesce(least(
@@ -132,6 +132,7 @@ async function FinancesPage({ searchParams }: { searchParams: Promise<Record<str
   const today = head.day;
   const clientName = head.client ? head.clients.find(item => item.id === head.client)?.name : null;
   const picker = (state: PeriodState | null, cmp: Range | null) => <div className="period-bar">
+    <RestorePeriod restored={restored} path="/cabinet/finances" />
     <PeriodPicker today={today} first={head.first} state={state} compare={cmp} client={head.client}
       prev={state ? (() => { const s = shiftPeriod(state, -1, today); return s ? periodHref(s) : null; })() : null}
       next={state ? (() => { const s = shiftPeriod(state, 1, today); return s ? periodHref(s) : null; })() : null} />

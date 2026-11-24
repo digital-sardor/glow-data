@@ -55,7 +55,7 @@ export function MutationForm({ children, submit, save, disabled = false, variant
       {state.error && !pending && <Notice error>{state.error}</Notice>}
       {before}
       {back ? <div className="form-actions-row">
-        <Link className="btn btn-lg form-back" href={back.href} aria-label={back.label}><Icon name="chevron-left" /></Link>
+        <Link prefetch={false} className="btn btn-lg form-back" href={back.href} aria-label={back.label}><Icon name="chevron-left" /></Link>
         {button}
       </div> : button}
     </div>

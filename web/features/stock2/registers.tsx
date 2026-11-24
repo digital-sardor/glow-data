@@ -82,7 +82,7 @@ export async function Reactions() {
       <Input label="Что наблюдали" name="note" maxLength={1000} required />
     </MutationForm></Disclosure> : <p className="small muted">Добавить наблюдение можно после приёма со списанием препарата.</p>}
     {notes.length ? <ul className="stock2-list">{notes.map(n => <li key={n.id}><strong>{n.name} · партия {n.series}</strong>
-      <span>{dateShort(n.day)} · <Link href={`/cabinet/clients/${n.client_id}`}>{n.client}</Link></span><span>{n.note}</span>{n.reversed && <span>Списание на приёме отменено</span>}
+      <span>{dateShort(n.day)} · <Link prefetch={false} href={`/cabinet/clients/${n.client_id}`}>{n.client}</Link></span><span>{n.note}</span>{n.reversed && <span>Списание на приёме отменено</span>}
     </li>)}</ul> : <p className="small muted">Наблюдений пока нет.</p>}
   </Stack></Disclosure>;
 }

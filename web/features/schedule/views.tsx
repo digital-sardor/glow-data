@@ -19,7 +19,7 @@ const viewLink = (date: string, view: ScheduleView) => `/cabinet?day=${date}${vi
 export async function ScheduleViews({ date, view = "day" }: { date: string; view?: ScheduleView }) {
   return <div className="ui-stack schedule-views">
     <nav className="seg" aria-label="Вид расписания">
-      {(Object.keys(names) as ScheduleView[]).map(key => <Link key={key} href={viewLink(date, key)}
+      {(Object.keys(names) as ScheduleView[]).map(key => <Link prefetch={false} key={key} href={viewLink(date, key)}
         aria-current={key === view ? "page" : undefined}>{names[key]}</Link>)}
     </nav>
     {view === "day" && await loadDayContext(date)}
@@ -41,8 +41,8 @@ async function loadDayContext(date: string) {
 function PeriodNav({ previous, next, view }: { previous: string; next: string; view: "week" | "month" }) {
   const name = view === "week" ? "неделя" : "месяц";
   return <div className="schedule-nav">
-    <Link className="icon-btn" href={viewLink(previous, view)} aria-label={`Назад, ${name}`}><Icon name="chevron-left" /></Link>
-    <Link className="icon-btn" href={viewLink(next, view)} aria-label={`Вперёд, ${name}`}><Icon name="chevron-right" /></Link>
+    <Link prefetch={false} className="icon-btn" href={viewLink(previous, view)} aria-label={`Назад, ${name}`}><Icon name="chevron-left" /></Link>
+    <Link prefetch={false} className="icon-btn" href={viewLink(next, view)} aria-label={`Вперёд, ${name}`}><Icon name="chevron-right" /></Link>
   </div>;
 }
 

@@ -428,7 +428,7 @@ function Movement({ m }: { m: StockMove }) {
   return <li className="entry">
     <div className="entry-row">
       <Tag tone={m.reversal ? "outline" : m.delta > 0 ? "good" : "neutral"}>{kind}</Tag>
-      <span className="entry-date">{m.client && m.clientId ? <Link href={`/cabinet/clients/${m.clientId}`}>{m.client}</Link> : ""}</span>
+      <span className="entry-date">{m.client && m.clientId ? <Link prefetch={false} href={`/cabinet/clients/${m.clientId}`}>{m.client}</Link> : ""}</span>
       <b className="entry-sum">{m.amount < 0 ? "−" : ""}{sum(Math.abs(m.amount))}</b>
     </div>
     <p className="small">{m.name} · <span className="nowrap">Партия {series(m.series)}</span> · <span className="nowrap">{m.delta > 0 ? "+" : "−"}{qty(Math.abs(m.delta))} ({m.unit})</span></p>
@@ -493,7 +493,7 @@ function ProductPeek({ p, today, onClose, bare }: { p: ProductView; today: strin
             <summary>Кому введена · {visitsText(b.trace.length)}</summary>
             <ul>{b.trace.map(t => <li key={t.visitId}>
               <span className="nowrap">{dateShort(t.day)}</span>
-              <Link href={`/cabinet/clients/${t.clientId}`}>{t.client}</Link>
+              <Link prefetch={false} href={`/cabinet/clients/${t.clientId}`}>{t.client}</Link>
               <b className="num">{qty(t.qty)} {unitOf(t.qty, p.unit)}</b>
             </li>)}</ul>
           </details> : <p className="small muted">Ещё никому не вводилась.</p>}

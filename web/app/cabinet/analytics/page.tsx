@@ -12,8 +12,8 @@ import { ValueBars } from "../../../components/ui/charts";
 import { Skeleton } from "../../../components/ui/skeleton";
 import { Tabs } from "../../../components/ui/tabs";
 import { ChartSwitch, Columns, Heat } from "../../../components/analytics/charts";
-import { PeriodPicker, RememberPeriod } from "../finances/period-picker";
-import { notFound, redirect } from "next/navigation";
+import { PeriodPicker, RememberPeriod, RestorePeriod } from "../finances/period-picker";
+import { notFound } from "next/navigation";
 import { cleanPeriodQuery, PREF, readPrefs } from "../../../lib/prefs";
 import { analyticsFor, LAPSED_DAYS, MIN_HYPOTHESIS, MIN_MONTH_VISITS, MIN_VISITS, periodTotals, RETURN_DAYS, type Analytics } from "../../../lib/analytics";
 import { compareCaption, compareRange, length, periodHref, rangeText, readPeriod, shiftPeriod, type PeriodState, type Range } from "../../../lib/periods";
@@ -51,11 +51,12 @@ async function AnalyticsPage({ searchParams }: { searchParams: Promise<Record<st
       <BasicAnalytics />
     </div>;
   }
-  const params = await searchParams;
+  const requested = await searchParams;
   // cabinet() принимает null за «нет сессии», поэтому возвращаем сами настройки, а не значение, которое может быть пустым.
   const saved = (await cabinet(async sql => await readPrefs(sql))).get(PREF.analyticsPeriod);
   // Запоминание (D-043): голый адрес из меню открывает последний выбор периода в кабинете, на любом устройстве.
-  if (Object.keys(params).length === 0 && saved && cleanPeriodQuery(saved)) redirect(BASE + "?" + cleanPeriodQuery(saved));
+  const restored = Object.keys(requested).length === 0 && saved ? cleanPeriodQuery(saved) : "";
+  const params = restored ? Object.fromEntries(new URLSearchParams(restored)) : requested;
   const head = await cabinet(async sql => {
     const { day } = await businessClock(sql);
     const [{ first, blank }] = await sql<{ first: string; blank: boolean }[]>`select
@@ -66,6 +67,7 @@ async function AnalyticsPage({ searchParams }: { searchParams: Promise<Record<st
   });
   const today = head.day;
   const picker = (state: PeriodState | null, cmp: Range | null) => <div className="period-bar">
+    <RestorePeriod restored={restored} path="/cabinet/analytics" />
     <PeriodPicker base={BASE} today={today} first={head.first} state={state} compare={cmp} client={null}
       prev={state ? (() => { const s = shiftPeriod(state, -1, today); return s ? periodHref(s, {}, BASE) : null; })() : null}
       next={state ? (() => { const s = shiftPeriod(state, 1, today); return s ? periodHref(s, {}, BASE) : null; })() : null} />
@@ -74,6 +76,7 @@ async function AnalyticsPage({ searchParams }: { searchParams: Promise<Record<st
   </div>;
 
   if (head.blank) return <div className={`page ${styles.screen}`}>
+    <RestorePeriod restored={restored} path={BASE} />
     <PageHeader title="Аналитика" subtitle="Ответы о вашем кабинете по месяцам, дням и услугам" actions={<ProfileButton place="head" />} />
     {await loadSlot({ name: "analytics", context: { date: today, from: head.state?.from ?? today, to: head.state?.to ?? today, clientId: null } })}
     <section className="card"><Empty icon="bars" title="Аналитика появится после первых приёмов">
@@ -322,7 +325,7 @@ function ClientsBlock({ data, today }: { data: Analytics; today: string }) {
         <h3>Кого пора вернуть</h3>
         <p className="an-q">Не были {LAPSED_DAYS}+ дней и не записаны; сверху — кто принёс больше</p>
         {data.lapsed.length ? <ul className="an-list">{data.lapsed.slice(0, 5).map(item => <li key={item.id}>
-          <span><Link href={`/cabinet/clients/${item.id}`}>{item.name}</Link><small>последний визит {dateText(item.last)} · {visitsText(item.visits)}</small></span>
+          <span><Link prefetch={false} href={`/cabinet/clients/${item.id}`}>{item.name}</Link><small>последний визит {dateText(item.last)} · {visitsText(item.visits)}</small></span>
           <b>{mln(item.total)}</b></li>)}</ul>
           : <p className="an-q">Таких нет — все недавно были или записаны.</p>}
         {data.lapsed.length > 5 && <p className="an-q">И ещё {clientsText(data.lapsed.length - 5)}.</p>}

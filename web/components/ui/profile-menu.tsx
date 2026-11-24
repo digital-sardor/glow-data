@@ -127,16 +127,16 @@ function ProfileSheet({ open, onClose, profile, mark }: { open: boolean; onClose
         <span className="profile-label">Версия кабинета</span>
         <TierSwitch tier={profile.tier} />
       </div>
-      <Link className="profile-item" href="/cabinet/settings" onClick={onClose}>
+      <Link prefetch={false} className="profile-item" href="/cabinet/settings" onClick={onClose}>
         <Icon name="settings" /><span>Настройки</span><Icon name="chevron-right" className="profile-item-end" />
       </Link>
-      {(growthStart || growthShare || growthTools) && <Link className="profile-item" href="/cabinet/growth" onClick={onClose}>
+      {(growthStart || growthShare || growthTools) && <Link prefetch={false} className="profile-item" href="/cabinet/growth" onClick={onClose}>
         <Icon name="settings" /><span>Инструменты кабинета</span><Icon name="chevron-right" className="profile-item-end" />
       </Link>}
-      {showNotifications && <Link className="profile-item" href="/cabinet#day-notifications" onClick={onClose}>
+      {showNotifications && <Link prefetch={false} className="profile-item" href="/cabinet#day-notifications" onClick={onClose}>
         <Icon name="bell" /><span>Уведомления</span><Icon name="chevron-right" className="profile-item-end" />
       </Link>}
-      <Link className="profile-item" href="/cabinet?steps=1" onClick={onClose}>
+      <Link prefetch={false} className="profile-item" href="/cabinet?steps=1" onClick={onClose}>
         <Icon name="sparkle" /><span>Первые шаги</span>
         <small className={done >= total ? "is-done" : undefined}>{done >= total ? "Пройдены" : `${done} из ${total}`}</small>
         <Icon name="chevron-right" className="profile-item-end" />

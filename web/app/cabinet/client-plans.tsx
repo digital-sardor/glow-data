@@ -59,7 +59,7 @@ export function ClientPlans({ clientId, plans, clock, rules, courseBooking = fal
             <p className="step-meta">
               <Tag tone={step.from ? "outline" : "neutral"} icon="window">{windowText(step.from, step.to)}</Tag>
               {step.estimate !== null && <span>{money(step.estimate)}</span>}
-              {step.appointment && <Link className="link-quiet" href={`/cabinet/appointments/${step.appointment}`}>Открыть запись</Link>}
+              {step.appointment && <Link prefetch={false} className="link-quiet" href={`/cabinet/appointments/${step.appointment}`}>Открыть запись</Link>}
             </p>
           </div>
           {plan.status === "active" && step.status !== "done" && <div className="disclosures">

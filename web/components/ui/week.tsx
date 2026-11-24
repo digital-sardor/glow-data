@@ -62,7 +62,7 @@ function ItemBody({ item }: { item: TimeItem }) {
 
 function ItemLink({ item, style }: { item: TimeItem; style?: CSSProperties }) {
   const props = { className: "wk-item", "data-state": item.state ?? "planned", style };
-  return item.href ? <Link href={item.href} {...props}><ItemBody item={item} /></Link> : <div {...props}><ItemBody item={item} /></div>;
+  return item.href ? <Link prefetch={false} href={item.href} {...props}><ItemBody item={item} /></Link> : <div {...props}><ItemBody item={item} /></div>;
 }
 
 /** Пересекающиеся записи встают рядом: каждой — своя дорожка внутри группы пересечений. */
@@ -97,7 +97,7 @@ export function WeekGrid({ days, from, to, caption }: { days: WeekDay[]; from: n
     {days.map(day => <section key={day.key} className="wk-day" data-off={day.off ? "" : undefined} data-today={day.today ? "" : undefined} aria-label={`${day.weekday}, ${day.date}`}>
       <header className="wk-day-head">
         {day.href
-          ? <Link href={day.href} className="wk-day-name wk-day-link"><b>{day.weekday}</b><span>{day.date}</span>{day.today && <span className="wk-today">сегодня</span>}</Link>
+          ? <Link prefetch={false} href={day.href} className="wk-day-name wk-day-link"><b>{day.weekday}</b><span>{day.date}</span>{day.today && <span className="wk-today">сегодня</span>}</Link>
           : <span className="wk-day-name"><b>{day.weekday}</b><span>{day.date}</span>{day.today && <span className="wk-today">сегодня</span>}</span>}
         <span className="wk-day-sum">{day.off ?? day.summary}</span>
       </header>
@@ -123,7 +123,7 @@ export function DayTimeline({ items, now, label, emptyAction }: { items: TimeIte
         <span className="tl-time"><b>{item.start}</b><small>{end}</small></span>
         <span className="tl-rail" aria-hidden="true"><i /></span>
         {item.state === "free"
-          ? <div className="tl-free">{item.href ? <Link href={item.href}><b>{item.title}</b><small>{item.sub}</small><Icon name="plus" /></Link> : <span><b>{item.title}</b><small>{item.sub}</small></span>}</div>
+          ? <div className="tl-free">{item.href ? <Link prefetch={false} href={item.href}><b>{item.title}</b><small>{item.sub}</small><Icon name="plus" /></Link> : <span><b>{item.title}</b><small>{item.sub}</small></span>}</div>
           : <ItemLink item={item} />}
       </li>;
     })}
@@ -141,7 +141,7 @@ export function MonthLoad({ days, caption, weekdays = ["пн", "вт", "ср", "
       {days.map(day => <li key={day.date} className="ml-day" data-off={day.off ? "" : undefined} data-today={day.today ? "" : undefined} data-outside={day.outside ? "" : undefined}
         title={day.title} style={{ ["--load" as string]: Math.min(1, day.load) } as CSSProperties}>
         {day.href && !day.outside
-          ? <Link href={day.href} className="ml-link"><b>{day.day}</b>{!day.off && <span className="ml-bar" aria-hidden="true"><i /></span>}<span className="visually-hidden">{day.title}</span></Link>
+          ? <Link prefetch={false} href={day.href} className="ml-link"><b>{day.day}</b>{!day.off && <span className="ml-bar" aria-hidden="true"><i /></span>}<span className="visually-hidden">{day.title}</span></Link>
           : <><b>{day.day}</b>{!day.off && !day.outside && <span className="ml-bar" aria-hidden="true"><i /></span>}<span className="visually-hidden">{day.title}</span></>}
       </li>)}
     </ol>

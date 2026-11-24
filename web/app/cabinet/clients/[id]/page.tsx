@@ -140,7 +140,7 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
     ...data.history.map(visit => ({ key: "v" + visit.id, kind: "visit" as const, day: visit.day,
       node: <VisitDetails visit={visit} back={`${back}#history`} /> })),
     ...upcoming.map(appointment => ({ key: "a" + appointment.id, kind: "appointment" as const, day: appointment.day,
-      node: <Link className="cl-tl-link" href={`/cabinet/appointments/${appointment.id}`}><b><span className="cl-tl-date">{dateText(appointment.day)} · </span>{appointment.time}</b>
+      node: <Link prefetch={false} className="cl-tl-link" href={`/cabinet/appointments/${appointment.id}`}><b><span className="cl-tl-date">{dateText(appointment.day)} · </span>{appointment.time}</b>
         <span>Запись впереди{appointment.service ? ` · ${appointment.service}` : ""}</span></Link> })),
     ...data.entries.filter(entry => entry.ledger === "payments" || !data.history.some(visit => visit.services.some(line => line.id === entry.id))).map(entry => ({
       key: "m" + entry.id, kind: "money" as const, day: entry.day,
@@ -203,7 +203,7 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
         <span className="cl-muted cl-card-rhythm" title={statusHints[c.status]}>{rhythmText(c.interval, c.daysSince)}</span>
         {/* Pro «Надёжность клиентки» (K, 24.11): одна строка в шапке и только когда есть что сказать — неявки или поздние отмены. */}
         {missedLine && <span className="cl-muted cl-card-reliability" data-testid="client-reliability"><Icon name="info" />{missedLine}</span>}
-        {c.tags.map(tag => <Link key={tag} className="cl-tag" href={`/cabinet/clients?tag=${encodeURIComponent(tag)}`}><Icon name="tag" />{tag}</Link>)}
+        {c.tags.map(tag => <Link prefetch={false} key={tag} className="cl-tag" href={`/cabinet/clients?tag=${encodeURIComponent(tag)}`}><Icon name="tag" />{tag}</Link>)}
       </div>
     </PageHeader>
     {(c.contraindications || data.allergies) && <Banner tone="warn" icon="shield">
@@ -342,7 +342,7 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
         </TimelineFilter> : <Empty icon="sparkle" title="Истории пока нет.">Здесь появятся приёмы, оплаты, договорённости и заметки.</Empty>}
         <Section title="Записи" id="appointments" icon="today" count={data.appointments.length}>
           {data.appointments.length ? <ul className="list"><ShowMore first={5} more="Ещё">{data.appointments.map(appointment => <li key={appointment.id}>
-            <Link className="lrow" href={`/cabinet/appointments/${appointment.id}`}>
+            <Link prefetch={false} className="lrow" href={`/cabinet/appointments/${appointment.id}`}>
               <span className="lrow-main">
                 <span className="lrow-title">{dateText(appointment.day)} · {appointment.time}</span>
                 <span className="lrow-sub">{appointment.service ?? "Услуга не указана"}</span>

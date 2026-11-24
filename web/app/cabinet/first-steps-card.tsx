@@ -37,7 +37,7 @@ export function FirstStepsCard({ steps, appointmentHref }: { steps: FirstSteps; 
           <div>
             <b>{item.title}{ok && <span className="visually-hidden"> — сделано</span>}</b>
             {item === next && <p>{item.text}</p>}
-            {item === next && href && item.action && <Link className="btn btn-sm btn-primary" href={href}>{item.action}</Link>}
+            {item === next && href && item.action && <Link prefetch={false} className="btn btn-sm btn-primary" href={href}>{item.action}</Link>}
           </div>
         </li>;
       })}
@@ -47,7 +47,7 @@ export function FirstStepsCard({ steps, appointmentHref }: { steps: FirstSteps; 
 
 /** Свёрнутая лента: одна строка «Первые шаги N из 5», нажатие раскрывает ленту (глава книги «Первый запуск»). */
 export function FirstStepsLine({ steps }: { steps: FirstSteps }) {
-  return <Link className="first-steps-line" href="/cabinet?steps=1" data-testid="first-steps-line">
+  return <Link prefetch={false} className="first-steps-line" href="/cabinet?steps=1" data-testid="first-steps-line">
     <Icon name="sparkle" /><span>Первые шаги</span><b>{steps.done} из {steps.total}</b><Icon name="chevron-right" className="first-steps-line-end" />
   </Link>;
 }

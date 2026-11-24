@@ -759,7 +759,7 @@ function ClientPeek({ c, onClose }: { c: ClientSummary; onClose?: () => void }) 
     {c.contraindications && <p className="cl-warn"><Icon name="shield" /><span><b>Противопоказания.</b> {c.contraindications}</span></p>}
     <div className="cl-peek-actions">
       <Link className="btn btn-sm btn-primary" prefetch={false} href={`/cabinet/clients/${c.id}`}><Icon name="arrow-right" />Открыть карточку</Link>
-      <Link className="btn btn-sm btn-quiet" href={`/cabinet?client=${c.id}#quick-appointment`}><Icon name="plus" />Записать</Link>
+      <Link prefetch={false} className="btn btn-sm btn-quiet" href={`/cabinet?client=${c.id}#quick-appointment`}><Icon name="plus" />Записать</Link>
     </div>
     {c.phone && <ContactLinks phone={c.phone} channel={c.channel} />}
     <dl className="cl-facts">

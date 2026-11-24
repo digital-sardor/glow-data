@@ -282,3 +282,13 @@ export function RememberPeriod({ prefKey, saved, query }: { prefKey: string; sav
   useEffect(() => { if (query !== saved) rememberPref(prefKey, query); }, [prefKey, saved, query]);
   return null;
 }
+
+/** Keep a restored period shareable without downloading the document a second time. */
+export function RestorePeriod({ restored, path }: { restored: string; path: string }) {
+  useEffect(() => {
+    if (restored && !window.location.search) {
+      window.history.replaceState(window.history.state, "", window.location.pathname + "?" + restored + window.location.hash);
+    }
+  }, [restored]);
+  return restored ? <noscript><meta httpEquiv="refresh" content={`0;url=${path}?${restored}`} /></noscript> : null;
+}

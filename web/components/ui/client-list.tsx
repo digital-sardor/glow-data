@@ -42,7 +42,7 @@ export function ClientList({ clients }: { clients: ClientRow[] }) {
     {shown.length ? <ul className="list client-rows">{shown.map(client => {
       const balance = Number(client.balance);
       return <li key={client.id}>
-        <Link className="lrow" href={`/cabinet/clients/${client.id}`} aria-label={client.name}>
+        <Link prefetch={false} className="lrow" href={`/cabinet/clients/${client.id}`} aria-label={client.name}>
           <Avatar name={client.name} />
           <span className="lrow-main">
             <span className="lrow-title">{client.name}</span>
