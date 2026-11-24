@@ -3,7 +3,7 @@ import styles from "./layout.module.css";
 import { loadSlot } from "../../../features/tier/outlet";
 import Link from "next/link";
 import { BasicAnalytics } from "../../../features/tier/basic-analytics";
-import { can, features } from "../../../lib/features";
+import { can, featureAccess } from "../../../lib/features";
 import { Suspense } from "react";
 
 import { ProfileButton } from "../../../components/ui/profile-menu";
@@ -44,8 +44,9 @@ const Few = ({ have, need, what = "визитов" }: { have: number; need: numb
   <Finding few base={`Сейчас ${have.toLocaleString("ru-RU")}, для вывода нужно хотя бы ${need} ${what}. Выберите период длиннее.`}>Данных мало — вывод не делаем.</Finding>;
 
 async function AnalyticsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }, body: ReportBody) {
-  if (!await can("analytics")) {
-    if (!features.analytics.ready) notFound();
+  const access = await featureAccess("analytics");
+  if (access === "hidden") notFound();
+  if (access === "locked") {
     return <div className={`page ${styles.screen}`}>
       <PageHeader title="Аналитика" actions={<ProfileButton place="head" />} />
       <BasicAnalytics />

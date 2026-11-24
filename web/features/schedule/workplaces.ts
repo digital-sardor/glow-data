@@ -1,5 +1,5 @@
 import type { TransactionSql } from "postgres";
-import { can, features } from "../../lib/features";
+import { can } from "../../lib/features";
 import { cabinet } from "../../lib/practice";
 import { weekday } from "./time";
 
@@ -14,7 +14,6 @@ export async function readWorkplaces(sql: TransactionSql) {
 }
 
 export async function placeFor(date: string, sql?: TransactionSql) {
-  if (!features.workplaces.ready) return null;
   const read = async (connection: TransactionSql) => {
     if (!await can("workplaces", connection)) return null;
     const [place] = await connection<Workplace[]>`

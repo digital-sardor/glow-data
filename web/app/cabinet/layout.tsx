@@ -13,30 +13,33 @@ import { hadSession, inCabinet } from "../../lib/session";
 import { profileOf } from "../../lib/profile";
 import { accessFor, openFeatures } from "../../lib/features";
 import { FeatureProvider } from "../../features/tier/client";
-import { tierFrom, tierKey } from "../../features/tier/data";
+import { readCabinetPolicy } from "../../lib/admin-cabinet";
+import { Banner } from "../../components/ui";
 import { logout } from "../auth-actions";
 
 export default async function CabinetLayout({ children }: { children: ReactNode }) {
   const account = await inCabinet(async (sql, current) => {
-    const prefs = await readPrefs(sql);
-    const tier = tierFrom(prefs.get(tierKey));
-    const activeClients = accessFor("growthTools", tier) === "open";
+    const [prefs, policy] = await Promise.all([readPrefs(sql), readCabinetPolicy(sql)]);
+    const activeClients = accessFor("growthTools", policy.tier, policy.flags) === "open";
     const [[counts], steps, profile] = await Promise.all([
       sql<{ today: number; clients: number }[]>`select
       (select count(*) from glow.scheduled_rows(glow.business_date(),glow.business_date()) where status='booked')::int as today,
       (select count(*) from glow.clients ${activeClients ? sql`where archived_at is null` : sql``})::int as clients`,
       firstSteps(sql, prefs.get(PREF.financesSeen) === "1"), profileOf(sql),
     ]);
-    return { ...current, counts, tier, hints: prefs.hints, steps, profile };
+    return { ...current, counts, policy, hints: prefs.hints, steps, profile };
   });
   if (!account) redirect(await hadSession() ? "/login?expired=1" : "/login");
-  return <ProfileProvider value={{ tier: account.tier, email: account.email, name: account.profile?.name ?? null, title: account.profile?.title ?? null,
+  return <ProfileProvider value={{ tier: account.policy.tier, selfTier: account.policy.self_tier, email: account.email, name: account.profile?.name ?? null, title: account.profile?.title ?? null,
     logout, steps: { done: account.steps.done, total: account.steps.total } }}>
-    <FeatureProvider open={openFeatures(account.tier)}><HintsProvider seen={account.hints}><div className="app">
+    <FeatureProvider open={openFeatures(account.policy)}><HintsProvider seen={account.hints}><div className="app">
       <a className="skip-link" href="#content">Перейти к содержимому</a>
       {/* Панель разделов стоит фиксированно, поэтому в разметке она после содержимого (находка T2-22):
           клавиша Tab идёт шапка → содержимое → разделы, а не через пять ссылок панели. */}
-      <main className="app-main" id="content" tabIndex={-1}>{children}</main>
+      <main className="app-main" id="content" tabIndex={-1}>
+        {account.policy.announcement && <div className="page"><Banner>{account.policy.announcement}</Banner></div>}
+        {children}
+      </main>
       <GrowthTools />
       <CabinetNav counts={account.counts} />
       <Reveal skip={STREAMED} />

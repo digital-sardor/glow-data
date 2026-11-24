@@ -43,3 +43,8 @@ export async function endOwnerSession() {
   await inAdmin(async sql => { await sql`select admin.sign_out()`; });
   (await cookies()).set(cookieName, "", { path: "/admin", maxAge: 0, httpOnly: true, sameSite: "strict" });
 }
+
+/** Server instrumentation writes only an operational category, even before sign-in. */
+export async function recordAdminError(code: string) {
+  await database()`select admin.record_error(${code})`;
+}

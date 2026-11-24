@@ -5,7 +5,7 @@ import { loadSlot, hasVisibleSlot } from "../../../features/tier/outlet";
 import { Tabs } from "../../../components/ui/tabs";
 import { ActionLink, PageHeader, Section } from "../../../components/ui";
 import { ProfileButton } from "../../../components/ui/profile-menu";
-import { currentTier } from "../../../features/tier/data";
+import { currentCabinetPolicy } from "../../../lib/admin-cabinet";
 import { TierSwitch } from "../../../features/tier/switch";
 import { SettingsGroups, type SettingsGroup } from "./settings-groups";
 
@@ -20,13 +20,14 @@ const GROUPS = [
 ] as const;
 
 async function SettingsPage() {
-  const tier = await currentTier();
-  const share = accessFor("growthShare", tier) === "open";
+  const policy = await currentCabinetPolicy();
+  const { tier, flags, self_tier: editable } = policy;
+  const share = accessFor("growthShare", tier, flags) === "open";
   const groups: SettingsGroup[] = await Promise.all(GROUPS
-    .filter(group => group.slot !== "settingsExpenses" || accessFor("expenses", tier) === "open")
-    .filter(group => hasVisibleSlot(group.slot, tier) || (group.slot === "settingsServices" && share))
+    .filter(group => group.slot !== "settingsExpenses" || accessFor("expenses", tier, flags) === "open")
+    .filter(group => hasVisibleSlot(group.slot, policy) || (group.slot === "settingsServices" && share))
     .map(async group => ({ id: group.id, label: group.label, hint: group.hint, icon: group.icon, content: <>
-      {group.slot === "settingsTemplates" && accessFor("templates", tier) === "open" && accessFor("followup", tier) === "open" ?
+      {group.slot === "settingsTemplates" && accessFor("templates", tier, flags) === "open" && accessFor("followup", tier, flags) === "open" ?
         <Tabs label="Настройки сообщений" tabs={[
           { id: "message-templates", label: "Шаблоны", anchors: ["templates"] },
           { id: "message-care", label: "Цепочка заботы", anchors: ["care-settings"] },
@@ -40,8 +41,8 @@ async function SettingsPage() {
   return <div className={`page ${styles.settings}`}>
     <PageHeader title="Настройки" back="/cabinet" backLabel="На сегодня" actions={<ProfileButton place="head" />} />
     <SettingsGroups groups={groups} footer={
-      <Section id="version" title="Версия кабинета" description="Во время тестирования версию можно менять в любой момент.">
-        <TierSwitch tier={tier} />
+      <Section id="version" title="Версия кабинета" description={editable ? "Во время тестирования версию можно менять в любой момент." : "Версию меняет владелец Glow Data."}>
+        <TierSwitch tier={tier} editable={editable} />
       </Section>} />
   </div>;
 }

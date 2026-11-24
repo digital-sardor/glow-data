@@ -2,8 +2,7 @@ import type { ReactNode } from "react";
 import { ProLock } from "../../components/ui/cards";
 import { ProMore } from "./pro-more";
 import { ActionLink, PageHeader, Section } from "../../components/ui";
-import { accessFor, features, type FeatureKey } from "../../lib/features";
-import { currentTier } from "./data";
+import { featureAccess, features, type FeatureKey } from "../../lib/features";
 
 // Число и подпись готовит сам модуль из данных текущего кабинета.
 export type ProMetric = { label: string; value: number; unit?: string };
@@ -16,8 +15,8 @@ export async function FeatureGate({ feature, children, preview, hideZero = false
   children: ReactNode;
   preview?: () => Promise<ProMetric | null>;
 }) {
-  if (!features[feature].ready) return null;
-  const access = accessFor(feature, await currentTier());
+  const access = await featureAccess(feature);
+  if (access === "hidden") return null;
   if (access === "open") return <>{children}</>;
   const metric = await preview?.();
   if (!metric || (hideZero && metric.value === 0)) return null;

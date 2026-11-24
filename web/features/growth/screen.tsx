@@ -3,7 +3,7 @@ import { ActionLink, Empty, Icon, PageHeader, Section, type IconName } from "../
 import { accessFor, can } from "../../lib/features";
 import { hadSession, inCabinet } from "../../lib/session";
 import { dateText } from "../../lib/dates";
-import { readTier } from "../tier/data";
+import { readCabinetPolicy } from "../../lib/admin-cabinet";
 import { archiveEntries } from "./archive-data";
 import { FeedbackForm } from "./feedback-form";
 import { ImportForm } from "./import-form";
@@ -19,11 +19,11 @@ export async function GrowthPage({ params }: { params: Promise<{ section?: strin
   const { section = [] } = await params;
   if (section.length > 1) notFound();
   const access = await inCabinet(async sql => {
-    const tier = await readTier(sql);
+    const { tier, flags } = await readCabinetPolicy(sql);
     return {
-      start: accessFor("growthStart", tier) === "open",
-      share: accessFor("growthShare", tier) === "open",
-      tools: accessFor("growthTools", tier) === "open",
+      start: accessFor("growthStart", tier, flags) === "open",
+      share: accessFor("growthShare", tier, flags) === "open",
+      tools: accessFor("growthTools", tier, flags) === "open",
     };
   });
   if (!access) redirect(await hadSession() ? "/login?expired=1" : "/login");
@@ -75,7 +75,7 @@ export async function GrowthPage({ params }: { params: Promise<{ section?: strin
   </div>;
   if (current === "feedback" && access.tools) return <div className="page growth-page">
     <PageHeader actions={search} title="Написать разработчику" back={root} backLabel="Инструменты кабинета" />
-    <Section title="Сообщение" className="growth-editor" description="Запись останется в этом кабинете. Автоматической отправки нет.">
+    <Section title="Сообщение" className="growth-editor" description="Сообщение увидит команда Glow Data. Не указывайте данные клиенток.">
       <FeedbackForm />
     </Section>
   </div>;

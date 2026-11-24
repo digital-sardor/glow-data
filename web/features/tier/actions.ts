@@ -2,16 +2,15 @@
 
 import { revalidatePath } from "next/cache";
 import { cabinet } from "../../lib/practice";
-import { writePref } from "../../lib/prefs";
-import { tierKey } from "./data";
 
 export async function changeTier(_: string, data: FormData) {
   const value = data.get("tier");
   if (value !== "basic" && value !== "pro") return "Выберите версию кабинета.";
-  await cabinet(async sql => {
-    await writePref(sql, tierKey, value);
-    return true;
+  const allowed = await cabinet(async sql => {
+    const [row] = await sql<{ allowed: boolean }[]>`select glow.panel_self_tier(${value}) as allowed`;
+    return row.allowed;
   });
+  if (!allowed) return "Версию меняет владелец Glow Data.";
   revalidatePath("/cabinet", "layout");
   return "";
 }

@@ -27,18 +27,24 @@ function credentials(data: FormData) {
 export async function register(_: Result, data: FormData): Promise<Result> {
   const input = credentials(data);
   if (!input) return { error: "Укажите почту и пароль длиной от 12 до 128 символов." };
+  const rawInvite = data.get("invite");
+  const invite = typeof rawInvite === "string" ? rawInvite.trim() : "";
+  if (invite && !/^[a-f0-9]{36}$/.test(invite)) return { error: "Ссылка приглашения недействительна." };
   const salt = randomBytes(16).toString("hex");
   const key = await derive(input.password, salt);
   let token: string;
   try {
     token = await db().begin(async sql => {
-      const [cabinet] = await sql`insert into glow.cabinets default values returning id`;
-      const [account] = await sql`insert into glow.accounts (cabinet_id, email, password_hash)
-        values (${cabinet.id}, ${input.email}, ${salt + ":" + key.toString("hex")}) returning id`;
+      const [account] = await sql<{ id: string }[]>`select glow.panel_register(
+        ${input.email}, ${salt + ":" + key.toString("hex")}, ${invite}) as id`;
       return newSession(sql, account.id);
     });
   } catch (error) {
-    if ((error as { code?: string }).code === "23505")
+    const { code } = error as { code?: string };
+    if (code === "P3101") return { error: invite
+      ? "Приглашение недействительно, истекло или уже использовано."
+      : "Регистрация по приглашению. Попросите владельца Glow Data прислать ссылку." };
+    if (code === "23505")
       return { error: "Не удалось создать кабинет с этой почтой. Попробуйте войти." };
     throw error;
   }
@@ -62,9 +68,12 @@ export async function login(_: Result, data: FormData): Promise<Result> {
   const given = await derive(input.password, salt);
   if (!timingSafeEqual(given, Buffer.from(stored, "hex")) || !account) return { error: invalid };
   const token = await sql.begin(async tx => {
+    const [access] = await tx<{ allowed: boolean }[]>`select glow.panel_login_allowed(${account.id}) as allowed`;
+    if (!access.allowed) return null;
     await tx`delete from glow.auth_attempts where email = ${input.email}`;
     return newSession(tx, account.id);
   });
+  if (!token) return { error: "Вход в кабинет приостановлен. Свяжитесь с владельцем Glow Data." };
   await saveCookie(token);
   redirect("/cabinet");
 }

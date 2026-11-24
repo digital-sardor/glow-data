@@ -2,7 +2,7 @@ import { PageHeader, Section } from "../../components/ui";
 import { features, type FeatureKey } from "../../lib/features";
 import { inCabinet } from "../../lib/session";
 import { retentionPreview } from "../retention/data";
-import { currentTier } from "./data";
+import { currentCabinetPolicy, type CabinetPolicy } from "../../lib/admin-cabinet";
 import { accessFor } from "../../lib/features";
 import { slots as medical } from "../medical/slots";
 import { slots as services } from "../services/slots";
@@ -18,12 +18,12 @@ import type { ProMetric } from "./gate";
 const modules: ModuleSlots[] = [medical, schedule, dayplan, services, stock, retention, profit];
 
 /* Закрытые функции разделов с числом кабинета. Слоты, которым нужна клиентка или запись, сюда не входят. */
-async function lockedMetrics(requests: { name: keyof SlotProps; context: unknown }[]) {
+async function lockedMetrics(requests: { name: keyof SlotProps; context: unknown }[], flags: CabinetPolicy["flags"]) {
   const seen = new Set<FeatureKey>();
   const out: { feature: FeatureKey; metric: ProMetric }[] = [];
   for (const { name, context } of requests) for (const module of modules) for (const entry of module[name] ?? []) {
     // Список один для обеих версий: готовые функции, закрытые в Базовой (выключенные флажком не показываются). В Pro они отмечены «Открыто».
-    if (seen.has(entry.feature) || accessFor(entry.feature, "basic") !== "locked" || !entry.preview) continue;
+    if (seen.has(entry.feature) || accessFor(entry.feature, "basic", flags) !== "locked" || !entry.preview) continue;
     seen.add(entry.feature);
     const metric = await (entry.preview as (props: unknown) => Promise<ProMetric | null>)(context).catch(() => null);
     if (metric) out.push({ feature: entry.feature, metric });
@@ -34,7 +34,7 @@ async function lockedMetrics(requests: { name: keyof SlotProps; context: unknown
 /* «Что даёт Pro» (K, круг 4): одна страница вместо закрытых карточек на каждом экране.
    Каждая строка — закрытая функция и настоящее число этого кабинета; внизу — переключатель версии. */
 export async function ProPage() {
-  const tier = await currentTier();
+  const { tier, flags, self_tier: editable } = await currentCabinetPolicy();
   const clock = await inCabinet(async sql => {
     const [row] = await sql<{ today: string; first: string }[]>`
       select glow.business_date()::text as today, date_trunc('month', glow.business_date())::date::text as first`;
@@ -47,9 +47,9 @@ export async function ProPage() {
     { name: "finances", context: period }, { name: "analytics", context: period }, { name: "stock", context: {} },
     { name: "settingsServices", context: {} }, { name: "settingsSchedule", context: {} },
     { name: "settingsTemplates", context: {} }, { name: "settingsExpenses", context: {} },
-  ]);
+  ], flags);
   const extra: { feature: FeatureKey; metric: ProMetric }[] = [];
-  if (!items.some(item => item.feature === "retention") && features.retention.ready)
+  if (!items.some(item => item.feature === "retention") && accessFor("retention", "basic", flags) === "locked")
     extra.push({ feature: "retention", metric: await retentionPreview({ date }) });
   // Одинаковое число с одинаковой подписью (три функции показывают «приёмов за четыре недели») — одной строкой
   // с названиями через запятую, а не тремя одинаковыми строками (круг 6).
@@ -70,8 +70,8 @@ export async function ProPage() {
           <span className="lrow-end num">{metric.value.toLocaleString("ru-RU")}{metric.unit ? ` ${metric.unit}` : ""}</span>
         </li>)}</ul>
     </Section>}
-    <Section title="Версия кабинета" id="version" description="Переключить можно в любой момент, данные не меняются.">
-      <TierSwitch tier={tier} />
+    <Section title="Версия кабинета" id="version" description={editable ? "Версию можно менять в любой момент." : "Версию меняет владелец Glow Data."}>
+      <TierSwitch tier={tier} editable={editable} />
     </Section>
   </div>;
 }

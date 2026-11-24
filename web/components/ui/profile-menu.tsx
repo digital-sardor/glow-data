@@ -15,7 +15,7 @@ import { Sheet } from "./pickers";
    На ноутбуке аватар внизу боковой панели, на телефоне — в шапке разделов. */
 
 export type ThemeChoice = "light" | "dark" | "system";
-type Profile = { tier: Tier; email: string; name: string | null; title: string | null; logout: () => Promise<void>; steps: { done: number; total: number } };
+type Profile = { tier: Tier; selfTier: boolean; email: string; name: string | null; title: string | null; logout: () => Promise<void>; steps: { done: number; total: number } };
 const ProfileContext = createContext<Profile | null>(null);
 
 export function ProfileProvider({ value, children }: { value: Profile; children: ReactNode }) {
@@ -125,7 +125,7 @@ function ProfileSheet({ open, onClose, profile, mark }: { open: boolean; onClose
       </div>
       <div className="profile-group">
         <span className="profile-label">Версия кабинета</span>
-        <TierSwitch tier={profile.tier} />
+        <TierSwitch tier={profile.tier} editable={profile.selfTier} />
       </div>
       <Link prefetch={false} className="profile-item" href="/cabinet/settings" onClick={onClose}>
         <Icon name="settings" /><span>Настройки</span><Icon name="chevron-right" className="profile-item-end" />

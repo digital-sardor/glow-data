@@ -1,6 +1,7 @@
 import { medicalFeatures } from "../features/medical/flags";
 import type { TransactionSql } from "postgres";
-import { currentTier, readTier, type Tier } from "../features/tier/data";
+import { currentCabinetPolicy, readCabinetPolicy, type CabinetPolicy } from "./admin-cabinet";
+import type { Tier } from "../features/tier/data";
 
 type Feature = { tier: Tier; ready: boolean; title: string };
 const basic = (title: string): Feature => ({ tier: "basic", ready: false, title });
@@ -40,18 +41,25 @@ export const features = {
 export type FeatureKey = keyof typeof features;
 export type FeatureAccess = "hidden" | "locked" | "open";
 
-export function accessFor(key: FeatureKey, tier: Tier): FeatureAccess {
+export function accessFor(key: FeatureKey, tier: Tier, flags: CabinetPolicy["flags"] = {}): FeatureAccess {
   const feature = features[key];
-  if (!feature.ready) return "hidden";
-  return feature.tier === "basic" || tier === "pro" ? "open" : "locked";
+  const rule = flags[key];
+  // Public links need a separate release decision (D-047).
+  if ((key === "publicBooking" || key === "publicReview") && !feature.ready) return "hidden";
+  if (!(rule?.enabled ?? feature.ready)) return "hidden";
+  return (rule?.tier ?? feature.tier) === "basic" || tier === "pro" ? "open" : "locked";
 }
 
-export function openFeatures(tier: Tier) {
-  return (Object.keys(features) as FeatureKey[]).filter(key => accessFor(key, tier) === "open");
+export function openFeatures({ tier, flags }: CabinetPolicy) {
+  return (Object.keys(features) as FeatureKey[]).filter(key => accessFor(key, tier, flags) === "open");
+}
+
+export async function featureAccess(key: FeatureKey, sql?: TransactionSql) {
+  const { tier, flags } = await (sql ? readCabinetPolicy(sql) : currentCabinetPolicy());
+  return accessFor(key, tier, flags);
 }
 
 /** Для действия записи передайте его sql: уровень и изменение проверяются в одной транзакции кабинета. */
 export async function can(key: FeatureKey, sql?: TransactionSql) {
-  if (!features[key].ready) return false;
-  return accessFor(key, sql ? await readTier(sql) : await currentTier()) === "open";
+  return await featureAccess(key, sql) === "open";
 }

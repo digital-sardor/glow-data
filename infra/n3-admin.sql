@@ -276,6 +276,7 @@ begin
           greatest((p->>'paid_until')::date,(select paid_until from admin.subscriptions where cabinet_id=cab))));
       end if;
     when 'block' then
+      perform from glow.cabinets where id=cab for update;
       insert into admin.blocks values(cab,(p->>'blocked')::boolean)
       on conflict(cabinet_id) do update set blocked=excluded.blocked;
       if (p->>'blocked')::boolean then
@@ -304,6 +305,9 @@ begin
       insert into admin.inbox_states values(cab,item,p->>'status',coalesce(p->>'note',''))
       on conflict(cabinet_id,id) do update set status=excluded.status,note=excluded.note;
     when 'flag' then
+      if p->>'feature' in ('publicBooking','publicReview') and (p->>'enabled')::boolean then
+        raise exception 'Для страниц без входа нужно отдельное решение';
+      end if;
       if p->>'enabled' is null and p->>'tier' is null then
         delete from admin.flags where cabinet_id is not distinct from cab and feature=p->>'feature';
       else
@@ -592,6 +596,29 @@ set search_path=pg_catalog,pg_temp as $$
 $$;
 create or replace function glow.panel_policy() returns jsonb language sql stable security definer
 set search_path=pg_catalog,pg_temp as $$select admin.policy_for(glow.current_cabinet())$$;
+create or replace function glow.schedule_calendar_events(p_digest text) returns jsonb
+language sql stable security definer set search_path = pg_catalog as $$
+  select jsonb_build_object('tier', p.policy->>'tier', 'rule', p.policy->'flags'->'calendar', 'events', coalesce((
+    select jsonb_agg(jsonb_build_object(
+      'id', a.id,
+      'start', to_char(((a.scheduled_on + a.scheduled_at) at time zone 'Asia/Tashkent') at time zone 'UTC', 'YYYYMMDD"T"HH24MISS"Z"'),
+      'end', to_char((((a.scheduled_on + a.scheduled_at) at time zone 'Asia/Tashkent')
+        + make_interval(mins => least(1440, coalesce(a.duration_minutes, s.minutes, 60)))) at time zone 'UTC', 'YYYYMMDD"T"HH24MISS"Z"'),
+      'stamp', to_char(coalesce(a.schedule_changed_at, a.created_at) at time zone 'UTC', 'YYYYMMDD"T"HH24MISS"Z"'),
+      'revision', a.schedule_revision
+    ) order by a.scheduled_on, a.scheduled_at, a.id)
+    from glow.appointments a
+    left join glow.services s on s.cabinet_id = a.cabinet_id and s.id = a.service_id
+    where a.cabinet_id = t.cabinet_id and a.status = 'booked'
+      and a.scheduled_on between glow.business_date() - 31 and glow.business_date() + 366
+  ), '[]'::jsonb))
+  from glow.schedule_calendar_tokens t
+  cross join lateral (select admin.policy_for(t.cabinet_id) as policy) p
+  where t.digest = p_digest and not (p.policy->>'blocked')::boolean
+    and coalesce((p.policy->'flags'->'calendar'->>'enabled')::boolean, true)
+    and (coalesce(p.policy->'flags'->'calendar'->>'tier','pro')='basic' or p.policy->>'tier'='pro')
+$$;
+
 create or replace function glow.panel_news() returns table(id uuid,title text,body text,published_at timestamptz)
 language sql stable security definer set search_path=pg_catalog,pg_temp as $$
   select n.id,n.title,n.body,n.published_at from admin.news n
@@ -652,9 +679,25 @@ begin
   end if;
   return account;
 end $$;
+-- Lock the cabinet until the credential-checked login commits. Blocking takes the same lock
+-- before deleting sessions, so an in-flight login cannot restore access after a block.
+create or replace function glow.panel_login_allowed(account uuid) returns boolean
+language plpgsql security definer set search_path=pg_catalog,pg_temp as $$
+declare cab uuid;
+begin
+  select c.id into cab from glow.cabinets c join glow.accounts a on a.cabinet_id=c.id
+  where a.id=account for update of c;
+  return cab is not null and not exists(select from admin.blocks where cabinet_id=cab and blocked);
+end $$;
+revoke all on function glow.panel_login_allowed(uuid) from public;
+grant execute on function glow.panel_login_allowed(uuid) to glow_app;
+
 -- Operational error labels only. No request URL, error text, user input or stack is accepted.
 create or replace function glow.panel_error(area text,code text) returns void language sql security definer
-set search_path=pg_catalog,pg_temp as $$ insert into admin.server_errors(area,code) values(area,code) $$;
+set search_path=pg_catalog,pg_temp as $$ insert into admin.server_errors(area,code) select 'cabinet',code where area='cabinet' $$;
+create or replace function admin.record_error(code text) returns void language sql security definer
+set search_path=pg_catalog,pg_temp as $$ insert into admin.server_errors(area,code) values('admin',code) $$;
+grant execute on function admin.record_error(text) to glow_admin;
 
 revoke all on function glow.panel_policy(),glow.panel_news(),glow.panel_self_tier(text),glow.panel_invite_only(),
  glow.panel_register(text,text,text),glow.panel_error(text,text) from public;

@@ -8,7 +8,7 @@ import { Icon, Notice } from "../components/ui";
 import { login, register } from "./auth-actions";
 import { russianValidity } from "../components/ui/validity";
 
-export function AuthForm({ creating = false, expired = false }: { creating?: boolean; expired?: boolean }) {
+export function AuthForm({ creating = false, expired = false, invite = "" }: { creating?: boolean; expired?: boolean; invite?: string }) {
   const [state, action, pending] = useActionState(creating ? register : login, { error: "" });
   const [visible, setVisible] = useState(false);
   // Почта управляется состоянием: после ошибки входа React сбрасывает форму, а почту вводить заново не нужно.
@@ -21,6 +21,7 @@ export function AuthForm({ creating = false, expired = false }: { creating?: boo
         <p className="small muted">{creating ? "Почта и пароль — больше ничего не нужно. Кабинет откроется сразу." : "Клиенты, фото до и после, приёмы, препараты и деньги — в одном кабинете."}</p>
       </div>
       <form action={action} className="stack" aria-busy={pending} {...russianValidity}>
+        {creating && invite && <input type="hidden" name="invite" value={invite} />}
         <div className="field">
           <label htmlFor="email">Почта</label>
           <input id="email" type="email" name="email" autoComplete="username" maxLength={254} required inputMode="email"

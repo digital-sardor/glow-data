@@ -3,7 +3,7 @@ import { loadCabinetPage } from "../../../../lib/session";
 import { readHealth } from "../../../../features/medical/health-data";
 import styles from "./client-tools.module.css";
 import { loadClientArchive } from "../../../../features/growth/archive-control";
-import { currentTier } from "../../../../features/tier/data";
+import { currentCabinetPolicy } from "../../../../lib/admin-cabinet";
 import { can } from "../../../../lib/features";
 import { workHours } from "../../../../features/schedule";
 import { reliability } from "../../../../features/schedule/metrics";
@@ -190,7 +190,7 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
   ].filter(Boolean).join(" и ") + ` из ${r.attended + r.missed + r.late} ${plural(r.attended + r.missed + r.late, "записи", "записей", "записей")}` : null;
   const archive = await can("growthTools");
   const nextForArchive = upcoming.find(appointment => appointment.day > today || appointment.time >= data.clock.time);
-  const tools = (archive || hasVisibleSlot("client", await currentTier())) ? <div className={`${styles.tools} list`}>
+  const tools = (archive || hasVisibleSlot("client", await currentCabinetPolicy())) ? <div className={`${styles.tools} list`}>
     {archive && await loadClientArchive({ clientId: id, nextVisit: nextForArchive ? `${dateText(nextForArchive.day)} в ${nextForArchive.time}` : null })}
     {await loadSlot({ name: "client", where: key => key !== "referrals", context: { date: data.clock.day, clientId: id } })}
   </div> : undefined;

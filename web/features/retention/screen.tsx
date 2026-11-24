@@ -1,7 +1,7 @@
 import { ActionLink, Disclosure, Field, Money, PageHeader, Section, Stack } from "../../components/ui";
 import { MutationForm } from "../../components/ui/mutation-form";
 import { dateText } from "../../lib/dates";
-import { can, features } from "../../lib/features";
+import { can } from "../../lib/features";
 import { roundedMoney } from "../../lib/money-format";
 import { plural } from "../../components/clients/format";
 import { Tabs, type TabSpec } from "../../components/ui/tabs";
@@ -37,16 +37,17 @@ export async function loadRetentionPage() {
   if (summary.debt > 0) parts.push(`долг ${about(summary.debt)}`);
   const tabs: TabSpec[] = [{ id: "queue", label: "Кому написать", count: summary.count }];
   const panels = [<Queue key="queue" {...data} />];
-  if (features.followup.ready || features.campaigns.ready) {
+  const [followup, campaigns, referrals] = await Promise.all([can("followup"), can("campaigns"), can("referrals")]);
+  if (followup || campaigns) {
     tabs.push({ id: "care", label: "Забота", anchors: ["retention-care", "retention-campaigns"] });
     panels.push(<Stack key="care">
-      {await can("followup") && await Promise.all([RetentionCare(), RetentionResults()]).then(([care, results]) => <>{care}{results}</>)}
-      {await can("campaigns") && await Campaigns()}
+      {followup && await Promise.all([RetentionCare(), RetentionResults()]).then(([care, results]) => <>{care}{results}</>)}
+      {campaigns && await Campaigns()}
     </Stack>);
   }
-  if (features.referrals.ready) {
+  if (referrals) {
     tabs.push({ id: "sources", label: "Клиентки", anchors: ["retention-sources", "retention-gold"] });
-    panels.push(<Fragment key="sources">{await can("referrals") && await RetentionSources()}</Fragment>);
+    panels.push(<Fragment key="sources">{await RetentionSources()}</Fragment>);
   }
   return <div className="page">
     <PageHeader title="Вернуть" back="/cabinet" backLabel="Сегодня" subtitle={parts.join(" · ")} />

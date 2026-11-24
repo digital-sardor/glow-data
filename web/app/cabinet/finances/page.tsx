@@ -2,7 +2,7 @@ import { loadReportPage, type ReportBody } from "../../../lib/report-page";
 import styles from "./report.module.css";
 import { Tabs } from "../../../components/ui/tabs";
 import { can, type FeatureKey } from "../../../lib/features";
-import { currentTier } from "../../../features/tier/data";
+import { currentCabinetPolicy } from "../../../lib/admin-cabinet";
 import { loadSlot, hasVisibleSlot } from "../../../features/tier/outlet";
 import Link from "next/link";
 import { ProfileButton } from "../../../components/ui/profile-menu";
@@ -163,12 +163,12 @@ async function FinancesPage({ searchParams }: { searchParams: Promise<Record<str
 
 /** Тяжёлая часть отчёта: суммы, ряды, списки. Только чтение, кабинет — через общее место. */
 async function loadFinanceBody({ page, state, cmp, client, blank, today }: { page: number; state: PeriodState; cmp: Range | null; client: string | null; blank: boolean; today: string }) {
-  const tier = await currentTier();
+  const policy = await currentCabinetPolicy();
   // «Скидки» и «Маржа услуг» живут во вкладке «Услуги», остальное — в «Планировании» (K, 24.11).
   const servicesFeature = (key: FeatureKey) => key === "discounts" || key === "marginAlerts";
   const planFeature = (key: FeatureKey) => !servicesFeature(key);
-  const planning = !client && hasVisibleSlot("finances", tier, planFeature, false);
-  const previewPlanning = !client && !planning && hasVisibleSlot("finances", tier, planFeature);
+  const planning = !client && hasVisibleSlot("finances", policy, planFeature, false);
+  const previewPlanning = !client && !planning && hasVisibleSlot("finances", policy, planFeature);
   const limit = page ? 30 : 6;
   const offset = page ? (page - 1) * limit : 0;
   const operationsHref = (target: number) => {

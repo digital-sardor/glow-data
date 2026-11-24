@@ -53,7 +53,7 @@ export async function isolatedPanel(work) {
     const fixture=text=>execFileSync("docker",[...compose,"psql","-XqAt","-v","ON_ERROR_STOP=1","-U","postgres","-d",name],
       {input:text,encoding:"utf8",stdio:["pipe","pipe","pipe"]}).trim();
     async function start() {
-      for(const path of ["app","components","features","lib","package.json","tsconfig.json","next.config.ts","next-env.d.ts"])
+      for(const path of ["app","components","features","lib","package.json","tsconfig.json","next.config.ts","next-env.d.ts","instrumentation.ts"])
         await cp(join(web,path),join(folder,path),{recursive:true});
       await symlink(join(web,"node_modules"),join(folder,"node_modules"),"dir");
       const port=await freePort(), baseURL="http://127.0.0.1:"+port;

@@ -1,7 +1,7 @@
 import { Section } from "../../components/ui";
 import { accessFor, type FeatureKey } from "../../lib/features";
 import { cabinet } from "../../lib/practice";
-import { readTier } from "../tier/data";
+import { readCabinetPolicy } from "../../lib/admin-cabinet";
 
 const changes: { feature: FeatureKey; title: string; body: string }[] = [
   { feature: "growthStart", title: "Быстрый старт", body: "Вставьте список клиентов за один раз. Поиск по кабинету открывает клиентов, записи, услуги и препараты." },
@@ -17,14 +17,17 @@ const changes: { feature: FeatureKey; title: string; body: string }[] = [
 
 export async function ReleaseNotes() {
   const visible = await cabinet(async sql => {
-    const tier = await readTier(sql);
-    return changes.filter(change => accessFor(change.feature, tier) === "open");
+    const news = await sql<{ id: string; title: string; body: string }[]>`select id,title,body from glow.panel_news()`;
+    if (news.length) return news;
+    const { tier, flags } = await readCabinetPolicy(sql);
+    return changes.filter(change => accessFor(change.feature, tier, flags) === "open")
+      .map(change => ({ id: change.feature, title: change.title, body: change.body }));
   });
   return <Section title="Последнее обновление">
     <ul className="list growth-news">
-      {visible.map(change => <li className="growth-news-row" key={change.feature}>
+      {visible.map(change => <li className="growth-news-row" key={change.id}>
         <b>{change.title}</b>
-        <p className="small muted">{change.body}</p>
+        <p className="small muted growth-news-body">{change.body}</p>
       </li>)}
     </ul>
   </Section>;

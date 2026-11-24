@@ -69,6 +69,8 @@ export async function removeLocalFixture(email) {
     create temp table remove_cabinet on commit drop as select id, cabinet_id from glow.accounts where email='${email}';
     delete from glow.sessions where account_id in (select id from remove_cabinet);
     delete from glow.auth_attempts where email='${email}';
+    -- Registration creates a trial and replication mode suppresses its cascade.
+    delete from admin.subscriptions where cabinet_id in (select cabinet_id from remove_cabinet);
     select format('delete from %I.%I where cabinet_id in (select cabinet_id from pg_temp.remove_cabinet)', n.nspname, t.relname)
       from pg_class t join pg_namespace n on n.oid = t.relnamespace
       join pg_attribute a on a.attrelid = t.oid and a.attname = 'cabinet_id' and not a.attisdropped
