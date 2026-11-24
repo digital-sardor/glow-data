@@ -6,6 +6,7 @@ create index if not exists schedule_absences on glow.appointments (cabinet_id,cl
   where status in ('no_show','cancelled');
 create index if not exists visits_by_day on glow.visits (cabinet_id, visited_on, appointment_id) include (client_id);
 create index if not exists payments_by_visit on glow.payments (cabinet_id, visit_id) where visit_id is not null;
+create index if not exists stock_reversed_entries on glow.stock_movements (cabinet_id,reversal_of) where reversal_of is not null;
 create index if not exists stock_by_visit_date on glow.stock_movements (cabinet_id, visit_id, recorded_on) where visit_id is not null;
 create index if not exists plans_active_client on glow.plans (cabinet_id, client_id, name, id) where status='active';
 create index if not exists charges_by_client_date on glow.charges (cabinet_id, client_id, recorded_on) include (amount_sum);
@@ -25,8 +26,8 @@ $$;
 
 -- Два журнала проходят один раз. Движения до начала периода входят в обязательства,
 -- обратная запись уменьшает исходную сторону поступлений или возвратов.
-create or replace function glow.finance_totals(p_from date,p_to date,p_client uuid default null)
-returns table(receipts bigint,refunds bigint,cash bigint,revenue bigint,costs bigint,after_costs bigint,advance bigint,debt bigint)
+create or replace function glow.finance_snapshot(p_from date,p_to date,p_client uuid,with_names boolean)
+returns table(receipts bigint,refunds bigint,cash bigint,revenue bigint,costs bigint,after_costs bigint,advance bigint,debt bigint,balances jsonb)
 language sql stable security invoker as $$
   with entries as (
     select p.client_id,
@@ -44,6 +45,10 @@ language sql stable security invoker as $$
   ), people as (
     select client_id,sum(receipt) as receipts,sum(refund) as refunds,sum(charge) as revenue,sum(net) as balance
     from entries group by client_id
+  ), names as (
+    select coalesce(jsonb_agg(jsonb_build_object('id',c.id,'name',c.name,'balance',p.balance::text)
+      order by p.balance,c.id),'[]'::jsonb) as balances from people p
+    join glow.clients c on c.id=p.client_id where with_names and p.balance<>0
   ), result as (
     select coalesce(sum(receipts),0)::bigint as receipts,coalesce(sum(refunds),0)::bigint as refunds,
       coalesce(sum(revenue),0)::bigint as revenue,coalesce(sum(greatest(0,balance)),0)::bigint as advance,
@@ -52,9 +57,18 @@ language sql stable security invoker as $$
     select coalesce(sum(-m.amount_delta_sum),0)::bigint as costs from glow.stock_movements m
     where m.visit_id is not null and m.recorded_on between p_from and p_to and (p_client is null or m.client_id=p_client)
   )
-  select r.receipts,r.refunds,r.receipts-r.refunds,r.revenue,u.costs,r.revenue-u.costs,r.advance,r.debt
-  from result r cross join used u
+  select r.receipts,r.refunds,r.receipts-r.refunds,r.revenue,u.costs,r.revenue-u.costs,r.advance,r.debt,n.balances
+  from result r cross join used u cross join names n
 $$;
+
+create or replace function glow.finance_totals(p_from date,p_to date,p_client uuid default null)
+returns table(receipts bigint,refunds bigint,cash bigint,revenue bigint,costs bigint,after_costs bigint,advance bigint,debt bigint)
+language sql stable security invoker as $$
+  select receipts,refunds,cash,revenue,costs,after_costs,advance,debt
+  from glow.finance_snapshot(p_from,p_to,p_client,false)
+$$;
+revoke all on function glow.finance_snapshot(date,date,uuid,boolean) from public;
+grant execute on function glow.finance_snapshot(date,date,uuid,boolean) to glow_app;
 
 -- Месячные обороты группируются один раз. Для остатков учитываются также движения до первого месяца.
 create or replace function glow.finance_month_series(p_first date,p_cut date,p_client uuid)
@@ -111,18 +125,14 @@ language sql stable set search_path = pg_catalog, glow as $$
       and not coalesce(p.do_not_contact, false)
       and (p.snoozed_until is null or p.snoozed_until <= p_date)
   ), latest as materialized (
-    select c.id as client_id,v.id,v.visited_on from clients c
-    join lateral (
-      select id,visited_on from glow.visits where client_id=c.id and visited_on<=p_date
-      order by visited_on desc,id limit 1
-    ) v on true
+    select distinct on (v.client_id) v.client_id,v.id,v.visited_on from glow.visits v
+    where v.visited_on<=p_date and (p_client is null or v.client_id=p_client)
+    order by v.client_id,v.visited_on desc,v.id
   ), last_visit as materialized (
-    select v.*,s.id as service_id,s.name as service_name,s.price_sum from latest v
-    left join lateral (
-      select s.id,s.name,s.price_sum from glow.charges ch join glow.services s on s.id=ch.service_id
-      where ch.visit_id=v.id and ch.reversal_of is null and ch.amount_sum>=0 and ch.recorded_on<=p_date
-      order by ch.amount_sum desc,ch.id limit 1
-    ) s on true
+    select distinct on (l.client_id) l.client_id,l.id,l.visited_on,s.id as service_id,s.name as service_name,s.price_sum
+    from latest l left join (glow.charges ch join glow.services s on s.id=ch.service_id)
+      on ch.visit_id=l.id and ch.reversal_of is null and ch.amount_sum>=0 and ch.recorded_on<=p_date
+    order by l.client_id,ch.amount_sum desc,ch.id
   ), average_visit as (
     select client_id,round(avg(amount))::bigint as amount from (
       select v.client_id,v.id,sum(ch.amount_sum) as amount from latest l join glow.visits v on v.client_id=l.client_id
@@ -130,17 +140,16 @@ language sql stable set search_path = pg_catalog, glow as $$
       where l.visited_on<=p_date-120 and v.visited_on<=p_date group by v.id
     ) checks group by client_id
   ), booked as (
-    select distinct a.client_id from glow.appointments a join clients c on c.id = a.client_id
-    where a.scheduled_on >= p_date and a.status = 'booked'
+    select distinct a.client_id from glow.appointments a
+    where (p_client is null or a.client_id=p_client) and a.scheduled_on >= p_date and a.status = 'booked'
       and not exists (select from glow.visits v where v.appointment_id = a.id and v.visited_on <= p_date)
   ), accounts as (
     -- Тип обратной записи платежа противоположен исходному (glow.record_payment и glow.finance_totals).
     select x.client_id, sum(x.delta)::bigint as balance from (
       select p.client_id, case when p.kind = 'receipt' then p.amount_sum else -p.amount_sum end as delta
-        from glow.payments p join clients c on c.id = p.client_id where p.recorded_on <= p_date
+        from glow.payments p where p.recorded_on<=p_date and (p_client is null or p.client_id=p_client)
       union all
-      select ch.client_id, -ch.amount_sum from glow.charges ch join clients c on c.id = ch.client_id
-        where ch.recorded_on <= p_date
+      select ch.client_id, -ch.amount_sum from glow.charges ch where ch.recorded_on<=p_date and (p_client is null or ch.client_id=p_client)
     ) x group by x.client_id
   ), last_sent as (
     select t.client_id, max(t.sent_at) as sent_at from glow.retention_touches t
@@ -219,5 +228,120 @@ language sql stable set search_path = pg_catalog, glow as $$
   from ranked r join clients c on c.id = r.client_id left join last_sent t on t.client_id = r.client_id
   order by r.rank, r.due, c.name, c.id
 $$;
+
+-- Одна строка каталога и карточки. Политики всех таблиц продолжают работать от имени вызывающего.
+do $$ begin
+  if to_regtype('glow.client_directory_row') is null then
+    create type glow.client_directory_row as (
+      id uuid,name text,phone text,source text,contraindications text,notes text,birthday text,tags text[],
+      channel text,created text,visits integer,first text,last text,revenue text,balance text,
+      "nextDay" text,"nextTime" text,"nextService" text,"lastService" text,services text[],
+      "planName" text,"planDone" integer,"planTotal" integer,"agreementNote" text,"agreementFrom" text,
+      "agreementTo" text,"agreementsOpen" integer,"photoBefore" uuid,"photoAfter" uuid,"photoDay" text,
+      "photoAngle" text,photos integer,pinned text
+    );
+  end if;
+end $$;
+
+create or replace function glow.client_records(p_client uuid,p_active_only boolean)
+returns setof glow.client_directory_row language sql stable security invoker set search_path = pg_catalog,glow as $$
+with selected as materialized (
+      select * from glow.clients c where (p_client::uuid is null or c.id = p_client)
+        and (not p_active_only::boolean or to_jsonb(c)->>'archived_at' is null)
+    ), visit_rows as materialized (
+      select v.id,v.client_id,v.visited_on,v.created_at from glow.visits v join selected c on c.id=v.client_id
+    ), bills as materialized (
+      select k.id,k.client_id,k.visit_id,k.service_id,k.amount_sum,k.reversal_of
+      from glow.charges k join selected c on c.id=k.client_id
+    ), catalog as materialized (
+      select id,name from glow.services
+    ), visit_stats as (
+      select client_id,count(*)::int as visits,min(visited_on) as first,max(visited_on) as last
+      from visit_rows group by client_id
+    ), charges as (
+      select k.client_id, sum(k.amount_sum) as revenue,
+        array_agg(distinct s.name order by s.name) filter (where k.reversal_of is null and s.id is not null) as services
+      from bills k left join catalog s on s.id=k.service_id group by k.client_id
+    ), payments as (
+      select p.client_id, sum(case when p.kind='receipt' then p.amount_sum else -p.amount_sum end) as cash
+      from glow.payments p join selected c on c.id = p.client_id group by p.client_id
+    ), next_booking as (
+      select distinct on (a.client_id) a.client_id, a.scheduled_on as day, to_char(a.scheduled_at,'HH24:MI') as time, s.name as service
+      from glow.appointments a join selected c on c.id = a.client_id left join glow.services s on s.id = a.service_id
+      where a.scheduled_on >= glow.business_date() and a.status='booked'
+        and not exists (select from glow.visits v where v.appointment_id=a.id)
+      order by a.client_id, a.scheduled_on, a.scheduled_at, a.id
+    ), last_service as (
+      select last_bill.client_id,s.name as service from (
+        select distinct on (v.client_id) v.client_id,k.service_id from visit_rows v join bills k on k.visit_id=v.id
+        where k.reversal_of is null and k.service_id is not null order by v.client_id,v.visited_on desc,v.created_at desc,k.id
+      ) last_bill join catalog s on s.id=last_bill.service_id
+    ), active_plan as (
+      select distinct on (p.client_id) p.client_id, p.name, count(*) filter (where st.status='done')::int as done,
+        count(*) filter (where st.status<>'declined')::int as total
+      from glow.plans p join selected c on c.id=p.client_id join glow.plan_steps st on st.plan_id=p.id
+      where p.status='active' group by p.id order by p.client_id,p.name,p.id
+    ), next_agreement as (
+      select distinct on (a.client_id) a.client_id, a.note, a.window_from, a.window_to,
+        (count(*) over (partition by a.client_id))::int as open from glow.agreements a join selected c on c.id=a.client_id
+      where a.resolved_on is null order by a.client_id, a.window_from nulls last, a.created_on, a.id
+    ), uploaded as materialized (
+      select p.id, p.client_id, p.visit_id, p.kind, p.angle, p.created_at
+      from glow.photos p join selected c on c.id=p.client_id where p.uploaded_at is not null
+    ), first_photo as (
+      select distinct on (visit_id,kind) id, client_id, visit_id, kind, angle from uploaded
+      where visit_id is not null and kind in ('before','after') order by visit_id, kind, created_at, id
+    ), pairs as (
+      select distinct on (v.client_id) v.client_id, v.visited_on as day, b.id as before, a.id as after, b.angle
+      from first_photo b join first_photo a on a.visit_id=b.visit_id and a.kind='after'
+      join glow.visits v on v.id=b.visit_id where b.kind='before'
+      order by v.client_id, v.visited_on desc, v.created_at desc, v.id
+    ), photo_counts as (
+      select client_id,count(*)::int as photos from uploaded group by client_id
+    ), pinned_note as (
+      select distinct on (n.client_id) n.client_id,n.body from glow.client_notes n join selected c on c.id=n.client_id
+      where n.pinned order by n.client_id,n.created_at desc,n.id
+    )
+    select c.id, c.name, c.phone, c.source, c.contraindications, c.notes, c.birthday::text as birthday, c.tags,
+      c.contact_channel as channel, c.created_on::text as created, coalesce(v.visits,0) as visits, v.first::text, v.last::text,
+      coalesce(ch.revenue,0)::text as revenue, (coalesce(pm.cash,0)-coalesce(ch.revenue,0))::text as balance,
+      nx.day::text as "nextDay", nx.time as "nextTime", nx.service as "nextService", ls.service as "lastService",
+      coalesce(ch.services,'{}') as services, pl.name as "planName", pl.done as "planDone", pl.total as "planTotal",
+      ag.note as "agreementNote", ag.window_from::text as "agreementFrom", ag.window_to::text as "agreementTo",
+      coalesce(ag.open,0) as "agreementsOpen", ph.before as "photoBefore", ph.after as "photoAfter", ph.day::text as "photoDay",
+      ph.angle as "photoAngle", coalesce(pc.photos,0) as photos, pn.body as pinned
+    from selected c left join visit_stats v on v.client_id=c.id left join charges ch on ch.client_id=c.id
+    left join payments pm on pm.client_id=c.id left join next_booking nx on nx.client_id=c.id
+    left join last_service ls on ls.client_id=c.id left join active_plan pl on pl.client_id=c.id
+    left join next_agreement ag on ag.client_id=c.id left join pairs ph on ph.client_id=c.id
+    left join photo_counts pc on pc.client_id=c.id left join pinned_note pn on pn.client_id=c.id order by c.name,c.id
+$$;
+
+-- Только для полного списка. До ANALYZE после импорта планировщик оценивал 24 000 визитов как одну
+-- строку и соединял две временные выборки вложенными циклами. Настройка действует лишь внутри функции.
+create or replace function glow.client_directory(p_active_only boolean)
+returns setof glow.client_directory_row language sql stable security invoker
+set search_path = pg_catalog,glow set enable_nestloop = off as $$
+  select * from glow.client_records(null,p_active_only)
+$$;
+
+revoke all on function glow.client_records(uuid,boolean),glow.client_directory(boolean) from public;
+grant execute on function glow.client_records(uuid,boolean),glow.client_directory(boolean) to glow_app;
+
+-- Конечная выборка расписания. Ограничение стратегии действует только на эти соединения,
+-- чтобы сразу после массового импорта не пересматривать все записи для каждого визита.
+create or replace function glow.scheduled_rows(p_from date,p_to date)
+returns table(id uuid,client_id uuid,client_name text,service_id uuid,service_name text,service_minutes integer,
+  price_sum bigint,scheduled_on date,scheduled_at time,created_at timestamptz,duration_minutes integer,
+  confirmed_at timestamptz,status text,visit_id uuid,day date)
+language sql stable security invoker rows 128 set search_path=pg_catalog,glow set enable_nestloop=off as $$
+  select a.id,a.client_id,c.name,s.id,s.name,s.minutes,s.price_sum,a.scheduled_on,a.scheduled_at,a.created_at,
+    a.duration_minutes,a.confirmed_at,a.status,d.visit_id,d.day
+  from glow.appointments_in_period(p_from,p_to) d join glow.appointments a on a.id=d.appointment_id
+  join glow.clients c on c.cabinet_id=a.cabinet_id and c.id=a.client_id
+  left join glow.services s on s.cabinet_id=a.cabinet_id and s.id=a.service_id
+$$;
+revoke all on function glow.scheduled_rows(date,date) from public;
+grant execute on function glow.scheduled_rows(date,date) to glow_app;
 
 commit;

@@ -9,13 +9,13 @@ export function isPhotoType(type: string) {
   return types.includes(type);
 }
 
-function signature(id: string, expiry: string, session: string) {
-  return createHmac("sha256", session).update(`photo:${id}:${expiry}`).digest("hex");
+function signature(id: string, expiry: string, session: string, thumbnail: boolean) {
+  return createHmac("sha256", session).update(`photo:${id}:${expiry}${thumbnail ? ":thumb" : ""}`).digest("hex");
 }
 
-export function photoQuery(id: string, session: string) {
+export function photoQuery(id: string, session: string, thumbnail = false) {
   const expiry = String(Math.floor(Date.now() / 1000) + lifetime);
-  return new URLSearchParams({ expires: expiry, signature: signature(id, expiry, session) });
+  return new URLSearchParams({ expires: expiry, signature: signature(id, expiry, session, thumbnail), ...(thumbnail ? { size: "thumb" } : {}) });
 }
 
 export function validPhotoQuery(id: string, query: URLSearchParams, session: string) {
@@ -23,7 +23,7 @@ export function validPhotoQuery(id: string, query: URLSearchParams, session: str
   const supplied = query.get("signature") ?? "";
   if (!/^\d{10}$/.test(expiry) || Number(expiry) <= Date.now() / 1000 ||
       !/^[a-f0-9]{64}$/.test(supplied)) return false;
-  return timingSafeEqual(Buffer.from(supplied, "hex"), Buffer.from(signature(id, expiry, session), "hex"));
+  return timingSafeEqual(Buffer.from(supplied, "hex"), Buffer.from(signature(id, expiry, session, query.get("size") === "thumb"), "hex"));
 }
 
 let storage: S3Client | undefined;
@@ -73,14 +73,32 @@ export async function confirmPhotoObject(key: string, type: string, size: number
   }
 }
 
-export async function readPhoto(key: string) {
+export async function readPhoto(key: string, thumbnail = false) {
   const { storage, bucket } = storageConfig();
   try {
     const object = await storage.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
     if (!object.Body) return null;
     const type = object.ContentType ?? "";
-    return new Response(object.Body.transformToWebStream(), { headers: {
-      "Content-Type": isPhotoType(type) ? type : "application/octet-stream",
+    let body: BodyInit;
+    let contentType = isPhotoType(type) ? type : "application/octet-stream";
+    if (thumbnail && isPhotoType(type)) {
+      const original = await object.Body.transformToByteArray();
+      try {
+        const { default: sharp } = await import("sharp");
+        sharp.cache(false);
+        const reduced = await sharp(original, { limitInputPixels: 64_000_000 })
+          .rotate().resize(320, 320, { fit: "inside", withoutEnlargement: true }).webp({ quality: 78 }).toBuffer();
+        body = new Uint8Array(reduced);
+        contentType = "image/webp";
+      } catch {
+        // Legacy uploads can have a valid header but lack a decodable preview.
+        body = new Uint8Array(original);
+      }
+    } else {
+      body = object.Body.transformToWebStream();
+    }
+    return new Response(body, { headers: {
+      "Content-Type": contentType,
       "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "no-referrer",
     } });

@@ -57,7 +57,7 @@ export async function ExtraSettings({ id }: { id: string }) {
     </div>
   );
 }
-async function FormTemplate({ mode }: { mode: "protocols" | "timers" }) {
+async function loadFormTemplate(mode: "protocols" | "timers") {
   const items = await cabinet(
     (sql) => sql<Template[]>`select s.id,s.name,t.revision,
     ${mode === "protocols" ? sql`t.fields` : sql`'[]'::jsonb`} as fields,
@@ -68,10 +68,10 @@ async function FormTemplate({ mode }: { mode: "protocols" | "timers" }) {
   return <TemplateVisit items={[...items]} mode={mode} />;
 }
 export function ProtocolForm() {
-  return <FormTemplate mode="protocols" />;
+  return loadFormTemplate("protocols");
 }
 export function TimerForm() {
-  return <FormTemplate mode="timers" />;
+  return loadFormTemplate("timers");
 }
 export async function ProtocolReceipt({ visitId }: SlotProps["appointment"]) {
   if (!visitId) return null;

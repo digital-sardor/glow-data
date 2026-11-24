@@ -68,13 +68,13 @@ export async function HealthCard({ clientId, date }: { clientId: string; date: s
             </Field>
           ))}
         </MutationForm>
-        {(await can("batchReactions")) && <Observations clientId={clientId} date={date} />}
+        {(await can("batchReactions")) && await loadObservations(clientId, date)}
       </Stack>
     </MedicalDisclosure>
   );
 }
 
-async function Observations({ clientId, date }: { clientId: string; date: string }) {
+async function loadObservations(clientId: string, date: string) {
   const { uses, notes } = await cabinet(async (sql) => ({
     uses: await sql<
       { id: string; label: string; day: string }[]

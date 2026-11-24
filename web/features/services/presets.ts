@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { listUsableBatches } from "../stock2";
 import type { TransactionSql } from "postgres";
 import { can, features } from "../../lib/features";
@@ -39,7 +40,7 @@ function availablePreset(row: Source, stock: { batches: StockChoice[]; fractiona
     quantity: batch ? String(milli / 1000).replace(".", ",") : "",
   };
 }
-export async function passportChoices(sql: TransactionSql, appointmentId: string) {
+export const passportChoices = cache(async (sql: TransactionSql, appointmentId: string) => {
   const rows = await sql<(Source & { unit: string | null; from: string | null; to: string | null })[]>`
     select s.name as service, coalesce(case when ps.service_id=s.id then ps.estimate_sum end,
       ${features.plannedPrices.ready ? sql`glow.service_price_on(s.id,least(a.scheduled_on,glow.business_date()))` : sql`s.price_sum`})::text as price,
@@ -64,7 +65,7 @@ export async function passportChoices(sql: TransactionSql, appointmentId: string
     items,
     productsByBatch: Object.fromEntries(stock.batches.map((b) => [b.id, b.productId])) as Record<string, string>,
   };
-}
+});
 export async function previousPreset(sql: TransactionSql, appointmentId: string) {
   const [row] = await sql<Source[]>`select s.name as service,(c.amount_sum+c.discount_sum)::text as price,
     m.product_id as product, m.milli from glow.appointments a join glow.visits v on v.client_id=a.client_id

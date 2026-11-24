@@ -1,5 +1,6 @@
 // End-to-end regression for the local Docker stack. All fixture IDs belong to this run.
 import assert from "node:assert/strict";
+import sharp from "sharp";
 import { randomUUID } from "node:crypto";
 import { base, browserForTest, cleanCabinet, credentials, mobileContext, query, logout } from "./local.mjs";
 import { S3Client, PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
@@ -11,7 +12,7 @@ const storage = new S3Client({
 });
 const bucket = process.env.PHOTO_BUCKET;
 assert.equal(bucket, "demo-photos");
-const image = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jZusAAAAASUVORK5CYII=", "base64");
+const image = await sharp({ create: { width: 640, height: 480, channels: 3, background: "#629aaf" } }).png().toBuffer();
 
 const browser = await browserForTest();
 const guests = [];
@@ -97,10 +98,24 @@ try {
     assert.ok(Number(new URL(shortLink, base).searchParams.get("expires")) <= Math.ceil(Date.now()/1000)+60);
     assert.equal((await other.context.request.get(shortLink)).status(), 404);
     assert.equal((await anonymous.request.get(shortLink)).status(), 404);
+    const tile = await context.request.get("/api/records/photos/" + ids.photos + "?size=thumb", { maxRedirects: 0 });
+    assert.equal(tile.status(), 307);
+    const thumbnail = tile.headers().location;
+    const reduced = await context.request.get(thumbnail);
+    assert.equal(reduced.headers()["content-type"], "image/webp");
+    assert.match(reduced.headers()["cache-control"], /no-store/);
+    const metadata = await sharp(await reduced.body()).metadata();
+    assert.deepEqual([metadata.width, metadata.height], [320, 240]);
+    assert.equal((await other.context.request.get(thumbnail)).status(), 404);
+    assert.equal((await anonymous.request.get(thumbnail)).status(), 404);
+    const originalVariant = new URL(thumbnail,base);
+    originalVariant.searchParams.delete("size");
+    assert.equal((await context.request.get(originalVariant.href)).status(), 404);
     const priorCookies = await context.storageState();
     await logout(page);
     const oldSession = await browser.newContext({ baseURL: base.href, storageState: priorCookies });
     assert.equal((await oldSession.request.get(shortLink)).status(), 404);
+    assert.equal((await oldSession.request.get(thumbnail)).status(), 404);
     await oldSession.close();
     // Log back in so the reverse-direction checks use an authenticated foreign cabinet.
     await submit(page, email, password, "Войти");

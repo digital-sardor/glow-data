@@ -14,7 +14,7 @@ export function CashMovement({ cash }: { cash: Awaited<ReturnType<typeof cashDay
   </div>;
 }
 
-export async function CashCheck({ day }: { day: string }) {
+async function loadCashCheck(day: string) {
   const c = await cabinet((sql) => cashDay(sql, day));
   return (
     <Section id="cash-check" title="Сверка наличных" description={dateText(day)}>
@@ -44,8 +44,12 @@ export async function CashCheck({ day }: { day: string }) {
   );
 }
 
+export function CashCheck({ day }: { day: string }) {
+  return loadCashCheck(day);
+}
+
 export function FinanceCash({ to, clientId }: SlotProps["finances"]) {
-  return clientId ? null : <CashCheck day={to} />;
+  return clientId ? null : loadCashCheck(to);
 }
 
 export function DuePayment({ id, kind }: { id: string; kind: "promise" | "installment" }) {

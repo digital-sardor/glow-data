@@ -64,10 +64,15 @@ export async function Reactions() {
   const { day, uses, notes } = await cabinet(async sql => ({
     ...(await businessClock(sql)),
     uses:await sql<{id:string; label:string}[]>`
-      select b.id,p.name || ' · ' || b.series as label from glow.batches b join glow.products p on p.id=b.product_id
-      where exists(select from glow.stock_movements m where m.batch_id=b.id and m.visit_id is not null
-        and m.quantity_milli<0 and m.recorded_on<=glow.business_date() and m.reversal_of is null
-        and not exists(select from glow.stock_movements r where r.reversal_of=m.id)) order by p.name,b.series`,
+      with used as materialized (
+        select distinct m.batch_id from glow.stock_movements m
+        where m.visit_id is not null and m.quantity_milli<0 and m.recorded_on<=glow.business_date()
+          and m.reversal_of is null and m.id not in (
+            select reversal_of from glow.stock_movements where reversal_of is not null
+          )
+      )
+      select b.id,p.name || ' · ' || b.series as label from used u
+      join glow.batches b on b.id=u.batch_id join glow.products p on p.id=b.product_id order by p.name,b.series`,
     notes:await sql<{id:string; name:string; series:string; client:string; client_id:string; day:string; note:string; reversed:boolean}[]>`
       select r.id,b.name,b.series,c.name as client,c.id as client_id,r.observed_on::text as day,r.note,
         exists(select from glow.stock_movements s where s.reversal_of=m.id) as reversed

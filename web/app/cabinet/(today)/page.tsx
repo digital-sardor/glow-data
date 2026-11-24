@@ -1,3 +1,4 @@
+import { readFields } from "../../../lib/read-fields";
 import { loadCabinetPage } from "../../../lib/session";
 import { DaySection } from "./day-section";
 import { bookingCatalog } from "../../../features/services";
@@ -73,14 +74,13 @@ const nextSlot = (time: string) => {
 async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: string; client?: string; steps?: string; time?: string; minutes?: string; view?: string }> }) {
   const { day: requested, client: preset, steps: askSteps, time: requestedTime, minutes: requestedMinutes, view: requestedView } = await searchParams;
   const data = await cabinet(async sql => {
-    const prefs = await readPrefs(sql);
+    const [prefs, clock, archive, scheduleOn, withReliability] = await Promise.all([
+      readPrefs(sql), businessClock(sql), can("growthTools", sql), can("schedule", sql), can("clientReliability", sql),
+    ]);
     const financesSeen = prefs.get(PREF.financesSeen) === "1";
     const stepsHidden = prefs.get(PREF.stepsHidden) === "1";
-    const archive = await can("growthTools", sql);
-    const scheduleOn = await can("schedule", sql);
     const rules = scheduleOn ? await workHours(undefined, undefined, sql) : null;
-    const duration = scheduleOn ? sql`coalesce(a.duration_minutes, s.minutes, 60)` : sql`s.minutes`;
-    const clock = await businessClock(sql);
+    const duration = scheduleOn ? sql`coalesce(a.duration_minutes, a.service_minutes, 60)` : sql`a.service_minutes`;
     const day = typeof requested === "string" && validDay(requested) ? requested : clock.day;
     const explicitTime = scheduleOn && typeof requestedTime === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(requestedTime) ? requestedTime : null;
     const minutes = scheduleOn && typeof requestedMinutes === "string" && /^[1-9]\d{0,2}$/.test(requestedMinutes) ? Number(requestedMinutes) : 0;
@@ -95,37 +95,32 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
     const [open] = steps.visit ? [] : await sql<{ id: string }[]>`
       select a.id from glow.appointments a where a.status = 'booked' and not exists (select from glow.visits v where v.appointment_id = a.id)
       order by abs(a.scheduled_on - ${clock.day}::date), a.scheduled_at limit 1`;
-    return {
+    return readFields({
       clock, day, monday, bookingDay, bookingTime, bookingMinutes, steps, stepsHidden, rules, openAppointment: open ? `/cabinet/appointments/${open.id}` : null,
-      clients: await sql<{ id: string; name: string }[]>`select id, name from glow.clients ${archive ? sql`where archived_at is null` : sql``} order by name, id`,
-      services: await bookingCatalog(sql),
-      reliability: await can("clientReliability", sql) ? [...await reliabilityFlags(sql)] : [],
-      busy: await sql<{ day: string; time: string; minutes: number; name: string }[]>`
-        select coalesce(v.visited_on,a.scheduled_on)::text as day, to_char(a.scheduled_at, 'HH24:MI') as time, coalesce(${duration}, 60)::int as minutes, c.name
-        from glow.appointments_in_period(${addDays(clock.day, -7)},${addDays(clock.day, 120)}) d join glow.appointments a on a.id=d.appointment_id join glow.clients c on c.id = a.client_id left join glow.services s on s.id = a.service_id
-        left join glow.visits v on v.id=d.visit_id
-        where a.status = 'booked'`,
-      week: await sql<{ day: string; count: number }[]>`
-        select coalesce(v.visited_on,a.scheduled_on)::text as day, count(*)::int as count from glow.appointments_in_period(${monday},${addDays(monday, 6)}) d join glow.appointments a on a.id=d.appointment_id
-        left join glow.visits v on v.id=d.visit_id
-        where a.status='booked' group by 1`,
-      appointments: await sql<Appointment[]>`
-        select a.id, c.id as client_id, c.name, to_char(a.scheduled_at, 'HH24:MI') as time,
+      clients: sql<{ id: string; name: string }[]>`select id, name from glow.clients ${archive ? sql`where archived_at is null` : sql``} order by name, id`,
+      services: bookingCatalog(sql),
+      reliability: withReliability ? reliabilityFlags(sql).then(rows => [...rows]) : [],
+      busy: sql<{ day: string; time: string; minutes: number; name: string }[]>`
+        select a.day::text,to_char(a.scheduled_at,'HH24:MI') as time,coalesce(${duration},60)::int as minutes,a.client_name as name
+        from glow.scheduled_rows(${addDays(clock.day,-7)},${addDays(clock.day,120)}) a where a.status='booked'`,
+      week: sql<{ day: string; count: number }[]>`
+        select day::text,count(*)::int as count from glow.scheduled_rows(${monday},${addDays(monday,6)})
+        where status='booked' group by day`,
+      appointments: sql<Appointment[]>`
+        select a.id, a.client_id, a.client_name as name, to_char(a.scheduled_at, 'HH24:MI') as time,
           -- У завершённой записи — услуга визита (находка T1 № 15), иначе — записанная.
           coalesce((select s2.name from glow.charges ch2 join glow.services s2 on s2.id = ch2.service_id
-            where ch2.visit_id = v.id and ch2.reversal_of is null order by ch2.id limit 1), s.name) as service,
+            where ch2.visit_id = a.visit_id and ch2.reversal_of is null order by ch2.id limit 1), a.service_name) as service,
           ${duration} as minutes, ${scheduleOn ? sql`a.confirmed_at is not null` : sql`false`} as confirmed,
-          ${features.plannedPrices.ready ? sql`case when v.id is null then glow.service_price_on(s.id,a.scheduled_on)
-            else (select sum(actual.amount_sum) from glow.charges actual where actual.visit_id = v.id) end`
-            : sql`s.price_sum`}::text as price, a.status,
-          v.id as visit_id,
+          ${features.plannedPrices.ready ? sql`case when a.visit_id is null then glow.service_price_on(a.service_id,a.scheduled_on)
+            else (select sum(actual.amount_sum) from glow.charges actual where actual.visit_id = a.visit_id) end`
+            : sql`a.price_sum`}::text as price, a.status,
+          a.visit_id as visit_id,
           (select coalesce(sum(case when p.kind = 'receipt' then p.amount_sum else -p.amount_sum end), 0)
-             from glow.payments p where p.client_id = c.id)
-          - (select coalesce(sum(ch.amount_sum), 0) from glow.charges ch where ch.client_id = c.id) as balance
-        from glow.appointments_in_period(${day},${day}) d join glow.appointments a on a.id=d.appointment_id join glow.clients c on c.id = a.client_id
-        left join glow.services s on s.id = a.service_id left join glow.visits v on v.id=d.visit_id
-         order by a.scheduled_at, a.created_at`,
-      agreements: await sql<Agreement[]>`
+             from glow.payments p where p.client_id = a.client_id)
+          - (select coalesce(sum(ch.amount_sum), 0) from glow.charges ch where ch.client_id = a.client_id) as balance
+        from glow.scheduled_rows(${day},${day}) a order by a.scheduled_at,a.created_at`,
+      agreements: sql<Agreement[]>`
         select a.id, a.client_id, c.name, case when a.note in ('Написать о следующей процедуре', 'Написать о следующей процедуре через 2 недели',
             'Написать о следующей процедуре через 3–4 недели') then coalesce(
           (select serv.name from glow.charges ch join glow.services serv on serv.id = ch.service_id
@@ -134,7 +129,7 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
            order by ch.id limit 1), 'Следующая процедура') else a.note end as note, a.window_from::text as "from", a.window_to::text as "to"
         from glow.agreements a join glow.clients c on c.id = a.client_id
         where a.resolved_on is null ${archive ? sql`and c.archived_at is null` : sql``} order by a.window_from nulls last, a.created_on, a.id`,
-    };
+    });
   });
   const { clock, day, bookingDay, bookingTime, bookingMinutes } = data;
   const view = data.rules && (requestedView === "week" || requestedView === "month") ? requestedView : "day";

@@ -1,0 +1,31 @@
+"use client";
+
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import dynamic from "next/dynamic";
+import "./analytics.css";
+
+export const Columns = dynamic(() => import("./charts").then(module => module.Columns));
+export const Heat = dynamic(() => import("./charts").then(module => module.Heat));
+
+/** «График / Таблица» — одна кнопка-переключатель над блоком. Таблица всегда в разметке, чтобы её находили читалка и тесты. */
+export function ChartSwitch({ chart, table, label }: { chart: ReactNode; table: ReactNode; label: string }) {
+  const [view, setView] = useState<"chart" | "table">("chart");
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    if (!ref.current || !("IntersectionObserver" in window)) { setVisible(true); return; }
+    const observer = new IntersectionObserver(entries => {
+      if (entries.some(entry => entry.isIntersecting)) { setVisible(true); observer.disconnect(); }
+    }, { rootMargin: "240px" });
+    observer.observe(ref.current);
+    return () => observer.disconnect();
+  }, []);
+  return <div ref={ref} className="an-switch">
+    <div className="seg an-seg" role="group" aria-label={`Вид: ${label}`}>
+      <button type="button" aria-pressed={view === "chart"} onClick={() => setView("chart")}>График</button>
+      <button type="button" aria-pressed={view === "table"} onClick={() => setView("table")}>Таблица</button>
+    </div>
+    <div hidden={view !== "chart"}>{visible ? chart : <div style={{ minHeight: 220 }} aria-busy="true" />}</div>
+    <div hidden={view !== "table"} className="an-table-wrap">{table}</div>
+  </div>;
+}

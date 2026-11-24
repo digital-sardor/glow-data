@@ -1,7 +1,7 @@
 "use client";
 
 import "./analytics.css";
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Legend, monotonePath } from "../ui/charts";
 import { fullNumber } from "../../lib/money-format";
 
@@ -74,19 +74,6 @@ function Tip({ x, y, width, title, rows }: { x: number; y: number; width: number
   return <div className="tip" style={{ left, top: Math.max(y - 12, 0), transform: "translateY(-100%)", minWidth: 160 }} role="status">
     <b>{title}</b>
     {rows.map(row => <div className="tip-row" key={row.label}><span>{row.color && <i style={{ background: row.color }} />}{row.label}</span><span>{row.value}</span></div>)}
-  </div>;
-}
-
-/** «График / Таблица» — одна кнопка-переключатель над блоком. Таблица всегда в разметке, чтобы её находили читалка и тесты. */
-export function ChartSwitch({ chart, table, label }: { chart: ReactNode; table: ReactNode; label: string }) {
-  const [view, setView] = useState<"chart" | "table">("chart");
-  return <div className="an-switch">
-    <div className="seg an-seg" role="group" aria-label={`Вид: ${label}`}>
-      <button type="button" aria-pressed={view === "chart"} onClick={() => setView("chart")}>График</button>
-      <button type="button" aria-pressed={view === "table"} onClick={() => setView("table")}>Таблица</button>
-    </div>
-    <div hidden={view !== "chart"}>{chart}</div>
-    <div hidden={view !== "table"} className="an-table-wrap">{table}</div>
   </div>;
 }
 

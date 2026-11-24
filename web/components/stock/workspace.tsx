@@ -1,5 +1,7 @@
 "use client";
 
+import { MoreRows } from "../ui/more-rows";
+
 import "../clients/clients.css";
 import "./stock.css";
 import Link from "next/link";
@@ -11,7 +13,7 @@ import { ReverseEntry } from "../../app/cabinet/ledger-controls";
 import { nameMatches } from "../../lib/translit";
 import { dateShort, dateText } from "../../lib/dates";
 import { useCan } from "../../features/tier/client";
-import type { StockBatch, StockMove, StockOverview, StockProduct } from "../../lib/stock";
+import type { StockBatch, StockMove, StockOverview, StockProduct, TraceRow } from "../../lib/stock";
 import { fullNumber } from "../../lib/money-format";
 
 import { unitOf } from "../../features/stock2/quantity";
@@ -107,12 +109,32 @@ const qty = (value: number) => value.toLocaleString("ru-RU", { maximumFractionDi
 const MONTHS_SHORT = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
 const monthShort = (month: string) => MONTHS_SHORT[Number(month.slice(5, 7)) - 1] ?? "";
 
-export function StockWorkspace({ data, initial, form }: { data: StockOverview; initial: Record<string, string | undefined>; form: ReactNode }) {
-  const { today } = data;
+function useStockDetail<T>(source: StockOverview, active: boolean, path: string) {
+  const [result, setResult] = useState<{ source: StockOverview; value: T | null } | null>(null);
+  const value = result?.source === source ? result.value : undefined;
+  useEffect(() => {
+    if (!active || value !== undefined) return;
+    const controller = new AbortController();
+    fetch(path, { cache: "no-store", signal: controller.signal })
+      .then(async response => {
+        if (!response.ok) throw new Error();
+        const next: T = await response.json();
+        if (!controller.signal.aborted) setResult({ source, value: next });
+      })
+      .catch(() => { if (!controller.signal.aborted) setResult({ source, value: null }); });
+    return () => controller.abort();
+  }, [active, source, path, value]);
+  return { value, retry: () => setResult(null) };
+}
+
+export function StockWorkspace({ data: source, initial, form }: { data: StockOverview; initial: Record<string, string | undefined>; form: ReactNode }) {
+  const { today } = source;
   const [chosen, setView] = useState<View>(() => views.find(v => v.id === initial.view)?.id ?? "products");
   // Базовая версия: вид «Движения» — Pro (реестр функций); сохранённый выбор не стирается, показываем «Препараты».
   const canMoves = useCan("stockMovements");
   const view: View = !canMoves && chosen === "moves" ? "products" : chosen;
+  const history = useStockDetail<StockMove[]>(source, view === "moves" && source.moves === null, "/api/stock/movements");
+  const movements = source.moves ?? history.value;
   const shownViews = canMoves ? views : views.filter(item => item.id !== "moves");
   const [seg, setSeg] = useState<Segment>(() => segments.find(s => s.id === initial.seg)?.id ?? "all");
   const [q, setQ] = useState(initial.q ?? "");
@@ -130,6 +152,22 @@ export function StockWorkspace({ data, initial, form }: { data: StockOverview; i
   };
   useEffect(() => { if (initial.received) closeReceive(); }, [initial.received]);
   const query = useDeferredValue(q.trim());
+  const [traceRequested, setTraceRequested] = useState(false);
+  const hasLongTrace = source.batches.some(batch => batch.traceCount > batch.trace.length);
+  const trace = useStockDetail<TraceRow[]>(source, hasLongTrace && (traceRequested || !!query), "/api/stock/trace");
+  const data = useMemo(() => {
+    if (!trace.value) return source;
+    const byBatch = new Map<string, TraceRow[]>();
+    for (const row of trace.value) {
+      const group = byBatch.get(row.batchId);
+      if (group) group.push(row);
+      else byBatch.set(row.batchId, [row]);
+    }
+    return { ...source, batches: source.batches.map(batch => {
+      const rows = byBatch.get(batch.id) ?? [];
+      return { ...batch, trace: rows, traceCount: rows.length };
+    }) };
+  }, [source, trace.value]);
   const search = useRef<HTMLInputElement>(null);
 
   // Вид помнится на устройстве; адрес страницы хранит вид, сегмент, поиск и открытый препарат.
@@ -202,7 +240,7 @@ export function StockWorkspace({ data, initial, form }: { data: StockOverview; i
   const shownProducts = foundProducts.filter(p => productSegment(p, seg));
   const shownBatches = foundBatches.filter(b => batchSegment(today, productOf.get(b.productId), b, seg));
   const shownIds = new Set(shownBatches.map(b => b.id));
-  const shownMoves = data.moves.filter(m => (matches(m.name) || matches(m.series) || (m.client && matches(m.client)))
+  const shownMoves = (movements ?? []).filter(m => (matches(m.name) || matches(m.series) || (m.client && matches(m.client)))
     && (seg === "all" || data.batches.some(b => shownIds.has(b.id) && b.productId === m.productId && b.series === m.series)));
 
   // Просроченные партии — не запас: в «Остатке на складе» их нет, они названы отдельно (T3-06).
@@ -223,7 +261,7 @@ export function StockWorkspace({ data, initial, form }: { data: StockOverview; i
   const openProduct = open ? productOf.get(open) ?? null : null;
   const side = wide && view !== "moves";
   const reset = () => { setQ(""); setSeg("all"); };
-  const peek = openProduct && <ProductPeek p={openProduct} today={today} onClose={() => setOpen(null)} bare={!wide} />;
+  const peek = openProduct && <ProductPeek p={openProduct} today={today} onClose={() => setOpen(null)} bare={!wide} requestTrace={() => setTraceRequested(true)} traceFailed={trace.value === null} retryTrace={trace.retry} />;
 
   if (!data.batches.length) return <div className="cl-root st-root">
     <section className="card"><Empty icon="vial" title="Партий пока нет.">
@@ -286,7 +324,13 @@ export function StockWorkspace({ data, initial, form }: { data: StockOverview; i
 
     <div className="cl-body" data-peek={side && openProduct ? "" : undefined}>
       <section className="cl-main" aria-label="Склад" data-view={view}>
-        {(view === "products" ? shownProducts.length : view === "moves" ? shownMoves.length : shownBatches.length) === 0
+        {view === "moves" && !movements
+          ? history.value === null ? <p role="alert">Не удалось загрузить движения. <button className="btn btn-sm" onClick={history.retry}>Повторить</button></p>
+            : <p role="status">Загружаем движения…</p>
+          : query && hasLongTrace && !trace.value ? trace.value === null
+            ? <p role="alert">Не удалось загрузить историю партий. <button className="btn btn-sm" onClick={trace.retry}>Повторить</button></p>
+            : <p role="status">Ищем по истории партий…</p>
+          : (view === "products" ? shownProducts.length : view === "moves" ? shownMoves.length : shownBatches.length) === 0
           ? <Empty icon="search" title="Ничего не нашли." action={<button type="button" className="btn btn-sm" onClick={reset}>Сбросить отбор</button>}>
               Проверьте написание или выберите другой сегмент.</Empty>
           : view === "products" ? <ProductCards products={shownProducts} today={today} open={open} onOpen={setOpen} />
@@ -360,7 +404,7 @@ function BatchTable({ batches, today, open, onOpen }: { batches: StockBatch[]; t
               {b.quantity > 0 && <small>{left < 0 ? "срок истёк" : `через ${daysText(left)}`}</small>}</td>
             <td data-num=""><b>{qty(b.quantity)}</b> <span className="cl-muted">из {qty(b.received)}</span><Meter value={b.quantity} max={b.received} /></td>
             <td data-num="">{b.value ? sum(b.value) : <span className="cl-muted">—</span>}<small>по {sum(b.cost)}</small></td>
-            <td data-num="">{b.trace.length ? visitsText(b.trace.length) : <span className="cl-muted">—</span>}</td>
+            <td data-num="">{b.traceCount ? visitsText(b.traceCount) : <span className="cl-muted">—</span>}</td>
           </tr>;
         })}</tbody>
       </table>
@@ -413,13 +457,17 @@ function ExpiryView({ batches, today, onOpen }: { batches: StockBatch[]; today: 
 
 /* ---------- вид «Движения»: лента по дням ---------- */
 function MovesView({ moves }: { moves: StockMove[] }) {
+  const [open, setOpen] = useState(false);
+  const [limit, setLimit] = useState(100);
   const recent = moves.slice(0, 30), older = moves.slice(30);
   const row = (m: StockMove) => <Movement key={m.id} m={m} />;
   return <section className="card st-moves" aria-label="Движения по партиям">
     <p className="small muted st-moves-note"><Icon name="lock" />Записи не удаляются: ошибка исправляется обратной записью.</p>
     <DayGroups items={recent} dayLabel={dateText} countLabel={operationsText} row={row} />
-    {older.length > 0 && <details className="disclosure disclosure-quiet st-more"><summary>Раньше: ещё {older.length}</summary>
-      <DayGroups items={older} dayLabel={dateText} countLabel={operationsText} row={row} /></details>}
+    {older.length > 0 && <details className="disclosure disclosure-quiet st-more" onToggle={event => setOpen(event.currentTarget.open)}><summary>Раньше: ещё {older.length}</summary>
+      {(open || older.length <= 100) && <DayGroups items={older.slice(0, limit)} dayLabel={dateText} countLabel={operationsText} row={row} />}
+      <MoreRows remaining={open ? older.length - limit : 0} show={() => setLimit(limit + 100)} />
+    </details>}
   </section>;
 }
 
@@ -437,7 +485,7 @@ function Movement({ m }: { m: StockMove }) {
 }
 
 /* ---------- быстрый просмотр препарата ---------- */
-function ProductPeek({ p, today, onClose, bare }: { p: ProductView; today: string; onClose: () => void; bare?: boolean }) {
+function ProductPeek({ p, today, onClose, bare, requestTrace, traceFailed, retryTrace }: { p: ProductView; today: string; onClose: () => void; requestTrace: () => void; traceFailed: boolean; retryTrace: () => void; bare?: boolean }) {
   const st = statusText[p.status];
   const max = Math.max(1, ...p.monthly.map(m => m.qty));
   const year = p.monthly.reduce((a, m) => a + m.qty, 0);
@@ -489,16 +537,31 @@ function ProductPeek({ p, today, onClose, bare }: { p: ProductView; today: strin
           </div>
           <p className="small muted">До {dateText(b.expiry)} · {sum(b.cost)} за единицу{b.receivedOn ? ` · приход ${dateText(b.receivedOn)}` : ""}</p>
           <div className="st-pb-qty"><span>Осталось <b className="num">{qty(b.quantity)}</b> из {qty(b.received)} · {p.unit}{b.received > b.quantity && <> · списано {qty(b.received - b.quantity)}</>}</span><Meter value={b.quantity} max={b.received} /></div>
-          {b.trace.length > 0 ? <details className="st-trace">
-            <summary>Кому введена · {visitsText(b.trace.length)}</summary>
-            <ul>{b.trace.map(t => <li key={t.visitId}>
-              <span className="nowrap">{dateShort(t.day)}</span>
-              <Link prefetch={false} href={`/cabinet/clients/${t.clientId}`}>{t.client}</Link>
-              <b className="num">{qty(t.qty)} {unitOf(t.qty, p.unit)}</b>
-            </li>)}</ul>
-          </details> : <p className="small muted">Ещё никому не вводилась.</p>}
+          {b.traceCount > 0 ? <BatchTrace b={b} unit={p.unit} requestTrace={requestTrace} traceFailed={traceFailed} retryTrace={retryTrace} /> : <p className="small muted">Ещё никому не вводилась.</p>}
         </li>;
       })}</ul>
     </section>
   </div>;
+}
+
+function BatchTrace({ b, unit, requestTrace, traceFailed, retryTrace }: {
+  b: StockBatch; unit: string; requestTrace: () => void; traceFailed: boolean; retryTrace: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [limit, setLimit] = useState(100);
+  return <details className="st-trace" onToggle={event => {
+    setOpen(event.currentTarget.open);
+    if (event.currentTarget.open && !b.trace.length) requestTrace();
+  }}>
+    <summary>Кому введена · {visitsText(b.traceCount)}</summary>
+    {!b.trace.length && (traceFailed
+      ? <button type="button" className="btn btn-sm" onClick={retryTrace}>Повторить загрузку</button>
+      : <p role="status">Загружаем историю партии…</p>)}
+    <ul>{(b.traceCount <= 100 || open ? b.trace.slice(0, limit) : []).map(t => <li key={t.visitId}>
+      <span className="nowrap">{dateShort(t.day)}</span>
+      <Link prefetch={false} href={`/cabinet/clients/${t.clientId}`}>{t.client}</Link>
+      <b className="num">{qty(t.qty)} {unitOf(t.qty, unit)}</b>
+    </li>)}</ul>
+    <MoreRows remaining={open ? b.trace.length - limit : 0} show={() => setLimit(limit + 100)} />
+  </details>;
 }

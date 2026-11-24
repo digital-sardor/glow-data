@@ -9,7 +9,7 @@ const visitsPerClient = 12;
 const visitCount = clientCount * visitsPerClient;
 
 export async function seedBenchmarkCabinet(inCabinet) {
-  return inCabinet(async sql => {
+  await inCabinet(async sql => {
     // Свежие массовые вставки ещё не попали в статистику. Этот режим нужен только при заполнении.
     await sql`set local enable_nestloop = off`;
     const [{ day }] = await sql`select glow.business_date()::text as day`;
@@ -65,6 +65,8 @@ export async function seedBenchmarkCabinet(inCabinet) {
       (max(visited_on) - min(visited_on))::int as span from glow.visits`;
     assert.deepEqual(counts, { clients: clientCount, visits: visitCount, span: 1091 });
   });
+  // Обновляем оценки после фиксации всей выборки, до любого браузерного сценария.
+  query("analyze glow.clients; analyze glow.appointments; analyze glow.visits; analyze glow.charges; analyze glow.stock_movements; analyze glow.payments;");
 }
 
 const routes = [
@@ -148,8 +150,6 @@ async function profileStock(inCabinet) {
 export async function benchmarkDemoCabinet({ explain = false, sqlOnly = false } = {}) {
   await withTestCabinet("demo-speed", async user => {
     await seedBenchmarkCabinet(user.inCabinet);
-    // Статистика нужна после массовой вставки. Строки других кабинетов остаются без изменений.
-    query("analyze glow.clients; analyze glow.appointments; analyze glow.visits; analyze glow.charges; analyze glow.stock_movements; analyze glow.payments;");
     console.log(`Большой кабинет: ${clientCount} клиентов, ${visitCount} визитов, 1092 дня.`);
     if (explain || sqlOnly) {
       await explainClients(user.inCabinet);

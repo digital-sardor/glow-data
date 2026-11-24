@@ -43,7 +43,15 @@ if (process.env.PERF_SHOTS) {
   for (const width of [375, 1440]) {
     await p.setViewportSize({ width, height: width === 375 ? 812 : 900 });
     for (const [index, [, path]] of routes.entries()) {
-      await p.goto(base + path, { waitUntil: 'networkidle' });
+      const response = await p.goto(base + path, { waitUntil: 'networkidle' });
+      assert.equal(response.status(), 200);
+      await p.locator('main h1').first().waitFor();
+      // A streamed Suspense boundary can still show its fallback after the network is quiet.
+      await p.locator('.skel:visible').first().waitFor({ state: 'hidden' });
+      await p.waitForFunction(() => ![...document.querySelectorAll('.an-switch [aria-busy=true]')].some(node => {
+        const box = node.getBoundingClientRect();
+        return box.width > 0 && box.height > 0 && box.bottom > 0 && box.top < innerHeight;
+      }));
       await p.evaluate(() => document.fonts.ready);
       await p.screenshot({ path: join(process.env.PERF_SHOTS, width + '-' + index + '.png'), animations: 'disabled' });
     }

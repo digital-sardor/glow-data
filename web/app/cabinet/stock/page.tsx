@@ -16,7 +16,7 @@ import { receiveBatch } from "../visit-actions";
 async function StockPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
   const initial = Object.fromEntries(Object.entries(params).map(([key, value]) => [key, Array.isArray(value) ? value[0] : value]));
-  const data = await cabinet(async sql => stockOverview(sql, (await businessClock(sql)).day));
+  const data = await cabinet(async sql => stockOverview(sql, (await businessClock(sql)).day, initial.view === "moves" && await can("stockMovements", sql)));
   const receive = typeof initial.receive === "string" ? initial.receive.slice(0, 160) : "";
   const known = data.productNames.find(product => product.name === receive);
 

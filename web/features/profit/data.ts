@@ -1,7 +1,6 @@
 import { cache } from "react";
 import type { TransactionSql } from "postgres";
 import { businessClock, cabinet, validDay } from "../../lib/practice";
-import { totalsFor } from "../../lib/balances";
 import { workCalendar } from "./calendar";
 
 export function bounds(month: string) {
@@ -15,26 +14,26 @@ export function bounds(month: string) {
 export async function serviceRates(sql: TransactionSql, first: string, last: string) {
   // Основная услуга визита получает его фактические начисления и стоимость препарата.
   return sql<{ name: string; amount: string; net: string; minutes: number; hourly: string }[]>`
-    with selected as materialized (
-      select v.id,a.service_id,a.duration_minutes from glow.visits v
-      left join glow.appointments a on a.id=v.appointment_id where v.visited_on between ${first} and ${last}
-    ), earned as (
-      select c.visit_id,sum(c.amount_sum) as amount,
-        (array_agg(c.service_id order by c.recorded_on,c.id)
-          filter(where c.reversal_of is null and c.service_id is not null))[1] as service_id
-      from selected v join glow.charges c on c.visit_id=v.id where c.recorded_on<=${last} group by c.visit_id
-    ), spent as (
-      select m.visit_id,sum(-m.amount_delta_sum) as cost from selected v
-      join glow.stock_movements m on m.visit_id=v.id where m.recorded_on<=${last} group by m.visit_id
+    with selected as (
+      select v.id,a.service_id,a.duration_minutes from glow.visits v left join glow.appointments a on a.id=v.appointment_id
+      where v.visited_on between ${first} and ${last}
     ), cases as (
       select s.id as service_id,coalesce(v.duration_minutes,s.minutes) as minutes,
         coalesce(e.amount,0) as amount,coalesce(x.cost,0) as cost
-      from selected v left join earned e on e.visit_id=v.id left join spent x on x.visit_id=v.id
+      from selected v
+      left join lateral (
+        select sum(c.amount_sum) as amount,(array_agg(c.service_id order by c.recorded_on,c.id)
+          filter(where c.reversal_of is null and c.service_id is not null))[1] as service_id
+        from glow.charges c where c.visit_id=v.id and c.recorded_on<=${last}
+      ) e on true
+      left join lateral (
+        select sum(-m.amount_delta_sum) as cost from glow.stock_movements m where m.visit_id=v.id and m.recorded_on<=${last}
+      ) x on true
       join glow.services s on s.id=coalesce(e.service_id,v.service_id)
     )
     select s.name,sum(amount)::text as amount,sum(amount-cost)::text as net,
-      sum(c.minutes)::int as minutes, round(sum(amount-cost)*60/sum(c.minutes))::text as hourly
-    from cases c join glow.services s on s.id=c.service_id where c.minutes > 0
+      sum(c.minutes)::int as minutes,round(sum(amount-cost)*60/sum(c.minutes))::text as hourly
+    from cases c join glow.services s on s.id=c.service_id where c.minutes>0
     group by s.id order by round(sum(amount-cost)*60/sum(c.minutes)) desc,s.name`;
 }
 
@@ -51,7 +50,11 @@ async function report(sql: TransactionSql, month: string, clock: { day: string; 
   const calendar = await workCalendar(sql, month);
   const dates = calendar.map((d) => d.day);
   await sql`select glow.post_expenses(${first},${dates}::date[],${asOf})`;
-  const summary = await totalsFor(sql, null, first, asOf);
+  // Profit uses turnover in this period only. Closing client balances are separate financial KPIs.
+  const [summary] = await sql`select
+    (select coalesce(sum(amount_sum),0) from glow.charges where recorded_on between ${first} and ${asOf}) as revenue,
+    (select coalesce(sum(-amount_delta_sum),0) from glow.stock_movements
+      where visit_id is not null and recorded_on between ${first} and ${asOf}) as costs`;
   const [op] = await sql`select coalesce(sum(amount_sum),0) as total,
     coalesce(sum(amount_sum) filter(where fixed),0) as fixed from glow.expenses where recorded_on between ${first} and ${asOf}`;
   const [plan] =

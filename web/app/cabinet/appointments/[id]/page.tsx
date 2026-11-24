@@ -44,12 +44,15 @@ async function AppointmentPage({ params }: { params: Promise<{ id: string }> }) 
       left join glow.services s on s.id = coalesce(a.service_id, p.service_id)
       left join glow.visits v on v.appointment_id = a.id where a.id = ${id}`;
     if (!appointment) notFound();
-    const history = await visitHistory(sql, appointment.client_id, null, appointment.day, 2);
+    const [history, currentVisits, photos, balance] = await Promise.all([
+      visitHistory(sql, appointment.client_id, null, appointment.day, 2),
+      appointment.visit ? visitHistory(sql, appointment.client_id, appointment.visit) : [],
+      sql<Photo[]>`select id, kind, angle from glow.photos
+        where appointment_id = ${id} and uploaded_at is not null order by created_at, id`,
+      clientBalance(sql, appointment.client_id),
+    ]);
     const last = history.find(item => item.id !== appointment.visit);
-    const current = appointment.visit ? (await visitHistory(sql, appointment.client_id, appointment.visit))[0] : null;
-    const photos = await sql<Photo[]>`select id, kind, angle from glow.photos
-      where appointment_id = ${id} and uploaded_at is not null order by created_at, id`;
-    const balance = await clientBalance(sql, appointment.client_id);
+    const current = currentVisits[0] ?? null;
     const visitDay = appointment.day < appointment.today ? appointment.day : appointment.today;
     const pricedServices = !current && appointment.status === "booked"
       ? (await bookingCatalog(sql, visitDay)).filter(item => item.priced).map(item => item.name.toLowerCase()) : [];

@@ -11,7 +11,7 @@ import { Empty, FitMoney, Icon, Notice, PageHeader, Section, Tag } from "../../.
 import { ValueBars } from "../../../components/ui/charts";
 import { Skeleton } from "../../../components/ui/skeleton";
 import { Tabs } from "../../../components/ui/tabs";
-import { ChartSwitch, Columns, Heat } from "../../../components/analytics/charts";
+import { ChartSwitch, Columns, Heat } from "../../../components/analytics/chart-switch";
 import { PeriodPicker, RememberPeriod, RestorePeriod } from "../finances/period-picker";
 import { notFound } from "next/navigation";
 import { cleanPeriodQuery, PREF, readPrefs } from "../../../lib/prefs";

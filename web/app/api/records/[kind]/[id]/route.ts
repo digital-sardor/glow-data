@@ -9,15 +9,17 @@ export async function GET(request: Request, context: { params: Promise<{ kind: s
   if (!/^[a-f\d]{8}(-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(id)) return missing();
   const url = new URL(request.url);
   if (kind === "photos") {
+    const thumbnail = url.searchParams.get("size") === "thumb";
+    const unsigned = !url.search || (thumbnail && url.searchParams.size === 1);
     const photo = await inCabinet(async (sql, _account, session) => {
       const [row] = await sql`select object_key from glow.photos where id = ${id} and uploaded_at is not null`;
       if (!row) return null;
-      if (!url.search) return { location: url.pathname + "?" + photoQuery(id, session) };
+      if (unsigned) return { location: url.pathname + "?" + photoQuery(id, session, thumbnail) };
       if (validPhotoQuery(id, url.searchParams, session)) return { key: String(row.object_key) };
       return null;
     });
     if (photo?.location) return new Response(null, { status: 307, headers: { ...headers, Location: photo.location } });
-    if (photo?.key) return await readPhoto(photo.key) ?? missing();
+    if (photo?.key) return await readPhoto(photo.key, thumbnail) ?? missing();
     return missing();
   }
 

@@ -1,5 +1,4 @@
 import { createHash, randomBytes } from "node:crypto";
-import { channel } from "node:diagnostics_channel";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { cache } from "react";
 import { cookies } from "next/headers";
@@ -48,15 +47,11 @@ type PageTransaction = { sql: TransactionSql; account: { email: string }; token:
 // get a new cell. Session identity always comes from the cookie and the database.
 const sessionReads = cache(() => new Map<string, Promise<Account | undefined>>());
 const pageTransaction = new AsyncLocalStorage<PageTransaction>();
-// Optional local counters carry no request or account data.
-const transactionEvent = channel("glow.cabinet.transaction");
-const lookupEvent = channel("glow.cabinet.session-lookup");
 
 function sessionAccount(sql: TransactionSql, token: string) {
   const accounts = sessionReads();
   let pending = accounts.get(token);
   if (!pending) {
-    if (lookupEvent.hasSubscribers) lookupEvent.publish(null);
     pending = sql<Account[]>`select a.email, a.cabinet_id from glow.sessions s
       join glow.accounts a on a.id = s.account_id
       where s.digest = ${digest(token)} and s.expires_at > now()`.then(rows => rows[0]);
@@ -71,7 +66,6 @@ export async function inCabinet<T>(read: CabinetRead<T>): Promise<T | null> {
   const token = (await cookies()).get(cookieName)?.value;
   if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
   return await db().begin(async sql => {
-    if (transactionEvent.hasSubscribers) transactionEvent.publish(null);
     const account = await sessionAccount(sql, token);
     if (!account) return null;
     await sql`select set_config('glow.cabinet_id', ${account.cabinet_id}, true)`;

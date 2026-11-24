@@ -45,7 +45,7 @@ export function BeforeAfter({ pairs }: { pairs: PhotoPair[] }) {
     {pairs.length > 1 && <div className="cl-ba-pick" role="group" aria-label="Визит для сравнения">
       {pairs.map((item, i) => <button key={item.day + item.before.id} type="button" className="cl-ba-thumb" aria-pressed={i === index}
         onClick={() => { setIndex(i); setPos(50); }} aria-label={`Сравнить ${dateText(item.day)}`}>
-        <img src={src(item.after.id)} alt="" loading="lazy" decoding="async" />
+        <img src={src(item.after.id) + "?size=thumb"} alt="" loading="lazy" decoding="async" />
         <span>{dateShort(item.day)}</span>
       </button>)}
     </div>}

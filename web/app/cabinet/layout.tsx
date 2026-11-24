@@ -23,8 +23,7 @@ export default async function CabinetLayout({ children }: { children: ReactNode 
     const activeClients = accessFor("growthTools", tier) === "open";
     const [[counts], steps, profile] = await Promise.all([
       sql<{ today: number; clients: number }[]>`select
-      (select count(*) from glow.appointments_in_period(glow.business_date(),glow.business_date()) d
-        join glow.appointments a on a.id=d.appointment_id where a.status='booked')::int as today,
+      (select count(*) from glow.scheduled_rows(glow.business_date(),glow.business_date()) where status='booked')::int as today,
       (select count(*) from glow.clients ${activeClients ? sql`where archived_at is null` : sql``})::int as clients`,
       firstSteps(sql, prefs.get(PREF.financesSeen) === "1"), profileOf(sql),
     ]);

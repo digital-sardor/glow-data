@@ -20,8 +20,9 @@ async function ClientsPage({ searchParams }: { searchParams: Promise<Record<stri
   const data = await cabinet(async sql => {
     const clock = await businessClock(sql);
     const archive = await can("growthTools", sql);
+    const summaries = clientSummaries(sql, clock.day, null, archive);
     const [clients, pulse, tags] = await Promise.all([
-      clientSummaries(sql, clock.day, null, archive), clientPulse(sql, clock.day, archive), cabinetTags(sql, archive),
+      summaries, clientPulse(sql, clock.day, archive, summaries), cabinetTags(sql, archive),
     ]);
     return { clock, archive, clients, pulse, tags };
   });

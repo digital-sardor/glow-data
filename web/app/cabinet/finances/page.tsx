@@ -179,7 +179,8 @@ async function loadFinanceBody({ page, state, cmp, client, blank, today }: { pag
   };
   const data = await cabinet(async sql => {
     const [totals, previous, months, nowDays, cmpDays, losses] = await Promise.all([
-      totalsFor(sql, client, state.from, state.to),
+      sql<(Totals & { balances: { id: string; name: string; balance: string }[] })[]>`
+        select * from glow.finance_snapshot(${state.from},${state.to},${client},true)`.then(([row]) => row),
       cmp ? totalsFor(sql, client, cmp.from, cmp.to) : null,
       monthly(sql, client, state.to, state.to),
       dailyFor(sql, client, state),
@@ -203,14 +204,7 @@ async function loadFinanceBody({ page, state, cmp, client, blank, today }: { pag
         from glow.charges c left join glow.services s on s.id = c.service_id
         where c.recorded_on between ${state.from} and ${state.to} and (${client}::uuid is null or c.client_id = ${client})
         group by 1 having sum(c.amount_sum) > 0 order by sum(c.amount_sum) desc`,
-      balances: await sql<{ id: string; name: string; balance: string }[]>`
-        with e as (
-          select client_id, case kind when 'receipt' then amount_sum else -amount_sum end as v from glow.payments where recorded_on <= ${state.to}
-          union all select client_id, -amount_sum from glow.charges where recorded_on <= ${state.to}
-        )
-        select c.id, c.name, sum(e.v)::text as balance from e join glow.clients c on c.id = e.client_id
-        where (${client}::uuid is null or c.id = ${client})
-        group by c.id, c.name having sum(e.v) <> 0 order by sum(e.v)`,
+      balances: totals.balances,
       operations: await sql<{ id: string; day: string; name: string; client_id: string; kind: string; reversal: boolean; method: keyof typeof paymentMethods; amount: string }[]>`
         select p.id, p.recorded_on::text as day, c.name, c.id as client_id, p.kind, p.reversal_of is not null as reversal, p.method, p.amount_sum::text as amount
         from glow.payments p join glow.clients c on c.id = p.client_id

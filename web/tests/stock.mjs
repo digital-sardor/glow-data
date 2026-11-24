@@ -122,8 +122,25 @@ try {
   for (const view of ["batches", "expiry"]) { await openTestPage(page, `/cabinet/stock?view=${view}`); await checkMobile(page, `stock-${view}-440`); }
 
   // Изоляция: второй кабинет не видит препарат первого ни на экране, ни поиском.
+  const historyPath = "/api/stock/movements";
+  const mine = await context.request.get(historyPath);
+  assert.equal(mine.status(), 200);
+  assert.match(mine.headers()["cache-control"], /no-store/);
+  assert.ok((await mine.json()).some(row => row.series === "TST-001"));
   await context.clearCookies();
+  assert.equal((await context.request.get("/api/stock/trace")).status(), 404);
+  assert.equal((await context.request.get(historyPath)).status(), 404);
   await authenticate(page, users[1]);
+  const emptyHistory = await context.request.get(historyPath);
+  assert.equal(emptyHistory.status(), 200);
+  assert.deepEqual(await emptyHistory.json(), []);
+  const emptyTrace = await context.request.get("/api/stock/trace");
+  assert.equal(emptyTrace.status(), 200);
+  assert.match(emptyTrace.headers()["cache-control"], /no-store/);
+  assert.deepEqual(await emptyTrace.json(), []);
+  query(`insert into glow.cabinet_prefs (cabinet_id,key,value) select cabinet_id,'cabinet-tier','basic'
+    from glow.accounts where email='${users[1].email}' on conflict(cabinet_id,key) do update set value=excluded.value`);
+  assert.equal((await context.request.get(historyPath)).status(), 404);
   await openTestPage(page, "/cabinet/stock?q=Тестовый");
   await page.getByText("Партий пока нет.").waitFor();
   assert.equal(await page.getByText("Тестовый филлер 1 мл").count(), 0, "чужой препарат не виден");

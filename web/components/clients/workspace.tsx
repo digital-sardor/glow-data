@@ -1,5 +1,7 @@
 "use client";
 
+import { MoreRows } from "../ui/more-rows";
+
 import "./clients.css";
 import Link from "next/link";
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
@@ -469,11 +471,11 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
               onPick={toggle} onPickAll={ids => setPicked(current => ids.every(id => current.has(id)) ? new Set() : new Set(ids))}
               onRow={rowClick} />
             {/* Таблица уже 620 px превращается в карточки (DESIGN.md). */}
-            <div className="cl-table-fallback"><ClientCards groups={grouped} seg={state.seg} open={open} selecting={selecting} picked={picked} onRow={rowClick} /></div>
+            <div className="cl-table-fallback"><ClientCards pageSize={shown.length > 100 ? 50 : undefined} groups={grouped} seg={state.seg} open={open} selecting={selecting} picked={picked} onRow={rowClick} /></div>
           </>
           : view === "board" ? <ClientBoard clients={shown} />
           : view === "gallery" ? <ClientGallery clients={shown} />
-          : <ClientCards pageSize={wide ? 15 : undefined} groups={grouped} seg={state.seg} open={shownId} selecting={selecting} picked={picked} onRow={rowClick} />}
+          : <ClientCards pageSize={wide ? 15 : shown.length > 100 ? 50 : undefined} groups={grouped} seg={state.seg} open={shownId} selecting={selecting} picked={picked} onRow={rowClick} />}
       </section>
       {peekMode === "side" && openClient && <aside className="cl-aside" aria-label={`Клиент: ${openClient.name}`}>
         <ClientPeek c={openClient} />
@@ -622,9 +624,8 @@ function ClientCards({ groups, seg, open, selecting, picked, onRow, pageSize }: 
       </Link>
     </li>)}</ul>
   </div>)}
-    {pageSize && limit < total && <button type="button" className="btn btn-secondary" onClick={() => setLimit(limit + pageSize)}>
-      Показать ещё {Math.min(total - limit, pageSize)}
-    </button>}
+    {pageSize && <MoreRows remaining={total - limit} step={pageSize} automatic={pageSize !== 15}
+      show={() => setLimit(limit + pageSize)} />}
   </div>;
 }
 
@@ -634,6 +635,8 @@ function ClientTable({ rows, state, sort, open, selecting, picked, onSort, onPic
   selecting: boolean; picked: Set<string>; onSort: (id: Sort) => void; onPick: (id: string) => void;
   onPickAll: (ids: string[]) => void; onRow: (event: MouseEvent, id: string) => void;
 }) {
+  const [limit, setLimit] = useState(100);
+  let remaining = limit;
   const cols = columns.filter(col => state.cols.includes(col.id));
   const all = rows.flatMap(group => group.rows.map(c => c.id));
   const allPicked = all.length > 0 && all.every(id => picked.has(id));
@@ -668,9 +671,13 @@ function ClientTable({ rows, state, sort, open, selecting, picked, onSort, onPic
           </th>;
         })}
       </tr></thead>
-      {rows.map(group => <tbody key={group.key}>
+      {rows.map(group => {
+        const visible = group.rows.slice(0, remaining);
+        remaining -= visible.length;
+        if (!visible.length) return null;
+        return <tbody key={group.key}>
         {group.label && <tr className="cl-tr-group"><th colSpan={cols.length + 1 + (selecting ? 1 : 0)} scope="rowgroup">{group.label}<span className="count">{group.rows.length}</span></th></tr>}
-        {group.rows.map(c => <tr key={c.id} aria-selected={open === c.id || undefined} data-picked={picked.has(c.id) || undefined}>
+        {visible.map(c => <tr key={c.id} aria-selected={open === c.id || undefined} data-picked={picked.has(c.id) || undefined}>
           {selecting && <td className="cl-td-check"><input type="checkbox" aria-label={`Выбрать: ${c.name}`} checked={picked.has(c.id)} onChange={() => onPick(c.id)} /></td>}
           <th scope="row" className="cl-td-name">
             <Link prefetch={false} href={`/cabinet/clients/${c.id}`} onClick={event => onRow(event, c.id)}>
@@ -680,13 +687,15 @@ function ClientTable({ rows, state, sort, open, selecting, picked, onSort, onPic
           </th>
           {cols.map(col => <td key={col.id} data-num={"num" in col || undefined}>{cell(c, col.id)}</td>)}
         </tr>)}
-      </tbody>)}
+      </tbody>; })}
     </table>
+    <MoreRows remaining={all.length-limit} show={() => setLimit(limit+100)} />
   </div>;
 }
 
 /* ---------- вид «Доска» ---------- */
 function ClientBoard({ clients }: { clients: ClientSummary[] }) {
+  const [limits, setLimits] = useState<Partial<Record<ClientStatus,number>>>({});
   return <div className="cl-board">
     {statusOrder.map(status => {
       const rows = clients.filter(c => c.status === status);
@@ -695,7 +704,7 @@ function ClientBoard({ clients }: { clients: ClientSummary[] }) {
           <span className="cl-lane-title"><i className="cl-dot" data-status={status} />{statusLabels[status]}<span className="count">{rows.length}</span></span>
           <small>{statusHints[status]}</small>
         </header>
-        {rows.length ? <ul className="cl-lane-list">{rows.map(c => <li key={c.id}>
+        {rows.length ? <ul className="cl-lane-list">{rows.slice(0,limits[status] ?? 100).map(c => <li key={c.id}>
           <Link className="cl-bcard" prefetch={false} href={`/cabinet/clients/${c.id}`}>
             <span className="cl-bcard-top"><Avatar name={c.name} size="sm" /><b>{c.name}</b><Flags c={c} /></span>
             <span className="cl-bcard-line">{status === "due" || status === "lost" ? rhythmText(c.interval, c.daysSince)
@@ -704,7 +713,9 @@ function ClientBoard({ clients }: { clients: ClientSummary[] }) {
             {status === "course" && c.planTotal ? <span className="cl-progress" aria-hidden="true"><i style={{ width: `${Math.round(100 * (c.planDone ?? 0) / c.planTotal)}%` }} /></span> : null}
             {(Number(c.balance) !== 0 || c.tags.length > 0) && <span className="cl-bcard-foot"><BalanceTag value={c.balance} />{c.tags.slice(0, 2).map(tag => <span key={tag} className="cl-tag">{tag}</span>)}</span>}
           </Link>
-        </li>)}</ul> : <p className="cl-lane-empty">Пока никого</p>}
+        </li>)}
+          {rows.length > (limits[status] ?? 100) && <li><MoreRows remaining={rows.length-(limits[status] ?? 100)} show={() => setLimits(prev => ({ ...prev, [status]: (prev[status] ?? 100)+100 }))} /></li>}
+        </ul> : <p className="cl-lane-empty">Пока никого</p>}
       </section>;
     })}
   </div>;
@@ -712,19 +723,21 @@ function ClientBoard({ clients }: { clients: ClientSummary[] }) {
 
 /* ---------- вид «До и после» ---------- */
 function ClientGallery({ clients }: { clients: ClientSummary[] }) {
+  const [limit, setLimit] = useState(100);
   const withPhotos = clients.filter(c => c.photoBefore && c.photoAfter).sort((a, b) => (b.photoDay ?? "").localeCompare(a.photoDay ?? ""));
   const without = clients.length - withPhotos.length;
   if (!withPhotos.length) return <Empty icon="camera" title="Пар фото «до и после» пока нет.">Пара появится, когда на приёме снимут фото до и после.</Empty>;
   return <div className="stack">
-    <ul className="cl-gallery">{withPhotos.map(c => <li key={c.id}>
+    <ul className="cl-gallery">{withPhotos.slice(0,limit).map(c => <li key={c.id}>
       <Link className="cl-gcard" prefetch={false} href={`/cabinet/clients/${c.id}#photos`}>
         <span className="cl-gpair">
-          <span className="cl-gimg"><img src={`/api/records/photos/${c.photoBefore}`} alt="" loading="lazy" decoding="async" /><em>До</em></span>
-          <span className="cl-gimg"><img src={`/api/records/photos/${c.photoAfter}`} alt="" loading="lazy" decoding="async" /><em>После</em></span>
+          <span className="cl-gimg"><img src={`/api/records/photos/${c.photoBefore}?size=thumb`} alt="" loading="lazy" decoding="async" /><em>До</em></span>
+          <span className="cl-gimg"><img src={`/api/records/photos/${c.photoAfter}?size=thumb`} alt="" loading="lazy" decoding="async" /><em>После</em></span>
         </span>
         <span className="cl-gmeta"><b>{c.name}</b><small>{c.photoDay && dateText(c.photoDay)}{c.photoAngle ? ` · ${c.photoAngle}` : ""}{c.lastService ? ` · ${c.lastService}` : ""}</small></span>
       </Link>
     </li>)}</ul>
+    <MoreRows remaining={withPhotos.length-limit} show={() => setLimit(limit+100)} />
     {without > 0 && <p className="cl-muted">Ещё у {clientsText(without)} нет пары фото «до и после».</p>}
   </div>;
 }
@@ -777,8 +790,8 @@ function ClientPeek({ c, onClose }: { c: ClientSummary; onClose?: () => void }) 
       {c.birthday && <li><Icon name="sparkle" /><span>День рождения {dateText("2000" + c.birthday.slice(4)).replace(/ 2000$/, "")}{c.birthdayIn !== null && c.birthdayIn <= 30 ? ` · ${inText(c.birthdayIn)}` : ""}</span></li>}
     </ul>
     {c.photoBefore && c.photoAfter && <div className="cl-gpair cl-peek-photos">
-      <span className="cl-gimg"><img src={`/api/records/photos/${c.photoBefore}`} alt="Фото до" loading="lazy" /><em>До</em></span>
-      <span className="cl-gimg"><img src={`/api/records/photos/${c.photoAfter}`} alt="Фото после" loading="lazy" /><em>После</em></span>
+      <span className="cl-gimg"><img src={`/api/records/photos/${c.photoBefore}?size=thumb`} alt="Фото до" loading="lazy" /><em>До</em></span>
+      <span className="cl-gimg"><img src={`/api/records/photos/${c.photoAfter}?size=thumb`} alt="Фото после" loading="lazy" /><em>После</em></span>
     </div>}
     {c.pinned && <p className="cl-pinned"><Icon name="edit" />{c.pinned}</p>}
     {c.tags.length > 0 && <div className="cl-row-tags">{c.tags.map(tag => <span key={tag} className="cl-tag">{tag}</span>)}</div>}

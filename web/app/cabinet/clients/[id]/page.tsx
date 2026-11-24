@@ -1,3 +1,4 @@
+import { readFields } from "../../../../lib/read-fields";
 import { loadCabinetPage } from "../../../../lib/session";
 import { readHealth } from "../../../../features/medical/health-data";
 import styles from "./client-tools.module.css";
@@ -67,29 +68,33 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
     const clock = await businessClock(sql);
     const [summary] = await clientSummaries(sql, clock.day, id);
     if (!summary) notFound();
-    return {
-      clock, summary, allergies: await can("healthForm", sql) ? (await readHealth(sql, id))?.allergies : null, rules: await can("schedule", sql) ? await workHours(undefined, undefined, sql) : null,
-      tags: await cabinetTags(sql),
-      notes: await clientNotes(sql, id),
-      plans: await plansFor(sql, id),
-      reliability: await can("clientReliability", sql) ? await reliability(sql, id) : null,
-      balance: await clientBalance(sql, id),
-      refundable: Number((await sql`select glow.refundable_sum(${id}) as amount`)[0].amount),
-      entries: await clientEntries(sql, id),
-      history: await visitHistory(sql, id),
-      unlinkedPhotos: await sql<(Photo & { day: string })[]>`
+    const [health, schedule, withReliability] = await Promise.all([
+      can("healthForm", sql), can("schedule", sql), can("clientReliability", sql),
+    ]);
+    return readFields({
+      clock, summary, allergies: health ? readHealth(sql, id).then(row => row?.allergies) : null,
+      rules: schedule ? workHours(undefined, undefined, sql) : null,
+      tags: cabinetTags(sql),
+      notes: clientNotes(sql, id),
+      plans: plansFor(sql, id),
+      reliability: withReliability ? reliability(sql, id) : null,
+      balance: clientBalance(sql, id),
+      refundable: sql`select glow.refundable_sum(${id}) as amount`.then(([row]) => Number(row.amount)),
+      entries: clientEntries(sql, id),
+      history: visitHistory(sql, id),
+      unlinkedPhotos: sql<(Photo & { day: string })[]>`
         select id, kind, angle, (created_at at time zone 'Asia/Tashkent')::date::text as day from glow.photos where client_id = ${id}
           and visit_id is null and appointment_id is null and uploaded_at is not null order by created_at`,
-      appointments: await sql<{ id: string; day: string; time: string; service: string | null; visit: string | null; status: string }[]>`
+      appointments: sql<{ id: string; day: string; time: string; service: string | null; visit: string | null; status: string }[]>`
         select a.id, a.scheduled_on::text as day, to_char(a.scheduled_at, 'HH24:MI') as time, s.name as service, v.id as visit, a.status
         from glow.appointments a left join glow.services s on a.service_id = s.id
         left join glow.visits v on v.appointment_id = a.id
         where a.client_id = ${id} order by a.scheduled_on desc, a.scheduled_at desc`,
-      agreements: await sql<{ id: string; note: string; from: string | null; to: string | null; done: boolean; created: string; resolved: string | null }[]>`
+      agreements: sql<{ id: string; note: string; from: string | null; to: string | null; done: boolean; created: string; resolved: string | null }[]>`
         select id, note, window_from::text as "from", window_to::text as "to", resolved_on is not null as done,
           created_on::text as created, resolved_on::text as resolved
         from glow.agreements where client_id = ${id} order by created_on desc, id`,
-    };
+    });
   });
 
   const c = data.summary;
