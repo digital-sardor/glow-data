@@ -140,7 +140,15 @@ try {
   assert.deepEqual(await emptyTrace.json(), []);
   query(`insert into glow.cabinet_prefs (cabinet_id,key,value) select cabinet_id,'cabinet-tier','basic'
     from glow.accounts where email='${users[1].email}' on conflict(cabinet_id,key) do update set value=excluded.value`);
+  // Регистрация создаёт подписку. Старая настройка не перекрывает её версию.
+  assert.equal((await context.request.get(historyPath)).status(), 200);
+  const setSubscriptionTier = tier => query(`update admin.subscriptions set tier='${tier}'
+    where cabinet_id=(select cabinet_id from glow.accounts where email='${users[1].email}')
+    returning tier`);
+  assert.equal(setSubscriptionTier("basic"), "basic");
   assert.equal((await context.request.get(historyPath)).status(), 404);
+  assert.equal(setSubscriptionTier("pro"), "pro");
+  assert.equal((await context.request.get(historyPath)).status(), 200);
   await openTestPage(page, "/cabinet/stock?q=Тестовый");
   await page.getByText("Партий пока нет.").waitFor();
   assert.equal(await page.getByText("Тестовый филлер 1 мл").count(), 0, "чужой препарат не виден");

@@ -24,6 +24,10 @@ await withTestCabinet("core", async user => {
     const failures = [];
     page.on("pageerror", error => failures.push(error.message));
     await authenticate(page, user, false);
+    // Этот кабинет создан без подписки. API должен брать версию из настроек
+    // и перечитывать её после переключения в том же браузере.
+    const historyStatus = async () => (await context.request.get("/api/stock/movements")).status();
+    assert.equal(await historyStatus(), 200);
     await page.goto("/cabinet#quick-appointment");
     // Без графика — ближайшие 15 минут (F, 24.11: пустое время ломало быструю запись в кабинете без графика).
     assert.match(await page.getByRole("dialog").getByLabel("Время записи").inputValue(), /^([01]\d|2[0-3]):(00|15|30|45)$/);
@@ -31,8 +35,12 @@ await withTestCabinet("core", async user => {
     await page.getByRole("button", { name: "Профиль и настройки" }).filter({ visible: true }).first().click();
     const sheet = page.getByRole("dialog", { name: "Профиль" });
     await sheet.locator('button[value="pro"][aria-checked="true"]').waitFor();
+    const notifications = sheet.getByRole("link", { name: "Уведомления" });
+    await notifications.waitFor();
     await sheet.getByRole("radio", { name: /^Базовая/ }).click();
     await sheet.locator('form[aria-busy="false"] button[value="basic"][aria-checked="true"]').waitFor();
+    await notifications.waitFor({ state: "detached" });
+    assert.equal(await historyStatus(), 404);
     await sheet.getByRole("link", { name: "Настройки", exact: true }).click();
     await page.waitForURL("**/cabinet/settings");
     await page.getByRole("navigation", { name: "Группы настроек" }).waitFor();
@@ -66,6 +74,7 @@ await withTestCabinet("core", async user => {
     await page.getByRole("link", { name: "Открыть в Pro" }).click();
     await page.getByRole("radio", { name: /^Pro/ }).click();
     await page.locator('form[aria-busy="false"] button[value="pro"][aria-checked="true"]').waitFor();
+    assert.equal(await historyStatus(), 200);
     await page.goto("/cabinet/analytics");
     await page.getByText("Аналитика появится после первых приёмов", { exact: true }).waitFor();
     await compareChoices(page, 4);
