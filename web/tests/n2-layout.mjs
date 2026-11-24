@@ -6,6 +6,7 @@
 // Точечные вызовы N2_LAYOUT_PATHS используют переданный им аккаунт для приёмки модуля.
 // Запуск из web/ при работающем `npm run dev`: npm run test:n2:layout
 // Настройки (необязательно): N2_LAYOUT_PATHS=/ui-kit/screens/today,/cabinet — только эти адреса;
+//   /admin и его разделы проверяются в отдельной сессии владельца; их можно сочетать с /ui-kit и /cabinet.
 //   N2_LAYOUT_WIDTHS=375,1440; N2_LAYOUT_THEMES=dark; N2_LAYOUT_CABINET=0 — без кабинета; N2_LAYOUT_SKETCHES=0 — без эскизов; N2_LAYOUT_SHOTS=папка — снимки;
 //   N2_LAYOUT_SCOPE='.css-селектор' — текст, цели и зазоры проверяются только внутри него (приёмка одного слота), прокрутка вбок — всегда по всей странице.
 // Сознательное исключение в разметке: data-layout-ok на элементе (например, бегущая строка), с причиной рядом в коде.
@@ -271,9 +272,8 @@ export function audit({ touch, scope, viewportWidth }) {
   return [...unique.values()];
 }
 
-async function run({ includeCabinet = true } = {}) {
+async function run({ includeCabinet = true, paths = list(process.env.N2_LAYOUT_PATHS, null) } = {}) {
   const all = [];
-  const paths = list(process.env.N2_LAYOUT_PATHS, null);
   const sketches = paths ? paths.filter(path => !path.startsWith("/cabinet")) : process.env.N2_LAYOUT_SKETCHES === "0" ? [] : await sketchPaths(!includeCabinet);
   if (!includeCabinet && !sketches.length) return;
   const browser = await browserForTest();
@@ -384,12 +384,24 @@ export async function checkLayoutSuite() {
   }
   const { checkWorkingLayout } = await import("./n2-layout-working.mjs");
   try { await checkWorkingLayout(audit); } catch (error) { failures.push(error); }
+  if (process.env.ADMIN_DATABASE_URL) {
+    const { checkAdminLayout } = await import("./n3-admin-layout.mjs");
+    try { await checkAdminLayout(audit); } catch (error) { failures.push(error); }
+  }
   if (failures.length) throw new AggregateError(failures, "Страж вёрстки нашёл замечания");
 }
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   // Точечные вызовы модулей сохраняют свои пути, учётные данные и область.
-  if (process.env.N2_LAYOUT_PATHS || process.env.N2_LAYOUT_CABINET === "0" || process.env.N2_LAYOUT_SCOPE) {
+  const requested = list(process.env.N2_LAYOUT_PATHS, []);
+  const isAdminPath = path => /^\/admin(?:[/?#]|$)/.test(path);
+  const panel = requested.filter(isAdminPath);
+  if (panel.length) {
+    const { checkAdminLayout } = await import("./n3-admin-layout.mjs");
+    await checkAdminLayout(audit, panel);
+    const rest = requested.filter(path => !isAdminPath(path));
+    if (rest.length) await run({ paths: rest });
+  } else if (requested.length || process.env.N2_LAYOUT_CABINET === "0" || process.env.N2_LAYOUT_SCOPE) {
     await run();
   } else {
     await checkLayoutSuite();

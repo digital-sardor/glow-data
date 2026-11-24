@@ -3,11 +3,11 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
-import { audit } from "./n2-layout.mjs";
 import { withAdminBrowser } from "./n3-admin-browser-fixture.mjs";
 import { withTestCabinet } from "./helpers/n2-cabinet.mjs";
 
-export async function checkAdminLayout(check = audit) {
+export async function checkAdminLayout(check, pathsToCheck) {
+  const auditPage = check ?? (await import("./n2-layout.mjs")).audit;
   const problems = [];
   let checked = 0;
   const widths = (process.env.N2_LAYOUT_WIDTHS || "375,440,768,1440").split(",").map(Number);
@@ -27,10 +27,9 @@ export async function checkAdminLayout(check = audit) {
         "/admin/system": "Система",
         "/admin/log": "Журнал",
       };
-      const paths =
-        process.env.N2_LAYOUT_PATHS?.split(",")
-          .map((p) => p.trim())
-          .filter((p) => p === "/admin" || p.startsWith("/admin/")) || Object.keys(routes);
+      const paths = pathsToCheck ?? (process.env.N2_LAYOUT_PATHS
+        ? process.env.N2_LAYOUT_PATHS.split(",").map(p=>p.trim()).filter(p=>/^\/admin(?:[/?#]|$)/.test(p))
+        : Object.keys(routes));
       for (const theme of themes)
         for (const width of widths) {
           const ctx = await context(width, theme),
@@ -38,13 +37,13 @@ export async function checkAdminLayout(check = audit) {
           for (const path of paths) {
             const res = await page.goto(path, { timeout: 90000, waitUntil: "domcontentloaded" });
             assert.ok(res?.ok(), path);
-            assert.equal(new URL(page.url()).pathname, path.split("?")[0]);
+            assert.equal(new URL(page.url()).pathname, new URL(path, page.url()).pathname);
             await page.locator("h1").waitFor();
             if (routes[path]) await page.getByRole("heading", { name: routes[path], exact: true }).first().waitFor();
             await page.evaluate(() => document.fonts.ready);
             await page.waitForTimeout(150);
             assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), theme);
-            const found = await page.evaluate(check, {
+            const found = await page.evaluate(auditPage, {
               touch: width < 1024,
               viewportWidth: width,
               scope: process.env.N2_LAYOUT_SCOPE || null,
