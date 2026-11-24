@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect, unstable_rethrow } from "next/navigation";
 import { changeAdmin, type AdminOperation } from "./data";
 import { features } from "../../lib/features";
+import { requireAdminFormOrigin } from "../../lib/admin-session";
 
 const fields: Record<AdminOperation, string> = {
   tariff: "tier price_sum period_months trial_days annual_price_sum",
@@ -36,6 +37,7 @@ const fields: Record<AdminOperation, string> = {
 
 };
 export async function saveAdmin(op: AdminOperation, form: FormData) {
+  await requireAdminFormOrigin();
   if (!Object.hasOwn(fields, op)) return { error: "Неизвестное действие." };
   const values: Parameters<typeof changeAdmin>[1] = {};
   for (const key of fields[op].split(" ")) {

@@ -1,7 +1,7 @@
 // Separate local database and web server: settings changes in browser tests never reach a working cabinet.
 import { randomUUID } from "node:crypto";
 import { execFileSync, spawn } from "node:child_process";
-import { cp, mkdtemp, rm, symlink } from "node:fs/promises";
+import { cp, mkdtemp, readdir, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -53,14 +53,24 @@ export async function isolatedPanel(work) {
     const fixture=text=>execFileSync("docker",[...compose,"psql","-XqAt","-v","ON_ERROR_STOP=1","-U","postgres","-d",name],
       {input:text,encoding:"utf8",stdio:["pipe","pipe","pipe"]}).trim();
     async function start() {
-      for(const path of ["app","components","features","lib","package.json","tsconfig.json","next.config.ts","next-env.d.ts","instrumentation.ts"])
-        await cp(join(web,path),join(folder,path),{recursive:true});
-      await symlink(join(web,"node_modules"),join(folder,"node_modules"),"dir");
+      // The browser suites may reuse one local Next build. Each process still has a fresh database.
+      const built = process.env.ADMIN_TEST_BUILD_DIR;
+      if (built) {
+        const entries = await readdir(built);
+        if (entries.some(entry => /^\.env(?:$|\.(?:local|production(?:\.local)?))$/.test(entry))) {
+          throw new Error("Каталог тестовой сборки должен быть без файлов окружения Next.");
+        }
+      } else {
+        for(const path of ["app","components","features","lib","package.json","tsconfig.json","next.config.ts","next-env.d.ts","instrumentation.ts"])
+          await cp(join(web,path),join(folder,path),{recursive:true});
+        await symlink(join(web,"node_modules"),join(folder,"node_modules"),"dir");
+      }
       const port=await freePort(), baseURL="http://127.0.0.1:"+port;
-      // The temporary copy has no .env file. Only local DB URLs reach it.
-      child=spawn(process.execPath,[resolve(web,"node_modules/next/dist/bin/next"),"dev","--webpack","-H","127.0.0.1","-p",String(port)],
-        {cwd:folder,detached:true,env:{PATH:process.env.PATH,HOME:process.env.HOME,TMPDIR:process.env.TMPDIR,
-          NODE_ENV:"development",NEXT_TELEMETRY_DISABLED:"1",APP_DATABASE_URL:appUrl,ADMIN_DATABASE_URL:adminUrl},stdio:"ignore"});
+      const command = built ? ["start"] : ["dev","--webpack"];
+      // The temporary working directory has no .env file. Only local DB URLs reach it.
+      child=spawn(process.execPath,[resolve(web,"node_modules/next/dist/bin/next"),...command,"-H","127.0.0.1","-p",String(port)],
+        {cwd:built || folder,detached:true,env:{PATH:process.env.PATH,HOME:process.env.HOME,TMPDIR:process.env.TMPDIR,
+          NODE_ENV:built ? "production" : "development",NEXT_TELEMETRY_DISABLED:"1",APP_DATABASE_URL:appUrl,ADMIN_DATABASE_URL:adminUrl},stdio:"ignore"});
       for(let i=0;i<120;i++) {
         if(child.exitCode!==null) throw new Error("Изолированный веб-сервер остановился.");
         try {if((await fetch(baseURL+"/admin/login",{signal:AbortSignal.timeout(12000)})).ok) return baseURL;}catch{}

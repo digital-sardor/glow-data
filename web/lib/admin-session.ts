@@ -1,8 +1,9 @@
 import "server-only";
 import { createHash, randomBytes } from "node:crypto";
-import { cookies } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import postgres, { type TransactionSql } from "postgres";
+import { isAdminFormOrigin } from "./admin-origin";
 
 const cookieName = "glow_owner_session";
 const digest = (value: string) => createHash("sha256").update(value).digest("hex");
@@ -24,6 +25,13 @@ export async function inAdmin<T>(read: (sql: TransactionSql, email: string) => P
     if (!row.email) redirect("/admin/login");
     return read(sql, row.email);
   }) as T;
+}
+
+export async function requireAdminFormOrigin() {
+  const request = await headers();
+  if (!isAdminFormOrigin(request.get("origin"), request.get("host"), request.get("sec-fetch-site"))) {
+    throw new Error("Запрос отклонён. Откройте панель и повторите действие.");
+  }
 }
 
 export async function authenticateOwner(mode: "setup" | "login", identifier: string, password: string, code = "") {

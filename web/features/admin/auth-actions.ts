@@ -2,9 +2,10 @@
 import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { authenticateOwner, configureOwnerOtp, endOwnerSession, inAdmin } from "../../lib/admin-session";
+import { authenticateOwner, configureOwnerOtp, endOwnerSession, inAdmin, requireAdminFormOrigin } from "../../lib/admin-session";
 
 export async function ownerLogin(_: string, data: FormData) {
+  await requireAdminFormOrigin();
   const status = await authenticateOwner("login", String(data.get("email") ?? "").trim().toLowerCase().slice(0, 254), String(data.get("password") ?? ""), String(data.get("code") ?? "").slice(0, 16));
   if (status === "limited") return "Слишком много попыток. Попробуйте через 15 минут.";
   if (status === "otp") return "Введите шестизначный код из приложения-аутентификатора.";
@@ -14,6 +15,7 @@ export async function ownerLogin(_: string, data: FormData) {
 }
 
 export async function ownerSetup(_: string, data: FormData) {
+  await requireAdminFormOrigin();
   const token = String(data.get("token") ?? "");
   const password = String(data.get("password") ?? "");
   if (password.length < 12 || password.length > 128) return "Нужен пароль от 12 до 128 символов.";
@@ -23,11 +25,13 @@ export async function ownerSetup(_: string, data: FormData) {
 }
 
 export async function ownerLogout() {
+  await requireAdminFormOrigin();
   await endOwnerSession();
   redirect("/admin/login");
 }
 
 export async function startOwnerOtp() {
+  await requireAdminFormOrigin();
   return inAdmin(async () => {
     const bytes = randomBytes(20);
     const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
@@ -47,6 +51,7 @@ export async function startOwnerOtp() {
 }
 
 export async function saveOwnerOtp(form: FormData) {
+  await requireAdminFormOrigin();
   const secret = String(form.get("secret") ?? "") || null;
   const code = String(form.get("code") ?? "");
   const password = String(form.get("password") ?? "");
