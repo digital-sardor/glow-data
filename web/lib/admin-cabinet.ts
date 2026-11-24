@@ -1,0 +1,26 @@
+import { cache } from "react";
+import type { TransactionSql } from "postgres";
+import { cabinet } from "./practice";
+import type { FeatureKey } from "./features";
+
+type Tier = "basic" | "pro";
+export type CabinetPolicy = {
+  tier: Tier;
+  self_tier: boolean;
+  blocked: boolean;
+  announcement: string;
+  flags: Partial<Record<FeatureKey, { enabled?: boolean; tier?: Tier }>>;
+};
+
+// A transaction is scoped to exactly one cabinet. Share its in-flight read only while that
+// transaction exists; never cache a policy by cabinet id across requests.
+const policies = new WeakMap<TransactionSql, Promise<CabinetPolicy>>();
+export function readCabinetPolicy(sql: TransactionSql): Promise<CabinetPolicy> {
+  let pending = policies.get(sql);
+  if (!pending) {
+    pending = sql<{ policy: CabinetPolicy }[]>`select glow.panel_policy() as policy`.then(([row]) => row.policy);
+    policies.set(sql, pending);
+  }
+  return pending;
+}
+export const currentCabinetPolicy = cache(() => cabinet(readCabinetPolicy));

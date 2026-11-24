@@ -309,6 +309,14 @@ select cabinet_id, day from (
     from glow.sessions s join glow.accounts a on a.id=s.account_id
 ) d where day<=glow.business_date() group by cabinet_id,day;
 
+-- The cabinet and the owner see the same effective tier, including the explicit expiry policy.
+create or replace function admin.effective_tier(tier text,status text,paid date,trial date,downgrade boolean,legacy text)
+returns text language sql stable set search_path=pg_catalog,pg_temp as $$
+  select case when downgrade and (status='overdue' or status='trial' and trial<glow.business_date()
+    or status='active' and paid<glow.business_date()) then 'basic'
+    else coalesce(tier,case when legacy='basic' then 'basic' else 'pro' end) end
+$$;
+
 create or replace view admin.directory as
 with clients as (
   select cabinet_id,count(*) clients,min(created_on) first_client from glow.clients group by cabinet_id
@@ -327,9 +335,7 @@ with clients as (
 select c.id cabinet_id,a.email,p.owner_name,p.cabinet_title,c.registered_at,p.named_at,x.last_active,
   cl.first_client,v.first_visit,x.second_week,coalesce(cl.clients,0) clients,coalesce(v.visits,0) visits,
   coalesce(v.visits_30d,0) visits_30d,coalesce(ph.photos,0) photos,coalesce(ph.storage_bytes,0) storage_bytes,
-  case when st.downgrade_expired and (s.status='overdue' or
-    s.status='trial' and s.trial_until<glow.business_date() or s.status='active' and s.paid_until<glow.business_date())
-    then 'basic' else coalesce(s.tier,case when pref.value='basic' then 'basic' else 'pro' end) end tier,
+  admin.effective_tier(s.tier,s.status,s.paid_until,s.trial_until,st.downgrade_expired,pref.value) tier,
   case when s.status='active' and s.paid_until<glow.business_date() or s.status='trial' and s.trial_until<glow.business_date()
     then 'overdue' else coalesce(s.status,'none') end status,
   s.paid_until,s.trial_until,coalesce(s.agreed_price_sum,t.price_sum) price_sum,t.period_months,
@@ -494,4 +500,80 @@ begin
 end $$;
 revoke all on all functions in schema admin from public;
 grant execute on function admin.report(text,uuid) to glow_admin;
+-- Internal helper. Called for a trusted session cabinet or a cabinet resolved from its calendar token.
+create or replace function admin.policy_for(cab uuid) returns jsonb language sql stable
+set search_path=pg_catalog,pg_temp as $$
+  select jsonb_build_object('tier',admin.effective_tier(s.tier,s.status,s.paid_until,s.trial_until,st.downgrade_expired,p.value),
+    'self_tier',st.self_tier,'announcement',st.announcement,'blocked',coalesce(b.blocked,false),'flags',coalesce((
+      select jsonb_object_agg(feature,rule) from (
+        select coalesce(local.feature,global.feature) feature,jsonb_strip_nulls(jsonb_build_object(
+          'enabled',coalesce(local.enabled,global.enabled),'tier',coalesce(local.tier,global.tier))) rule
+        from (select * from admin.flags where cabinet_id=cab) local full join
+          (select * from admin.flags where cabinet_id is null) global using(feature)
+      ) rules
+    ),'{}'::jsonb))
+  from admin.settings st left join admin.subscriptions s on s.cabinet_id=cab
+  left join glow.cabinet_prefs p on p.cabinet_id=cab and p.key='cabinet-tier'
+  left join admin.blocks b on b.cabinet_id=cab where cab is not null
+$$;
+create or replace function glow.panel_policy() returns jsonb language sql stable security definer
+set search_path=pg_catalog,pg_temp as $$select admin.policy_for(glow.current_cabinet())$$;
+create or replace function glow.panel_news() returns table(id uuid,title text,body text,published_at timestamptz)
+language sql stable security definer set search_path=pg_catalog,pg_temp as $$
+  select n.id,n.title,n.body,n.published_at from admin.news n
+  where glow.current_cabinet() is not null and n.published order by n.published_at desc,n.id
+$$;
+create or replace function glow.panel_self_tier(choice text) returns boolean language plpgsql security definer
+set search_path=pg_catalog,pg_temp as $$
+declare cab uuid:=glow.current_cabinet();
+begin
+  if cab is null or choice is null or choice not in ('basic','pro') then return false; end if;
+  perform from admin.settings where self_tier for share;
+  if not found then return false; end if;
+  perform from glow.cabinets where id=cab for update;
+  if not found then return false; end if;
+  update admin.subscriptions set tier=choice,updated_at=now() where cabinet_id=cab and tier<>choice;
+  insert into glow.cabinet_prefs(cabinet_id,key,value) values(cab,'cabinet-tier',choice)
+    on conflict(cabinet_id,key) do update set value=excluded.value,updated_at=now() where glow.cabinet_prefs.value<>excluded.value;
+  return true;
+end $$;
+create or replace function glow.panel_invite_only() returns boolean language sql stable security definer
+set search_path=pg_catalog,pg_temp as $$ select invite_only from admin.settings $$;
+
+-- Registration and one-time redemption commit together with the new login session.
+create or replace function glow.panel_register(address text,credential text,invite text) returns uuid
+language plpgsql security definer set search_path=pg_catalog,pg_temp as $$
+declare cab uuid; account uuid; invitation admin.invitations; days int; chosen text:='pro'; restricted boolean;
+begin
+  select invite_only into strict restricted from admin.settings for share;
+  if nullif(invite,'') is not null then
+    select * into invitation from admin.invitations where code=invite and valid_until>=glow.business_date()
+      and used_at is null for update;
+    if not found then raise exception 'Приглашение недействительно' using errcode='P3101'; end if;
+    chosen:=invitation.tier; days:=invitation.trial_days;
+  elsif restricted then raise exception 'Нужно приглашение' using errcode='P3101';
+  else select trial_days into strict days from admin.tariffs where tier=chosen;
+  end if;
+  insert into glow.cabinets default values returning id into cab;
+  insert into glow.accounts(cabinet_id,email,password_hash) values(cab,address,credential) returning id into account;
+  insert into admin.subscriptions(cabinet_id,tier,status,trial_until)
+    values(cab,chosen,'trial',glow.business_date()+days);
+  if invitation.id is not null then
+    update admin.invitations set used_by=cab,used_at=now() where id=invitation.id;
+    if invitation.lead_id is not null then
+      update admin.leads set cabinet_id=cab,stage='trial' where id=invitation.lead_id and cabinet_id is null;
+      if not found then raise exception 'Лид уже подключился' using errcode='P3101'; end if;
+    end if;
+  end if;
+  return account;
+end $$;
+-- Operational error labels only. No request URL, error text, user input or stack is accepted.
+create or replace function glow.panel_error(area text,code text) returns void language sql security definer
+set search_path=pg_catalog,pg_temp as $$ insert into admin.server_errors(area,code) values(area,code) $$;
+
+revoke all on function glow.panel_policy(),glow.panel_news(),glow.panel_self_tier(text),glow.panel_invite_only(),
+ glow.panel_register(text,text,text),glow.panel_error(text,text) from public;
+grant execute on function glow.panel_policy(),glow.panel_news(),glow.panel_self_tier(text),glow.panel_invite_only(),
+ glow.panel_register(text,text,text),glow.panel_error(text,text) to glow_app;
+revoke all on all functions in schema admin from public;
 commit;
