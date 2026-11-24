@@ -13,9 +13,14 @@ export async function checkAdminLayout(check, pathsToCheck) {
   const widths = (process.env.N2_LAYOUT_WIDTHS || "375,440,768,1440").split(",").map(Number);
   const themes = (process.env.N2_LAYOUT_THEMES || "light,dark").split(",");
   await withTestCabinet("ab-layout", async (user) =>
-    withAdminBrowser(async ({ context, report }) => {
-      const rows = await report("cabinets"),
-        card = rows.find((c) => c.email.endsWith("@aa-demo.example.test") && c.cabinet_title && c.visits > 0);
+    withAdminBrowser(async ({ context, report, root }) => {
+      const rows = await report("cabinets");
+      const card = rows.find((c) => c.panel_kind === "training" && c.cabinet_title && c.visits > 0) ?? rows[0];
+      if (!card) {
+        // Fresh local databases have no admin:demo. Expose this fixture only until withTestCabinet removes it.
+        await root`update glow.cabinets set panel_kind='training' where id=${user.id} and panel_kind='internal'`;
+        assert.equal((await report("cabinet", user.id))?.cabinet_id, user.id);
+      }
       const lead = (await report("sales")).leads.find(item => item.contact.endsWith("@aa-demo.example.test"));
       const routes = {
         "/admin": "Обзор",
