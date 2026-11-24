@@ -299,3 +299,203 @@ end $$;
 revoke all on all functions in schema admin from public;
 grant execute on function admin.change(text,jsonb) to glow_admin;
 commit;
+
+begin;
+-- Private projections. Sessions record their issue time implicitly (seven-day lifetime).
+create or replace view admin.activity_days as
+select cabinet_id, day from (
+  select cabinet_id,created_on as day from glow.clients
+  union all select cabinet_id,visited_on from glow.visits
+  union all select cabinet_id,(created_at at time zone 'Asia/Tashkent')::date from glow.appointments
+  union all select cabinet_id,(uploaded_at at time zone 'Asia/Tashkent')::date from glow.photos
+  union all select cabinet_id,(submitted_at at time zone 'Asia/Tashkent')::date from glow.developer_feedback
+  union all select a.cabinet_id,((s.expires_at-interval '7 days') at time zone 'Asia/Tashkent')::date
+    from glow.sessions s join glow.accounts a on a.id=s.account_id
+) d where day<=glow.business_date() group by cabinet_id,day;
+
+create or replace view admin.directory as
+with clients as (
+  select cabinet_id,count(*) clients,min(created_on) first_client from glow.clients group by cabinet_id
+), visits as (
+  select cabinet_id,count(*) visits,min(visited_on) first_visit,
+    count(*) filter(where visited_on between glow.business_date()-29 and glow.business_date()) visits_30d
+  from glow.visits group by cabinet_id
+), photos as (
+  select cabinet_id,count(*) photos,coalesce(sum(byte_size),0) storage_bytes from glow.photos
+  where uploaded_at is not null group by cabinet_id
+), activity as (
+  select d.cabinet_id,max(day) last_active,min(day) filter(where day between
+    (c.registered_at at time zone 'Asia/Tashkent')::date+7 and (c.registered_at at time zone 'Asia/Tashkent')::date+13) second_week
+  from admin.activity_days d join glow.cabinets c on c.id=d.cabinet_id group by d.cabinet_id
+)
+select c.id cabinet_id,a.email,p.owner_name,p.cabinet_title,c.registered_at,p.named_at,x.last_active,
+  cl.first_client,v.first_visit,x.second_week,coalesce(cl.clients,0) clients,coalesce(v.visits,0) visits,
+  coalesce(v.visits_30d,0) visits_30d,coalesce(ph.photos,0) photos,coalesce(ph.storage_bytes,0) storage_bytes,
+  case when st.downgrade_expired and (s.status='overdue' or
+    s.status='trial' and s.trial_until<glow.business_date() or s.status='active' and s.paid_until<glow.business_date())
+    then 'basic' else coalesce(s.tier,case when pref.value='basic' then 'basic' else 'pro' end) end tier,
+  case when s.status='active' and s.paid_until<glow.business_date() or s.status='trial' and s.trial_until<glow.business_date()
+    then 'overdue' else coalesce(s.status,'none') end status,
+  s.paid_until,s.trial_until,coalesce(s.agreed_price_sum,t.price_sum) price_sum,t.period_months,
+  coalesce(b.blocked,false) blocked,n.note,n.contact,n.next_action,n.due_on,coalesce(nullif(n.source,''),l.source) source,
+  case when x.last_active>=glow.business_date()-6 then 'active' when x.last_active is null then 'new'
+    when x.last_active<glow.business_date()-29 then 'silent' else 'at_risk' end health
+from glow.cabinets c join glow.accounts a on a.cabinet_id=c.id left join glow.profiles p on p.cabinet_id=c.id
+left join clients cl on cl.cabinet_id=c.id left join visits v on v.cabinet_id=c.id left join photos ph on ph.cabinet_id=c.id
+left join activity x on x.cabinet_id=c.id left join admin.subscriptions s on s.cabinet_id=c.id
+left join glow.cabinet_prefs pref on pref.cabinet_id=c.id and pref.key='cabinet-tier'
+left join admin.tariffs t on t.tier=s.tier left join admin.blocks b on b.cabinet_id=c.id
+left join admin.cabinet_notes n on n.cabinet_id=c.id left join admin.leads l on l.cabinet_id=c.id cross join admin.settings st;
+
+create or replace view admin.inbox as
+select f.cabinet_id,f.id,f.body,f.submitted_at,coalesce(i.status,'new') status,coalesce(i.note,'') note
+from glow.developer_feedback f left join admin.inbox_states i using(cabinet_id,id);
+
+-- Each measurable signal represents a dated, saved business operation. No page-view telemetry.
+create or replace view admin.feature_signals as
+select distinct feature,cabinet_id from (
+  select 'healthForm' feature,cabinet_id,reviewed_on as day from glow.medical_health
+  union all select 'procedurePassport',m.cabinet_id,v.visited_on from glow.medical_passport_entries m join glow.visits v on v.id=m.visit_id
+  union all select 'growthTools',cabinet_id,(submitted_at at time zone 'Asia/Tashkent')::date from glow.developer_feedback
+  union all select 'stockMovements',cabinet_id,recorded_on from glow.stock_movements
+  union all select 'stock2',cabinet_id,recorded_on from glow.stock_movements where in_thousandths
+  union all select 'openVials',cabinet_id,opened_on from glow.stock2_vials
+  union all select 'inventory',cabinet_id,recorded_on from glow.stock2_counts
+  union all select 'batchReactions',cabinet_id,observed_on from glow.stock2_reactions
+  union all select 'waitlist',cabinet_id,(added_at at time zone 'Asia/Tashkent')::date from glow.schedule_waitlist
+  union all select 'courseBooking',cabinet_id,(created_at at time zone 'Asia/Tashkent')::date from glow.schedule_courses
+  union all select 'calendar',cabinet_id,(created_at at time zone 'Asia/Tashkent')::date from glow.schedule_calendar_tokens
+  union all select 'visitNotes',cabinet_id,visited_on from glow.visits where nullif(notes,'') is not null
+  union all select 'discounts',cabinet_id,recorded_on from glow.charges where discount_sum>0
+  union all select 'protocols',r.cabinet_id,v.visited_on from glow.service_protocol_results r join glow.visits v on v.id=r.visit_id
+  union all select 'courses',r.cabinet_id,p.recorded_on from glow.service_courses r join glow.payments p on p.id=r.payment_id
+  union all select 'retention',cabinet_id,(sent_at at time zone 'Asia/Tashkent')::date from glow.retention_touches
+  union all select 'campaigns',cabinet_id,created_on from glow.retention_campaigns
+  union all select 'expenses',cabinet_id,recorded_on from glow.expenses
+  union all select 'cashCheck',cabinet_id,checked_on from glow.cash_checks
+  union all select 'paymentPromises',r.cabinet_id,p.recorded_on from glow.due_receipts r join glow.payments p on p.id=r.payment_id
+  union all select 'usdPurchases',cabinet_id,purchased_on from glow.usd_purchases
+  union all select 'bookingDeposits',r.cabinet_id,p.recorded_on from glow.booking_deposits r join glow.payments p on p.id=r.payment_id
+) e where day between glow.business_date()-29 and glow.business_date();
+create or replace view admin.feature_counts as
+select key feature,count(s.cabinet_id) cabinets from unnest(array['healthForm','procedurePassport','growthTools',
+ 'stockMovements','stock2','openVials','inventory','batchReactions','waitlist','courseBooking','calendar','visitNotes',
+ 'discounts','protocols','courses','retention','campaigns','expenses','cashCheck','paymentPromises','usdPurchases','bookingDeposits']) key
+left join admin.feature_signals s on s.feature=key group by key;
+
+create or replace function admin.weekly(cab uuid) returns jsonb language sql stable
+set search_path=pg_catalog,pg_temp as $$
+with weeks as (
+ select (date_trunc('week',glow.business_date())::date-7*i)::date as week from generate_series(0,25)i
+), registrations as (
+ select date_trunc('week',registered_at at time zone 'Asia/Tashkent')::date as week,count(*) registered
+ from glow.cabinets where cab is null or id=cab group by 1
+), active as (
+ select date_trunc('week',day)::date as week,count(distinct cabinet_id) active from admin.activity_days
+ where cab is null or cabinet_id=cab group by 1
+), visits as (
+ select date_trunc('week',visited_on)::date as week,count(*) visits from glow.visits where cab is null or cabinet_id=cab group by 1
+) select jsonb_agg(to_jsonb(t) order by week) from
+ (select w.week,coalesce(r.registered,0) registrations,coalesce(a.active,0) active,coalesce(v.visits,0) visits
+ from weeks w left join registrations r using(week) left join active a using(week) left join visits v using(week)) t
+$$;
+create or replace function admin.cohorts() returns jsonb language sql stable
+set search_path=pg_catalog,pg_temp as $$
+with members as (
+ select id,(registered_at at time zone 'Asia/Tashkent')::date registered,
+ date_trunc('week',registered_at at time zone 'Asia/Tashkent')::date cohort from glow.cabinets where registered_at is not null
+), sizes as (select cohort,count(*) size from members group by cohort),
+retained as (
+ select m.cohort,(d.day-m.registered)/7 age,count(distinct m.id) active
+ from members m join admin.activity_days d on d.cabinet_id=m.id and d.day>=m.registered group by 1,2
+)
+select coalesce(jsonb_agg(to_jsonb(t) order by cohort,age),'[]') from (
+ select s.cohort,s.size,i age,coalesce(r.active,0) active,
+   s.cohort+6+7*i+6>glow.business_date() incomplete
+ from sizes s cross join generate_series(0,25)i left join retained r on r.cohort=s.cohort and r.age=i
+ where s.cohort+7*i<=glow.business_date() and s.cohort>=date_trunc('week',glow.business_date())::date-175
+) t
+$$;
+create or replace function admin.income() returns jsonb language sql stable set search_path=pg_catalog,pg_temp as $$
+with months as (
+ select (date_trunc('month',glow.business_date())-make_interval(months=>i))::date as month from generate_series(0,11)i
+), totals as (
+ select date_trunc('month',paid_on)::date as month,sum(amount_sum) income_sum from admin.payments group by 1
+) select jsonb_agg(to_jsonb(t) order by month) from (
+ select m.month,coalesce(t.income_sum,0) income_sum from months m left join totals t using(month)) t
+$$;
+
+-- No dynamic SQL, SQL expression, arbitrary date range or client identifier enters the reporting API.
+create or replace function admin.report(section text, cab uuid default null) returns jsonb
+language plpgsql stable security definer set search_path=pg_catalog,pg_temp set jit=off as $$
+declare actor text:=admin.require_owner(); result jsonb; today date:=glow.business_date();
+begin
+  case section
+  when 'overview' then
+    with directory as materialized (select * from admin.directory), metrics as (
+      select count(*) cabinets,count(*) filter(where last_active>=today-6) active_7d,
+        count(*) filter(where last_active>=today-29) active_30d,
+        count(*) filter(where (registered_at at time zone 'Asia/Tashkent')::date>=date_trunc('month',today)::date) new_month,
+        count(*) filter(where tier='basic') basic,count(*) filter(where tier='pro') pro,
+        coalesce(round(sum(price_sum::numeric/period_months) filter(where status='active')),0) mrr_sum,
+        count(*) filter(where status='overdue') overdue,
+        coalesce(sum(price_sum) filter(where status='overdue'),0) overdue_period_sum,
+        count(*) filter(where status in ('overdue','active') and price_sum is null) unpriced,
+        (select coalesce(sum(amount_sum),0) from admin.payments where paid_on between date_trunc('month',today)::date and today) income_sum
+      from directory
+    ), funnel as (
+      select count(*) registered,count(*) filter(where nullif(cabinet_title,'') is not null) named,
+        count(*) filter(where nullif(cabinet_title,'') is not null and clients>0) first_client,
+        count(*) filter(where nullif(cabinet_title,'') is not null and clients>0 and visits>0) first_visit,
+        count(*) filter(where nullif(cabinet_title,'') is not null and clients>0 and visits>0 and second_week is not null) returned_week_two
+      from directory
+    ), todo as (
+      select 'lead' kind,id target,next_action label,due_on as day from admin.leads where due_on<=today and stage not in ('paid','lost')
+      union all select 'cabinet',cabinet_id,next_action,due_on from directory where due_on<=today
+      union all select 'trial',cabinet_id,coalesce(cabinet_title,email),trial_until from directory where status='trial' and trial_until between today and today+7
+      union all select 'overdue',cabinet_id,coalesce(cabinet_title,email),coalesce(paid_until,trial_until) from directory where status='overdue'
+      union all select 'message',cabinet_id,'Новое сообщение',(submitted_at at time zone 'Asia/Tashkent')::date from admin.inbox where status='new'
+    ) select jsonb_build_object('metrics',(select to_jsonb(m) from metrics m),'funnel',(select to_jsonb(f) from funnel f),
+      'weekly',admin.weekly(null),'todo',coalesce((select jsonb_agg(to_jsonb(t) order by day,kind,target) from todo t),'[]'),
+      'risk',coalesce((select jsonb_agg(to_jsonb(t) order by last_active) from
+        (select cabinet_id,email,cabinet_title,last_active from directory where health in ('silent','at_risk')) t),'[]')) into result;
+  when 'cabinets' then
+    select coalesce(jsonb_agg(to_jsonb(d) order by registered_at desc nulls last,email),'[]') into result from admin.directory d;
+  when 'cabinet' then
+    select to_jsonb(d)||jsonb_build_object('weekly',admin.weekly(cab),'features',
+      coalesce((select jsonb_agg(feature order by feature) from admin.feature_signals where cabinet_id=cab),'[]'),
+      'payments',coalesce((select jsonb_agg(to_jsonb(p) order by paid_on desc,id) from admin.payments p where cabinet_id=cab),'[]'),
+      'messages',coalesce((select jsonb_agg(to_jsonb(m) order by submitted_at desc) from admin.inbox m where cabinet_id=cab),'[]'))
+    into result from admin.directory d where cabinet_id=cab;
+  when 'sales' then
+    select jsonb_build_object('leads',coalesce((select jsonb_agg(to_jsonb(l) order by created_at desc) from admin.leads l),'[]'),
+      'invitations',coalesce((select jsonb_agg(to_jsonb(i) order by created_at desc) from admin.invitations i),'[]'),
+      'invite_only',(select invite_only from admin.settings)) into result;
+  when 'payments' then
+    select jsonb_build_object('monthly',admin.income(),'tariffs',(select jsonb_agg(to_jsonb(t) order by tier) from admin.tariffs t),
+      'payments',coalesce((select jsonb_agg(to_jsonb(p) order by paid_on desc,id) from admin.payments p),'[]'),
+      'subscriptions',coalesce((select jsonb_agg(to_jsonb(s)) from (select cabinet_id,email,tier,status,paid_until,trial_until,price_sum,period_months from admin.directory) s),'[]')) into result;
+  when 'messages' then
+    select jsonb_build_object('inbox',coalesce((select jsonb_agg(to_jsonb(i) order by submitted_at desc) from admin.inbox i),'[]'),
+      'news',coalesce((select jsonb_agg(to_jsonb(n) order by updated_at desc) from admin.news n),'[]'),
+      'announcement',(select announcement from admin.settings)) into result;
+  when 'product' then
+    select jsonb_build_object('cohorts',admin.cohorts(),'features',(select jsonb_agg(to_jsonb(f) order by feature) from admin.feature_counts f),
+      'cabinets',count(*),'visits',coalesce(sum(visits),0),'photos',coalesce(sum(photos),0),
+      'upgrades',(select count(*) from admin.journal where action like 'subscriptions.%' and details->>'previous_tier'='basic' and details->>'tier'='pro')) into result from admin.directory;
+  when 'system' then
+    select jsonb_build_object('database_bytes',pg_database_size(current_database()),'storage_bytes',coalesce(sum(storage_bytes),0),
+      'cabinets',count(*),'sessions',(select count(*) from glow.sessions where expires_at>now()),
+      'errors',coalesce((select jsonb_agg(to_jsonb(e) order by id desc) from (select * from admin.server_errors order by id desc limit 100)e),'[]'),
+      'flags',coalesce((select jsonb_agg(to_jsonb(f) order by feature) from admin.flags f),'[]'),'settings',(select to_jsonb(s) from admin.settings s)) into result from admin.directory;
+  when 'journal' then
+    select coalesce(jsonb_agg(to_jsonb(j) order by id desc),'[]') into result from admin.journal j where cab is null or cabinet_id=cab;
+  when 'filters' then
+    select coalesce(jsonb_agg(to_jsonb(f) order by name),'[]') into result from admin.saved_filters f where owner_email=actor;
+  else raise exception 'Неизвестный раздел';
+  end case;
+  return result;
+end $$;
+revoke all on all functions in schema admin from public;
+grant execute on function admin.report(text,uuid) to glow_admin;
+commit;
