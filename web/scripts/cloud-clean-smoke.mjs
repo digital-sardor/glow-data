@@ -2,7 +2,7 @@
 import { pathToFileURL } from "node:url";
 import { query } from "./local-db.mjs";
 
-export function cleanSmokeCabinets(runQuery = query) {
+export function cleanSmokeCabinets(runQuery) {
   return runQuery(`
     create temporary table smoke_cleanup (matched integer not null, removed integer not null);
     do $cleanup$
@@ -16,7 +16,7 @@ export function cleanSmokeCabinets(runQuery = query) {
       for candidate in
         select a.id as account_id, a.cabinet_id, a.email, c.registered_at
         from glow.accounts a join glow.cabinets c on c.id = a.cabinet_id
-        where a.email ~ '^smoke-[a-z0-9][a-z0-9._+-]*@example[.]test$'
+        where a.email ~ '^smoke-[a-z0-9._+-]+@example[.]test$'
         order by c.id
         for update of c, a
       loop
@@ -67,11 +67,11 @@ export function cleanSmokeCabinets(runQuery = query) {
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  if (!["local", "cloud"].includes(process.env.DEMO_TARGET)) {
-    console.error("Укажите DEMO_TARGET=local или DEMO_TARGET=cloud.");
+  if (process.env.DEMO_TARGET !== "cloud") {
+    console.error("Для облачной уборки укажите DEMO_TARGET=cloud.");
     process.exitCode = 1;
   } else {
-    const counts = cleanSmokeCabinets().match(/^(\d+)\|(\d+)$/);
+    const counts = cleanSmokeCabinets(query).match(/^(\d+)\|(\d+)$/);
     if (!counts) throw new Error("База не вернула итоги уборки.");
     const matched = Number(counts[1]), removed = Number(counts[2]);
     console.log(`Найдено: ${matched}. Удалено пустых: ${removed}. Оставлено с данными: ${matched - removed}.`);
