@@ -125,6 +125,10 @@ export async function InboxScreen({ params }: { params: Record<string, string | 
                       <Hidden name="id" value={m.id} />
                       <Hidden name="cabinet_id" value={m.cabinet_id} />
                       <Pick name="status" label="Статус сообщения" value={m.status} values={inboxStates} />
+                      <Disclosure quiet summary="Шаблоны ответа">
+                        <p>Спасибо, что написали. Я посмотрю и вернусь с ответом.</p>
+                        <p>Исправление готово. Проверьте, пожалуйста, в своём кабинете.</p>
+                      </Disclosure>
                       <TextBox label="Внутренняя заметка" name="note" value={m.note} />
                     </AdminForm>
                   </Disclosure>

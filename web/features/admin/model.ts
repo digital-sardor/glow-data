@@ -7,6 +7,7 @@ export type Tier = keyof typeof tiers;
 export type Cabinet = {
   cabinet_id: string;
   email: string;
+  panel_kind: "customer" | "internal" | "training";
   owner_name: string | null;
   cabinet_title: string | null;
   registered_at: string | null;
@@ -113,7 +114,7 @@ export type Billing = {
   payments: Payment[];
   subscriptions: Pick<
     Cabinet,
-    "cabinet_id" | "email" | "tier" | "status" | "paid_until" | "trial_until" | "price_sum" | "period_months"
+    "cabinet_id" | "email" | "owner_name" | "cabinet_title" | "tier" | "status" | "paid_until" | "trial_until" | "price_sum" | "period_months"
   >[];
 };
 export type News = {
@@ -147,7 +148,7 @@ export type System = {
   sessions: number;
   errors: { occurred_at: string; area: string; code: string }[];
   flags: Flag[];
-  settings: { invite_only: boolean; self_tier: boolean; downgrade_expired: boolean; announcement: string };
+  settings: { invite_only: boolean; self_tier: boolean; downgrade_expired: boolean; show_internal: boolean; announcement: string };
 };
 export type Journal = {
   id: number;
@@ -156,7 +157,10 @@ export type Journal = {
   target: string | null;
   cabinet_id: string | null;
   occurred_at: string;
-  details: Record<string, string | number | boolean>;
+  details: Record<string, string | number | boolean> & {
+    before?: Record<string, string | number | boolean | null>;
+    after?: Record<string, string | number | boolean | null>;
+  };
 };
 
 const zone = "Asia/Tashkent";
@@ -183,8 +187,9 @@ export const bytes = (n: number) =>
       ? Math.ceil(n / 1024) + " КБ"
       : (n / 1048576).toLocaleString("ru-RU", { maximumFractionDigits: 1 }) + " МБ";
 export const cabinetUrl = (id: string) => "/admin/cabinets/" + id;
-export const cabinetName = (c: Pick<Cabinet, "cabinet_title" | "email">) => c.cabinet_title || c.email;
+export const cabinetName = (c: Pick<Cabinet, "cabinet_title"> & Partial<Pick<Cabinet, "owner_name">>) =>
+  c.cabinet_title || c.owner_name || "Кабинет без названия";
 export const ownerLabel = (c: Pick<Cabinet, "cabinet_title" | "owner_name" | "email">) =>
-  c.cabinet_title || c.owner_name || c.email;
+  cabinetName(c);
 export const expiry = (c: Pick<Cabinet, "status" | "paid_until" | "trial_until">) =>
   c.status === "trial" ? c.trial_until : c.paid_until || c.trial_until;

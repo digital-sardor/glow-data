@@ -26,6 +26,7 @@ export async function BillingScreen({ params }: { params: Record<string, string 
     readAdmin<Overview>("overview"),
     readAdmin<Cabinet[]>("cabinets"),
   ]);
+  const renewCabinet = cabs.find(c => c.cabinet_id === params.cabinet);
   const date = today(),
     m = ov.metrics,
     week = addDays(date, 7);
@@ -52,11 +53,11 @@ export async function BillingScreen({ params }: { params: Record<string, string 
         key={c.cabinet_id}
         href={
           c.status === "overdue"
-            ? "/admin/billing?cabinet=" + c.cabinet_id + "#payment"
+            ? "/admin/billing?cabinet=" + c.cabinet_id + "&renew=1#payment"
             : cabinetUrl(c.cabinet_id) + "?edit=subscription#subscription"
         }
         title={names[c.cabinet_id] || c.email}
-        sub={(c.status === "overdue" ? "Внести оплату" : "Продлить") + " · " + day(expiry(c))}
+        sub={(c.status === "overdue" ? "Оплачено и продлить" : "Продлить") + " · " + day(expiry(c))}
         end={money(c.price_sum)}
       />
     );
@@ -115,8 +116,8 @@ export async function BillingScreen({ params }: { params: Record<string, string 
       {(params.new || params.cabinet) && (
         <Section title="Новая оплата" id="payment" icon="cash">
           <AdminForm
-            op="payment"
-            label="Записать оплату"
+            op={params.renew && renewCabinet ? "payment_renew" : "payment"}
+            label={params.renew && renewCabinet ? "Оплачено и продлить" : "Записать оплату"}
             confirmation="Записать оплату? Исправление возможно обратной записью."
             create
           >
@@ -128,7 +129,12 @@ export async function BillingScreen({ params }: { params: Record<string, string 
                 value={params.cabinet}
                 required
               />
-              <Input label="Сумма, сум" name="amount_sum" inputMode="numeric" pattern="[0-9]+" required />
+              <Input label="Сумма, сум" name="amount_sum" inputMode="numeric" pattern="[0-9]+"
+                defaultValue={params.renew ? renewCabinet?.price_sum ?? undefined : undefined} required />
+              {params.renew && renewCabinet && <>
+                <Pick label="Версия" name="tier" values={tiers} value={renewCabinet.assigned_tier} required />
+                <DateField label="Оплачено до" name="paid_until" min={date} required />
+              </>}
               <Pick label="Способ оплаты" name="method" values={methods} value="transfer" />
               <DateField label="Дата оплаты" name="paid_on" value={date} max={date} required />
             </div>

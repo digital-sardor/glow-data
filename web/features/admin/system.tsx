@@ -115,6 +115,12 @@ export async function SystemScreen({ params }: { params: Record<string, string |
               confirmation="Применить выбранные правила версий ко всем кабинетам?"
             >
               <Pick
+                name="show_internal"
+                label="Служебные кабинеты в отчётах"
+                value={String(sys.settings.show_internal)}
+                values={{ false: "Скрывать", true: "Показывать" }}
+              />
+              <Pick
                 name="self_tier"
                 label="Версию меняет сам косметолог"
                 value={String(sys.settings.self_tier)}

@@ -8,6 +8,7 @@ const fields: Record<AdminOperation, string> = {
   tariff: "tier price_sum period_months trial_days",
   subscription: "cabinet_id tier status paid_until trial_until agreed_price_sum",
   payment: "id cabinet_id amount_sum method paid_on",
+  payment_renew: "id cabinet_id amount_sum method paid_on tier paid_until",
   reverse_payment: "id reversal_of paid_on",
   block: "cabinet_id blocked",
   cabinet_note: "cabinet_id contact source note next_action due_on",
@@ -16,7 +17,7 @@ const fields: Record<AdminOperation, string> = {
   news: "id title body published",
   inbox: "id cabinet_id status note",
   flag: "feature cabinet_id tier enabled",
-  settings: "invite_only self_tier downgrade_expired announcement",
+  settings: "invite_only self_tier downgrade_expired announcement show_internal",
   filter: "id name filters",
   remove_filter: "id",
 };
@@ -49,7 +50,7 @@ export async function saveAdmin(op: AdminOperation, form: FormData) {
     } else values[key] = value || (key === "announcement" ? "" : null);
   }
   if (op === "flag" && !Object.hasOwn(features, String(values.feature))) return { error: "Выберите функцию." };
-  if (op === "payment" && Number(values.amount_sum || 0) <= 0) return { error: "Сумма должна быть больше нуля." };
+  if ((op === "payment" || op === "payment_renew") && Number(values.amount_sum || 0) <= 0) return { error: "Сумма должна быть больше нуля." };
   if (
     op === "subscription" &&
     ((values.status === "trial" && !values.trial_until) || (values.status === "active" && !values.paid_until))

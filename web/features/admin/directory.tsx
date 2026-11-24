@@ -13,6 +13,7 @@ import {
   type FilterSpec,
   type SavedFilter,
 } from "./model";
+import { Clip } from "../../components/ui/insight";
 import { Activity, Subscription } from "./status";
 import { AdminForm } from "./form";
 const search = (c: Cabinet) => [c.cabinet_title, c.owner_name, c.email, c.source].filter(Boolean).join(" ");
@@ -23,8 +24,8 @@ const columns: DtColumn<Cabinet>[] = [
     sort: (c) => cabinetName(c),
     cell: (c) => (
       <>
-        <b>{cabinetName(c)}</b>
-        <small>{c.owner_name || c.email}</small>
+        <Clip strong text={cabinetName(c)} />
+        <small><Clip text={[c.owner_name || c.email, c.panel_kind === "training" ? "Учебный" : c.panel_kind === "internal" ? "Служебный" : ""].filter(Boolean).join(" · ")} /></small>
       </>
     ),
   },
@@ -57,7 +58,7 @@ const columns: DtColumn<Cabinet>[] = [
     ),
   },
   { key: "reg", label: "Регистрация", sort: (c) => c.registered_at || "", cell: (c) => day(c.registered_at) },
-  { key: "email", label: "Почта", sort: (c) => c.email, cell: (c) => c.email },
+  { key: "email", label: "Почта", sort: (c) => c.email, cell: (c) => <Clip text={c.email} /> },
   { key: "source", label: "Источник", sort: (c) => c.source || "", cell: (c) => c.source || "—" },
 ];
 export function Directory({

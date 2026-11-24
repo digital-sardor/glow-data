@@ -7,7 +7,10 @@ import { inAdmin } from "../../lib/admin-session";
 import "./workspace.css";
 
 export async function Frame({ section, children }: { section: AdminSectionKey; children: ReactNode }) {
-  const owner = await inAdmin(async (_sql, email) => email);
+  const owner = await inAdmin(async sql => {
+    const [profile] = await sql`select admin.owner_name() as name`;
+    return profile.name as string;
+  });
   return (
     <AdminShell
       current={section}

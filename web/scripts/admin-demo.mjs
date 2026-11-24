@@ -16,6 +16,8 @@ export async function seedAdminDemo() {
   try {
     return await db.begin(async sql => {
       await sql`select pg_advisory_xact_lock(742167083)`;
+      await sql`select set_config('admin.training_seed','on',true)`;
+      await sql`update admin.tariffs set price_sum=case when tier='basic' then 90000 else 190000 end where price_sum is null`;
       let created=0;
       for (let i=0;i<40;i++) {
         const cab=id("cab/"+i), label=owners[i%8]+" "+families[Math.floor(i/8)], address=email(i);
@@ -31,7 +33,7 @@ export async function seedAdminDemo() {
         const state=trial?"trial":cancelled?"cancelled":expired?"overdue":"active";
         const price=tier==="basic"?90000:190000;
         const lead=id("lead/"+i), invitation=id("invite/"+i), next=i%6===0?"Показать возможности Pro":"";
-        await sql`insert into glow.cabinets(id,registered_at) values(${cab},now()-make_interval(days=>${age}))`;
+        await sql`insert into glow.cabinets(id,registered_at,panel_kind) values(${cab},now()-make_interval(days=>${age}),'training')`;
         // These display accounts cannot sign in. Their identifiers and emails are reserved solely for this seed.
         await sql`insert into glow.accounts(cabinet_id,email,password_hash) values(${cab},${address},${"locked:"+ "00".repeat(64)})`;
         if (!empty) {

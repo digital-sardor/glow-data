@@ -1,7 +1,7 @@
 import { ActionLink, Disclosure, Empty, PageHeader, Section } from "../../components/ui";
 import { LineChart } from "../../components/ui/charts";
 import { ActionList, ActionItem } from "../../components/ui/cards";
-import { KpiStrip, Funnel } from "../../components/ui/insight";
+import { Brief, KpiStrip, Funnel } from "../../components/ui/insight";
 import { Frame, ListRow } from "./parts";
 import { readAdmin } from "./data";
 import {
@@ -130,6 +130,10 @@ export async function OverviewScreen() {
   }
   return (
     <Frame section="overview">
+      <Brief when="Сегодня">
+        Просроченных подписок {m.overdue} на {money(m.overdue_period_sum)} за один период.
+        Новых сообщений {data.todo.filter(t => t.kind === "message").length}.
+      </Brief>
       <PageHeader
         title="Обзор"
         subtitle={new Date(today()).toLocaleDateString("ru-RU", {

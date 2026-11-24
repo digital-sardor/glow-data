@@ -2,7 +2,7 @@ import "server-only";
 import { inAdmin } from "../../lib/admin-session";
 
 export type AdminReport = "overview" | "cabinets" | "cabinet" | "sales" | "payments" | "messages" | "product" | "system" | "journal" | "filters";
-export type AdminOperation = "tariff" | "subscription" | "payment" | "reverse_payment" | "block" | "cabinet_note" |
+export type AdminOperation = "tariff" | "subscription" | "payment" | "payment_renew" | "reverse_payment" | "block" | "cabinet_note" |
   "lead" | "invitation" | "news" | "inbox" | "flag" | "settings" | "filter" | "remove_filter";
 type Value = string | number | boolean | null | Value[] | { [key: string]: Value };
 
