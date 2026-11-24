@@ -80,7 +80,11 @@ export async function saveAdmin(op: AdminOperation, form: FormData) {
     } else values[key] = value || (["announcement", "owner_contact", "invoice_details", "tag"].includes(key) ? "" : null);
   }
   if (op === "flag" && !Object.hasOwn(features, String(values.feature))) return { error: "Выберите функцию." };
-  if ((op === "payment" || op === "payment_renew") && Number(values.amount_sum || 0) <= 0) return { error: "Сумма должна быть больше нуля." };
+  if (op === "payment" || op === "payment_renew") {
+    const amount = Number(values.amount_sum || 0);
+    if (amount <= 0) return { error: "Сумма должна быть больше нуля." };
+    if (amount > 1_000_000_000) return { error: "Сумма одной оплаты должна быть не больше 1 000 000 000 сум." };
+  }
   if (
     op === "subscription" &&
     ((values.status === "trial" && !values.trial_until) || (values.status === "active" && !values.paid_until))

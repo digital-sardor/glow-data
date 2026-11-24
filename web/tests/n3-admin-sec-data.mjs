@@ -73,7 +73,7 @@ await isolatedPanel(async ({ owner, app, fixture }) => {
     for (const operation of ["payment", "payment_renew"])
       await assert.rejects(change(operation, { ...payment, cabinet_id: cabinetId }), { message: "Кабинет недоступен" });
   }
-  for (const value of ["0", "-190000", "9007199254740992"])
+  for (const value of ["0", "-190000", "1000000001", "9007199254740992"])
     await assert.rejects(change("payment", { ...payment, amount_sum: value }), { message: "Недопустимая сумма оплаты" });
   await assert.rejects(change("payment", { ...payment, paid_on: fixture("select glow.business_date()-20") }),
     { message: "Дата оплаты раньше регистрации кабинета" });
@@ -99,6 +99,10 @@ await isolatedPanel(async ({ owner, app, fixture }) => {
   assert.equal(logged[0].cabinet_id, cabinet);
   assert.equal(logged[0].details.after.amount_sum, Number(payment.amount_sum));
   assert.deepEqual((await report("payments")).payments.map(row => row.id), [payment.id]);
+  const boundaryId = randomUUID();
+  await change("payment", { ...payment, id: boundaryId, amount_sum: "1000000000" });
+  await change("reverse_payment", { id: randomUUID(), reversal_of: boundaryId });
+  assert.equal((await report("payments")).payments.reduce((sum, row) => sum + row.amount_sum, 0), 190000);
 
   await change("settings", { self_tier: false });
   await change("subscription", { cabinet_id: cabinet, tier: "basic", status: "trial", trial_until: fixture("select glow.business_date()+10") });

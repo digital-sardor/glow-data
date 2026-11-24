@@ -452,7 +452,7 @@ begin
           for update;
         if not found then raise exception 'Кабинет недоступен'; end if;
         if not exists(select from admin.payments where id=item) then
-          if entry.amount_sum is null or entry.amount_sum not between 1 and 9007199254740991 then
+          if entry.amount_sum is null or entry.amount_sum not between 1 and 1000000000 then
             raise exception 'Недопустимая сумма оплаты';
           end if;
           if entry.paid_on<registered_on then raise exception 'Дата оплаты раньше регистрации кабинета'; end if;

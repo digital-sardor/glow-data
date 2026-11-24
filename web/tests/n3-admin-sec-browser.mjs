@@ -58,6 +58,18 @@ await isolatedPanel(async fixture => {
     await page.goto("/admin/cabinets/" + client);
     await page.getByRole("heading", { name: "Страница не найдена" }).waitFor();
 
+    await page.goto("/admin/billing?new=1&cabinet=" + cabinet);
+    page.on("dialog", dialog => dialog.accept());
+    const amount = page.getByLabel("Сумма, сум", { exact: true });
+    const save = page.getByRole("button", { name: "Записать оплату", exact: true });
+    await amount.fill("1000000001");
+    await save.click();
+    await page.getByText("Сумма одной оплаты должна быть не больше 1 000 000 000 сум.").waitFor();
+    await amount.fill("190000");
+    await save.click();
+    await page.getByText("Сохранено", { exact: true }).waitFor();
+    assert.equal(fixture.fixture("select count(*) from admin.payments"), "1");
+
     const exported = await browser.request.get("/admin/log/export");
     assert.ok(exported.ok());
     assert.equal(exported.headers()["cache-control"], "private, no-store");
