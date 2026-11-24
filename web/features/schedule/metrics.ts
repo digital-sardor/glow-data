@@ -18,6 +18,24 @@ export async function reliability(sql: TransactionSql, clientId: string) {
   return { ...row, percent: known ? Math.round(100 * row.attended / known) : null };
 }
 
+/** Клиентки с неявками или поздними отменами — для пометки в листе записи (Pro «Надёжность клиентки»).
+    Те же правила, что у reliability(), одним запросом на кабинет. */
+export async function reliabilityFlags(sql: TransactionSql) {
+  return sql<{ client_id: string; attended: number; missed: number; late: number }[]>`
+    with history as (
+      select a.client_id, a.status, a.schedule_status_at,
+        ((a.scheduled_on + a.scheduled_at) at time zone 'Asia/Tashkent') as starts_at,
+        exists (select from glow.visits v where v.cabinet_id = a.cabinet_id and v.appointment_id = a.id) as attended
+      from glow.appointments a
+    ), counted as (
+      select client_id, count(*) filter (where attended)::int as attended,
+        count(*) filter (where not attended and status = 'no_show' and starts_at <= now())::int as missed,
+        count(*) filter (where not attended and status = 'cancelled' and schedule_status_at > starts_at - interval '24 hours')::int as late
+      from history group by client_id
+    )
+    select * from counted where missed + late > 0`;
+}
+
 export async function emptyHoursValue(sql: TransactionSql, { days, clock }: Awaited<ReturnType<typeof capacity>>) {
   const minutes = days.reduce((sum, day) => {
     if (!day.hours || day.date < clock.day) return sum;

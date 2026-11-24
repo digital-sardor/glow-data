@@ -11,10 +11,12 @@ import { GapChips } from "../../features/schedule/gap-chips";
 import { matchBookingService, type BookingService } from "../../features/services/booking-match";
 import styles from "./booking-client.module.css";
 import { nameMatches } from "../../lib/translit";
+import { plural } from "../../components/clients/format";
 import type { FormState } from "../../lib/practice";
 
 const HASH = "#quick-appointment";
 export type Busy = { day: string; time: string; minutes: number; name: string };
+export type Reliability = { client_id: string; attended: number; missed: number; late: number };
 const minutesOf = (time: string) => { const [h, m] = time.split(":").map(Number); return h * 60 + m; };
 const clock = (minutes: number) => `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 const monthsGen = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
@@ -24,13 +26,13 @@ const longDay = (day: string) => `${Number(day.slice(8))} ${monthsGen[Number(day
    ведёт на #quick-appointment, и форма открывается листом снизу (на ноутбуке — окном по центру).
    Поле «Клиент» одно: при вводе видны совпадения среди клиентов (и по латинице), выбор не создаёт дубль (находка U № 1).
    Пересечение по времени и прошлая дата — предупреждения, не запрет (№ 5, № 6). */
-export function QuickAppointment({ save, clients, services, day, time, client, stamp, busy, today, now = "00:00", rules, suggestedMinutes }: {
+export function QuickAppointment({ save, clients, services, day, time, client, stamp, busy, today, now = "00:00", rules, suggestedMinutes, reliability = [] }: {
   save: (state: FormState, data: FormData) => Promise<FormState>;
   clients: { id: string; name: string }[]; services: BookingService[]; rules: ScheduleRules | null; suggestedMinutes?: number;
   day: string; time: string; client?: string;
   /** Меняется после новой записи (день и число записей): лист закрывается сам. */
   stamp: string;
-  busy: Busy[]; today: string; now?: string;
+  busy: Busy[]; today: string; now?: string; reliability?: Reliability[];
 }) {
   const [open, setOpen] = useState(false);
   const search = useSearchParams().toString();
@@ -55,13 +57,13 @@ export function QuickAppointment({ save, clients, services, day, time, client, s
   }, []);
 
   return <Sheet open={open} onClose={close} title="Записать клиента">
-    <QuickForm key={`${open}-${day}-${time}-${suggestedMinutes ?? ""}-${client ?? ""}`} save={save} clients={clients} services={services} day={day} time={time} client={client} busy={busy} today={today} now={now} rules={rules} suggestedMinutes={suggestedMinutes} />
+    <QuickForm key={`${open}-${day}-${time}-${suggestedMinutes ?? ""}-${client ?? ""}`} save={save} clients={clients} services={services} day={day} time={time} client={client} busy={busy} today={today} now={now} rules={rules} suggestedMinutes={suggestedMinutes} reliability={reliability} />
   </Sheet>;
 }
 
-function QuickForm({ save, clients, services, day: initialDay, time: initialTime, client, busy, today, now, rules, suggestedMinutes }: {
+function QuickForm({ save, clients, services, day: initialDay, time: initialTime, client, busy, today, now, rules, suggestedMinutes, reliability }: {
   save: (state: FormState, data: FormData) => Promise<FormState>; clients: { id: string; name: string }[]; services: BookingService[]; rules: ScheduleRules | null; suggestedMinutes?: number;
-  day: string; time: string; client?: string; busy: Busy[]; today: string; now: string;
+  day: string; time: string; client?: string; busy: Busy[]; today: string; now: string; reliability: Reliability[];
 }) {
   const preset = clients.find(item => item.id === client) ?? null;
   const [chosen, setChosen] = useState(preset);
@@ -93,6 +95,10 @@ function QuickForm({ save, clients, services, day: initialDay, time: initialTime
   const start = /^\d{2}:\d{2}$/.test(time) ? minutesOf(time) : null;
   const clash = start === null ? [] : busy.filter(item => item.day === day && minutesOf(item.time) < start + newMinutes && start < minutesOf(item.time) + (item.minutes || 60));
   const past = /^\d{4}-\d{2}-\d{2}$/.test(day) && day < today;
+  const record = chosen ? reliability.find(item => item.client_id === chosen.id) : undefined;
+  const flag = record ? [record.missed ? `${record.missed} ${plural(record.missed, "неявка", "неявки", "неявок")}` : "",
+    record.late ? `${record.late} ${plural(record.late, "поздняя отмена", "поздние отмены", "поздних отмен")}` : ""]
+    .filter(Boolean).join(" и ") + ` из ${record.attended + record.missed + record.late} ${plural(record.attended + record.missed + record.late, "записи", "записей", "записей")}` : "";
 
   return <MutationForm save={save} submit="Записать" variant="primary" icon="check" block done="Клиент записан">
     <div className={chosen ? "field ui-field combo is-chosen" : "field ui-field combo"}>
@@ -123,6 +129,8 @@ function QuickForm({ save, clients, services, day: initialDay, time: initialTime
             : text.trim().length >= 2 ? "Такого клиента нет — новый создастся вместе с записью." : "Начните вводить — покажем похожих клиентов."}
         </p>}
       </>}
+      {/* Pro «Надёжность клиентки»: пометка при записи, только если были неявки или поздние отмены (K, 24.11). */}
+      {chosen && flag && <p className="field-hint field-warn" data-testid="booking-reliability"><Icon name="info" />{flag}</p>}
     </div>
     <Row>
       <Input type="date" label="Дата записи" name="day" value={day} onChange={event => setDay(event.target.value)} required />

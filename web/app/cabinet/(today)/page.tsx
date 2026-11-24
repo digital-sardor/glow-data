@@ -3,6 +3,7 @@ import { bookingCatalog } from "../../../features/services";
 import navStyles from "../navigation.module.css";
 import { can, features } from "../../../lib/features";
 import { nextFreeSlot } from "../../../features/schedule/suggestions";
+import { reliabilityFlags } from "../../../features/schedule/metrics";
 import { workHours } from "../../../features/schedule";
 import { defaultDuration, endTime } from "../../../features/schedule/time";
 import { FeatureSlot } from "../../../features/tier/outlet";
@@ -97,6 +98,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
       clock, day, monday, bookingDay, bookingTime, bookingMinutes, steps, stepsHidden, rules, openAppointment: open ? `/cabinet/appointments/${open.id}` : null,
       clients: await sql<{ id: string; name: string }[]>`select id, name from glow.clients ${archive ? sql`where archived_at is null` : sql``} order by name, id`,
       services: await bookingCatalog(sql),
+      reliability: await can("clientReliability", sql) ? [...await reliabilityFlags(sql)] : [],
       busy: await sql<{ day: string; time: string; minutes: number; name: string }[]>`
         select coalesce(v.visited_on,a.scheduled_on)::text as day, to_char(a.scheduled_at, 'HH24:MI') as time, coalesce(${duration}, 60)::int as minutes, c.name
         from glow.appointments a join glow.clients c on c.id = a.client_id left join glow.services s on s.id = a.service_id
@@ -290,7 +292,7 @@ export default async function TodayPage({ searchParams }: { searchParams: Promis
     <FeatureSlot name="todayEnd" context={{ date: day }} />
     <QuickAppointment key={`${day}-${bookingTime}-${bookingMinutes ?? ""}-${preset ?? ""}`} suggestedMinutes={bookingMinutes} save={quickAppointment} clients={[...data.clients]} services={[...data.services]} rules={data.rules}
       day={bookingDay} time={bookingTime} client={data.clients.some(item => item.id === preset) ? preset : undefined}
-      stamp={`${day}:${data.appointments.length}`} busy={[...data.busy]} today={clock.day} now={clock.time} />
+      stamp={`${day}:${data.appointments.length}`} busy={[...data.busy]} today={clock.day} now={clock.time} reliability={data.reliability} />
     {!data.rules && <div className="dock only-narrow-block">
       <ActionLink href="#quick-appointment" variant="primary" size="lg" icon="plus" block>Записать клиента</ActionLink>
     </div>}

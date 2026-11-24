@@ -216,6 +216,8 @@ async function planningUi(page, user, fixture) {
   assert.equal(await dialog.getByLabel("Время записи").inputValue(), "09:45");
   assert.equal(await dialog.getByLabel("Длительность, мин").inputValue(), "30");
   await dialog.getByText("Выбран существующий клиент").waitFor();
+  // Пометка надёжности при записи — та же строка, что в шапке карточки.
+  assert.equal(await dialog.getByTestId("booking-reliability").innerText(), "1 неявка и 1 поздняя отмена из 3 записей");
   await page.goto(`/cabinet?day=${fixture.thu}`);
   await waitlist.getByText(/^Ждут свободного окна · 1$/).click();
   await waitlist.getByRole("link", { name: /09:45/ }).click();
