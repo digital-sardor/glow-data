@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { createHash,randomBytes,randomUUID } from "node:crypto";
-import { isolatedPanel } from "./n3-admin-sandbox.mjs";
+import { isolatedPanel } from "./n3-admin-fresh-install.mjs";
 
 await isolatedPanel(async({owner,app,fixture})=>{
   const digest=v=>createHash("sha256").update(v).digest("hex");

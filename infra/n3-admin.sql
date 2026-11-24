@@ -197,6 +197,10 @@ begin
   if tg_op='DELETE' then r:=to_jsonb(old); else r:=to_jsonb(new); end if;
   if tg_op='UPDATE' then prev:=to_jsonb(old); if prev=r then return null; end if; end if;
   actor:=coalesce(admin.identity(),session_user::text);
+  if tg_table_name='subscriptions' and tg_op='INSERT' and admin.identity() is not null then
+    select jsonb_build_object('tier',value) into prev from glow.cabinet_prefs
+    where cabinet_id=(r->>'cabinet_id')::uuid and key='cabinet-tier';
+  end if;
   summary:=jsonb_strip_nulls(jsonb_build_object('tier',r->'tier','previous_tier',prev->'tier',
     'status',r->'status','blocked',r->'blocked','stage',r->'stage','amount_sum',r->'amount_sum',
     'feature',r->'feature','enabled',r->'enabled','published',r->'published','reversal_of',r->'reversal_of'));
@@ -486,7 +490,7 @@ begin
   when 'product' then
     select jsonb_build_object('cohorts',admin.cohorts(),'features',(select jsonb_agg(to_jsonb(f) order by feature) from admin.feature_counts f),
       'cabinets',count(*),'visits',coalesce(sum(visits),0),'photos',coalesce(sum(photos),0),
-      'upgrades',(select count(*) from admin.journal where action like 'subscriptions.%' and details->>'previous_tier'='basic' and details->>'tier'='pro')) into result from admin.directory;
+      'upgrades',(select count(*) from admin.journal where (action like 'subscriptions.%' or action='cabinet.tier') and details->>'previous_tier'='basic' and details->>'tier'='pro')) into result from admin.directory;
   when 'system' then
     select jsonb_build_object('database_bytes',pg_database_size(current_database()),'storage_bytes',coalesce(sum(storage_bytes),0),
       'cabinets',count(*),'sessions',(select count(*) from glow.sessions where expires_at>now()),
@@ -527,14 +531,25 @@ language sql stable security definer set search_path=pg_catalog,pg_temp as $$
 $$;
 create or replace function glow.panel_self_tier(choice text) returns boolean language plpgsql security definer
 set search_path=pg_catalog,pg_temp as $$
-declare cab uuid:=glow.current_cabinet();
+declare cab uuid:=glow.current_cabinet(); previous text; email text; managed boolean;
 begin
   if cab is null or choice is null or choice not in ('basic','pro') then return false; end if;
   perform from admin.settings where self_tier for share;
   if not found then return false; end if;
   perform from glow.cabinets where id=cab for update;
   if not found then return false; end if;
-  update admin.subscriptions set tier=choice,updated_at=now() where cabinet_id=cab and tier<>choice;
+  select tier into previous from admin.subscriptions where cabinet_id=cab for update;
+  managed:=found;
+  if managed then
+    update admin.subscriptions set tier=choice,updated_at=now() where cabinet_id=cab and tier<>choice;
+  else
+    select coalesce((select value from glow.cabinet_prefs where cabinet_id=cab and key='cabinet-tier'),'pro') into previous;
+    if previous is distinct from choice then
+      select a.email into strict email from glow.accounts a where a.cabinet_id=cab;
+      insert into admin.journal(actor,action,target,cabinet_id,details) values(email,'cabinet.tier',cab::text,cab,
+        jsonb_build_object('previous_tier',previous,'tier',choice));
+    end if;
+  end if;
   insert into glow.cabinet_prefs(cabinet_id,key,value) values(cab,'cabinet-tier',choice)
     on conflict(cabinet_id,key) do update set value=excluded.value,updated_at=now() where glow.cabinet_prefs.value<>excluded.value;
   return true;
@@ -578,4 +593,16 @@ revoke all on function glow.panel_policy(),glow.panel_news(),glow.panel_self_tie
 grant execute on function glow.panel_policy(),glow.panel_news(),glow.panel_self_tier(text),glow.panel_invite_only(),
  glow.panel_register(text,text,text),glow.panel_error(text,text) to glow_app;
 revoke all on all functions in schema admin from public;
+-- Refuse an unsafe pre-existing role, even if this migration runs on a reused local database.
+do $$ begin
+  if exists(select from pg_roles where rolname='glow_admin' and
+    (rolsuper or rolbypassrls or rolcreaterole or rolcreatedb or rolreplication))
+    or exists(select from pg_auth_members m join pg_roles r on r.oid=m.member where r.rolname='glow_admin')
+    or has_schema_privilege('glow_admin','glow','USAGE')
+    or exists(select from pg_class c join pg_namespace n on n.oid=c.relnamespace
+      where n.nspname in ('admin','glow') and c.relkind in ('r','v','m','p')
+        and has_any_column_privilege('glow_admin',c.oid,'SELECT,INSERT,UPDATE,REFERENCES')) then
+    raise exception 'У роли панели обнаружены лишние права';
+  end if;
+end $$;
 commit;
