@@ -1,0 +1,13 @@
+{
+ "id": "pilot-laptop",
+ "rec": "web/tmp/guide/rec/pilot-laptop",
+ "chip": "Глава 3 · Клиенты",
+ "chapter": { "index": 3, "total": 9, "from": 0.05, "to": 0.2 },
+ "enter": true,
+ "headIn": 1.6,
+ "mood": "flow",
+ "steps": [
+  { "id": "search", "n": "1", "plate": "Найдите клиента через поиск", "vo": "voice/pilot-laptop/search.wav", "actAt": 0.25 },
+  { "id": "open", "n": "2", "plate": "Откройте карточку клиента", "vo": "voice/pilot-laptop/open.wav" }
+ ]
+}

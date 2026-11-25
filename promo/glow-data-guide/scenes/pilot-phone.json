@@ -1,0 +1,61 @@
+{
+ "id": "pilot-phone",
+ "rec": "web/tmp/guide/rec/pilot-phone",
+ "chip": "Глава 4 · Приём",
+ "chapter": {
+  "index": 4,
+  "total": 9,
+  "from": 0.1,
+  "to": 0.35
+ },
+ "enter": true,
+ "labels": {
+  "Откройте запись": "Нажмите на запись",
+  "Фото «до»": "Нажмите «Снять»",
+  "Выберите партию": "Выберите партию",
+  "Спишется из аванса": "Оплата — из аванса",
+  "Завершить приём": "Нажмите «Завершить»"
+ },
+ "steps": [
+  {
+   "id": "open",
+   "n": "1",
+   "plate": "Откройте запись из расписания",
+   "vo": "voice/pilot/open.wav"
+  },
+  {
+   "id": "before",
+   "n": "2",
+   "plate": "Сделайте фото «до»",
+   "vo": "voice/pilot/before.wav"
+  },
+  {
+   "id": "batch",
+   "n": "3",
+   "plate": "Выберите препарат и партию",
+   "vo": "voice/pilot/batch.wav"
+  },
+  {
+   "id": "pay",
+   "n": "4",
+   "plate": "Оплата спишется из аванса",
+   "vo": "voice/pilot/pay.wav"
+  },
+  {
+   "id": "finish",
+   "n": "5",
+   "plate": "Завершите приём",
+   "vo": "voice/pilot/finish.wav"
+  }
+ ],
+ "mood": "lift",
+ "stingers": [
+  {
+   "step": "finish",
+   "afterTap": true,
+   "dt": 0.7,
+   "name": "kalimba",
+   "db": -17
+  }
+ ]
+}

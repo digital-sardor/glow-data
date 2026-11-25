@@ -1,0 +1,81 @@
+/* Видео-гайд Glow Data. Цвета и шрифт — брендбук v8. Кадр 1920×1080. */
+@font-face { font-family: "Manrope"; src: url("assets/fonts/Manrope-Variable.ttf") format("truetype"); font-weight: 200 800; }
+:root {
+  --paper: #FBFBFA; --ink: #121826; --ink2: #5B6272; --ink3: #8A90A0; --line: #E6E8EE;
+  --navy: #2347A8; --today: #6F8FE8; --good: #1D6A50; --bad: #A23248; --gold: #B38A50; --teal: #438D99;
+  --mark: #3D63D6; --mark-glow: rgba(111, 143, 232, .55);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1920px; height: 1080px; background: var(--paper); overflow: hidden; }
+body { font-family: "Manrope", sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; font-feature-settings: "tnum" 1, "lnum" 1; }
+#root { position: relative; width: 1920px; height: 1080px; overflow: hidden; background: var(--paper); }
+
+/* фон */
+#bg { position: absolute; inset: 0; z-index: 0; }
+.glow { position: absolute; border-radius: 50%; }
+.g1 { width: 1500px; height: 1500px; left: -620px; top: -760px; background: radial-gradient(closest-side, rgba(111,143,232,.22), rgba(111,143,232,0)); }
+.g2 { width: 1500px; height: 1500px; right: -620px; bottom: -820px; background: radial-gradient(closest-side, rgba(67,141,153,.18), rgba(67,141,153,0)); }
+.g3 { width: 1300px; height: 1300px; right: -380px; top: -700px; background: radial-gradient(closest-side, rgba(232,176,110,.16), rgba(232,176,110,0)); }
+#grain { position: absolute; left: -200px; top: -200px; right: -200px; bottom: -200px; background: url("assets/img/grain.png"); opacity: .035; pointer-events: none; z-index: 60; }
+
+/* окно камеры: ниже плашки, выше полоски глав */
+#view { position: absolute; left: 0; top: 132px; width: 1920px; height: 888px; overflow: hidden; z-index: 5;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22px, #000 866px, transparent 888px);
+          mask-image: linear-gradient(to bottom, transparent 0, #000 22px, #000 866px, transparent 888px); }
+#cam { position: absolute; left: 0; top: -132px; width: 1920px; height: 1080px; transform-origin: 0 0; }
+
+/* телефон */
+.phone { position: absolute; border-radius: 62px; background: #16181D; padding: 15px;
+  box-shadow: 0 40px 90px rgba(18,24,38,.22), 0 8px 24px rgba(18,24,38,.14), inset 0 0 0 2px #2B2F38; }
+.phone::before { content: ""; position: absolute; inset: 4px; border-radius: 58px; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,.08); pointer-events: none; }
+.phone .btn { position: absolute; width: 5px; border-radius: 3px; background: #23262D; }
+.screen { position: relative; overflow: hidden; background: #fff; }
+.phone .screen { border-radius: 48px; }
+.screen video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: fill; }
+
+/* окно браузера */
+.browser { position: absolute; border-radius: 18px; background: #fff; overflow: hidden;
+  box-shadow: 0 40px 90px rgba(18,24,38,.18), 0 8px 22px rgba(18,24,38,.10), 0 0 0 1px rgba(18,24,38,.08); }
+.browser .bar { height: 44px; background: #F1F2F5; border-bottom: 1px solid #E3E5EA; position: relative; }
+.browser .dots { position: absolute; left: 18px; top: 16px; display: flex; gap: 8px; }
+.browser .dots i { width: 12px; height: 12px; border-radius: 50%; background: #D5D8DF; }
+.browser .url { position: absolute; left: 50%; top: 8px; transform: translateX(-50%); height: 28px; width: 420px; border-radius: 14px; background: #fff;
+  box-shadow: 0 0 0 1px #E3E5EA; font-size: 15px; font-weight: 600; color: var(--ink2); display: flex; align-items: center; justify-content: center; gap: 8px; }
+.browser .url svg { width: 13px; height: 13px; }
+.browser .screen { border-radius: 0; }
+
+/* отметки поверх записи (внутри камеры, координаты сцены) */
+#marks { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; pointer-events: none; }
+#marks .dim { fill: rgba(18, 24, 38, .36); fill-rule: evenodd; }
+#marks .ol-glow { fill: none; stroke: var(--mark-glow); stroke-width: 12; vector-effect: non-scaling-stroke; }
+#marks .ol { fill: none; stroke: var(--mark); stroke-width: 3.5; vector-effect: non-scaling-stroke; }
+#marks .rip { fill: none; stroke: var(--mark); stroke-width: 3; vector-effect: non-scaling-stroke; }
+#marks .dot { fill: rgba(61, 99, 214, .30); }
+#marks .flash { fill: #fff; }
+#marks .vf { fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+#marks .scr-track { fill: rgba(18,24,38,.10); }
+#marks .scr-thumb { fill: var(--mark); }
+#marks .scr-trail { fill: url(#trailGrad); }
+#cursor { position: absolute; left: 0; top: 0; width: 26px; height: 38px; transform-origin: 3px 3px; z-index: 3; }
+
+/* подписи со стрелками (вне камеры, координаты кадра) */
+#callouts { position: absolute; inset: 0; z-index: 20; pointer-events: none; }
+.co { position: absolute; left: 0; top: 0; }
+.co .pill { position: absolute; white-space: nowrap; padding: 0 26px; height: 62px; line-height: 62px; border-radius: 31px; background: var(--ink); color: #fff;
+  font-size: 28px; font-weight: 700; letter-spacing: -0.01em; box-shadow: 0 14px 34px rgba(18,24,38,.24); }
+.co svg { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; }
+.co .arr { fill: none; stroke: var(--ink); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+
+/* плашка шага и заголовок главы */
+#band { position: absolute; left: 0; top: 0; width: 1920px; height: 132px; z-index: 30; }
+#chip { position: absolute; left: 120px; top: 46px; height: 52px; padding: 0 22px; border-radius: 26px; background: var(--navy); color: #fff;
+  font-size: 28px; font-weight: 750; line-height: 52px; letter-spacing: -0.005em; white-space: nowrap; }
+#plate { position: absolute; left: 0; top: 40px; height: 64px; }
+.pl { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 40px; font-weight: 760; letter-spacing: -0.03em; line-height: 64px; color: var(--ink); opacity: 0; }
+.pl em { font-style: normal; color: var(--navy); font-weight: 650; margin-right: 18px; }
+
+/* полоска глав */
+#prog { position: absolute; left: 120px; right: 120px; top: 1040px; height: 6px; z-index: 30; display: flex; gap: 8px; }
+#prog i { position: relative; display: block; height: 6px; border-radius: 3px; background: #E3E5EC; overflow: hidden; }
+#prog i b { position: absolute; left: 0; top: 0; bottom: 0; width: 100%; border-radius: 3px; background: var(--navy); transform-origin: 0 0; transform: scaleX(0); }
+#prog i.done b { transform: scaleX(1); background: #9CADDB; }

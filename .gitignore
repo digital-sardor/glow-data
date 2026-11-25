@@ -42,3 +42,14 @@ promo/**/review/*/sheets/
 promo/**/assets/audio/
 promo/**/audio/sfx/
 .next-fast/
+
+# Видео-гайд: тяжёлые звук и видео не храним в git, только сценарий и исходники сборки
+promo/glow-data-guide/**/*.wav
+promo/glow-data-guide/**/*.mp3
+promo/glow-data-guide/**/*.mp4
+promo/glow-data-guide/**/*.webm
+promo/glow-data-guide/**/*.m4a
+promo/glow-data-guide/pilot/
+promo/glow-data-guide/clips/
+# Служебная папка скилла оформления
+.impeccable/
