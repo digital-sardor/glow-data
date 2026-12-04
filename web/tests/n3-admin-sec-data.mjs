@@ -27,7 +27,7 @@ await isolatedPanel(async ({ owner, app, fixture }) => {
       (select count(*)::int from pg_proc p join pg_namespace n on n.oid=p.pronamespace
         where n.nspname='admin' and has_function_privilege(p.oid,'EXECUTE')) as owner_api
   `;
-  assert.deepEqual(acl, { clinical_schema: false, direct_relations: 0, owner_api: 11 });
+  assert.deepEqual(acl, { clinical_schema: false, direct_relations: 0, owner_api:12 });
   const [appAcl] = await app`select has_schema_privilege('admin','USAGE') allowed`;
   assert.equal(appAcl.allowed, false);
 

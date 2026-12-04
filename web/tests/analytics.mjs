@@ -3,49 +3,46 @@ import { withDemoCabinet } from "./helpers/n2-layout-fixture.mjs";
 // с независимым пересчётом по docs/demo-data/demo-cabinet.json. Изоляция: новый кабинет не видит чужих цифр
 // и получает пустую карточку. Отчёт только читает — записи не создаются (кроме тестового кабинета, он удаляется).
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { authenticate, browserForTest, checkMobile, cleanCabinet, credentials, mobileContext, query } from "./local.mjs";
-
-const cab = JSON.parse(await readFile(new URL("../../docs/demo-data/demo-cabinet.json", import.meta.url), "utf8"));
-// Пересчёт по выгрузке генератора. Период по умолчанию — 12 месяцев: с 1-го числа 11 месяцев назад по «сегодня».
-const today = cab.meta.today;
-const from = (() => { const d = new Date(today.slice(0, 7) + "-01T00:00:00Z"); d.setUTCMonth(d.getUTCMonth() - 11); return d.toISOString().slice(0, 10); })();
-const visits = cab.visits.filter(v => v.date >= from && v.date <= today);
-const price = new Map();
-for (const a of cab.accruals) if (a.visitId) price.set(a.visitId, (price.get(a.visitId) ?? 0) + a.amount);
-const priceOf = v => price.get(v.id) ?? 0;
-const plain = text => text.replace(/\s/g, "");
-const money = n => plain(`${n.toLocaleString("ru-RU")} сум`);
-
-// Ступени цен: трети цен визитов периода (то же правило, что в lib/analytics.ts).
-const sorted = visits.map(priceOf).filter(p => p > 0).sort((a, b) => a - b);
-const at = part => sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(part * sorted.length) - 1))];
-const low = at(1 / 3), high = at(2 / 3);
-const tierOf = p => p <= low ? 0 : p > high ? 2 : 1;
-
-const months = [];
-for (let m = from.slice(0, 7); m <= today.slice(0, 7);) {
-  months.push(m);
-  const d = new Date(m + "-01T00:00:00Z"); d.setUTCMonth(d.getUTCMonth() + 1); m = d.toISOString().slice(0, 7);
-}
-const monthRows = months.map(month => {
-  const own = visits.filter(v => v.date.startsWith(month));
-  const tiers = [0, 0, 0];
-  for (const v of own) if (priceOf(v) > 0) tiers[tierOf(priceOf(v))]++;
-  return {
-    month, visits: own.length, clients: new Set(own.map(v => v.clientId)).size, tiers,
-    revenue: cab.accruals.filter(a => a.date.startsWith(month) && a.date >= from && a.date <= today).reduce((n, a) => n + a.amount, 0),
-    check: own.length ? Math.round(own.reduce((n, v) => n + priceOf(v), 0) / own.length) : null,
-  };
-});
-const dom = v => Number(v.date.slice(8));
-const decades = [["1–10", n => n <= 10], ["11–20", n => n > 10 && n <= 20], ["21–31", n => n > 20], ["1–15", n => n <= 15], ["16–31", n => n > 15]]
-  .map(([label, test]) => ({ label, visits: visits.filter(v => test(dom(v))).length }));
-const first = visits.filter(v => dom(v) <= 15).length;
 
 await withDemoCabinet("analytics", checkReport);
 
-async function checkReport({ email, password }) {
+async function checkReport({ email, password }, _id, { data: cab }) {
+  // Пересчёт по выгрузке генератора. Период по умолчанию — 12 месяцев: с 1-го числа 11 месяцев назад по «сегодня».
+  const today = cab.meta.today;
+  const from = (() => { const d = new Date(today.slice(0, 7) + "-01T00:00:00Z"); d.setUTCMonth(d.getUTCMonth() - 11); return d.toISOString().slice(0, 10); })();
+  const visits = cab.visits.filter(v => v.date >= from && v.date <= today);
+  const price = new Map();
+  for (const a of cab.accruals) if (a.visitId) price.set(a.visitId, (price.get(a.visitId) ?? 0) + a.amount);
+  const priceOf = v => price.get(v.id) ?? 0;
+  const plain = text => text.replace(/\s/g, "");
+  const money = n => plain(`${n.toLocaleString("ru-RU")} сум`);
+
+  // Ступени цен: трети цен визитов периода (то же правило, что в lib/analytics.ts).
+  const sorted = visits.map(priceOf).filter(p => p > 0).sort((a, b) => a - b);
+  const at = part => sorted[Math.min(sorted.length - 1, Math.max(0, Math.ceil(part * sorted.length) - 1))];
+  const low = at(1 / 3), high = at(2 / 3);
+  const tierOf = p => p <= low ? 0 : p > high ? 2 : 1;
+
+  const months = [];
+  for (let m = from.slice(0, 7); m <= today.slice(0, 7);) {
+    months.push(m);
+    const d = new Date(m + "-01T00:00:00Z"); d.setUTCMonth(d.getUTCMonth() + 1); m = d.toISOString().slice(0, 7);
+  }
+  const monthRows = months.map(month => {
+    const own = visits.filter(v => v.date.startsWith(month));
+    const tiers = [0, 0, 0];
+    for (const v of own) if (priceOf(v) > 0) tiers[tierOf(priceOf(v))]++;
+    return {
+      month, visits: own.length, clients: new Set(own.map(v => v.clientId)).size, tiers,
+      revenue: cab.accruals.filter(a => a.date.startsWith(month) && a.date >= from && a.date <= today).reduce((n, a) => n + a.amount, 0),
+      check: own.length ? Math.round(own.reduce((n, v) => n + priceOf(v), 0) / own.length) : null,
+    };
+  });
+  const dom = v => Number(v.date.slice(8));
+  const decades = [["1–10", n => n <= 10], ["11–20", n => n > 10 && n <= 20], ["21–31", n => n > 20], ["1–15", n => n <= 15], ["16–31", n => n > 15]]
+    .map(([label, test]) => ({ label, visits: visits.filter(v => test(dom(v))).length }));
+  const first = visits.filter(v => dom(v) <= 15).length;
   const browser = await browserForTest();
   const fresh = credentials("analytics");
   try {

@@ -100,6 +100,7 @@ export async function receiveBatch(_: FormState, data: FormData) {
     const expiry = dayField(data, "expiry");
     const cost = whole(data, "cost", { max: 999_999_999, label: "Себестоимость за единицу" });
     const stockKey = data.has("stockKey") && await can("stock2", sql) ? formId(data, "stockKey") : null;
+    const receiptKey = stockKey ?? formId(data, "receiptKey");
     const quantity = stockKey ? readUseMilli(data) : whole(data, "quantity", { min: 1, max: 100_000, label: "Количество" });
     // «ботокс » и «Ботокс» — один препарат, «Флакон» и «флакон» — одна единица (находка T3-10).
     let [product] = await sql<{ id: string; unit: string }[]>`
@@ -120,9 +121,8 @@ export async function receiveBatch(_: FormState, data: FormData) {
       [batch] = await sql<typeof batch[]>`insert into glow.batches (product_id, series, expires_on, unit_cost_sum)
         values (${product.id}, ${series}, ${expiry}, ${cost}) returning id, expires_on::text as expiry, unit_cost_sum as cost`;
     }
-    const [receipt] = stockKey
-      ? await sql<{ id: string }[]>`select glow.stock2_post(${batch.id}, glow.business_date(), ${quantity}, 'receipt', null, null, null, ${stockKey}, '') as id`
-      : await sql<{ id: string }[]>`select glow.move_stock(${batch.id}, glow.business_date(), ${quantity}) as id`;
+    const [receipt] = await sql<{ id: string }[]>`select glow.stock2_post(
+      ${batch.id}, glow.business_date(), ${stockKey ? quantity : quantity * 1000}, 'receipt', null, null, null, ${receiptKey}) as id`;
     return `/cabinet/stock?received=${receipt.id}`;
   });
 }

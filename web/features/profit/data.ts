@@ -39,7 +39,8 @@ export async function serviceRates(sql: TransactionSql, first: string, last: str
 
 export async function stockLosses(sql: TransactionSql, from: string, to: string) {
   const [row] = await sql`select coalesce(sum(-amount_delta_sum),0) as amount from glow.stock2_movements
-    where kind='loss' and recorded_on between ${from} and ${to}`;
+    where (kind='loss' or (kind='count' and (quantity_milli<0) <> (reversal_of is not null)))
+      and recorded_on between ${from} and ${to}`;
   return Number(row.amount);
 }
 

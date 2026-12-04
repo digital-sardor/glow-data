@@ -251,6 +251,9 @@ grant update (scheduled_on, scheduled_at, status, plan_step_id) on glow.appointm
 grant update (status) on glow.plans to glow_app;
 grant update (window_from, window_to, estimate_sum, status) on glow.plan_steps to glow_app;
 grant update (resolved_on) on glow.agreements to glow_app;
+alter table glow.photos add column if not exists thumbnail_key uuid not null default gen_random_uuid();
+alter table glow.photos add column if not exists thumbnail_prepared_at timestamptz;
+grant update (thumbnail_prepared_at) on glow.photos to glow_app;
 grant update (visit_id, uploaded_at) on glow.photos to glow_app;
 
 create or replace function glow.reject_ledger_edit() returns trigger

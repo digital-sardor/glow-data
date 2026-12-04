@@ -202,38 +202,90 @@ end $$;
 
 alter table glow.payment_dues add column if not exists plan_id uuid;
 alter table glow.payment_dues add column if not exists position integer;
+-- n2-services.sql follows this migration on a new database.
+create or replace function glow.is_course_deposit(payment uuid) returns boolean language plpgsql stable as $$
+begin
+  if to_regclass('glow.service_courses') is null then return false; end if;
+  return exists(select from glow.service_courses c where c.payment_id=payment);
+end $$;
+
 create or replace view glow.profit_open_dues with(security_invoker=true) as
-  select d.id,d.cabinet_id,d.client_id,d.agreement_id,d.due_on,d.due_sum,d.kind,d.due_sum-coalesce((
-    select sum(r.amount_sum) from glow.due_receipts r where r.due_id=d.id
-      and not exists(select from glow.payments rev where rev.reversal_of=r.payment_id)
-  ),0)::bigint as remaining,d.plan_id,d.position
+  select d.id,d.cabinet_id,d.client_id,d.agreement_id,d.due_on,d.due_sum,d.kind,
+    least(d.due_sum,greatest(0,d.due_sum-coalesce((
+      select sum(case p.kind when 'refund' then -r.amount_sum else r.amount_sum end)
+      from glow.due_receipts r join glow.payments p on p.id=r.payment_id
+      where r.due_id=d.id and not exists(select from glow.payments rev where rev.reversal_of=r.payment_id)
+        and (d.kind<>'promise' or (p.visit_id is null and
+          not glow.is_course_deposit(p.id)))
+    ),0)))::bigint as remaining,d.plan_id,d.position
   from glow.payment_dues d;
 grant select on glow.profit_open_dues to glow_app;
 
--- Обычное поступление гасит обещания по сроку. Платёж по рассрочке явно указывает свой взнос.
--- Отмена поступления снова открывает напоминание; суммы проводок остаются прежними.
+-- Restore reminders closed by historical visit payments or course prepayments.
+update glow.agreements a set resolved_on=null
+  from glow.profit_open_dues d where d.agreement_id=a.id and d.kind='promise' and d.remaining>0
+    and a.resolved_on is not null
+    and exists (select from glow.due_receipts r join glow.payments p on p.id=r.payment_id
+      where r.due_id=d.id and (p.visit_id is not null or glow.is_course_deposit(p.id)));
+
 create or replace function glow.profit_apply_receipt() returns trigger language plpgsql as $$
-declare target text := nullif(current_setting('glow.profit_due',true),''); row_due record; left_sum bigint := new.amount_sum; take_sum bigint; visit_plan uuid;
+declare
+  target text := nullif(current_setting('glow.profit_due',true),'');
+  row_due record;
+  left_sum bigint := new.amount_sum;
+  take_sum bigint;
+  visit_plan uuid;
+  debt_amount bigint;
+  advance_amount bigint;
+  debt_payment bigint;
 begin
   if new.reversal_of is not null then
-    update glow.agreements a set resolved_on=null
-      from glow.payment_dues d join glow.due_receipts r on r.due_id=d.id
-      where a.id=d.agreement_id and r.payment_id=new.reversal_of;
+    update glow.agreements a set resolved_on=case when d.remaining=0 then new.recorded_on else null end
+      from glow.profit_open_dues d join glow.due_receipts r on r.due_id=d.id
+      where a.id=d.agreement_id and r.payment_id=new.reversal_of
+        and not exists(select from glow.plans p where p.id=d.plan_id and p.status='stopped');
     return new;
   end if;
-  if new.kind <> 'receipt' or target='deposit' then return new; end if;
-  if new.visit_id is not null and target is null then
+  if target='deposit' then return new; end if;
+  if new.visit_id is not null then
     select st.plan_id into visit_plan from glow.visits v join glow.appointments a on a.id=v.appointment_id
       join glow.plan_steps st on st.id=a.plan_step_id where v.id=new.visit_id;
   end if;
+  if new.visit_id is null or new.kind='refund' then
+    select debt,advance into debt_amount,advance_amount
+      from glow.finance_totals('-infinity',new.recorded_on,new.client_id);
+  end if;
+
+  if new.kind='refund' then
+    -- A real refund reopens previously paid promises only for the amount that adds to debt.
+    left_sum := least(new.amount_sum,debt_amount);
+    for row_due in select * from glow.profit_open_dues
+        where client_id=new.client_id and kind='promise' and remaining<due_sum
+        order by due_on desc,id loop
+      exit when left_sum=0;
+      take_sum := least(left_sum,row_due.due_sum-row_due.remaining);
+      insert into glow.due_receipts(client_id,due_id,payment_id,amount_sum)
+        values(new.client_id,row_due.id,new.id,take_sum);
+      update glow.agreements set resolved_on=null where id=row_due.agreement_id;
+      left_sum := left_sum-take_sum;
+    end loop;
+    return new;
+  end if;
+
+  debt_payment := greatest(0,debt_amount-advance_amount+new.amount_sum);
   for row_due in select * from glow.profit_open_dues d where d.client_id=new.client_id and d.remaining>0
-      and ((target is null and (d.kind='promise' or d.plan_id=visit_plan)) or d.id::text=target)
-      order by (d.plan_id=visit_plan) desc nulls last,d.due_on,d.id loop
+      and ((target is null and ((new.visit_id is null and d.kind='promise') or d.plan_id=visit_plan)) or d.id::text=target)
+      order by d.due_on,d.id loop
+    if row_due.kind='promise' then
+      if new.visit_id is not null then continue; end if;
+      left_sum := least(left_sum,debt_payment);
+    end if;
+    exit when left_sum=0;
     take_sum := least(left_sum,row_due.remaining);
     insert into glow.due_receipts(client_id,due_id,payment_id,amount_sum) values(new.client_id,row_due.id,new.id,take_sum);
     if take_sum=row_due.remaining then update glow.agreements set resolved_on=new.recorded_on where id=row_due.agreement_id; end if;
     left_sum := left_sum-take_sum;
-    exit when left_sum=0;
+    debt_payment := debt_payment-take_sum;
   end loop;
   return new;
 end $$;
@@ -267,7 +319,7 @@ begin
   select * into due from glow.profit_open_dues where id=p_due;
   if not found then raise exception 'Срок оплаты не найден.'; end if;
   select r.payment_id into payment from glow.due_receipts r join glow.payments p on p.id=r.payment_id
-    where r.due_id=p_due and p.request_key=p_key;
+    where r.due_id=p_due and p.request_key=p_key and p.kind='receipt';
   if found then return payment; end if;
   if exists(select from glow.payments where request_key=p_key) then raise exception 'Эта форма оплаты уже использована.'; end if;
   if due.kind='installment' and exists(select from glow.plans where id=due.plan_id and status='stopped') then

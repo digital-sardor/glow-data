@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { chromium, webkit } from "playwright";
@@ -27,18 +28,28 @@ export async function openTestPage(page, path) {
 }
 
 export async function authenticate(page, user, creating = true) {
-  await page.goto(creating ? "/register" : "/login");
-  await page.getByLabel("Почта").fill(user.email);
-  await page.getByLabel("Пароль", { exact: true }).fill(user.password);
-  await page.getByRole("button", { name: creating ? "Создать кабинет" : "Войти", exact: true }).click();
-  if (creating) {
-    // Шаг «Как вас зовут» после регистрации (D-026, глава «Первый запуск»).
-    await page.waitForURL("**/welcome");
-    await page.getByLabel("Ваше имя").fill("Тестовый косметолог");
-    await page.getByRole("button", { name: "Открыть кабинет" }).click();
+  const entry = creating ? "/register" : "/login";
+  const address = createHash("sha256").update(user.email).digest("hex").slice(0, 8);
+  const front = "2001:db8:" + address.slice(0, 4) + ":" + address.slice(4) + "::1";
+  const sameEntry = url => url.origin === base.origin && url.pathname === entry;
+  // Independent test users represent clients from separate networks. Never alter storage requests.
+  const fromNetwork = async route => route.fallback({ headers: { ...route.request().headers(), "x-forwarded-for": front } });
+  await page.route(sameEntry, fromNetwork);
+  try {
+    await page.goto(entry, { waitUntil: "domcontentloaded", timeout: 45000 });
+    await page.getByLabel("Почта").fill(user.email);
+    await page.getByLabel("Пароль", { exact: true }).fill(user.password);
+    await page.getByRole("button", { name: creating ? "Создать кабинет" : "Войти", exact: true }).click();
+    if (creating) {
+      await page.waitForURL("**/welcome");
+      await page.getByLabel("Ваше имя").fill("Тестовый косметолог");
+      await page.getByRole("button", { name: "Открыть кабинет" }).click();
+    }
+    await page.waitForURL("**/cabinet", { waitUntil: "domcontentloaded", timeout: 45000 });
+  } finally {
+    await page.unroute(sameEntry, fromNetwork);
   }
-  await page.waitForURL("**/cabinet");
-  await page.getByRole("heading", { name: "Сегодня", exact: true }).waitFor();
+  await page.getByRole("heading", { name: "Сегодня", exact: true }).waitFor({ timeout: 45000 });
 }
 
 export async function checkMobile(page, name) {
@@ -68,7 +79,7 @@ export async function checkAmounts(page, expected) {
   }
 }
 
-export async function doubleSubmit(page, button) {
+export async function doubleSubmit(page, button, redirectTo) {
   const pathname = new URL(page.url()).pathname;
   const samePage = url => url.pathname === pathname;
   let sendDuplicate;
@@ -83,7 +94,7 @@ export async function doubleSubmit(page, button) {
       delete headers["content-length"];
       sendDuplicate(page.context().request.post(request.url(), {
         headers, data: request.postDataBuffer(), maxRedirects: 0,
-      }).then(response => response.status(), () => 0));
+      }).then(response => response, () => null));
     }
     await route.continue();
   };
@@ -94,7 +105,12 @@ export async function doubleSubmit(page, button) {
       page.waitForRequest(request => request.method() === "POST" && samePage(new URL(request.url())), { timeout: 10000 }),
       button.dblclick(),
     ]);
-    assert.ok([200, 303].includes(await duplicate), "Повторный POST должен завершиться успешно");
+    const response = await duplicate;
+    assert.ok([200, 303].includes(response?.status()), "Повторный POST должен завершиться успешно");
+    if (redirectTo) {
+      const result = response.headers()["x-action-redirect"] ?? response.headers().location;
+      assert.ok(result?.startsWith(redirectTo), "Повтор команды должен вернуть тот же переход, что и первый запрос");
+    }
   } finally {
     await page.unroute(samePage, handler);
   }

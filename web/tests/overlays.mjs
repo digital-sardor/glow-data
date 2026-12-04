@@ -145,7 +145,13 @@ async function checkOverlays(user, cabinetId) {
 
         for (const [name, path] of pages) {
           const open = async () => {
-            await page.goto(path);
+            const target = new URL(path, base);
+            const current = new URL(page.url());
+            await page.goto(target.href, { waitUntil: "domcontentloaded", timeout: 60000 });
+            // Same-document hash navigation preserves open React sheets. Reset the page between independent probes.
+            if (current.pathname === target.pathname && current.search === target.search && current.hash !== target.hash) {
+              await page.reload({ waitUntil: "domcontentloaded", timeout: 60000 });
+            }
             await page.waitForLoadState("networkidle");
             await page.waitForTimeout(400); // анимация появления блоков
           };
@@ -176,7 +182,7 @@ async function checkOverlays(user, cabinetId) {
             // Закрыть: Escape, иначе заново открыть экран.
             if (kind === "график") await page.mouse.move(2, 2);
             else await page.keyboard.press("Escape");
-            await page.waitForTimeout(150);
+            await page.waitForTimeout(350);
             const stillOpen = await page.evaluate(({ selector, sheetBefore }) => {
               const old = sheetBefore ? [...document.querySelectorAll(".sheet")].slice(0, 1) : [];
               return [...document.querySelectorAll(selector)].filter(el => !old.includes(el) && el.getBoundingClientRect().width > 0).length;

@@ -3,6 +3,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import postgres, { type TransactionSql } from "postgres";
+import { authSource } from "./auth-source";
 import { isAdminFormOrigin } from "./admin-origin";
 
 const cookieName = "glow_owner_session";
@@ -41,7 +42,7 @@ export async function authenticateOwner(mode: "setup" | "login", identifier: str
   const secret = digest(password);
   const [row] = mode === "setup"
     ? await sql`select case when admin.setup(${digest(identifier)},${secret},${digest(token)},${code}) then 'ok' else 'invalid' end as status`
-    : await sql`select admin.sign_in(${identifier},${secret},${digest(token)},${code}) as status`;
+    : await sql`select admin.sign_in(${identifier},${secret},${digest(token)},${code},${await authSource()}) as status`;
   if (row.status === "ok") {
     (await cookies()).set(cookieName, token, { path: "/admin", httpOnly: true, sameSite: "strict",
       secure: process.env.NODE_ENV === "production" || process.env.SESSION_COOKIE_SECURE === "true", maxAge: 43200 });

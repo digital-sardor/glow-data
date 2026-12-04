@@ -1,24 +1,29 @@
 import { withDemoCabinet } from "./helpers/n2-layout-fixture.mjs";
-// «Финансы»: период и сравнение (D-028). Проверяет на демо-кабинете (D-029, обрезан по 23.11.2026):
+// «Финансы»: период и сравнение (D-028). Проверяет на демо-кабинете (D-056, привязан к дате загрузки):
 // итоги любых отрезков против выгрузки генератора, сравнение равной и разной длины, окно выбора и календарь,
 // ошибки ввода, закрытое будущее, адрес страницы. Отчёт только читает — денежные записи не создаются.
 import assert from "node:assert/strict";
-import { readFile } from "node:fs/promises";
 import { openTestPage, authenticate, browserForTest, checkAmounts, checkMobile, query } from "./local.mjs";
 
-const cab = JSON.parse(await readFile(new URL("../../docs/demo-data/demo-cabinet.json", import.meta.url), "utf8"));
-const summary = JSON.parse(await readFile(new URL("../../docs/demo-data/demo-summary.json", import.meta.url), "utf8"));
 const sum = (list, f) => list.reduce((n, x) => n + f(x), 0);
 const inRange = (x, from, to) => x.date >= from && x.date <= to;
-const revenue = (from, to) => sum(cab.accruals.filter(a => inRange(a, from, to)), a => a.amount);
-const cash = (from, to) => sum(cab.payments.filter(p => inRange(p, from, to)), p => p.type === "in" ? p.amount : -p.amount);
 const days = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
-const pct = (now, before) => Math.round(((now - before) / Math.abs(before)) * 100);
-const deltaText = value => `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value)} %`;
+const datePart = (key, day) => key + "-" + String(day).padStart(2, "0");
+const deltaText = (now, before) => {
+  if (before === 0) return "нет базы";
+  const value = Math.round(((now - before) / Math.abs(before)) * 100);
+  return `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value)} %`;
+};
 
 await withDemoCabinet("finance-period", checkReport);
 
-async function checkReport({ email, password }) {
+async function checkReport({ email, password }, _id, { data: cab, summary }) {
+  const revenue = (from, to) => sum(cab.accruals.filter(a => inRange(a, from, to)), a => a.amount);
+  const cash = (from, to) => sum(cab.payments.filter(p => inRange(p, from, to)), p => p.type === "in" ? p.amount : -p.amount);
+  const last = summary.months.at(-2), previous = summary.months.at(-3);
+  const a = last.from, b = datePart(last.key, 20), c = datePart(previous.key, 20), d = previous.to;
+  const last5 = datePart(last.key, 5), last11 = datePart(last.key, 11);
+  const previous14 = datePart(previous.key, 14);
   const browser = await browserForTest();
   try {
     const context = await browser.newContext({ baseURL: (process.env.TEST_BASE_URL || "http://127.0.0.1:3000"),
@@ -56,24 +61,23 @@ async function checkReport({ email, password }) {
     await checkAmounts(page, { cash: summary.year.cash, revenue: summary.year.revenue, "period-advance": summary.year.advancesEnd, "period-debt": summary.year.debtsEnd });
 
     // 2. Равная длина: 1–23 ноября к тем же дням октября.
-    await openTestPage(page, "/cabinet/finances?p=custom&from=2026-11-01&to=2026-11-23&cmp=month");
-    await page.getByTestId("compare-line").filter({ hasText: /^Сравнение с 1–23 октября$/ }).waitFor();
-    const eqDelta = pct(revenue("2026-11-01", "2026-11-23"), revenue("2026-10-01", "2026-10-23"));
-    assert.match(await page.getByTestId("revenue-delta").innerText(), new RegExp(deltaText(eqDelta).replace("+", "\\+")));
+    await openTestPage(page, `/cabinet/finances?p=custom&from=${a}&to=${datePart(last.key, 23)}&cmp=month`);
+    await page.getByTestId("compare-line").filter({ hasText: /^Сравнение с 1–23 / }).waitFor();
+    const equalChange = deltaText(revenue(a, datePart(last.key, 23)), revenue(previous.from, datePart(previous.key, 23)));
+    assert.ok((await page.getByTestId("revenue-delta").innerText()).includes(equalChange));
     assert.doesNotMatch(await page.getByTestId("revenue-delta").innerText(), /в день/);
     await checkMobile(page, "finance-compare-equal-440");
 
     // 3. Разная длина: 1–20 ноября к 20–31 октября — главное в среднем за день, сумма со знаком «≠ длина».
-    const [a, b, c, d] = ["2026-11-01", "2026-11-20", "2026-10-20", "2026-10-31"];
     await openTestPage(page, `/cabinet/finances?p=custom&from=${a}&to=${b}&cmp=custom&cfrom=${c}&cto=${d}`);
-    await page.getByTestId("compare-line").filter({ hasText: "отрезки разной длины: 20 дней и 12 дней" }).waitFor();
-    const perDay = pct(revenue(a, b) / days(a, b), revenue(c, d) / days(c, d));
-    const total = pct(revenue(a, b), revenue(c, d));
-    const revenueTile = page.getByTestId("revenue-delta");
-    assert.match(await revenueTile.innerText(), new RegExp(`${deltaText(perDay).replace("+", "\\+")}\\s*в день`));
-    await page.locator(".kpi", { has: page.getByTestId("revenue") }).getByText(`в сумме ${deltaText(total)} · ≠ длина`).waitFor();
-    const cashPerDay = pct(cash(a, b) / days(a, b), cash(c, d) / days(c, d));
-    assert.match(await page.getByTestId("cash-delta").innerText(), new RegExp(`${deltaText(cashPerDay).replace("+", "\\+")}\\s*в день`));
+    await page.getByTestId("compare-line").filter({ hasText: new RegExp(`отрезки разной длины: 20 дней и ${days(c, d)} д`) }).waitFor();
+    const perDay = deltaText(revenue(a, b) / days(a, b), revenue(c, d) / days(c, d));
+    const total = deltaText(revenue(a, b), revenue(c, d));
+    const revenueChange = (await page.getByTestId("revenue-delta").innerText()).replace(/\s+/g, " ");
+    assert.ok(revenueChange.includes(perDay + " в день"), `Выручка по дням: ожидалось ${perDay}, на экране ${revenueChange}`);
+    await page.locator(".kpi", { has: page.getByTestId("revenue") }).getByText(`в сумме ${total} · ≠ длина`).waitFor();
+    const cashPerDay = deltaText(cash(a, b) / days(a, b), cash(c, d) / days(c, d));
+    assert.ok((await page.getByTestId("cash-delta").innerText()).replace(/\s+/g, " ").includes(cashPerDay + " в день"));
     await checkAmounts(page, { revenue: revenue(a, b), cash: cash(a, b) });
 
     // 4. Окно выбора: готовый период и «Год назад» — выбор пишется в адрес словом.
@@ -84,9 +88,8 @@ async function checkReport({ email, password }) {
     await sheet.getByRole("radio", { name: "Год назад" }).click();
     await sheet.getByRole("button", { name: "Применить" }).click();
     await page.waitForURL(url => url.searchParams.get("p") === "last-month" && url.searchParams.get("cmp") === "year");
-    const october = summary.months.find(m => m.key === "2026-10");
-    await checkAmounts(page, { revenue: october.revenue, cash: october.cash });
-    await page.getByTestId("compare-line").filter({ hasText: /1–31 октября 2025/ }).waitFor();
+    await checkAmounts(page, { revenue: last.revenue, cash: last.cash });
+    await page.getByTestId("compare-line").filter({ hasText: String(Number(last.year) - 1) }).waitFor();
     // Запоминание: голый адрес из меню открывает последний выбор на этом устройстве.
     await openTestPage(page, "/cabinet/finances");
     await page.waitForURL(url => url.searchParams.get("p") === "last-month" && url.searchParams.get("cmp") === "year");
@@ -102,38 +105,39 @@ async function checkReport({ email, password }) {
       // В последний день месяца завтрашняя дата в следующей сетке; переход к будущему месяцу закрыт.
       assert.equal(await sheet.getByRole("button", { name: "Месяц вперёд" }).isDisabled(), true);
     }
-    await sheet.locator('[data-day="2026-11-05"]').click();
-    await sheet.locator('[data-day="2026-11-11"]').click();
+    await sheet.getByRole("button", { name: "Месяц назад" }).click();
+    await sheet.locator(`[data-day="${last5}"]`).click();
+    await sheet.locator(`[data-day="${last11}"]`).click();
     await sheet.getByRole("radio", { name: "Свой отрезок" }).click();
-    await sheet.getByLabel("Сравнить с").fill("2026-10-01");
-    await sheet.getByLabel("Сравнить по").fill("2026-10-14");
+    await sheet.getByLabel("Сравнить с").fill(previous.from);
+    await sheet.getByLabel("Сравнить по").fill(previous14);
     await sheet.getByText("Отрезки разной длины: 7 дней и 14 дней").waitFor();
     await sheet.getByRole("button", { name: "Применить" }).click();
-    await page.waitForURL(url => url.searchParams.get("from") === "2026-11-05" && url.searchParams.get("to") === "2026-11-11"
-      && url.searchParams.get("cmp") === "custom" && url.searchParams.get("cfrom") === "2026-10-01" && url.searchParams.get("cto") === "2026-10-14");
-    await checkAmounts(page, { revenue: revenue("2026-11-05", "2026-11-11") });
+    await page.waitForURL(url => url.searchParams.get("from") === last5 && url.searchParams.get("to") === last11
+      && url.searchParams.get("cmp") === "custom" && url.searchParams.get("cfrom") === previous.from && url.searchParams.get("cto") === previous14);
+    await checkAmounts(page, { revenue: revenue(last5, last11) });
 
     // 6. Ошибка ввода: «по» раньше «с» — понятный текст, «Применить» выключена.
     await page.getByRole("button", { name: /Изменить период/ }).click();
-    await sheet.getByLabel("Период с").fill("2026-11-15");
-    await sheet.getByLabel("Период по").fill("2026-11-10");
+    await sheet.getByLabel("Период с").fill(datePart(last.key, 15));
+    await sheet.getByLabel("Период по").fill(datePart(last.key, 10));
     await sheet.getByRole("alert").filter({ hasText: "Дата «по» раньше даты «с»" }).waitFor();
     assert.equal(await sheet.getByRole("button", { name: "Применить" }).isDisabled(), true);
     await sheet.getByRole("button", { name: "Отмена" }).click();
 
     // 7. Шаг графика и сдвиг стрелкой: адрес хранит шаг, стрелка двигает период на его длину.
-    await openTestPage(page, "/cabinet/finances?p=custom&from=2026-09-01&to=2026-11-23&cmp=prev");
+    await openTestPage(page, `/cabinet/finances?p=custom&from=${previous.from}&to=${cab.meta.today}&cmp=prev`);
     await page.getByRole("link", { name: "Дни" }).click();
     await page.waitForURL(url => url.searchParams.get("step") === "day");
     await page.getByRole("link", { name: "Месяцы" }).click();
     await page.waitForURL(url => url.searchParams.get("step") === "month");
     await openTestPage(page, "/cabinet/finances?p=last-month");
     await page.getByRole("link", { name: "Предыдущий период" }).click();
-    await page.waitForURL(url => url.searchParams.get("from") === "2026-09-01" && url.searchParams.get("to") === "2026-09-30");
-    await checkAmounts(page, { revenue: summary.months.find(m => m.key === "2026-09").revenue });
+    await page.waitForURL(url => url.searchParams.get("from") === previous.from && url.searchParams.get("to") === previous.to);
+    await checkAmounts(page, { revenue: previous.revenue });
 
     // 8. Неверный адрес — понятная ошибка, а не падение.
-    await openTestPage(page, "/cabinet/finances?p=custom&from=2026-11-20&to=2026-11-01");
+    await openTestPage(page, `/cabinet/finances?p=custom&from=${b}&to=${a}`);
     await page.getByText("Дата «по» раньше даты «с». Поменяйте их местами.").waitFor();
 
     assert.deepEqual(errors, []);

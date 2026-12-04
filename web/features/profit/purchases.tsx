@@ -72,7 +72,7 @@ export async function Purchases() {
                     {r.reversed ? " · приход отменён" : ""}
                   </small>
                 </span>
-                <b className="money">{money(r.amount)}</b>
+                <b className="money">{r.reversed ? <s>{money(r.amount)}</s> : money(r.amount)}</b>
               </li>
             ))}
           </ul>

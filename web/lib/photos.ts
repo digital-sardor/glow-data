@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { GetObjectCommand, HeadObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { photoLimit } from "./photo-metadata";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 const lifetime = 60;
@@ -53,56 +54,49 @@ export async function photoUploadUrl(key: string, type: string, size: number) {
   });
 }
 
-export async function confirmPhotoObject(key: string, type: string, size: number) {
+export async function storeThumbnail(key: string, thumbnail: string, type: string | null, size: number | null) {
   const { storage, bucket } = storageConfig();
   try {
-    const object = await storage.send(new HeadObjectCommand({ Bucket: bucket, Key: key }));
-    if (object.ContentType !== type || object.ContentLength !== size) return false;
-    const prefix = await storage.send(new GetObjectCommand({ Bucket: bucket, Key: key, Range: "bytes=0-15" }));
-    if (!prefix.Body) return false;
-    const bytes = Buffer.from(await prefix.Body.transformToByteArray());
-    switch (type) {
-      case "image/jpeg": return bytes.subarray(0, 3).toString("hex") === "ffd8ff";
-      case "image/png": return bytes.subarray(0, 8).toString("hex") === "89504e470d0a1a0a";
-      case "image/webp": return bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP";
-      default: return false;
+    const object = await storage.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+    if (!object.Body) return false;
+    const actualType = object.ContentType ?? "";
+    const length = object.ContentLength ?? 0;
+    if (!isPhotoType(actualType) || length < 16 || length > photoLimit ||
+        (type !== null && actualType !== type) || (size !== null && length !== size)) {
+      await object.Body.transformToWebStream().cancel();
+      return false;
     }
+    const original = await object.Body.transformToByteArray();
+    const { default: sharp } = await import("sharp");
+    sharp.cache(false);
+    const image = sharp(original, { limitInputPixels: 40_000_000 });
+    let reduced: Buffer;
+    try {
+      const { format, pages } = await image.metadata();
+      if (actualType !== "image/" + format || (pages ?? 1) > 1) return false;
+      reduced = await image.rotate().resize(320, 320, { fit: "inside", withoutEnlargement: true })
+        .webp({ quality: 78 }).toBuffer();
+    } catch {
+      return false;
+    }
+    await storage.send(new PutObjectCommand({
+      Bucket: bucket, Key: thumbnail, Body: reduced, ContentType: "image/webp",
+    }));
+    return true;
   } catch (error) {
     if (missing(error)) return false;
     throw error;
   }
 }
 
-export async function readPhoto(key: string, thumbnail = false) {
+export async function readPhoto(key: string) {
   const { storage, bucket } = storageConfig();
   try {
     const object = await storage.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
     if (!object.Body) return null;
     const type = object.ContentType ?? "";
-    let body: BodyInit;
-    let contentType = isPhotoType(type) ? type : "application/octet-stream";
-    if (thumbnail) {
-      if (!isPhotoType(type)) {
-        await object.Body.transformToWebStream().cancel();
-        return null;
-      }
-      const original = await object.Body.transformToByteArray();
-      try {
-        const { default: sharp } = await import("sharp");
-        sharp.cache(false);
-        const reduced = await sharp(original, { limitInputPixels: 64_000_000 })
-          .rotate().resize(320, 320, { fit: "inside", withoutEnlargement: true }).webp({ quality: 78 }).toBuffer();
-        body = new Uint8Array(reduced);
-        contentType = "image/webp";
-      } catch {
-        // A missing preview must not send the original to a photo list.
-        return null;
-      }
-    } else {
-      body = object.Body.transformToWebStream();
-    }
-    return new Response(body, { headers: {
-      "Content-Type": contentType,
+    return new Response(object.Body.transformToWebStream(), { headers: {
+      "Content-Type": isPhotoType(type) ? type : "application/octet-stream",
       "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "no-referrer",
     } });

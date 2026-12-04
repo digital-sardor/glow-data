@@ -128,35 +128,60 @@ create or replace function admin.setup(token_hash text, secret text, session_has
 language sql security definer set search_path=pg_catalog,pg_temp as $$
   select admin.setup(token_hash,secret,session_hash,null)
 $$;
-create or replace function admin.sign_in(address text, secret text, session_hash text, code text) returns text
+create table if not exists admin.login_attempts (
+  source text not null,
+  address text not null,
+  started_at timestamptz not null,
+  attempts integer not null,
+  primary key(source,address)
+);
+create index if not exists owner_attempt_age on admin.login_attempts(started_at);
+create index if not exists owner_session_expiry on admin.sessions(expires_at);
+
+create or replace function admin.count_login(source_key text, address_key text, max_count integer) returns boolean
+language sql set search_path=pg_catalog,pg_temp as $$
+  insert into admin.login_attempts as a(source,address,started_at,attempts)
+    values(source_key,address_key,now(),1)
+    on conflict(source,address) do update set
+      attempts=case when a.started_at<=now()-interval '15 minutes' then 1 else least(a.attempts+1,max_count+1) end,
+      started_at=case when a.started_at<=now()-interval '15 minutes' then now() else a.started_at end
+    returning attempts<=max_count
+$$;
+
+create or replace function admin.sign_in(address text, secret text, session_hash text, code text, source_key text) returns text
 language plpgsql security definer set search_path=pg_catalog,pg_temp as $$
-declare account admin.owners; next_step bigint;
+declare account admin.owners; next_step bigint; normalized text := lower(trim(address));
 begin
-  select * into account from admin.owners where email=lower(trim(address)) for update;
+  delete from admin.login_attempts where started_at<now()-interval '7 days';
+  delete from admin.sessions where expires_at<now()-interval '1 day';
+  if not admin.count_login(source_key,'',25) then return 'limited'; end if;
+  if not admin.count_login(source_key,normalized,5) then return 'limited'; end if;
+  select * into account from admin.owners where email=normalized for update;
   if not found or account.password_hash is null or secret !~ '^[0-9a-f]{64}$' then return 'invalid'; end if;
-  if account.attempt_start is null or account.attempt_start <= now()-interval '15 minutes' then
-    account.attempts:=0;
-    update admin.owners set attempt_start=now(),attempts=0 where id=account.id;
-  end if;
-  if account.attempts>=5 then return 'limited'; end if;
   if secret is null or admin_crypto.crypt(secret,account.password_hash) is distinct from account.password_hash then
-    update admin.owners set attempts=attempts+1 where id=account.id;
     return 'invalid';
   end if;
   if account.otp_secret is not null then
-    if nullif(code,'') is null then return 'otp'; end if;
-    next_step:=admin.otp_match(account.otp_secret,code,account.otp_last_step);
-    if next_step is null then
-      update admin.owners set attempts=attempts+1 where id=account.id;
-      return 'otp_invalid';
+    if nullif(code,'') is null then
+      -- Opening the code step need not consume a password failure.
+      update admin.login_attempts set attempts=attempts-1
+        where source=source_key and admin.login_attempts.address=normalized;
+      return 'otp';
     end if;
+    next_step:=admin.otp_match(account.otp_secret,code,account.otp_last_step);
+    if next_step is null then return 'otp_invalid'; end if;
   end if;
-  update admin.owners set attempts=0,attempt_start=null,otp_last_step=next_step where id=account.id;
+  update admin.owners set otp_last_step=next_step where id=account.id;
+  delete from admin.login_attempts where source=source_key and admin.login_attempts.address=normalized;
   delete from admin.sessions where owner_id=account.id and expires_at<=now();
   insert into admin.sessions(digest,owner_id,expires_at) values(session_hash,account.id,now()+interval '12 hours');
   insert into admin.journal(actor,action) values(account.email,'owner.login');
   return 'ok';
 end $$;
+create or replace function admin.sign_in(address text, secret text, session_hash text, code text) returns text
+language sql security definer set search_path=pg_catalog,pg_temp as $$
+  select admin.sign_in(address,secret,session_hash,code,'sql')
+$$;
 create or replace function admin.sign_in(address text, secret text, session_hash text) returns text
 language sql security definer set search_path=pg_catalog,pg_temp as $$
   select admin.sign_in(address,secret,session_hash,null)
@@ -202,7 +227,7 @@ begin
   insert into admin.journal(actor,action,details) values(actor,'owner.otp',jsonb_build_object('enabled',proposed is not null));
   return true;
 end $$;
-grant execute on function admin.configure_otp(text,text,text),admin.sign_in(text,text,text,text),admin.setup(text,text,text,text) to glow_admin;
+grant execute on function admin.configure_otp(text,text,text),admin.sign_in(text,text,text,text,text),admin.sign_in(text,text,text,text),admin.setup(text,text,text,text) to glow_admin;
 
 revoke all on all functions in schema admin from public;
 grant execute on function admin.identity(),admin.setup(text,text,text),admin.sign_in(text,text,text),admin.sign_out() to glow_admin;
@@ -1131,7 +1156,7 @@ do $$ begin
         and p.oid not in (
           'admin.identity()'::regprocedure, 'admin.setup(text,text,text)'::regprocedure,
           'admin.setup(text,text,text,text)'::regprocedure, 'admin.sign_in(text,text,text)'::regprocedure,
-          'admin.sign_in(text,text,text,text)'::regprocedure, 'admin.sign_out()'::regprocedure,
+          'admin.sign_in(text,text,text,text,text)'::regprocedure, 'admin.sign_in(text,text,text,text)'::regprocedure, 'admin.sign_out()'::regprocedure,
           'admin.configure_otp(text,text,text)'::regprocedure, 'admin.change(text,jsonb)'::regprocedure,
           'admin.owner_name()'::regprocedure, 'admin.report(text,uuid)'::regprocedure,
           'admin.record_error(text)'::regprocedure

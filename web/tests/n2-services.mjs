@@ -190,7 +190,7 @@ await withTestCabinet("services", async (user) => {
       await page.getByText("Начать курс", { exact: true }).click();
       await page.getByLabel("Дата первой процедуры").fill("2027-02-05");
       await page.getByLabel("Предоплата за курс", { exact: true }).fill("4000000");
-      await doubleSubmit(page, page.getByRole("button", { name: "Создать курс", exact: true }));
+      await doubleSubmit(page, page.getByRole("button", { name: "Создать курс", exact: true }), clientPath + "#service-course");
       await page.locator("#service-course").getByText("0 из 4", { exact: true }).waitFor();
       await page.getByText("Вспомнить перед приёмом", { exact: true }).click();
       await page.getByLabel("Напоминание специалисту").fill("Посмотреть фото прошлого визита.");

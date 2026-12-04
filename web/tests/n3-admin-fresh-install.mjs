@@ -78,7 +78,7 @@ export async function isolatedPanel(work) {
       }
       throw new Error("Изолированный веб-сервер не ответил.");
     }
-    await work({owner,app,fixture,start});
+    await work({owner,app,fixture,start,database:name});
   } finally {
     try {
       if (child?.pid && child.exitCode===null) {

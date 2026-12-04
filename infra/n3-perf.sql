@@ -55,7 +55,9 @@ language sql stable security invoker as $$
       coalesce(sum(greatest(0,-balance)),0)::bigint as debt from people
   ), used as (
     select coalesce(sum(-m.amount_delta_sum),0)::bigint as costs from glow.stock_movements m
-    where m.visit_id is not null and m.recorded_on between p_from and p_to and (p_client is null or m.client_id=p_client)
+    where (m.visit_id is not null or (p_client is null and
+      (m.stock_reason='loss' or (m.stock_reason='count' and (m.quantity_milli<0) <> (m.reversal_of is not null)))))
+      and m.recorded_on between p_from and p_to and (p_client is null or m.client_id=p_client)
   )
   select r.receipts,r.refunds,r.receipts-r.refunds,r.revenue,u.costs,r.revenue-u.costs,r.advance,r.debt,n.balances
   from result r cross join used u cross join names n
@@ -99,7 +101,9 @@ language sql stable security invoker as $$
     select b.month,sum(greatest(0,b.balance)) as advance,sum(greatest(0,-b.balance)) as debt from balances b group by b.month
   ), costs as (
     select date_trunc('month',s.recorded_on)::date as month,sum(-s.amount_delta_sum) as cost
-    from glow.stock_movements s where s.visit_id is not null and s.recorded_on between p_first and p_cut
+    from glow.stock_movements s where (s.visit_id is not null or (p_client is null and
+      (s.stock_reason='loss' or (s.stock_reason='count' and (s.quantity_milli<0) <> (s.reversal_of is not null)))))
+      and s.recorded_on between p_first and p_cut
       and (p_client is null or s.client_id=p_client) group by 1
   )
   select m.month,coalesce(f.cash,0)::bigint,coalesce(f.revenue,0)::bigint,

@@ -50,8 +50,11 @@ await rollbackFixture(async ({ sql, change, cab, email, digest }) => {
   await change("tariff", { tier: "pro", amount_sum: 250000, price_sum: 250000, annual_price_sum: 2500000, period_months: 1, trial_days: 14 });
   await change("promotion", { id: randomUUID(), code: "AC_" + randomBytes(4).toString("hex"), discount: 20, valid_until: "2035-02-01", enabled: true });
   const promo = (await report("payments")).promotions.find(p => p.code.startsWith("AC_") && p.valid_until === "2035-02-01");
+  await sql`reset role`;
+  const [{ today }] = await sql`select glow.business_date()::text as today`;
+  await sql`set local role glow_admin`;
   const renewal = { id: randomUUID(), cabinet_id: cab, tier: "pro", apply_terms: "annual",
-    promo_code: promo.code, amount_sum: 2000000, method: "transfer", paid_on: date };
+    promo_code: promo.code, amount_sum: 2000000, method: "transfer", paid_on: today };
   await assert.rejects(sql.savepoint(() => change("payment_renew", { ...renewal, amount_sum: 3 })));
   await change("payment_renew", renewal);
   await change("payment_renew", renewal);

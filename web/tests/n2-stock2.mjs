@@ -349,8 +349,17 @@ await withTestCabinet("stock2-registers", async ({inCabinet}) => {
   const count = () => inCabinet(async sql=>(await sql`select glow.stock2_count(${seed.batch},4700,4500,'Учебная сверка',${countKey}) id`)[0].id);
   const ids = await Promise.all([count(),count()]);
   assert.equal(ids[0],ids[1]);
+  async function accounting() {
+    return inCabinet(async sql => (await sql`select
+      (select value_sum::int from glow.stock2_balances where id=${seed.batch}) as balance,
+      (select costs::int from glow.finance_totals(glow.business_date(),glow.business_date(),null)) as costs,
+      (select after_costs::int from glow.finance_month_series(date_trunc('month',glow.business_date())::date,
+        glow.business_date(),null) limit 1) as after_costs`)[0]);
+  }
+  assert.deepEqual(await accounting(), { balance: 2250000, costs: 250000, after_costs: -250000 });
   await assert.rejects(inCabinet(sql=>sql`select glow.stock2_count(${seed.batch},4700,4499,'Старая форма',${randomUUID()})`),/изменился/);
   await inCabinet(sql=>sql`select glow.reverse_entry('stock',${ids[0]},glow.business_date())`);
+  assert.deepEqual(await accounting(), { balance: 2350000, costs: 150000, after_costs: -150000 });
   await inCabinet(sql=>sql`select glow.stock2_count(${seed.batch},4700,4700,'Совпало',${randomUUID()})`);
   await inCabinet(sql=>sql`select glow.stock2_count(${seed.batch},4700,4800,'Найдено',${randomUUID()})`);
   for (let i=0;i<2;i++) await inCabinet(sql=>sql`select glow.stock2_react(${seed.move},glow.business_date(),'Наблюдение',${noteKey})`);

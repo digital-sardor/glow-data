@@ -51,13 +51,22 @@ export async function startCourse(_: FormState, data: FormData) {
       steps.push({ client_id: client, plan_id: key, service_id: service, position, window_from: day,
         window_to: day, estimate_sum: p.price, status: "agreed" });
     }
-    await sql`insert into glow.plans (id,client_id,name) values(${key},${client},left(${"Курс · " + p.name},160))`;
+    const [plan] = await sql`insert into glow.plans (id,client_id,name)
+      values(${key},${client},left(${"Курс · " + p.name},160))
+      on conflict (id) do nothing returning id`;
+    if (!plan) {
+      const [course] = await sql`select client_id,service_id from glow.service_courses where plan_id=${key}`;
+      if (course?.client_id === client && course.service_id === service) return path;
+      throw new InputError("Обновите форму курса.");
+    }
     await sql`insert into glow.plan_steps ${sql(steps)}`;
     let payment: string | null = null;
     if (amount) {
+      await sql`select set_config('glow.profit_due','deposit',true)`;
       const [paid] =
         await sql`select glow.record_payment(${client},glow.business_date(),${amount},${paymentMethod(data)},
         'receipt',${key},null,'Предоплата за курс') as id`;
+      await sql`select set_config('glow.profit_due','',true)`;
       payment = paid.id;
     }
     await sql`insert into glow.service_courses(client_id,plan_id,service_id,payment_id)

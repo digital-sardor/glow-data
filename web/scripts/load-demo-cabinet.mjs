@@ -11,10 +11,12 @@ import { appendFile, readFile } from "node:fs/promises";
 import { DeleteObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { query } from "./local-db.mjs";
 import { localStorage } from "./local-s3.mjs";
-import { checkDemoCabinet, data, demoEmail, q, requireDemoSchema, root } from "./demo-cabinet-data.mjs";
+import { checkDemoCabinet, demoSnapshot, demoEmail, q, requireDemoSchema, root } from "./demo-cabinet-data.mjs";
 
 const email = demoEmail();
 requireDemoSchema();
+const asOf = process.env.DEMO_TARGET === "cloud" ? "" : query("select glow.business_date()::text");
+const { data } = demoSnapshot(asOf);
 const existing = query(`select cabinet_id from glow.accounts where email = ${q(email)};`);
 if (existing && !process.argv.includes("--replace")) {
   console.log("Демо-кабинет уже есть. Чтобы загрузить заново, добавьте --replace.");
@@ -44,7 +46,7 @@ const derive = (secret, salt) => new Promise((resolve, reject) =>
 
 // Старая база и фотографии остаются доступны до успешной загрузки новых.
 const previousKeys = existing
-  ? query(`select object_key from glow.photos where cabinet_id = ${q(existing)}`).split("\n").filter(Boolean)
+  ? query(`select object_key from glow.photos where cabinet_id = ${q(existing)} union all select thumbnail_key from glow.photos where cabinet_id = ${q(existing)}`).split("\n").filter(Boolean)
   : [];
 const replaceCabinet = existing ? `
     set local session_replication_role = replica;
@@ -204,7 +206,7 @@ try {
   query(`begin;
     select pg_advisory_xact_lock(hashtextextended(${q("demo:" + email)}, 0)) \\g /dev/null
     ${replaceCabinet}
-    insert into glow.cabinets default values returning id \\gset
+    insert into glow.cabinets (demo_as_of) values (${q(asOf)}) returning id \\gset
     insert into glow.accounts (cabinet_id, email, password_hash) values (:'id', ${q(email)}, ${q(hash)});
     insert into glow.profiles (cabinet_id, owner_name, cabinet_title) values (:'id', 'Ойдин Рашидова', 'Кабинет на Чиланзаре');
     select set_config('glow.cabinet_id', :'id', true) as cabinet \\gset

@@ -22,6 +22,17 @@ create table if not exists glow.auth_attempts (
   started_at timestamptz not null,
   attempts integer not null
 );
+alter table glow.cabinets add column if not exists demo_as_of date;
+alter table glow.auth_attempts add column if not exists source text not null default '';
+alter table glow.auth_attempts add column if not exists purpose text not null default 'login';
+do $$ begin
+  if not exists(select from pg_constraint where conname='auth_attempt_scope' and conrelid='glow.auth_attempts'::regclass) then
+    alter table glow.auth_attempts drop constraint auth_attempts_pkey;
+    alter table glow.auth_attempts add constraint auth_attempt_scope primary key(email,source,purpose);
+  end if;
+end $$;
+create index if not exists auth_attempt_age on glow.auth_attempts(started_at);
+create index if not exists session_expiry on glow.sessions(expires_at);
 grant select, insert on glow.cabinets, glow.accounts to glow_app;
 grant select, insert, delete on glow.sessions to glow_app;
 grant select, insert, update, delete on glow.auth_attempts to glow_app;

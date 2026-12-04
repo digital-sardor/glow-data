@@ -4,7 +4,7 @@ import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { credentials, query } from "../local.mjs";
 import { disposeTestCabinet } from "./n2-cabinet.mjs";
-import { data } from "../../scripts/demo-cabinet-data.mjs";
+import { demoSnapshot } from "../../scripts/demo-cabinet-data.mjs";
 
 const web = fileURLToPath(new URL("../../", import.meta.url));
 const uuid = /^[a-f0-9-]{36}$/;
@@ -18,14 +18,15 @@ export async function withDemoCabinet(label, work) {
     });
     const id = query(`select cabinet_id from glow.accounts where email='${user.email}'`);
     assert.match(id, uuid);
-    return await work(user, id);
+    const snapshot = demoSnapshot(query(`select demo_as_of::text from glow.cabinets where id='${id}'`));
+    return await work(user, id, snapshot);
   } finally {
     await disposeTestCabinet(user.email);
   }
 }
 
 export function withLayoutCabinet(work) {
-  return withDemoCabinet("layout", async (user, id) => {
+  return withDemoCabinet("layout", async (user, id, { data }) => {
     const ids = JSON.parse(query(`select json_build_object(
       'client',(select id from glow.clients where cabinet_id='${id}' and name='Дилноза Юсупова'),
       'photo',(select id from glow.photos where cabinet_id='${id}' and uploaded_at is not null limit 1),

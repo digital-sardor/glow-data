@@ -126,7 +126,9 @@ try {
     const thumbnailPath = `/api/records/photos/${ids.photos}?size=thumb`;
     for (const contentType of ["image/png", "application/octet-stream"]) {
       await storage.send(new PutObjectCommand({ Bucket: bucket, Key: ids.object, Body: Buffer.from("invalid preview"), ContentType: contentType }));
-      assert.equal((await context.request.get(thumbnailPath)).status(), 404, "миниатюра не отдаёт непригодный оригинал");
+      const stored = await context.request.get(thumbnailPath);
+      assert.equal(stored.status(), 200, "миниатюра читается отдельно от оригинала");
+      assert.deepEqual(await stored.body(), await reduced.body());
     }
     const priorCookies = await context.storageState();
     await logout(page);

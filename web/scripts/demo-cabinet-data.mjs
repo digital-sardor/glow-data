@@ -1,10 +1,40 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
+import { aggregate } from "../../docs/demo-data/aggregate.mjs";
 import { query } from "./local-db.mjs";
 
 export const root = new URL("../../", import.meta.url);
 export const data = JSON.parse(await readFile(new URL("docs/demo-data/demo-cabinet.json", root), "utf8"));
-const summary = JSON.parse(await readFile(new URL("docs/demo-data/demo-summary.json", root), "utf8"));
+const archivedSummary = JSON.parse(await readFile(new URL("docs/demo-data/demo-summary.json", root), "utf8"));
+
+const addDays = (day, amount) => new Date(Date.parse(day) + amount * 86400000).toISOString().slice(0, 10);
+
+export function demoSnapshot(asOf) {
+  if (!asOf) return { data, summary: archivedSummary };
+  assert.match(asOf, /^\d{4}-\d{2}-\d{2}$/);
+  const offset = (Date.parse(asOf) - Date.parse(data.meta.today)) / 86400000;
+  // Shift dates, not amounts, so the fixed brandbook and the control example keep their original values.
+  const dated = JSON.parse(JSON.stringify(data), (key, value) =>
+    typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) ? addDays(value, offset) : value);
+  const first = new Date(asOf.slice(0, 7) + "-01");
+  first.setUTCMonth(first.getUTCMonth() - 11);
+  dated.meta.period = { from: first.toISOString().slice(0, 10), to: asOf };
+  dated.night2.goal.month = asOf.slice(0, 7);
+
+  // Keep any existing future bookings, fill uncovered days, and leave today's bookings open.
+  const sample = data.appointments[0];
+  for (let offset = 0; offset < 14; offset++) {
+    const date = addDays(asOf, offset);
+    if (!dated.appointments.some(item => item.date === date)) {
+      dated.appointments.push({ ...sample, id: "rolling-" + offset, date, time: "17:00",
+        clientId: dated.clients[(offset + 5) % dated.clients.length].id });
+    }
+    if (!dated.night2.exceptions.some(item => item.date === date)) {
+      dated.night2.exceptions.push({ date, kind: "hours", start: "10:00", end: "19:30" });
+    }
+  }
+  return { data: dated, summary: aggregate(dated) };
+}
 
 export const q = value => value == null ? "null" : "'" + String(value).replace(/'/g, "''") + "'";
 
@@ -26,6 +56,8 @@ export function checkDemoCabinet(email) {
   requireDemoSchema();
   const cabinetId = query(`select cabinet_id from glow.accounts where email = ${q(email)};`);
   assert.match(cabinetId, /^[0-9a-f-]{36}$/, "Демо-кабинета нет. Запустите npm run demo:cabinet.");
+  const selected = query(`select coalesce(demo_as_of::text,'') from glow.cabinets where id = ${q(cabinetId)};`);
+  const { data, summary } = demoSnapshot(selected);
   const fromTo = [summary.year, ...summary.months].map((row, i) => `(${i}, ${q(row.from)}::date, ${q(row.to)}::date)`).join(", ");
   const expectedMoney = [summary.year, ...summary.months].map(row => [
     row.cashIn, row.refunds, row.cash, row.revenue, row.cogs, row.margin, row.advancesEnd, row.debtsEnd,
@@ -52,7 +84,7 @@ export function checkDemoCabinet(email) {
       from glow.schedule_exceptions`],
     ["Длительность будущих записей", data.appointments.map(a => [a.date, a.time, data.services.find(s => s.id === a.serviceId).minutes]),
       `select jsonb_build_array(scheduled_on, to_char(scheduled_at,'HH24:MI'), duration_minutes) from glow.appointments
-      where scheduled_on > ${q(data.meta.today)}`],
+      where not exists(select from glow.visits v where v.appointment_id=glow.appointments.id)`],
     ["Дробный расход", data.stockMoves.filter(m => !Number.isInteger(m.qty)).map(m => [m.date, -Math.round(m.qty * 1000), -m.amount]),
       `select jsonb_build_array(recorded_on, quantity_milli, amount_delta_sum)
       from glow.stock2_movements m join glow.batches b on m.batch_id = b.id

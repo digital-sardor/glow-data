@@ -2,7 +2,7 @@
 // Часть 1 — демо-кабинет (если загружен): счётчики и «кому введена» сверяются с базой. Только чтение.
 // Часть 2 — два свежих кабинета: пустое состояние, приход, «Приход этого препарата», движения, изоляция.
 import assert from "node:assert/strict";
-import { openTestPage, authenticate, base, browserForTest, checkMobile, cleanCabinet, credentials, mobileContext, query } from "./local.mjs";
+import { openTestPage, authenticate, base, browserForTest, checkMobile, cleanCabinet, credentials, doubleSubmit, mobileContext, query } from "./local.mjs";
 import { withDemoCabinet } from "./helpers/n2-layout-fixture.mjs";
 
 const browser = await browserForTest();
@@ -71,6 +71,11 @@ try {
   const page = await context.newPage(); watch(page);
   page.setDefaultTimeout(15000);
   await authenticate(page, users[0]);
+  const firstTier = tier => query(`update admin.subscriptions set tier='${tier}'
+    where cabinet_id=(select cabinet_id from glow.accounts where email='${users[0].email}') returning tier`);
+  assert.equal(firstTier("basic"), "basic");
+  query(`insert into admin.flags(cabinet_id,feature,tier) select cabinet_id,'stock2','pro'
+    from glow.accounts where email='${users[0].email}'`);
   await openTestPage(page, "/cabinet/stock");
   await page.getByText("Партий пока нет.").waitFor();
   await page.getByLabel("Препарат", { exact: true }).fill("Тестовый филлер 1 мл");
@@ -79,12 +84,16 @@ try {
   await page.getByLabel("Годен до").fill(query("select glow.business_date() + 40;"));
   await page.getByLabel("Количество", { exact: true }).fill("3");
   await page.getByLabel("Себестоимость единицы, сум").fill("750000");
-  await page.getByRole("button", { name: "Записать приход" }).click();
+  assert.equal(await page.locator('input[name="stockKey"]').count(), 0);
+  await doubleSubmit(page, page.getByRole("button", { name: "Записать приход" }));
+  assert.equal(query(`select count(*) from glow.stock_movements m join glow.batches b on b.id=m.batch_id
+    join glow.accounts a on a.cabinet_id=m.cabinet_id where a.email='${users[0].email}' and b.series='TST-001'`), "1");
   const product = page.getByTestId("stock-product").filter({ hasText: "Тестовый филлер 1 мл" });
   await product.getByText("3", { exact: true }).waitFor();
   // Срок через 40 дней — сегмент «Срок скоро».
   await page.locator('.cl-segments .chip[data-seg="soon"]').getByText("1").waitFor();
   await checkMobile(page, "stock-products-440");
+  assert.equal(firstTier("pro"), "pro");
   // Просмотр на телефоне — лист; «Приход этого препарата» подставляет название в форму.
   await product.click();
   const sheet = page.getByRole("dialog", { name: "Тестовый филлер 1 мл" });

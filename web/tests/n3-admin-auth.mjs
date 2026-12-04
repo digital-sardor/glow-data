@@ -64,6 +64,15 @@ await isolatedPanel(async ({owner:panel,fixture,start})=>{
     assert.equal((await panel`select admin.sign_in(${address},${hash(password)},${hash(token())}) s`)[0].s,"limited");
     const logged = fixture("select action from admin.journal where target='"+address+"' or actor='"+address+"' order by id");
     assert.deepEqual(logged.split("\n"),["owner.invite","owner.password","owner.logout","owner.login"]);
+    const expired = hash(token());
+    fixture(`insert into admin.sessions(digest,owner_id,expires_at)
+      select '${expired}',id,now()-interval '2 days' from admin.owners where email='${address}'`);
+    fixture(`insert into admin.login_attempts(source,address,started_at,attempts)
+      values ('192.0.2.1','${address}',now(),5),('192.0.2.3','stale@example.test',now()-interval '8 days',5)`);
+    assert.equal((await panel`select admin.sign_in(${address},${hash(password)},${hash(token())},null,'192.0.2.1') s`)[0].s,"limited");
+    assert.equal((await panel`select admin.sign_in(${address},${hash(password)},${hash(token())},null,'192.0.2.2') s`)[0].s,"ok");
+    assert.equal(fixture(`select count(*) from admin.sessions where digest='${expired}'`), "0");
+    assert.equal(fixture("select count(*) from admin.login_attempts where source='192.0.2.3'"), "0");
     console.log("Вход владельца, одноразовость, выход, журнал, 5 попыток и границы роли проверены.");
   } finally { await browser.close(); }
 });

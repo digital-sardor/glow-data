@@ -59,7 +59,9 @@ export async function removeLocalFixture(email) {
     "Демо и контрольный кабинет защищены от уборки.");
   const keys = query(`select p.object_key from glow.photos p join glow.accounts a on a.cabinet_id=p.cabinet_id
     where a.email='${email}' and not exists(select from glow.photos other
-      where other.object_key=p.object_key and other.cabinet_id<>p.cabinet_id)`).split("\n").filter(Boolean);
+      where other.object_key=p.object_key and other.cabinet_id<>p.cabinet_id)
+    union all select p.thumbnail_key from glow.photos p join glow.accounts a on a.cabinet_id=p.cabinet_id
+    where a.email='${email}' and p.thumbnail_prepared_at is not null`).split("\n").filter(Boolean);
   if (keys.length) {
     const {storage,bucket} = localStorage();
     try {

@@ -11,8 +11,8 @@ const id = key => createHash("sha256").update("glow-admin-training-v1/"+key).dig
   .replace(/^(........)(....)(....)(....)(............)$/, "$1-$2-$3-$4-$5");
 const email = i => "studio-"+String(i).padStart(2,"0")+"@aa-demo.example.test";
 
-export async function seedAdminDemo() {
-  const db = maintenance();
+export async function seedAdminDemo(database) {
+  const db = maintenance(database);
   try {
     return await db.begin(async sql => {
       await sql`select pg_advisory_xact_lock(742167083)`;

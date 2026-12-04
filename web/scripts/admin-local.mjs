@@ -3,9 +3,9 @@ import { parseEnv } from "node:util";
 import postgres from "postgres";
 
 // Maintenance commands run on this Mac against the local Docker database only.
-export function maintenance() {
+export function maintenance(database = "glow") {
   const env = parseEnv(readFileSync(new URL("../../infra/.env.local", import.meta.url), "utf8"));
-  return postgres({ host: "127.0.0.1", port: 54333, database: "glow", user: "postgres",
+  return postgres({ host: "127.0.0.1", port: 54333, database, user: "postgres",
     password: env.POSTGRES_PASSWORD, max: 1, onnotice() {}, prepare: false });
 }
 

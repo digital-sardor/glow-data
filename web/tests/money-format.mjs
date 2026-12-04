@@ -24,7 +24,7 @@ for (let i = 0; i < 2000; i++) {
 }
 
 /* ---------- 2. Экраны ---------- */
-await withDemoCabinet("money-format", async user => {
+await withDemoCabinet("money-format", async (user, _id, { summary }) => {
   const browser = await browserForTest();
   try {
     for (const width of [375, 1440]) {
@@ -43,7 +43,7 @@ await withDemoCabinet("money-format", async user => {
       await page.goto("/cabinet/finances?p=this-month&cmp=month");
       const cash = page.locator(".kpi", { has: page.getByTestId("cash") }).locator(".fit-full");
       await cash.waitFor();
-      assert.match(await cash.innerText(), /^\d{1,3}(\s\d{3})+\s?сум$/, `полная сумма в «Кассе» @${width}`);
+      assert.equal((await cash.innerText()).replace(/\s/g, ""), `${fullNumber(summary.months.at(-1).cash).replace(/\s/g, "")}сум`, `полная сумма в «Кассе» @${width}`);
       await context.close();
     }
   } finally { await browser.close(); }

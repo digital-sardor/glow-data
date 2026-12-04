@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { loadCabinetPage } from "../../../lib/session";
 import { can } from "../../../lib/features";
 import { ReceiptQuantity } from "../../../features/stock2/receipt-quantity";
@@ -22,6 +23,7 @@ async function StockPage({ searchParams }: { searchParams: Promise<Record<string
 
   const fractional = await can("stock2");
   const form = <MutationForm save={receiveBatch} done="Приход записан" submit="Записать приход" variant="primary" icon="check">
+      <input type="hidden" name="receiptKey" value={randomUUID()} />
       <Input label="Препарат" name="product" list="stock-products" maxLength={160} required autoComplete="off" defaultValue={receive} />
       <datalist id="stock-products">{data.productNames.map(product => <option key={product.name} value={product.name}>{product.unit}</option>)}</datalist>
       {fractional && <datalist id="stock-units">{["шт.", "мл", "ед."].map(unit => <option key={unit} value={unit} />)}</datalist>}

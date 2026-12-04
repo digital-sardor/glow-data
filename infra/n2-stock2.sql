@@ -316,7 +316,9 @@ language sql stable as $$
   ), expenses as (
     select coalesce(sum(-amount_delta_sum), 0) as costs
     from glow.stock_movements
-    where visit_id is not null and recorded_on between p_from and p_to
+    where (visit_id is not null or (p_client is null and
+      (stock_reason='loss' or (stock_reason='count' and (quantity_milli<0) <> (reversal_of is not null)))))
+      and recorded_on between p_from and p_to
       and (p_client is null or client_id = p_client)
   )
   select a.receipts::bigint, a.refunds::bigint, (a.receipts - a.refunds)::bigint, a.revenue::bigint,

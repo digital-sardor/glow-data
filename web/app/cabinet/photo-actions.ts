@@ -1,6 +1,6 @@
 "use server";
 
-import { isPhotoType, photoUploadUrl, confirmPhotoObject } from "../../lib/photos";
+import { isPhotoType, photoUploadUrl, storeThumbnail } from "../../lib/photos";
 import { photoLimit, photoLabels, type Photo, type PhotoKind } from "../../lib/photo-metadata";
 import { identifier } from "../../lib/practice";
 import { inCabinet } from "../../lib/session";
@@ -31,28 +31,25 @@ export async function reservePhoto(appointmentId: string, id: string, kind: Phot
   return { upload: await photoUploadUrl(row.object_key, type, size) };
 }
 
-export async function finishPhoto(appointmentId: string, id: string) {
+export async function finishPhoto(appointmentId: string, id: string): Promise<{ photo: Photo; error?: never } | { error: string; photo?: never }> {
   if (typeof appointmentId !== "string" || typeof id !== "string" || !identifier(appointmentId) || !identifier(id)) {
     return { error: "Фото не найдено." };
   }
-  const photo = await inCabinet(async sql => {
-    const [row] = await sql<(Photo & { object_key: string; content_type: string; byte_size: number; ready: boolean })[]>`
-      select id, kind, angle, object_key, content_type, byte_size, uploaded_at is not null as ready from glow.photos
-      where id = ${id} and appointment_id = ${appointmentId}`;
-    return row;
-  });
-  if (!photo) return { error: "Фото не найдено." };
-  if (!photo.ready && !(await confirmPhotoObject(photo.object_key, photo.content_type, photo.byte_size))) {
-    return { error: "Хранилище не подтвердило фото. Проверьте файл и повторите загрузку." };
-  }
-  const saved = await inCabinet(async sql => {
-    await sql`select glow.lock_cabinet()`;
-    const [result] = await sql<Photo[]>`
+  const result = await inCabinet(async sql => {
+    const [row] = await sql<{ object_key: string; thumbnail_key: string; content_type: string; byte_size: number; prepared: boolean }[]>`
+      select object_key, thumbnail_key, content_type, byte_size, thumbnail_prepared_at is not null as prepared
+      from glow.photos where id = ${id} and appointment_id = ${appointmentId} for update`;
+    if (!row) return { error: "Фото не найдено." };
+    if (!row.prepared && !(await storeThumbnail(row.object_key, row.thumbnail_key, row.content_type, row.byte_size))) {
+      return { error: "Не удалось обработать фото. Выберите JPEG, PNG или WebP до 40 Мп и 12 МБ." };
+    }
+    const [photo] = await sql<Photo[]>`
       update glow.photos p set uploaded_at = coalesce(p.uploaded_at, now()),
+        thumbnail_prepared_at = coalesce(p.thumbnail_prepared_at, now()),
         visit_id = (select id from glow.visits where appointment_id = p.appointment_id)
       where p.id = ${id} and p.appointment_id = ${appointmentId}
       returning p.id, p.kind, p.angle`;
-    return result;
+    return { photo };
   });
-  return saved ? { photo: saved } : { error: "Фото не найдено." };
+  return result ?? { error: "Фото не найдено." };
 }

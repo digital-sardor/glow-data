@@ -7,7 +7,7 @@ import { execFileSync } from "node:child_process";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { withTestCabinet } from "./helpers/n2-cabinet.mjs";
-import { authenticate, base, browserForTest } from "./local.mjs";
+import { authenticate, base, browserForTest, query } from "./local.mjs";
 
 const qa = process.env.TEST_PROFIT_PREVIEW === "1";
 const monthUrl = "/cabinet/finances?p=custom&from=2025-11-01&to=2025-11-30";
@@ -46,6 +46,48 @@ await withTestCabinet("profit-receipt", async user => user.inCabinet(async sql =
   assert.equal((await summary(second)).later, 480000n);
   assert.equal((await summary(third)).later, 800000n);
 }));
+await withTestCabinet("promise-debt-only", async user => {
+  const fixture = await user.inCabinet(async sql => {
+    const [client] = await sql`insert into glow.clients(name) values ('Учебная клиентка с долгом') returning id`;
+    const [service] = await sql`insert into glow.services(name) values ('Контрольный приём') returning id`;
+    async function visit(price, received, hour) {
+      const [appointment] = await sql`insert into glow.appointments(client_id,scheduled_on,scheduled_at)
+        values(${client.id},glow.business_date(),${hour}) returning id`;
+      await sql`select glow.close_appointment(${appointment.id},gen_random_uuid(),glow.business_date(),
+        ${service.id},${price},0,null,0,${received},'transfer',0,'')`;
+    }
+    await visit(300000, 0, "09:00");
+    const due = randomUUID();
+    await sql`select glow.promise_transfer(${client.id},300000,glow.business_date(),${due})`;
+    await visit(500000, 500000, "16:00");
+    const [state] = await sql`select remaining,resolved_on from glow.profit_open_dues d
+      join glow.agreements a on a.id=d.agreement_id where d.id=${due}`;
+    assert.deepEqual([Number(state.remaining), state.resolved_on], [300000, null]);
+    return { client: client.id, due };
+  });
+  const browser = await browserForTest();
+  try {
+    const page = await browser.newPage({ baseURL: base.href });
+    await authenticate(page, user, false);
+    await page.goto("/cabinet/clients/" + fixture.client + "#promises");
+    await page.locator("#promises").getByText(/300[\s\u00a0]000/).first().waitFor();
+  } finally {
+    await browser.close();
+  }
+  await user.inCabinet(async sql => {
+    await sql`select glow.collect_due(${fixture.due},gen_random_uuid(),'transfer')`;
+    const due = async () => (await sql`select remaining,resolved_on from glow.profit_open_dues d
+      join glow.agreements a on a.id=d.agreement_id where d.id=${fixture.due}`)[0];
+    assert.equal(Number((await due()).remaining), 0);
+    const [{ id: refund }] = await sql`select glow.record_payment(${fixture.client},glow.business_date(),
+      120000,'transfer','refund',gen_random_uuid()) as id`;
+    const open = await due();
+    assert.deepEqual([Number(open.remaining), open.resolved_on], [120000, null]);
+    await sql`select glow.reverse_entry('payments',${refund},glow.business_date())`;
+    assert.equal(Number((await due()).remaining), 0);
+  });
+  console.log("Обещание остаётся после оплаты нового приёма, погашается переводом и открывается после возврата.");
+});
 await withTestCabinet("profit", async (user) => {
   const fixture = await user.inCabinet(async (sql) => {
     const [client] = await sql`insert into glow.clients(name) values('Учебная клиентка') returning id`;
@@ -143,6 +185,13 @@ await withTestCabinet("profit", async (user) => {
     const [cash] = await sql`select * from glow.cash_day('2025-11-19')`;
     assert.equal(Number(cash.incoming), 500000);
   });
+  const undonePurchase = await user.inCabinet(async sql => {
+    const [purchase] = await sql`select glow.buy_in_usd('Тестовая отменённая закупка','шт.','Отмена',
+      glow.business_date()+180,glow.business_date(),1000,100,10000,gen_random_uuid()) as id`;
+    await sql`select glow.reverse_entry('stock',${purchase.id},glow.business_date())`;
+    return purchase.id;
+  });
+  assert.match(undonePurchase, /^[a-f0-9-]{36}$/);
   const model = [
     { weekday: 2, minutes: 480, exception: false, rent: 50000 },
     { weekday: 2, minutes: 0, exception: true, rent: 50000 },
@@ -398,6 +447,19 @@ await withTestCabinet("profit", async (user) => {
       await deposit.getByText(/Платёж учтён на общем балансе/).waitFor();
     }
     await navigate("/cabinet/stock");
+    const purchaseEnabled = user.id;
+    query(`insert into admin.flags(cabinet_id,feature,enabled) values('${purchaseEnabled}','usdPurchases',true)
+      on conflict (cabinet_id,feature) do update set enabled=true`);
+    await navigate("/cabinet/stock");
+    const history = page.locator("#usd-purchases");
+    await history.getByText(/История закупок/).click();
+    const cancelled = history.getByRole("listitem").filter({ hasText: "Тестовая отменённая закупка" });
+    await cancelled.getByText(/приход отменён/).waitFor();
+    assert.equal(await cancelled.locator("s").count(), 1);
+    if (!qa) {
+      query(`delete from admin.flags where cabinet_id='${purchaseEnabled}' and feature='usdPurchases'`);
+      await navigate("/cabinet/stock");
+    }
     if (qa || (await page.locator("#usd-purchases").count())) {
       const purchase = page.locator("#usd-purchases");
       if (qa || (await page.locator("#margin-alerts").count()))
