@@ -10,7 +10,12 @@ const inRange = (x, from, to) => x.date >= from && x.date <= to;
 const days = (from, to) => Math.round((Date.parse(to) - Date.parse(from)) / 86_400_000) + 1;
 const datePart = (key, day) => key + "-" + String(day).padStart(2, "0");
 const deltaText = (now, before) => {
-  if (before === 0) return "нет базы";
+  if (before === 0 || Math.abs(before) < Math.abs(now) * 0.05) return "нет базы";
+  if (before > 0 && now > 2 * before) {
+    const ratio = Math.round(now / before * 10) / 10;
+    const inflect = !Number.isInteger(ratio) || ([2, 3, 4].includes(ratio % 10) && ![12, 13, 14].includes(ratio % 100));
+    return `в ${ratio.toLocaleString("ru-RU")} ${inflect ? "раза" : "раз"}`;
+  }
   const value = Math.round(((now - before) / Math.abs(before)) * 100);
   return `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value)} %`;
 };

@@ -16,7 +16,7 @@ export async function Inventory() {
         exists(select from glow.stock_movements r where r.reversal_of=c.movement_id) as reversed
       from glow.stock2_counts c join glow.stock2_balances b on b.id=c.batch_id order by c.recorded_on desc,c.id`,
   }));
-  return <Disclosure id="stock2-inventory" summary="Инвентаризация" icon="stock"><Stack>
+  return <Disclosure id="stock2-inventory" summary="Инвентаризация" icon="check"><Stack>
     {batches.length ? <MutationForm save={countBatch} submit="Записать результат" done="Пересчёт сохранён">
       <RequestKey /><ChoiceField name="snapshot" label="Партия для пересчёта" options={batches.map(b => ({
         id:b.id+"/"+b.qty,label:`${b.name} · ${b.series} · по учёту ${formatQty(b.qty,b.unit)}`}))}/>
@@ -43,7 +43,7 @@ export async function Suppliers() {
       where m.kind='receipt' and m.reversal_of is null order by b.name,m.recorded_on desc,b.series,m.id`,
   }));
   const available = prices.filter(row => !row.reversed && !row.supplier);
-  return <Disclosure id="stock2-suppliers" summary="Поставщики и цены закупки" icon="stock"><Stack>
+  return <Disclosure id="stock2-suppliers" summary="Поставщики и цены закупки" icon="cash"><Stack>
     {!!suppliers.length && <ul className="stock2-list">{suppliers.map(s => <li key={s.id}><strong>{s.name}</strong>{s.contact && <span>{s.contact}</span>}</li>)}</ul>}
     <Disclosure summary="Добавить поставщика" quiet><MutationForm save={saveSupplier} submit="Сохранить поставщика" done="Поставщик сохранён">
       <Input name="name" label="Название поставщика" maxLength={160} required /><Input name="contact" label="Контакт, если есть" maxLength={160}/>

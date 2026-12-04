@@ -30,17 +30,17 @@ try {
   page.on("pageerror", error => errors.push(error.message));
   await authenticate(page, one);
 
-  // 7. Сообщение «Клиент записан» — над нижней панелью и кнопкой «Записать клиента», не поверх них.
+  // 7. Подтверждение записи — над нижней панелью и кнопкой «Записать клиента», не поверх них.
   await page.getByRole("link", { name: "Записать клиента" }).click();
   await page.getByLabel("Клиент", { exact: true }).waitFor();
   // Т3-18: курсор сразу в поле «Клиент» — через фокус листа.
   assert.equal(await page.evaluate(() => document.activeElement?.getAttribute("role")), "combobox", "фокус в поле «Клиент»");
   await page.getByLabel("Клиент", { exact: true }).fill("Вечерняя вымышленная клиентка");
   await page.getByRole("button", { name: "Записать", exact: true }).click();
-  const toast = page.locator(".toast");
+  const toast = page.locator("[data-sonner-toast]").filter({ hasText: "Записана: Вечерняя вымышленная клиентка" });
   await toast.waitFor();
-  const overlap = await page.evaluate(() => {
-    const t = document.querySelector(".toast").getBoundingClientRect();
+  const overlap = await toast.evaluate(element => {
+    const t = element.getBoundingClientRect();
     return [...document.querySelectorAll(".nav, .dock, .form-actions-dock")].filter(el => {
       const r = el.getBoundingClientRect();
       return r.width && r.height && getComputedStyle(el).position.match(/fixed|sticky/) && r.top < t.bottom && r.bottom > t.top && r.left < t.right && r.right > t.left;
@@ -94,7 +94,7 @@ try {
   const caption = await other.getByTestId("compare-line").innerText();
   assert.match(caption, /отрезки разной длины.*в среднем за день/);
   const deltas = await other.locator(".an-delta").allInnerTexts();
-  assert.ok(deltas.every(text => text.includes("в день") || text.startsWith("нет данных")), `проценты «в день»: ${deltas.join(" | ")}`);
+  assert.ok(deltas.every(text => text.includes("в день") || text.startsWith("нет базы")), `проценты «в день»: ${deltas.join(" | ")}`);
   await other.goto("/cabinet/clients");
   await other.getByText("Новые за 30 дней").waitFor();
 

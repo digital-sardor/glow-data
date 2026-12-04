@@ -214,7 +214,7 @@ async function planningUi(page, user, fixture) {
   await dialog.waitFor();
   await page.waitForFunction(() => document.querySelector('[role="dialog"] input[name="time"]')?.value === "09:45");
   assert.equal(await dialog.getByLabel("Время записи").inputValue(), "09:45");
-  assert.equal(await dialog.getByLabel("Длительность, мин").inputValue(), "30");
+  assert.equal(await dialog.getByRole("button", { name: "30", exact: true }).getAttribute("aria-pressed"), "true");
   await dialog.getByText("Выбран существующий клиент").waitFor();
   // Пометка надёжности при записи — та же строка, что в шапке карточки.
   assert.equal(await dialog.getByTestId("booking-reliability").innerText(), "1 неявка и 1 поздняя отмена из 3 записей");
@@ -223,7 +223,7 @@ async function planningUi(page, user, fixture) {
   await waitlist.getByRole("link", { name: /09:45/ }).click();
   await page.waitForURL(url => url.searchParams.get("day") === fixture.thu && url.searchParams.get("time") === "09:45");
   await page.waitForFunction(() => document.querySelector('[role="dialog"] input[name="time"]')?.value === "09:45");
-  assert.equal(await dialog.getByLabel("Длительность, мин").inputValue(), "30");
+  assert.equal(await dialog.getByRole("button", { name: "30", exact: true }).getAttribute("aria-pressed"), "true");
   await page.goto(`/cabinet?day=${fixture.tue}`);
   await waitlist.getByText(/^Ждут свободного окна · 1$/).click();
   await waitlist.getByRole("button", { name: "Снять с ожидания" }).click();
@@ -401,6 +401,7 @@ async function uiChecks(user, fixture) {
     }
 
     await page.goto("/cabinet/settings#settings-schedule");
+    await page.getByRole("heading", { name: "Настройки", exact: true }).waitFor();
     const settings = page.getByRole("heading", { name: "График работы", exact: true });
     if (!await settings.isVisible()) {
       assert.notEqual(process.env.N2_SCHEDULE_UI, "1", "Для полного прогона нужен стенд с открытым schedule");
@@ -457,13 +458,13 @@ async function uiChecks(user, fixture) {
     await page.getByLabel("Новое время").fill("16:00");
     await conflict.waitFor();
     await page.getByRole("button", { name: "Перенести", exact: true }).click();
-    await page.waitForURL(`**/cabinet?day=${past}`);
+    await page.waitForURL(url => url.pathname === "/cabinet" && url.searchParams.get("day") === past);
     await page.goto(`/cabinet/appointments/${fixture.appointment}`);
     await page.getByText("Перенести запись", { exact: true }).click();
     await page.getByLabel("Новая дата").fill(fixture.tue);
     await page.getByLabel("Новое время").fill("13:30");
     await page.getByRole("button", { name: "Перенести", exact: true }).click();
-    await page.waitForURL(`**/cabinet?day=${fixture.tue}`);
+    await page.waitForURL(url => url.pathname === "/cabinet" && url.searchParams.get("day") === fixture.tue);
     const moved = page.locator(`a[href="/cabinet/appointments/${fixture.appointment}"]`).filter({ hasText: "13:30" });
     await moved.first().waitFor({state: "attached"});
     const bookedList = page.locator("#day-bookings details:not([open]) > summary").first();
@@ -483,7 +484,7 @@ async function uiChecks(user, fixture) {
     await booking.getByText("Нерабочий день. Запись можно сохранить.").waitFor();
     await booking.getByLabel("Клиент", { exact: true }).fill("Вымышленная клиентка · график");
     await booking.getByLabel("Время записи").fill("11:20");
-    await booking.getByLabel("Длительность, мин").fill("30");
+    await booking.getByRole("button", { name: "30", exact: true }).click();
     await booking.getByRole("button", { name: "Записать", exact: true }).click();
     const newBooking = page.locator("#day-bookings .appt").filter({hasText: "Вымышленная клиентка · график"});
     await newBooking.waitFor({state:"attached"});
@@ -494,10 +495,10 @@ async function uiChecks(user, fixture) {
 
     await page.goto(`/cabinet?day=${fixture.tue}&view=week`);
     await page.locator(".wk").locator(`a[href="/cabinet?day=${fixture.wed}"]`).click();
-    await page.waitForURL(`**/cabinet?day=${fixture.wed}`);
+    await page.waitForURL(url => url.pathname === "/cabinet" && url.searchParams.get("day") === fixture.wed);
     await page.getByRole("navigation", { name: "Вид расписания" }).getByRole("link", { name: "Месяц" }).click();
     await page.locator(".ml").locator(`a[href="/cabinet?day=${fixture.thu}"]`).click();
-    await page.waitForURL(`**/cabinet?day=${fixture.thu}`);
+    await page.waitForURL(url => url.pathname === "/cabinet" && url.searchParams.get("day") === fixture.thu);
 
     const advanced = await planningUi(page, user, fixture);
     const extras = await calendarUi(page, user, fixture);

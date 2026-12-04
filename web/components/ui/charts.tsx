@@ -103,7 +103,7 @@ function Tip({ x, y, width, title, rows }: { x: number; y: number; width: number
   const left = Math.max(0, Math.min(x - own / 2, width - own));
   return <div ref={ref} className="tip" style={{ left, top: Math.max(y - 12, 0), transform: "translateY(-100%)" }} role="status">
     <b>{title}</b>
-    {rows.map(row => <div className="tip-row" key={row.label}>
+    {rows.map((row, index) => <div className="tip-row" key={index}>
       <span>{row.color && <i style={{ background: row.color }} />}{row.label}</span><span>{row.value}</span>
     </div>)}
   </div>;
@@ -124,7 +124,7 @@ export function ToggleLegend({ items, hidden, onChange }: { items: { key: string
 }
 
 export function Legend({ items }: { items: { label: string; color: string; kind?: "bar" | "line" | "dashed" }[] }) {
-  return <div className="chart-legend">{items.map(item => <span key={item.label}>
+  return <div className="chart-legend">{items.map((item, index) => <span key={index}>
     <i className={item.kind === "line" ? "line" : item.kind === "dashed" ? "dashed" : undefined} style={{ background: item.kind === "dashed" ? undefined : item.color }} />
     {item.label}
   </span>)}</div>;
@@ -150,8 +150,9 @@ export function LineChart({ labels, series, height = 240, unit: unitForms = "м�
   const max = whole ? Math.max(4, Math.ceil(Math.max(0, ...all) * 1.05 / 4) * 4) : niceMax(Math.max(0, ...all));
   const count = labels.length;
   const x = (index: number) => pad.l + (count <= 1 ? 0 : (index / (count - 1)) * (width - pad.l - pad.r));
-  const y = (value: number) => pad.t + (1 - value / max) * (height - pad.t - pad.b);
-  const ticks = [0, 0.25, 0.5, 0.75, 1].map(part => part * max);
+  const min = Math.min(0, ...all) < 0 ? -niceMax(-Math.min(...all)) : 0;
+  const y = (value: number) => pad.t + (1 - (value - min) / (max - min)) * (height - pad.t - pad.b);
+  const ticks = [0, 0.25, 0.5, 0.75, 1].map(part => min + part * (max - min));
   const every = Math.max(1, Math.ceil(count / Math.max(2, Math.floor(width / 64))));
 
   function move(event: PointerEvent<SVGSVGElement>) {
@@ -164,11 +165,11 @@ export function LineChart({ labels, series, height = 240, unit: unitForms = "м�
 
   return <div className="chart">
     <Legend items={series.map(item => ({ label: item.label, color: item.color, kind: item.dashed ? "dashed" : "line" }))} />
-    <div className="chart-stage" ref={ref} data-hover={hover !== null ? "" : undefined} {...chartKeys(count, hover, setHover)}>
+    <div className="chart-stage chart-lines" ref={ref} data-hover={hover !== null ? "" : undefined} {...chartKeys(count, hover, setHover)}>
       <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={caption}
         onPointerMove={move} onPointerDown={move} onPointerLeave={event => event.pointerType === "mouse" && setHover(null)}>
         <defs><linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0" stopColor={main.color} stopOpacity="0.22" /><stop offset="1" stopColor={main.color} stopOpacity="0" />
+          <stop offset="0" stopColor={main.color} stopOpacity="0.29" /><stop offset="1" stopColor={main.color} stopOpacity="0.015" />
         </linearGradient></defs>
         <g className="chart-grid">{ticks.map(tick => <line key={tick} x1={pad.l} x2={width - pad.r} y1={y(tick)} y2={y(tick)} />)}</g>
         <g className="chart-axis">
@@ -176,18 +177,18 @@ export function LineChart({ labels, series, height = 240, unit: unitForms = "м�
           {labels.map((label, index) => (index % every === 0 && count - 1 - index >= every) || index === count - 1 ?
             <text key={index} x={x(index)} y={height - 6} textAnchor={index === 0 ? "start" : index === count - 1 ? "end" : "middle"}>{label}</text> : null)}
         </g>
-        {series.slice().reverse().map(item => {
+        {series.slice().reverse().map((item, index) => {
           const points = item.values.map((value, index) => value === null ? null : [x(index), y(value)] as Pt).filter((point): point is Pt => point !== null);
-          const cut = partialLast && points.length > 2 && item.values.at(-1) !== null && item.values.at(-1) !== undefined;
+          const cut = partialLast && item === main && points.length > 2 && item.values.at(-1) !== null && item.values.at(-1) !== undefined;
           const path = monotonePath(cut ? points.slice(0, -1) : points);
           const full = cut ? monotonePath(points) : path;
-          return <g key={item.label}>
+          return <g key={index}>
             {item.area && points.length > 1 && <path className="chart-area draw-fade" fill={`url(#${gradient})`}
               d={`${full}L${points.at(-1)![0]},${y(0)}L${points[0][0]},${y(0)}Z`} />}
             <path className={item.dashed ? "chart-line-prev" : "chart-line draw-line"} pathLength={item.dashed ? undefined : 1}
               stroke={item.dashed ? undefined : item.color} d={path} />
             {cut && <path className="chart-line-partial" stroke={item.dashed ? "var(--ink-3)" : item.color}
-              d={`M${points.at(-2)![0]},${points.at(-2)![1]}L${points.at(-1)![0]},${points.at(-1)![1]}`} />}
+              d={monotonePath(points.slice(-2))} />}
           </g>;
         })}
         {lastIndex >= 0 && hover === null && <g>
@@ -198,8 +199,8 @@ export function LineChart({ labels, series, height = 240, unit: unitForms = "м�
         </g>}
         {hover !== null && <g>
           <line className="chart-cursor" x1={x(hover)} x2={x(hover)} y1={pad.t} y2={height - pad.b} />
-          {series.map(item => item.values[hover] !== null && item.values[hover] !== undefined &&
-            <circle key={item.label} className="chart-dot" cx={x(hover)} cy={y(item.values[hover]!)} r={4} fill={item.dashed ? "var(--ink-3)" : item.color} />)}
+          {series.map((item, index) => item.values[hover] !== null && item.values[hover] !== undefined &&
+            <circle key={index} className="chart-dot" cx={x(hover)} cy={y(item.values[hover]!)} r={4} fill={item.dashed ? "var(--ink-3)" : item.color} />)}
         </g>}
       </svg>
       {hover !== null && <Tip x={x(hover)} y={y(Math.max(...series.map(item => item.values[hover] ?? 0)))} width={width}
@@ -223,11 +224,11 @@ export function StackedBars({ columns, keys, height = 240, caption }: {
   const [hidden, setHidden] = useState<string[]>([]);
   const allKeys = keys;
   keys = keys.filter(key => !hidden.includes(key.key));
-  const pad = { l: 34, r: 8, t: 12, b: 26 };
+  const pad = { l: 34, r: 11, t: 22, b: 26 };
   const totals = columns.map(column => keys.reduce((total, key) => total + (column.parts[key.key] ?? 0), 0));
   const negMax = Math.max(0, ...columns.map(column => column.negative ?? 0));
   const max = niceMax(Math.max(1, ...totals));
-  const negSpace = negMax > 0 ? Math.max(18, (negMax / max) * (height - pad.t - pad.b)) : 0;
+  const negSpace = negMax > 0 ? Math.max(18, (negMax / (max + negMax)) * (height - pad.t - pad.b) * .85) : 0;
   const plot = height - pad.t - pad.b - negSpace;
   const zero = pad.t + plot;
   const y = (value: number) => (value / max) * plot;
@@ -248,27 +249,42 @@ export function StackedBars({ columns, keys, height = 240, caption }: {
         onPointerLeave={event => event.pointerType === "mouse" && setHover(null)}>
         <defs><pattern id={pattern} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
           <rect width="6" height="6" fill="var(--bad-soft)" /><rect width="3" height="6" fill="var(--bad)" />
-        </pattern></defs>
+        </pattern>
+          {keys.map(key => <linearGradient key={key.key} id={`${pattern}-${key.key}`} x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stopColor={key.color} />
+            <stop offset="1" stopColor={key.color} stopOpacity=".73" />
+          </linearGradient>)}
+        </defs>
         <g className="chart-grid">{ticks.map(tick => <line key={tick} x1={pad.l} x2={width - pad.r} y1={zero - y(tick)} y2={zero - y(tick)} />)}</g>
         <g className="chart-axis">
           {ticks.map(tick => <text key={tick} x={pad.l - 8} y={zero - y(tick) + 4} textAnchor="end">{mln(tick)}</text>)}
           {columns.map((column, index) => (index % every === 0 && columns.length - 1 - index >= every) || index === columns.length - 1 ?
-            <text key={index} x={pad.l + slot * index + slot / 2} y={height - 6} textAnchor="middle">{column.label}</text> : null)}
+            <text key={index} x={pad.l + slot * index + slot / 2} y={height - 6} textAnchor="middle">{column.label}{column.partial && slot < 58 ? "*" : ""}</text> : null)}
         </g>
         {columns.map((column, index) => {
           let top = zero;
+          const parts = keys.filter(key => (column.parts[key.key] ?? 0) > 0);
+          const recent = index === columns.length - 1;
           const cx = pad.l + slot * index + (slot - bar) / 2;
-          return <g key={index} className={column.partial ? "chart-bar is-partial" : "chart-bar"} data-active={hover === index ? "" : undefined}
+          return <g key={index} className={column.partial ? "chart-bar is-partial" : "chart-bar"} data-active={hover === index ? "" : undefined} data-recent={recent ? "" : undefined}
             onPointerEnter={() => setHover(index)} onPointerDown={() => setHover(index)}>
-            <rect x={pad.l + slot * index} y={pad.t} width={slot} height={height - pad.t - pad.b} fill="transparent" />
-            {keys.map((key, part) => {
+            <rect x={pad.l + slot * index} y={pad.t} width={slot} height={height - pad.t - pad.b} fill={recent ? "var(--accent-soft)" : "transparent"} rx={4} />
+            {parts.map((key, part) => {
               const h = y(column.parts[key.key] ?? 0);
               top -= h;
-              return h > 0 ? <rect key={key.key} className="draw-bar" style={{ animationDelay: `${index * 18}ms` }}
-                x={cx} y={top} width={bar} height={Math.max(h - (part < keys.length - 1 ? 1 : 0), 0.5)} rx={part === keys.length - 1 ? 4 : 1.5} fill={key.color} /> : null;
+              const lastSegment = part === parts.length - 1;
+              const drawHeight = Math.max(h - (lastSegment ? 0 : 2), .5);
+              const radius = Math.min(4, drawHeight, bar / 2);
+              const up = lastSegment ? `M${cx},${top + drawHeight}V${top + radius}Q${cx},${top} ${cx + radius},${top}
+                H${cx + bar - radius}Q${cx + bar},${top} ${cx + bar},${top + radius}V${top + drawHeight}Z` : undefined;
+              const fill = `url(#${pattern}-${key.key})`;
+              return up ? <path key={key.key} className="draw-bar" d={up} fill={fill} />
+                : <rect key={key.key} className="draw-bar" x={cx} y={top} width={bar} height={drawHeight} fill={fill} />;
             })}
-            {index === best && hover === null && <text className="chart-last" x={cx + bar / 2} y={zero - y(totals[index]) - 6} textAnchor="middle">{mln(totals[index])}</text>}
-            {column.partial && totals[index] > 0 && hover === null && <text className="chart-note" x={cx + bar / 2} y={zero - y(totals[index]) - 6} textAnchor="middle">идёт</text>}
+            {totals[index] > 0 && hover === null && (slot >= 58 || index === best || recent) &&
+              <text className="chart-last" x={Math.min(width - 5, cx + bar / 2)} y={zero - y(totals[index]) - 6} textAnchor={recent && slot < 58 ? "end" : "middle"}>
+                {mln(totals[index])}{column.partial && slot >= 58 ? " · идёт" : ""}
+              </text>}
             {(column.negative ?? 0) > 0 && <rect className="draw-bar-neg" x={cx} y={zero + 2} width={bar}
               height={Math.max(3, (column.negative! / Math.max(negMax, 1)) * (negSpace - 6))} rx={2} fill={`url(#${pattern})`} />}
           </g>;
@@ -280,6 +296,7 @@ export function StackedBars({ columns, keys, height = 240, caption }: {
           ...((columns[hover].negative ?? 0) > 0 ? [{ label: "Возвраты", color: "var(--bad)", value: sum(-(columns[hover].negative ?? 0)) }] : []),
           { label: "Касса", value: sum(totals[hover] - (columns[hover].negative ?? 0)) }]} />}
     </div>
+    {slot < 58 && columns.some(column => column.partial) && <p className="chart-month-note">* Месяц идёт</p>}
   </div>;
 }
 

@@ -118,6 +118,8 @@ try {
     assert.match(reduced.headers()["cache-control"], /no-store/);
     const metadata = await sharp(await reduced.body()).metadata();
     assert.deepEqual([metadata.width, metadata.height], [320, 240]);
+    const preview = query(`select thumb_hash from glow.photos where id='${ids.photos}'`);
+    assert.match(preview, /^[A-Za-z0-9+/]{16,64}={0,2}$/);
     assert.equal((await other.context.request.get(thumbnail)).status(), 404);
     assert.equal((await anonymous.request.get(thumbnail)).status(), 404);
     const originalVariant = new URL(thumbnail,base);

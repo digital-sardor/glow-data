@@ -2,8 +2,8 @@
 
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useState, type KeyboardEvent } from "react";
-import { Icon, initials, Input, Row } from "../../components/ui";
-import { Sheet } from "../../components/ui/pickers";
+import { Field, Icon, initials, Input, Row } from "../../components/ui";
+import { DateInput, Sheet } from "../../components/ui/pickers";
 import { MutationForm } from "../../components/ui/mutation-form";
 import type { ScheduleRules } from "../../features/schedule/time";
 import { ScheduleBookingFields } from "../../features/schedule/booking-fields";
@@ -21,6 +21,13 @@ const minutesOf = (time: string) => { const [h, m] = time.split(":").map(Number)
 const clock = (minutes: number) => `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 const monthsGen = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
 const longDay = (day: string) => `${Number(day.slice(8))} ${monthsGen[Number(day.slice(5, 7)) - 1]} ${day.slice(0, 4)}`;
+function bookingDate(day: string) {
+  const parsed = new Date(day + "T00:00:00Z");
+  if (!Number.isFinite(parsed.valueOf())) return undefined;
+  const weekday = new Intl.DateTimeFormat("ru-RU", { weekday: "short", timeZone: "UTC" }).format(parsed);
+  return weekday[0].toUpperCase() + weekday.slice(1) + ", " + parsed.getUTCDate() + " " + monthsGen[parsed.getUTCMonth()];
+}
+
 
 /* Быстрая запись — одна точка входа: кнопка «Записать клиента» (в шапке на ноутбуке, внизу на телефоне)
    ведёт на #quick-appointment, и форма открывается листом снизу (на ноутбуке — окном по центру).
@@ -100,7 +107,7 @@ function QuickForm({ save, clients, services, day: initialDay, time: initialTime
     record.late ? `${record.late} ${plural(record.late, "поздняя отмена", "поздние отмены", "поздних отмен")}` : ""]
     .filter(Boolean).join(" и ") + ` из ${record.attended + record.missed + record.late} ${plural(record.attended + record.missed + record.late, "записи", "записей", "записей")}` : "";
 
-  return <MutationForm save={save} submit="Записать" variant="primary" icon="check" block done="Клиент записан">
+  return <MutationForm save={save} submit="Записать" variant="primary" icon="check" block feedback="booking" done={`Записана: ${chosen?.name ?? text.trim()}, ${bookingDate(day) ?? day} · ${time}`}>
     <div className={chosen ? "field ui-field combo is-chosen" : "field ui-field combo"}>
       <label htmlFor={listId + "-input"}>Клиент</label>
       {chosen ? <div className="combo-chosen">
@@ -133,14 +140,12 @@ function QuickForm({ save, clients, services, day: initialDay, time: initialTime
       {chosen && flag && <p className="field-hint field-warn" data-testid="booking-reliability"><Icon name="info" />{flag}</p>}
     </div>
     <Row>
-      <Input type="date" label="Дата записи" name="day" value={day} onChange={event => setDay(event.target.value)} required />
+      <Field label="Дата записи"><DateInput name="day" value={day} caption={bookingDate(day)} onChange={event => setDay(event.target.value)} required /></Field>
       <Input type="time" label="Время записи" name="time" value={time} onChange={event => setTime(event.target.value)} required />
     </Row>
     <GapChips day={day} rules={rules} busy={busy} minutes={newMinutes} today={today} now={now} value={time} onPick={setTime} />
-    {rules && <div onChange={event => {
-      const target = event.target;
-      if (target instanceof HTMLInputElement && target.name === "durationMinutes") setDuration(target.value);
-    }}><ScheduleBookingFields day={day} time={time} rules={rules} defaultMinutes={serviceMinutes} initialMinutes={suggestedMinutes} /></div>}
+    {rules && <ScheduleBookingFields day={day} time={time} rules={rules}
+      defaultMinutes={serviceMinutes} initialMinutes={suggestedMinutes} onDuration={setDuration} />}
     {past && <p className="field-hint field-warn" role="status"><Icon name="info" />Это прошлая дата — {longDay(day)}. Запись встанет в прошлое; проверьте год.</p>}
     {clash.length > 0 && <p className="field-hint field-warn" role="status"><Icon name="clock" />
       В это время уже {clash.length === 1 ? "записан клиент" : `записано ${clash.length}`}: {clash.map(item => `${item.name} ${item.time}–${clock(minutesOf(item.time) + (item.minutes || 60))}`).join(", ")}. Записать можно и так.</p>}

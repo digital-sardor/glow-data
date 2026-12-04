@@ -56,7 +56,7 @@ export function checkDemoCabinet(email) {
   requireDemoSchema();
   const cabinetId = query(`select cabinet_id from glow.accounts where email = ${q(email)};`);
   assert.match(cabinetId, /^[0-9a-f-]{36}$/, "Демо-кабинета нет. Запустите npm run demo:cabinet.");
-  const selected = query(`select coalesce(demo_as_of::text,'') from glow.cabinets where id = ${q(cabinetId)};`);
+  const selected = process.env.DEMO_TARGET === "cloud" ? "" : query(`select coalesce(demo_as_of::text,'') from glow.cabinets where id = ${q(cabinetId)};`);
   const { data, summary } = demoSnapshot(selected);
   const fromTo = [summary.year, ...summary.months].map((row, i) => `(${i}, ${q(row.from)}::date, ${q(row.to)}::date)`).join(", ");
   const expectedMoney = [summary.year, ...summary.months].map(row => [

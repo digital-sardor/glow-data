@@ -1,5 +1,6 @@
 "use client";
 
+import { PhotoPreview } from "../ui/photo-preview";
 import { MoreRows } from "../ui/more-rows";
 
 import "./clients.css";
@@ -418,7 +419,7 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
       </div>
       <div className="cl-views" role="group" aria-label="Вид списка">
         {shownViews.map(item => <button key={item.id} type="button" className="cl-view" aria-pressed={view === item.id}
-          onClick={() => patch({ view: item.id })} title={item.label}>
+          onClick={() => patch({ view: item.id })} title={item.label} aria-label={item.label}>
           <Icon name={item.icon} /><span>{item.label}</span>
         </button>)}
       </div>
@@ -434,14 +435,15 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
           <Icon name={selecting ? "close" : "check"} /><span className="cl-tool-label">{selecting ? "Готово" : "Выбрать"}</span>
         </button>
       </div>
+      <div className="cl-segments cl-toolbar-segments" role="group" aria-label="Сегменты">
+        {segments.map(s => (s.id === "all" || counts[s.id] > 0 || state.seg === s.id) && <button key={s.id} type="button" className="chip"
+          aria-pressed={state.seg === s.id} data-seg={s.id} onClick={() => patch({ seg: s.id })}>
+          {s.label} <span className="count">{counts[s.id]}</span>
+        </button>)}
+      </div>
     </div>
 
-    <div className="cl-segments" role="group" aria-label="Сегменты">
-      {segments.map(s => (s.id === "all" || counts[s.id] > 0 || state.seg === s.id) && <button key={s.id} type="button" className="chip"
-        aria-pressed={state.seg === s.id} data-seg={s.id} onClick={() => patch({ seg: s.id })}>
-        {s.label} <span className="count">{counts[s.id]}</span>
-      </button>)}
-    </div>
+
 
     {(nFilters > 0 || segmentHints[state.seg] || query) && <div className="cl-context">
       {segmentHints[state.seg] && <p className="cl-hint"><Icon name="info" />{segmentHints[state.seg]}
@@ -608,7 +610,7 @@ function ClientCards({ groups, seg, open, selecting, picked, onRow, pageSize }: 
       <Link className="lrow cl-row" prefetch={false} href={`/cabinet/clients/${c.id}`} aria-label={c.name} aria-current={open === c.id ? "true" : undefined}
         data-picked={picked.has(c.id) || undefined} onClick={event => onRow(event, c.id)}>
         {selecting && <span className="cl-check" aria-hidden="true">{picked.has(c.id) && <Icon name="check" />}</span>}
-        <span className="cl-avatar"><Avatar name={c.name} /><i className="cl-dot" data-status={c.status} /></span>
+        <span className="cl-avatar"><Avatar name={c.name} photoId={c.avatarPhoto} thumbHash={c.avatarHash} /><i className="cl-dot" data-status={c.status} /></span>
         <span className="lrow-main">
           <span className="cl-row-title"><span className="lrow-title">{c.name}</span><Flags c={c} /></span>
           <span className="lrow-sub">{secondLine(c, seg)}</span>
@@ -681,7 +683,7 @@ function ClientTable({ rows, state, sort, open, selecting, picked, onSort, onPic
           {selecting && <td className="cl-td-check"><input type="checkbox" aria-label={`Выбрать: ${c.name}`} checked={picked.has(c.id)} onChange={() => onPick(c.id)} /></td>}
           <th scope="row" className="cl-td-name">
             <Link prefetch={false} href={`/cabinet/clients/${c.id}`} onClick={event => onRow(event, c.id)}>
-              <span className="cl-avatar"><Avatar name={c.name} size="sm" /><i className="cl-dot" data-status={c.status} /></span>
+              <span className="cl-avatar"><Avatar name={c.name} size="sm" photoId={c.avatarPhoto} thumbHash={c.avatarHash} /><i className="cl-dot" data-status={c.status} /></span>
               <span className="cl-name">{c.name}</span><Flags c={c} />
             </Link>
           </th>
@@ -706,7 +708,7 @@ function ClientBoard({ clients }: { clients: ClientSummary[] }) {
         </header>
         {rows.length ? <ul className="cl-lane-list">{rows.slice(0,limits[status] ?? 100).map(c => <li key={c.id}>
           <Link className="cl-bcard" prefetch={false} href={`/cabinet/clients/${c.id}`}>
-            <span className="cl-bcard-top"><Avatar name={c.name} size="sm" /><b>{c.name}</b><Flags c={c} /></span>
+            <span className="cl-bcard-top"><Avatar name={c.name} size="sm" photoId={c.avatarPhoto} thumbHash={c.avatarHash} /><b>{c.name}</b><Flags c={c} /></span>
             <span className="cl-bcard-line">{status === "due" || status === "lost" ? rhythmText(c.interval, c.daysSince)
               : status === "course" && c.planName ? `${c.planName}: ${c.planDone} из ${c.planTotal}`
               : c.nextDay ? `Запись ${dateText(c.nextDay)}, ${c.nextTime}` : c.last ? `Был визит ${dateText(c.last)}` : "Визитов ещё не было"}</span>
@@ -731,8 +733,8 @@ function ClientGallery({ clients }: { clients: ClientSummary[] }) {
     <ul className="cl-gallery">{withPhotos.slice(0,limit).map(c => <li key={c.id}>
       <Link className="cl-gcard" prefetch={false} href={`/cabinet/clients/${c.id}#photos`}>
         <span className="cl-gpair">
-          <span className="cl-gimg"><img src={`/api/records/photos/${c.photoBefore}?size=thumb`} alt="" loading="lazy" decoding="async" /><em>До</em></span>
-          <span className="cl-gimg"><img src={`/api/records/photos/${c.photoAfter}?size=thumb`} alt="" loading="lazy" decoding="async" /><em>После</em></span>
+          <span className="cl-gimg"><PhotoPreview id={c.photoBefore!} hash={c.photoBeforeHash} alt="" /><em>До</em></span>
+          <span className="cl-gimg"><PhotoPreview id={c.photoAfter!} hash={c.photoAfterHash} alt="" /><em>После</em></span>
         </span>
         <span className="cl-gmeta"><b>{c.name}</b><small>{c.photoDay && dateText(c.photoDay)}{c.photoAngle ? ` · ${c.photoAngle}` : ""}{c.lastService ? ` · ${c.lastService}` : ""}</small></span>
       </Link>
@@ -762,7 +764,7 @@ function ClientPeek({ c, onClose }: { c: ClientSummary; onClose?: () => void }) 
   const balance = Number(c.balance);
   return <div className="card cl-peek" key={c.id}>
     <div className="cl-peek-head">
-      <span className="cl-avatar"><Avatar name={c.name} size="lg" /><i className="cl-dot" data-status={c.status} /></span>
+      <span className="cl-avatar"><Avatar name={c.name} size="lg" photoId={c.avatarPhoto} thumbHash={c.avatarHash} /><i className="cl-dot" data-status={c.status} /></span>
       <div className="cl-peek-title">
         <h2>{c.name}</h2>
         <p><StatusPill status={c.status} />{c.phone && <span className="cl-muted">{c.phone}</span>}</p>
@@ -790,8 +792,8 @@ function ClientPeek({ c, onClose }: { c: ClientSummary; onClose?: () => void }) 
       {c.birthday && <li><Icon name="sparkle" /><span>День рождения {dateText("2000" + c.birthday.slice(4)).replace(/ 2000$/, "")}{c.birthdayIn !== null && c.birthdayIn <= 30 ? ` · ${inText(c.birthdayIn)}` : ""}</span></li>}
     </ul>
     {c.photoBefore && c.photoAfter && <div className="cl-gpair cl-peek-photos">
-      <span className="cl-gimg"><img src={`/api/records/photos/${c.photoBefore}?size=thumb`} alt="Фото до" loading="lazy" /><em>До</em></span>
-      <span className="cl-gimg"><img src={`/api/records/photos/${c.photoAfter}?size=thumb`} alt="Фото после" loading="lazy" /><em>После</em></span>
+      <span className="cl-gimg"><PhotoPreview id={c.photoBefore} hash={c.photoBeforeHash} alt="Фото до" /><em>До</em></span>
+      <span className="cl-gimg"><PhotoPreview id={c.photoAfter} hash={c.photoAfterHash} alt="Фото после" /><em>После</em></span>
     </div>}
     {c.pinned && <p className="cl-pinned"><Icon name="edit" />{c.pinned}</p>}
     {c.tags.length > 0 && <div className="cl-row-tags">{c.tags.map(tag => <span key={tag} className="cl-tag">{tag}</span>)}</div>}

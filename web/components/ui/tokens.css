@@ -196,3 +196,61 @@
   --tip-line: #3C3C41;
 }
 /* end */
+
+/* D-056. Keep the operational palette separate from the brand accent. */
+:root {
+  --d-press: 120ms;
+  --d-fast: 120ms;
+  --d-base: 200ms;
+  --d-sheet: 320ms;
+  --e-sheet: linear(0, .19 9%, .54 23%, .84 39%, 1.015 64%, 1.025 76%, 1);
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.93' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath d='M0 0h120v120H0z' fill='%23000' filter='url(%23n)' opacity='.035'/%3E%3C/svg%3E");
+}
+:root, [data-theme="light"] {
+  --good-soft: oklch(96% .038 160);
+  --warn-soft: oklch(96% .055 85);
+  --bad-soft: oklch(95% .045 17);
+  --accent-soft: oklch(96% .024 267);
+  --birthday: oklch(43% .137 315);
+  --birthday-soft: oklch(95% .046 315);
+  --s1: oklch(58% .176 264); --s2: oklch(58% .136 71);
+  --s3: oklch(58% .11 185); --s4: oklch(58% .164 28);
+  --s5: oklch(58% .154 314); --s6: oklch(58% .137 145);
+  --edge-hi: inset 0 1px 0 rgb(255 255 255 / .92);
+  --shadow-1: 0 1px 2px rgb(24 40 76 / .07), 0 4px 10px -5px rgb(24 40 76 / .08), 0 16px 30px -22px rgb(24 40 76 / .13);
+  --shadow-2: 0 1px 3px rgb(24 40 76 / .08), 0 4px 12px -4px rgb(24 40 76 / .13), 0 16px 30px -13px rgb(24 40 76 / .20);
+  --shadow-3: 0 1px 4px rgb(24 40 76 / .12), 0 4px 16px -3px rgb(24 40 76 / .18), 0 16px 45px -8px rgb(24 40 76 / .25);
+  --hero-surface: linear-gradient(145deg, oklch(94% .037 267), var(--surface) 74%);
+  --avatar-bg: 86% .085;
+  --avatar-hi: 94% .045;
+  --avatar-ink: 37% .10;
+}
+[data-theme="dark"] {
+  --bg: #101218;
+  --surface: #1b1e29;
+  --surface-2: #222633;
+  --surface-3: #2c3040;
+  --raised: #252939;
+  --line: #3b4151;
+  --line-soft: #2d3241;
+  --edge-hi: inset 0 1px 0 rgb(255 255 255 / .06);
+  --accent: #3856b0;
+  --accent-hover: #425fba;
+  --accent-press: #2e4998;
+  --accent-soft: color-mix(in oklch, oklch(70% .15 267) 18%, var(--surface));
+  --good-soft: color-mix(in oklch, oklch(73% .15 160) 18%, var(--surface));
+  --warn-soft: color-mix(in oklch, oklch(76% .15 85) 18%, var(--surface));
+  --bad-soft: color-mix(in oklch, oklch(72% .15 17) 18%, var(--surface));
+  --birthday: oklch(84% .13 315);
+  --birthday-soft: color-mix(in oklch, oklch(72% .15 315) 18%, var(--surface));
+  --s1: oklch(72% .137 264); --s2: oklch(72% .137 71);
+  --s3: oklch(72% .115 185); --s4: oklch(72% .14 28);
+  --s5: oklch(72% .147 314); --s6: oklch(72% .136 145);
+  --shadow-1: 0 1px 2px rgb(4 10 28 / .42), 0 4px 12px -6px rgb(4 10 28 / .5), 0 16px 28px -19px rgb(4 10 28 / .55);
+  --shadow-2: 0 1px 3px rgb(4 10 28 / .45), 0 4px 12px -4px rgb(4 10 28 / .55), 0 16px 34px -12px rgb(4 10 28 / .65);
+  --shadow-3: 0 1px 5px rgb(4 10 28 / .49), 0 4px 18px -3px rgb(4 10 28 / .62), 0 16px 44px -9px rgb(4 10 28 / .7);
+  --hero-surface: linear-gradient(145deg, oklch(33% .073 267), var(--surface) 75%);
+  --avatar-bg: 28% .06;
+  --avatar-hi: 36% .07;
+  --avatar-ink: 88% .067;
+}

@@ -6,8 +6,9 @@ import { useEffect } from "react";
 /* Появление при прокрутке (ui-kit-spec): блок ниже первого экрана поднимается на 8 px и проявляется, когда до него докрутили.
    Служебный класс снимается после появления. Если в системе «уменьшить движение» — ничего не делаем. */
 // Экраны со скелетом загрузки приходят потоком: их HTML виден раньше, чем React его «оживит».
-// Там Reveal ставит сама страница (эффект в ней срабатывает только после оживления), иначе класс расходится с сервером.
-export const STREAMED = ["/cabinet", "/cabinet/clients"];
+// Today and the client list render Reveal inside the streamed page. Reports already use
+// a Suspense fallback and must not have their streamed cards modified by the outer layout.
+export const STREAMED = ["/cabinet", "/cabinet/clients", "/cabinet/finances", "/cabinet/analytics"];
 
 export function Reveal({ skip = [] }: { skip?: string[] }) {
   const pathname = usePathname();

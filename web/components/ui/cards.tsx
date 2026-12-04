@@ -1,11 +1,12 @@
 import type { ReactNode } from "react";
-import { FitMoney, Icon, type IconName } from ".";
+import { AppointmentCountdown } from "./appointment-countdown";
+import { Avatar, FitMoney, Icon, type IconName } from ".";
 import "./v9.css";
 
 /* UI kit v9 · карточки, которые просят действия: действие с суммой, подсказка Советника, «Сейчас», плитка показателя,
    закрытая карточка Pro. Один вариант каждой сущности — новые экраны собираются только из них. */
 
-export type ActionTone = "accent" | "good" | "warn" | "bad" | "neutral";
+export type ActionTone = "accent" | "good" | "warn" | "bad" | "neutral" | "birthday";
 
 /** Список действий с суммой («План дня», «Вернуть»). Строки внутри одной карточки, без вложенных карточек. */
 export function ActionList({ children, label }: { children: ReactNode; label: string }) {
@@ -13,15 +14,18 @@ export function ActionList({ children, label }: { children: ReactNode; label: st
 }
 
 /** Строка действия: знак, что сделать, почему, сумма справа и кнопка. Сумма — ожидаемая, подпись говорит какая. */
-export function ActionItem({ icon, tone = "accent", title, reason, amount, amountLabel, action, secondary, done, meta }: {
+export function ActionItem({ icon, tone = "accent", title, reason, amount, amountLabel, action, secondary, done, meta, person, photoId, thumbHash }: {
   icon: IconName; tone?: ActionTone; title: ReactNode; reason: ReactNode;
   amount?: number; amountLabel?: string;
   /** Главная кнопка строки: «Написать», «Записать». */ action?: ReactNode;
   /** Тихие действия: «Через неделю», «Не беспокоить». */ secondary?: ReactNode;
-  done?: ReactNode; meta?: ReactNode;
+  done?: ReactNode; meta?: ReactNode; person?: string; photoId?: string | null; thumbHash?: string | null;
 }) {
   return <li className="action-item" data-tone={tone} data-done={done ? "" : undefined}>
-    <span className="action-mark" aria-hidden="true"><Icon name={done ? "check" : icon} /></span>
+    <span className="action-mark" aria-hidden="true" data-person={person ? "" : undefined}>
+      {person && <Avatar name={person} photoId={photoId} thumbHash={thumbHash} />}
+      <span className="action-kind"><Icon name={done ? "check" : icon} weight="duotone" /></span>
+    </span>
     <div className="action-body">
       <p className="action-title">{title}</p>
       <p className="action-reason">{reason}</p>
@@ -45,16 +49,20 @@ export function AdviceCard({ icon = "sparkle", tone = "accent", title, children,
 }
 
 /** «Сейчас»: текущая или следующая клиентка крупно, главное о ней и одна кнопка. */
-export function NowCard({ when, status, name, service, facts, action, aside }: {
+export function NowCard({ when, status, name, service, facts, action, aside, wait, photoId, thumbHash }: {
   /** «11:30–12:30» */ when: string;
   /** «Через 5 минут», «Идёт · 20 из 60 мин» */ status: string;
   name: string; service: ReactNode;
   facts: { icon: IconName; text: ReactNode; tone?: "warn" | "accent" | "good" | "bad" }[];
-  action: ReactNode; aside?: ReactNode;
+  action: ReactNode; aside?: ReactNode; wait?: number; photoId?: string | null; thumbHash?: string | null;
 }) {
   return <section className="now-card" aria-label={`Сейчас: ${name}`}>
-    <div className="now-top"><span className="now-when"><Icon name="clock" />{when}</span><span className="now-status">{status}</span></div>
-    <div className="now-who"><h2>{name}</h2><p>{service}</p></div>
+    <div className="now-top"><span className="now-when"><Icon name="clock" />{when}</span>
+      {wait && wait > 0 ? <AppointmentCountdown minutes={wait} initial={status} /> : <span className="now-status">{status}</span>}
+    </div>
+    <div className="now-person"><Avatar name={name} size="lg" photoId={photoId} thumbHash={thumbHash} />
+      <div className="now-who">{wait && wait > 0 ? <small>Следующий приём</small> : null}<h2>{name}</h2><p>{service}</p></div>
+    </div>
     <ul className="now-facts">{facts.map((fact, index) => <li key={index} data-tone={fact.tone}><Icon name={fact.icon} /><span>{fact.text}</span></li>)}</ul>
     <div className="now-do">{action}{aside}</div>
   </section>;

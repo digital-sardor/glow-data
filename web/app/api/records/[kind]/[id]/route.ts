@@ -29,8 +29,9 @@ export async function GET(request: Request, context: { params: Promise<{ kind: s
         from glow.photos where id = ${id} and uploaded_at is not null for update`;
       if (!legacy) return null;
       if (!legacy.prepared) {
-        if (!await storeThumbnail(legacy.object_key, legacy.thumbnail_key, legacy.content_type, legacy.byte_size)) return null;
-        await sql`update glow.photos set thumbnail_prepared_at=now() where id=${id}`;
+        const hash = await storeThumbnail(legacy.object_key, legacy.thumbnail_key, legacy.content_type, legacy.byte_size);
+        if (!hash) return null;
+        await sql`update glow.photos set thumbnail_prepared_at=now(), thumb_hash=${hash} where id=${id}`;
       }
       return { key: legacy.thumbnail_key };
     });

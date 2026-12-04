@@ -253,7 +253,8 @@ grant update (window_from, window_to, estimate_sum, status) on glow.plan_steps t
 grant update (resolved_on) on glow.agreements to glow_app;
 alter table glow.photos add column if not exists thumbnail_key uuid not null default gen_random_uuid();
 alter table glow.photos add column if not exists thumbnail_prepared_at timestamptz;
-grant update (thumbnail_prepared_at) on glow.photos to glow_app;
+alter table glow.photos add column if not exists thumb_hash text check (length(thumb_hash) <= 64);
+grant update (thumbnail_prepared_at, thumb_hash) on glow.photos to glow_app;
 grant update (visit_id, uploaded_at) on glow.photos to glow_app;
 
 create or replace function glow.reject_ledger_edit() returns trigger

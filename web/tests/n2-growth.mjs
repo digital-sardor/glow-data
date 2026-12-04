@@ -226,6 +226,7 @@ await withTestCabinet("growth-a", async owner => {
     });
     const page = await context.newPage();
     page.setDefaultTimeout(8_000);
+    page.setDefaultNavigationTimeout(45_000);
     const anonymous = await page.goto("/cabinet/growth/import");
     assert.ok(anonymous && new URL(page.url()).pathname === "/login");
     await authenticate(page, owner, false);

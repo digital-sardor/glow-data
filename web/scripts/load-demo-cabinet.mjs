@@ -10,6 +10,7 @@ import { randomBytes, randomUUID, scrypt } from "node:crypto";
 import { appendFile, readFile } from "node:fs/promises";
 import { DeleteObjectCommand, PutObjectCommand } from "@aws-sdk/client-s3";
 import { query } from "./local-db.mjs";
+import { makeThumbnail } from "../lib/photo-thumbnail.ts";
 import { localStorage } from "./local-s3.mjs";
 import { checkDemoCabinet, demoSnapshot, demoEmail, q, requireDemoSchema, root } from "./demo-cabinet-data.mjs";
 
@@ -17,7 +18,11 @@ const email = demoEmail();
 requireDemoSchema();
 const asOf = process.env.DEMO_TARGET === "cloud" ? "" : query("select glow.business_date()::text");
 const { data } = demoSnapshot(asOf);
+const useThumbnails = process.env.DEMO_TARGET !== "cloud";
 const existing = query(`select cabinet_id from glow.accounts where email = ${q(email)};`);
+if (existing && useThumbnails === false && process.argv.includes("--replace")) {
+  throw new Error("Облачный демо-кабинет заменять нельзя.");
+}
 if (existing && !process.argv.includes("--replace")) {
   console.log("Демо-кабинет уже есть. Чтобы загрузить заново, добавьте --replace.");
   process.exit(0);
@@ -157,12 +162,22 @@ add("retention_outcomes", ["client_id", "touch_id", "appointment_id"],
   contacts.filter(c => c.appointmentId).map(c => [q(id(c.clientId)), q(id(c.id)), q(id(`a:${c.appointmentId}`))]));
 
 const photos = data.visits.flatMap(visit => visit.photos.map(photo => ({
-  id: randomUUID(), key: randomUUID(), visit, kind: photo.type === "после" ? "after" : photo.type === "до" ? "before" : "control",
-  angle: photo.angle ?? "",
+  id: randomUUID(), key: randomUUID(), thumbKey: randomUUID(), visit,
+  kind: photo.type === "после" ? "after" : photo.type === "до" ? "before" : "control", angle: photo.angle ?? "",
 })));
-add("photos", ["id", "client_id", "object_key", "appointment_id", "visit_id", "kind", "angle", "content_type", "byte_size"],
+const small = new Map();
+if (useThumbnails) {
+  for (const bytes of new Set(photos.map(faceBytes))) {
+    const value = await makeThumbnail(bytes, "image/webp");
+    if (!value) throw new Error("Учебное фото не удалось обработать.");
+    small.set(bytes, value);
+  }
+}
+add("photos", ["id", "client_id", "object_key", "appointment_id", "visit_id", "kind", "angle", "content_type", "byte_size",
+  ...(useThumbnails ? ["thumbnail_key", "thumbnail_prepared_at", "thumb_hash"] : [])],
   photos.map(photo => [q(photo.id), q(id(photo.visit.clientId)), q(photo.key), q(id(`a:${photo.visit.id}`)), q(id(photo.visit.id)),
-    q(photo.kind), q(photo.angle), q("image/webp"), faceBytes(photo).byteLength]));
+    q(photo.kind), q(photo.angle), q("image/webp"), faceBytes(photo).byteLength,
+    ...(useThumbnails ? [q(photo.thumbKey), "now()", q(small.get(faceBytes(photo)).hash)] : [])]));
 
 const salt = randomBytes(16).toString("hex");
 const hash = salt + ":" + (await derive(password, salt)).toString("hex");
@@ -182,9 +197,14 @@ async function removePhotos(keys) {
 let loaded = false;
 try {
   for (let index = 0; index < photos.length; index += 24) {
-    const results = await Promise.allSettled(photos.slice(index, index + 24).map(photo => storage.send(new PutObjectCommand({
-      Bucket: bucket, Key: photo.key, Body: faceBytes(photo), ContentType: "image/webp",
-    }))));
+    const results = await Promise.allSettled(photos.slice(index, index + 24).flatMap(photo => {
+      const bytes = faceBytes(photo);
+      const objects = [{ Key: photo.key, Body: bytes }];
+      if (useThumbnails) objects.push({ Key: photo.thumbKey, Body: small.get(bytes).thumbnail });
+      return objects.map(object => storage.send(new PutObjectCommand({
+        ...object, Bucket: bucket, ContentType: "image/webp",
+      })));
+    }));
     const failed = results.find(result => result.status === "rejected");
     if (failed) throw failed.reason;
   }
@@ -216,7 +236,7 @@ try {
   loaded = true;
   if (await removePhotos(previousKeys)) process.exitCode = 1;
 } finally {
-  if (!loaded) await removePhotos(photos.map(photo => photo.key));
+  if (!loaded) await removePhotos(photos.flatMap(photo => useThumbnails ? [photo.key, photo.thumbKey] : [photo.key]));
   storage.destroy();
 }
 checkDemoCabinet(email);

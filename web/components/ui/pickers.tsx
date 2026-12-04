@@ -75,6 +75,7 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
   const headingId = useId();
 
   const close = useCallback(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { onClose(); return; }
     setLeaving(true);
     window.setTimeout(() => { setLeaving(false); onClose(); }, 200);
   }, [onClose]);
@@ -314,7 +315,7 @@ function Calendar({ value, min, max, onPick, onCancel }: { value: string; min?: 
 }
 
 /** Поле даты: печатать можно как в обычном поле, кнопка открывает свой календарь; на телефоне касание открывает лист. */
-export function DateInput({ className, onMouseDown, onInput, ...props }: InputHTMLAttributes<HTMLInputElement>) {
+export function DateInput({ className, onMouseDown, onInput, caption, ...props }: InputHTMLAttributes<HTMLInputElement> & { caption?: string }) {
   const input = useRef<HTMLInputElement>(null);
   // Пустое поле браузер подписывает по-своему («dd/mm/yyyy») — показываем свою подсказку по-русски.
   const [empty, setEmpty] = useState(!(props.value ?? props.defaultValue));
@@ -339,11 +340,12 @@ export function DateInput({ className, onMouseDown, onInput, ...props }: InputHT
   }, [mode]);
   const calendar = mode && <Calendar value={input.current?.value ?? ""} min={props.min as string | undefined} max={props.max as string | undefined}
     onPick={pick} onCancel={() => { setMode(null); input.current?.focus(); }} />;
-  return <div ref={box} className="date-field" data-empty={empty ? "" : undefined}>
+  return <div ref={box} className="date-field" data-empty={empty ? "" : undefined} data-caption={caption && !empty ? "" : undefined}>
     <input ref={input} type="date" {...props} className={className}
       onInput={event => { onInput?.(event); setEmpty(!event.currentTarget.value); }}
       onMouseDown={event => { onMouseDown?.(event); if (!event.defaultPrevented && touchLike()) { event.preventDefault(); open(); } }}
       onKeyDown={event => { if (event.key === "ArrowDown" && event.altKey) { event.preventDefault(); open(); } }} />
+    {caption && !empty && <span className="date-caption" aria-hidden="true">{caption}</span>}
     {empty && <span className="date-ph" aria-hidden="true">дд.мм.гггг</span>}
     <button type="button" className="date-btn" aria-label="Открыть календарь" onClick={() => mode ? setMode(null) : open()} disabled={props.disabled}>
       <Icon name="today" />

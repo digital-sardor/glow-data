@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { startTransition, useActionState, useEffect, useRef, type FormEvent, type ReactNode } from "react";
 import type { FormState } from "../../lib/practice";
 import { Icon, Notice, type IconName } from ".";
 import { russianValidity } from "./validity";
-import { dropToast, expectToast, settleToast } from "./toast";
+import { dropToast, expectToast, settleToast, SuccessMark } from "./toast";
 
-export function MutationForm({ children, submit, save, disabled = false, variant = "secondary", icon, dock = false, block = false, before, done, back, onSubmitStart }: {
+export function MutationForm({ children, submit, save, disabled = false, variant = "secondary", icon, dock = false, block = false, before, done, back, onSubmitStart, feedback }: {
   children: ReactNode;
   submit: string;
   save: (state: FormState, data: FormData) => Promise<FormState>;
@@ -21,10 +22,12 @@ export function MutationForm({ children, submit, save, disabled = false, variant
   before?: ReactNode;
   /** Короткое подтверждение после успешной отправки («Платёж сохранён»). */
   done?: string;
+  feedback?: "booking" | "visit";
   /** «Назад» рядом с закреплённой кнопкой — в зоне большого пальца. */
   back?: { href: string; label: string };
   onSubmitStart?: () => void;
 }) {
+  const router = useRouter();
   const [state, action, pending] = useActionState(save, { error: "" });
   const was = useRef(false);
   useEffect(() => {
@@ -34,19 +37,26 @@ export function MutationForm({ children, submit, save, disabled = false, variant
     if (state.error) dropToast(); else settleToast();
   }, [pending, state]);
 
+  useEffect(() => {
+    if (!state.saved) return;
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const timer = window.setTimeout(() => router.refresh(), reduced ? 0 : 400);
+    return () => window.clearTimeout(timer);
+  }, [router, state.saved]);
+
   function submitForm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending || disabled) return;
+    if (pending || disabled || state.saved) return;
     const data = new FormData(event.currentTarget);
-    if (done) expectToast(done);
+    if (done) expectToast(done, feedback);
     onSubmitStart?.();
     startTransition(() => action(data));
   }
 
   const className = ["btn", variant !== "secondary" && `btn-${variant}`, (dock || block) && "btn-block", dock && "btn-lg"].filter(Boolean).join(" ");
-  const button = <button type="submit" className={className} disabled={pending || disabled} aria-busy={pending || undefined}>
-    {pending ? <span className="spinner" aria-hidden="true" /> : icon && <Icon name={icon} />}
-    {pending ? "Сохраняем…" : submit}
+  const button = <button type="submit" className={className} disabled={pending || disabled || state.saved} aria-busy={pending || undefined}>
+    {state.saved ? <SuccessMark /> : pending ? <span className="spinner" aria-hidden="true" /> : icon && <Icon name={icon} />}
+    {state.saved ? "Сохранено" : pending ? "Сохраняем…" : submit}
   </button>;
   return <form className="ui-stack" action={action} onSubmit={submitForm} aria-busy={pending} {...russianValidity}>
     {children}

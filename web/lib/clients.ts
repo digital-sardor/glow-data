@@ -33,6 +33,7 @@ export type ClientRecord = {
   agreementNote: string | null; agreementFrom: string | null; agreementTo: string | null; agreementsOpen: number;
   photoBefore: string | null; photoAfter: string | null; photoDay: string | null; photoAngle: string | null; photos: number;
   pinned: string | null;
+  avatarPhoto?: string | null; avatarHash?: string | null; photoBeforeHash?: string | null; photoAfterHash?: string | null;
 };
 
 export type ClientSummary = ClientRecord & {

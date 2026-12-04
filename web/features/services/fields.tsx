@@ -1,7 +1,9 @@
 "use client";
 
+import { fullNumber } from "../../lib/money-format";
+
 import { useState } from "react";
-import { Button, Field, Select } from "../../components/ui";
+import { Button, Field, Icon, Select } from "../../components/ui";
 import { draftMilli, formatQty } from "../stock2/quantity";
 import { QtyInput } from "../../components/ui/quantity";
 import type { PassportChoice } from "./presets";
@@ -92,6 +94,14 @@ export function PassportPicker({
     <div className="form-group service-visit-field">
       {/* Выбор из паспорта — начало группы «Что сделали» (круг 8, K): ниже форма показывает только цену и правку. */}
       <h3>Что сделали</h3>
+      <div className="passport-choices" role="group" aria-label="Быстрый выбор услуги">
+        {[...(choice ? [choice] : []), ...items.filter(item => item !== choice)].slice(0, 3).map(item =>
+          <button type="button" key={item.preset.service} className="passport-choice" aria-pressed={item === choice}
+            onClick={() => editor.apply(item.preset)}>
+            <Icon name="sparkle" weight="duotone" />
+            <span><b>{item.preset.service}</b>{item.preset.price && <small>{fullNumber(Number(item.preset.price))} сум</small>}</span>
+          </button>)}
+      </div>
       <Field label="Выбрать услугу из паспорта">
         <Select
           value={choice?.preset.service ?? ""}

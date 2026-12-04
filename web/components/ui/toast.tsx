@@ -1,24 +1,54 @@
 "use client";
 
 import { usePathname, useSearchParams } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { startTransition, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from ".";
+import { Toaster as Sonner, toast as sonner } from "sonner";
+import { setAppointmentStatus } from "../../app/cabinet/actions";
+
+type Feedback = "booking" | "visit";
+
+export function SuccessMark() {
+  return <svg className="feedback-mark" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M5 12.5l4.5 4.5L19 7.5" pathLength="1" />
+  </svg>;
+}
 
 /* Короткое подтверждение после действия (находка U, раздел 5): «Записано», «Платёж сохранён», «Приём завершён», «Фото сохранено».
    Форма кладёт текст в sessionStorage при отправке; показываем его, когда действие прошло (форма без ошибки или переход). */
 const KEY = "glow-toast";
 const EVENT = "glow-toast";
+const FEEDBACK_EVENT = "glow-feedback";
 
 export function toast(text: string) { window.dispatchEvent(new CustomEvent(EVENT, { detail: text })); }
-export function expectToast(text: string) { try { sessionStorage.setItem(KEY, JSON.stringify({ text, at: Date.now() })); } catch { /* закрытый режим */ } }
+export function expectToast(text: string, feedback?: Feedback) {
+  try { sessionStorage.setItem(KEY, JSON.stringify({ text, feedback, at: Date.now() })); } catch { /* закрытый режим */ }
+}
 export function dropToast() { try { sessionStorage.removeItem(KEY); } catch { /* закрытый режим */ } }
 export function settleToast() {
   try {
     const raw = sessionStorage.getItem(KEY);
     sessionStorage.removeItem(KEY);
     if (!raw) return;
-    const { text, at } = JSON.parse(raw) as { text: string; at: number };
-    if (Date.now() - at < 20_000) toast(text);
+    const { text, at, feedback } = JSON.parse(raw) as { text: string; at: number; feedback?: Feedback };
+    if (Date.now() - at >= 20_000) return;
+    if (!feedback) { toast(text); return; }
+    if (feedback === "visit" && /Android/i.test(navigator.userAgent)) navigator.vibrate?.(25);
+    const path = new URL(window.location.href);
+    const booked = feedback === "booking" && path.pathname === "/cabinet" ? path.searchParams.get("booked") : null;
+    window.dispatchEvent(new Event(FEEDBACK_EVENT));
+    sonner(text, {
+      icon: <SuccessMark />,
+      className: "glow-feedback",
+      duration: booked ? 6000 : 3500,
+      action: booked && /^[a-f0-9-]{36}$/.test(booked) ? {
+        label: "Отменить",
+        onClick: () => startTransition(async () => {
+          const result = await setAppointmentStatus(booked, "cancelled", { error: "" }, new FormData());
+          if (result.error) sonner.error(result.error);
+        }),
+      } : undefined,
+    });
   } catch { /* закрытый режим */ }
 }
 
@@ -42,13 +72,19 @@ function liftAbove() {
 export function Toaster() {
   const [item, setItem] = useState<{ text: string; id: number } | null>(null);
   const zone = useRef<HTMLDivElement>(null);
+  const [offset, setOffset] = useState(80);
   useLayoutEffect(() => { if (item && zone.current) zone.current.style.bottom = `${liftAbove()}px`; }, [item]);
   const pathname = usePathname();
   const search = useSearchParams();
   useEffect(() => {
     const show = (event: Event) => setItem({ text: (event as CustomEvent<string>).detail, id: Date.now() });
+    const position = () => setOffset(liftAbove());
     window.addEventListener(EVENT, show);
-    return () => window.removeEventListener(EVENT, show);
+    window.addEventListener(FEEDBACK_EVENT, position);
+    return () => {
+      window.removeEventListener(EVENT, show);
+      window.removeEventListener(FEEDBACK_EVENT, position);
+    };
   }, []);
   // Переход на другой экран после успешной отправки.
   useEffect(() => { settleToast(); }, [pathname, search]);
@@ -57,7 +93,9 @@ export function Toaster() {
     const timer = window.setTimeout(() => setItem(null), 3200);
     return () => window.clearTimeout(timer);
   }, [item]);
-  return <div className="toast-zone" ref={zone} aria-live="polite" role="status">
+  return <><Sonner position="bottom-center" offset={{ bottom: offset }}
+    mobileOffset={{ bottom: `max(${offset}px, calc(92px + env(safe-area-inset-bottom)))` }} closeButton={false} />
+    <div className="toast-zone" ref={zone} aria-live="polite" role="status">
     {item && <div className="toast" key={item.id}><Icon name="success" />{item.text}</div>}
-  </div>;
+  </div></>;
 }

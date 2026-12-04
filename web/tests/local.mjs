@@ -36,10 +36,10 @@ export async function authenticate(page, user, creating = true) {
   const fromNetwork = async route => route.fallback({ headers: { ...route.request().headers(), "x-forwarded-for": front } });
   await page.route(sameEntry, fromNetwork);
   try {
-    await page.goto(entry, { waitUntil: "domcontentloaded", timeout: 45000 });
+    await page.goto(entry, { waitUntil: "networkidle", timeout: 45000 });
     await page.getByLabel("Почта").fill(user.email);
     await page.getByLabel("Пароль", { exact: true }).fill(user.password);
-    await page.getByRole("button", { name: creating ? "Создать кабинет" : "Войти", exact: true }).click();
+    await page.getByRole("button", { name: creating ? "Создать кабинет" : "Войти", exact: true }).click({ timeout: 45000 });
     if (creating) {
       await page.waitForURL("**/welcome");
       await page.getByLabel("Ваше имя").fill("Тестовый косметолог");

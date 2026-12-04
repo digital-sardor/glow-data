@@ -154,3 +154,19 @@
 }
 /* Круг 2 критиков: помесячный график в каждой карточке повторялся пять раз — он остаётся в просмотре препарата. */
 .st-cards .st-spark-cap, .st-cards .st-spark, .st-cards .st-spark-axis { display: none; }
+
+.st-card-nums:is([data-status="soon"],[data-status="low"]), .st-remains:is([data-status="soon"],[data-status="low"]) { --stock-state: var(--warn); }
+.st-card-nums[data-status="out"], .st-remains[data-status="out"],
+.st-card-nums[data-status="expired"], .st-remains[data-status="expired"] { --stock-state: var(--bad); }
+.st-card-nums > :first-child { color: var(--stock-state, var(--good)); }
+.st-remains { display: grid; gap: 4px; color: var(--ink-3); }
+.st-remains-track { display: block; height: 5px; background: var(--surface-3); border-radius: var(--r-pill); overflow: hidden; }
+.st-remains-track i { display: block; height: 100%; border-radius: inherit; background: var(--stock-state, var(--good)); }
+
+.stock-tools { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; align-items: start; }
+.stock-tools:empty { display: none; }
+.stock-tools > :not(#stock2-stockForecast,#stock2-openVials,#stock2-inventory,#stock2-suppliers),
+.stock-tools > details[open] { grid-column: 1 / -1; }
+.stock-tools > details > summary { min-height: 64px; }
+.stock-tools > details > summary > .icon:first-child { color: var(--accent-ink); }
+.stock-tools #stock2-batchReactions:not([open]) { border-color: transparent; background: transparent; }

@@ -7,7 +7,7 @@ import { can, features } from "../../../lib/features";
 import { nextFreeSlot } from "../../../features/schedule/suggestions";
 import { reliabilityFlags } from "../../../features/schedule/metrics";
 import { workHours } from "../../../features/schedule";
-import { defaultDuration, endTime } from "../../../features/schedule/time";
+import { defaultDuration, endTime, scheduleFor } from "../../../features/schedule/time";
 import { loadSlot } from "../../../features/tier/outlet";
 import Link from "next/link";
 import { Reveal } from "../../../components/ui/reveal";
@@ -229,10 +229,11 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
           const date = addDays(data.monday, index);
           const count = counts.get(date) ?? 0;
           return <Link prefetch={false} key={date} href={date === clock.day ? "/cabinet" : `/cabinet?day=${date}`}
+            data-off={data.rules && scheduleFor(date, data.rules).off ? "" : undefined}
             aria-current={date === day ? "date" : undefined} data-today={date === clock.day ? "" : undefined}
             aria-label={`${dateText(date)}, записей: ${count}`}>
             <small>{label}</small><b>{Number(date.slice(8))}</b>
-            <span className="dots" aria-hidden="true">{Array.from({ length: Math.min(count, 4) }, (_, dot) => <i key={dot} />)}</span>
+            <span className="week-load" aria-hidden="true"><i style={{ blockSize: count ? Math.min(12, 3 + count * 2) : 2 }} /></span>
           </Link>;
         })}
       </nav>

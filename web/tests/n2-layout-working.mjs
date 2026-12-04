@@ -9,7 +9,7 @@ import { additionalScreens, publishedModules, workingScreens } from "./helpers/n
 import { withLayoutCabinet } from "./helpers/n2-layout-fixture.mjs";
 
 const web = fileURLToPath(new URL("../", import.meta.url));
-const sizes = { 375: 812, 440: 956, 768: 1024, 1440: 900 };
+const sizes = { 375: 812, 390: 844, 440: 956, 768: 1024, 1440: 900 };
 const list = (key, fallback) => process.env[key]?.split(",").map(s => s.trim()) ?? fallback;
 // На общем dev-сервере Next может перезагрузить вкладку, пока меняется другой модуль.
 // Повторяем только прерванную навигацию. Ошибки HTTP, геометрии и отсутствующие элементы остаются ошибками.
@@ -68,7 +68,7 @@ async function measureScreen(page, audit, screen, { tier, widths, themes, shots 
 }
 
 export async function checkWorkingLayout(audit) {
-  const widths = list("N2_LAYOUT_WIDTHS", Object.keys(sizes)).map(Number);
+  const widths = list("N2_LAYOUT_WIDTHS", Object.keys(sizes).filter(width => width !== "390")).map(Number);
   const themes = list("N2_LAYOUT_THEMES", ["light", "dark"]);
   const tiers = list("N2_LAYOUT_TIERS", ["basic", "pro"]);
   for (const width of widths) assert.ok(Object.hasOwn(sizes, width));

@@ -245,6 +245,13 @@ do $$ begin
       "photoAngle" text,photos integer,pinned text
     );
   end if;
+  if not exists(select from pg_attribute where attname='avatarPhoto' and attrelid=(
+    select typrelid from pg_type where oid='glow.client_directory_row'::regtype)) then
+    alter type glow.client_directory_row add attribute "avatarPhoto" uuid;
+    alter type glow.client_directory_row add attribute "avatarHash" text;
+    alter type glow.client_directory_row add attribute "photoBeforeHash" text;
+    alter type glow.client_directory_row add attribute "photoAfterHash" text;
+  end if;
 end $$;
 
 create or replace function glow.client_records(p_client uuid,p_active_only boolean)
@@ -290,16 +297,21 @@ with selected as materialized (
         (count(*) over (partition by a.client_id))::int as open from glow.agreements a join selected c on c.id=a.client_id
       where a.resolved_on is null order by a.client_id, a.window_from nulls last, a.created_on, a.id
     ), uploaded as materialized (
-      select p.id, p.client_id, p.visit_id, p.kind, p.angle, p.created_at
+      select p.id, p.client_id, p.visit_id, p.kind, p.angle, p.created_at, p.thumb_hash, p.appointment_id
       from glow.photos p join selected c on c.id=p.client_id where p.uploaded_at is not null
     ), first_photo as (
-      select distinct on (visit_id,kind) id, client_id, visit_id, kind, angle from uploaded
+      select distinct on (visit_id,kind) id, client_id, visit_id, kind, angle, thumb_hash from uploaded
       where visit_id is not null and kind in ('before','after') order by visit_id, kind, created_at, id
     ), pairs as (
-      select distinct on (v.client_id) v.client_id, v.visited_on as day, b.id as before, a.id as after, b.angle
+      select distinct on (v.client_id) v.client_id, v.visited_on as day, b.id as before, a.id as after, b.angle, b.thumb_hash as before_hash, a.thumb_hash as after_hash
       from first_photo b join first_photo a on a.visit_id=b.visit_id and a.kind='after'
       join glow.visits v on v.id=b.visit_id where b.kind='before'
       order by v.client_id, v.visited_on desc, v.created_at desc, v.id
+    ), latest_after as (
+      select distinct on (p.client_id) p.client_id,p.id,p.thumb_hash from uploaded p
+      left join glow.visits v on v.id=p.visit_id left join glow.appointments a on a.id=p.appointment_id
+      where p.kind='after' order by p.client_id,
+        coalesce(v.visited_on,a.scheduled_on,(p.created_at at time zone 'Asia/Tashkent')::date) desc,p.created_at desc,p.id
     ), photo_counts as (
       select client_id,count(*)::int as photos from uploaded group by client_id
     ), pinned_note as (
@@ -313,11 +325,13 @@ with selected as materialized (
       coalesce(ch.services,'{}') as services, pl.name as "planName", pl.done as "planDone", pl.total as "planTotal",
       ag.note as "agreementNote", ag.window_from::text as "agreementFrom", ag.window_to::text as "agreementTo",
       coalesce(ag.open,0) as "agreementsOpen", ph.before as "photoBefore", ph.after as "photoAfter", ph.day::text as "photoDay",
-      ph.angle as "photoAngle", coalesce(pc.photos,0) as photos, pn.body as pinned
+      ph.angle as "photoAngle", coalesce(pc.photos,0) as photos, pn.body as pinned,
+      avatar.id, avatar.thumb_hash, ph.before_hash, ph.after_hash
     from selected c left join visit_stats v on v.client_id=c.id left join charges ch on ch.client_id=c.id
     left join payments pm on pm.client_id=c.id left join next_booking nx on nx.client_id=c.id
     left join last_service ls on ls.client_id=c.id left join active_plan pl on pl.client_id=c.id
     left join next_agreement ag on ag.client_id=c.id left join pairs ph on ph.client_id=c.id
+    left join latest_after avatar on avatar.client_id=c.id
     left join photo_counts pc on pc.client_id=c.id left join pinned_note pn on pn.client_id=c.id order by c.name,c.id
 $$;
 

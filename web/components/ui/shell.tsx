@@ -39,7 +39,7 @@ export function CabinetNav({ counts }: { counts: { today: number; clients: numbe
       {sections.map(section => <li key={section.href}>
         <Link className="nav-link" href={section.href} prefetch={false} aria-label={section.label}
           aria-description={section.count && `${section.count === "today" ? "Записей сегодня" : "Клиентов в кабинете"}: ${counts[section.count]}`} aria-current={current(pathname, section.href) ? "page" : undefined}>
-          <Icon name={section.icon} /><span>{section.label}</span>
+          <Icon name={section.icon} weight="duotone" /><span>{section.label}</span>
           {section.count && <span className={`count ${styles.sidebarCount}`} aria-hidden="true">{counts[section.count].toLocaleString("ru-RU")}</span>}
           <Pending />
         </Link>

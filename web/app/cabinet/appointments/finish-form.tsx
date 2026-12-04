@@ -164,7 +164,7 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, pr
   const free = amounts.price.trim() !== "" && amounts.price.replace(/\s/g, "") !== "" && Number(amounts.price.replace(/\s/g, "")) === 0;
   const editor = { service: serviceName, discount: amounts.discount, batch, quantity, apply: applyPreset };
   return <Section title="Закрытие приёма" id="finish" icon="check" className={`close-card ${layout.editor}`}>
-      <MutationForm save={save} submit="Завершить" disabled={uploading} variant="primary" icon="check" dock
+      <MutationForm save={save} submit="Завершить" feedback="visit" done={received > 0 ? `Получено ${sum(received)}` : "Приём сохранён"} disabled={uploading} variant="primary" icon="check" dock
         back={{ href: back, label: "Назад к расписанию" }}
         before={<div className="close-total" aria-live="polite">
           <div className="close-total-main">

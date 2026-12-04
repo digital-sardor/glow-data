@@ -45,9 +45,9 @@
 
 /* ---------- сводка ---------- */
 .cl-pulse {
-  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(148px, 1fr); gap: 8px;
+  display: grid; grid-auto-flow: column; grid-auto-columns: calc((100% - 8px) / 2); gap: 8px;
   overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none;
-  margin-inline: -16px; padding: 2px 16px;
+  margin: 0; padding-block: 2px;
 }
 .cl-pulse::-webkit-scrollbar { display: none; }
 .cl-pulse-cell { scroll-snap-align: start; display: grid; }
@@ -60,9 +60,9 @@
 .cl-pulse-tile.is-action:active { transform: scale(0.98); }
 .cl-pulse-tile[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
 @media (hover: hover) and (pointer: fine) { .cl-pulse-tile.is-action:hover { border-color: var(--line-strong); } }
-.cl-pulse-label { font-size: var(--t-xs); font-weight: 650; color: var(--ink-3); white-space: nowrap; }
+.cl-pulse-label { font-size: var(--t-xs); font-weight: 650; color: var(--ink-3); }
 .cl-pulse-value { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.045em; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.cl-pulse-note { display: flex; align-items: center; gap: 4px; font-size: var(--t-xs); font-weight: 550; color: var(--ink-3); white-space: nowrap; }
+.cl-pulse-note { display: flex; align-items: center; gap: 4px; font-size: var(--t-xs); font-weight: 550; color: var(--ink-3); }
 .cl-trend { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; }
 .cl-trend svg { width: 12px; height: 12px; }
 .cl-trend[data-dir="up"] { color: var(--good); background: var(--good-soft); }
@@ -604,28 +604,8 @@
   /* «Обзор»: шторка не выше экрана — рядом колонка заметок и договорённостей. */
   .cl-overview .cl-ba-stage { width: min(100%, 380px); }
 }
-/* «Обзор» на ноутбуке: левая колонка (важно, деньги, до и после) и правая (заметки, договорённости, о клиенте) —
-   одной высоты; «Последние приёмы» ниже во всю ширину, три визита в ряд. Гибкая строка забирает лишнюю высоту
-   правой колонки (строка «До и после»), чтобы между левыми блоками не появлялись дыры. */
-@container page (min-width: 1000px) {
-  .cl-overview { grid-template-rows: auto auto 1fr auto; }
-  .cl-overview > .col:first-child { display: contents; }
-  .cl-overview > .col:first-child > * { grid-column: 1; align-self: start; }
-  .cl-overview > .col:first-child > .cl-focus { grid-row: 1; }
-  .cl-overview > .col:first-child > .client-summary { grid-row: 2; }
-  .cl-overview > .col:first-child > :has(.cl-ba) { grid-row: 3; }
-  .cl-overview > .col:last-child { grid-column: 2; grid-row: 1 / span 3; }
-  .cl-overview > .col:first-child > .cl-recent { grid-column: 1 / -1; grid-row: 4; }
-  .cl-overview .cl-recent .cl-tl { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px; }
-  .cl-overview .cl-recent .cl-tl-item { padding-bottom: 0; }
-  .cl-overview .cl-recent .cl-tl-item::before { display: none; }
-  /* «О клиенте» ушло в правую колонку — пустой второй ряд слева давал провал между «Сейчас важно» и «До и после»
-     (круг 8, K). «До и после» тянется до низа правой колонки, нижние края колонок совпадают. */
-  .cl-overview:not(:has(> .col:first-child > .client-summary)) { grid-template-rows: auto 1fr auto; }
-  .cl-overview:not(:has(> .col:first-child > .client-summary)) > .col:first-child > :has(.cl-ba) { grid-row: 2; align-self: stretch; align-content: start; }
-  .cl-overview:not(:has(> .col:first-child > .client-summary)) > .col:first-child > .cl-recent { grid-row: 3; }
-  .cl-overview:not(:has(> .col:first-child > .client-summary)) > .col:last-child { grid-row: 1 / span 2; }
-}
+/* Независимые колонки не растягивают короткие карточки до высоты соседней. */
+.cl-overview > .col { align-content: start; }
 /* Телефон: «Обзор» короче (замечание оркестратора, ~3 300 px). Фото последнего приёма уже показаны выше в «До и после»,
    в «Последних приёмах» их не повторяем — они есть во вкладках «История» и «Фото». */
 @container page (max-width: 699px) {
@@ -698,3 +678,51 @@
 /* K, 24.11: «Надёжность клиентки» — строкой в шапке карточки, рядом с ритмом. */
 .cl-card-reliability { display: inline-flex; align-items: center; gap: 4px; }
 .cl-card-reliability svg { width: 14px; height: 14px; flex: none; }
+
+.cl-hero { padding: 16px; border-radius: var(--r-xl); background: var(--accent-soft); }
+.cl-photo-hero .cl-ba-stage { border-radius: var(--r-xl); width: min(100%, 400px); margin-inline: auto; }
+.cl-photo-hero .cl-ba-line i { box-shadow: var(--shadow-3); }
+html body .cl-card .cl-numbers {
+  grid-auto-flow: row; grid-template-columns: repeat(auto-fit, minmax(min(100%, 128px), 1fr));
+  background: transparent; border: 0; overflow: visible; gap: 8px;
+}
+html body .cl-card .cl-numbers > div { border-radius: var(--r-md); min-width: 0; }
+html body .cl-card .cl-numbers :is(dt, dd, small) { white-space: normal; overflow: visible; }
+.cl-numbers .spark { width: 100%; max-width: 120px; }
+.client-next { display: flex; gap: 5px; align-items: center; }
+.client-next-ring { display: inline-block; flex: 0 0 12px; height: 12px; border-radius: 50%; border: 2px solid var(--accent-soft-2); border-top-color: var(--accent); }
+.cl-row-end .cl-bal { background: none; border: 0; font-variant-numeric: tabular-nums; }
+@container page (max-width: 699px) {
+  .cl-toolbar { grid-template-areas: "search tools" "views views"; }
+  html body .cl-root .cl-views { min-width: 0; display: grid; grid-template-columns: repeat(4, minmax(44px, 1fr)); background: var(--surface); }
+  html body .cl-root .cl-view { min-height: 44px; }
+}
+.client-tools > .disclosure > summary > .icon:first-child {
+  padding: 5px; width: 28px; height: 28px; border-radius: var(--r-xs); background: var(--accent-soft); color: var(--accent-ink);
+}
+.client-tools > .disclosure > .disclosure-body { display: grid; gap: 10px; }
+
+html body .cl-hero .cl-card-meta .cl-avatar { display: inline-flex; }
+.cl-hero .cl-card-meta .avatar { width: 52px; height: 52px; }
+@container page (max-width: 699px) {
+  html body .cl-root .cl-toolbar:not(.st-toolbar) {
+    grid-template-areas: "search search views" "segments segments tools";
+    grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto;
+    align-items: center;
+  }
+  html body .cl-root .cl-toolbar .cl-views { padding: 2px; grid-template-columns: none; grid-auto-columns: minmax(44px,1fr); }
+  html body .cl-root .cl-view { min-width: 44px; min-height: 44px; padding: 0; }
+  html body .cl-root .cl-view .icon { display: block; }
+  .cl-view > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .cl-toolbar-segments { grid-area: segments; margin: 0; min-width: 0; padding-inline: 0; }
+}
+@container page (min-width: 700px) {
+  .cl-toolbar-segments { grid-column: 1 / -1; }
+}
+@container page (min-width: 1000px) {
+  .cl-root:not(.st-root) .cl-toolbar-segments { grid-column: 1 / -1; grid-row: 3; padding-inline: 0; }
+  .cl-photo-hero .cl-ba:has(.cl-ba-stage) { grid-template-columns: minmax(0, 400px) minmax(0, 1fr); align-items: start; gap: 12px 24px; }
+  .cl-photo-hero .cl-ba-bar { grid-column: 1 / -1; }
+  .cl-photo-hero .cl-ba-stage { margin: 0; }
+  .cl-photo-hero .cl-ba-pick { flex-wrap: wrap; }
+}

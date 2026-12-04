@@ -196,7 +196,7 @@ test("смена графика сохраняет записи, перенос 
       await page.getByText("Нерабочий день. Запись можно сохранить.").waitFor();
       await warning.waitFor();
       await page.getByRole("button", { name: "Перенести", exact: true }).click();
-      await page.waitForURL(`**/cabinet?day=${f.day}`);
+      await page.waitForURL(url => url.pathname === "/cabinet" && url.searchParams.get("day") === f.day);
       const after = await bookings();
       assert.equal(after.length, 2);
       assert.deepEqual(after.find(row => row.id === f.busy), before.find(row => row.id === f.busy));

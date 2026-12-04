@@ -83,19 +83,22 @@ async function checkOverlays(user, cabinetId) {
   const browser = await browserForTest();
   const failures = [];
   let checked = 0;
+  const widths = process.env.OVERLAY_WIDTHS ? process.env.OVERLAY_WIDTHS.split(",").map(Number) : [1440, 768, 440, 375];
+  assert.ok(widths.length && widths.every(width => [1440, 768, 440, 375].includes(width)));
   try {
-    for (const width of [1440, 768, 440, 375]) {
+    for (const width of widths) {
       for (const scheme of width === 1440 ? ["light", "dark"] : ["light"]) {
         const context = await browser.newContext({ baseURL: base.href, viewport: { width, height: width < 768 ? 812 : 900 },
           isMobile: width < 768, hasTouch: width < 768, locale: "ru-RU", timezoneId: "Asia/Tashkent", colorScheme: scheme });
         const page = await context.newPage();
         page.setDefaultTimeout(20000);
+        page.setDefaultNavigationTimeout(60000);
         await authenticate(page, user, false);
         await page.evaluate(theme => { localStorage.setItem("glow-theme", theme); document.documentElement.dataset.theme = theme; }, scheme);
 
         // Низ страницы доступен (Т3-23): прокрутили до конца — последний элемент управления не закрыт кнопкой и панелью.
         for (const [name, path] of pages.filter(([name]) => !["quick", "stock-receive"].includes(name))) {
-          await page.goto(path);
+          await page.goto(path, { waitUntil: "domcontentloaded" });
           await page.waitForLoadState("networkidle");
           await page.evaluate(() => scrollTo(0, document.documentElement.scrollHeight));
           await page.waitForTimeout(300);
@@ -116,7 +119,7 @@ async function checkOverlays(user, cabinetId) {
 
         // Ряд главных чисел карточки клиента: значение с единицей целиком, не закрыто соседней ячейкой и не срезано.
         for (const id of [client, busiest]) {
-          await page.goto(`/cabinet/clients/${id}`);
+          await page.goto(`/cabinet/clients/${id}`, { waitUntil: "domcontentloaded" });
           await page.waitForLoadState("networkidle");
           const clipped = await page.evaluate(() => [...document.querySelectorAll(".cl-numbers > div")].flatMap((cell, i, all) => {
             const dd = cell.querySelector("dd");
@@ -137,7 +140,7 @@ async function checkOverlays(user, cabinetId) {
 
         // Клавиатура на телефоне (T2-13): пока фокус в поле, нижняя панель разделов не закрывает поле.
         if (width < 768) {
-          await page.goto("/cabinet/clients");
+          await page.goto("/cabinet/clients", { waitUntil: "domcontentloaded" });
           await page.getByRole("searchbox").first().focus();
           const hidden = await page.evaluate(() => !matchMedia("(pointer: coarse)").matches || getComputedStyle(document.querySelector(".nav")).visibility === "hidden");
           if (!hidden) failures.push(`clients @${width}: при фокусе в поиске нижняя панель видна`);
@@ -170,6 +173,7 @@ async function checkOverlays(user, cabinetId) {
             } else if (kind === "клиент") {
               await el.fill("Ази");
             } else await el.click({ force: kind === "список" });
+            if (kind === "окно") await page.locator(".sheet:visible").last().waitFor({ timeout: 5000 }).catch(() => {});
             await page.waitForTimeout(260);
             const result = await inspect(page, sheetBefore);
             const label = `${name} @${width}${scheme === "dark" ? " тёмная" : ""} · ${kind} ${i + 1}`;
@@ -199,7 +203,8 @@ async function checkOverlays(user, cabinetId) {
     }
   } finally { await browser.close(); }
 
-  assert.ok(checked >= 30, `проверено слишком мало окон: ${checked}`);
+  const combinations = widths.length + Number(widths.includes(1440));
+  assert.ok(checked >= 6 * combinations, `проверено слишком мало окон: ${checked}`);
   assert.deepEqual(failures, [], `Всплывающие окна перекрыты или за краем:\n${failures.join("\n")}`);
-  console.log(`Всплывающие окна: ${checked} проверено на 1440 (обе темы), 768, 440 и 375 — все сверху и целиком в экране; ряд чисел карточки и знак «?» не обрезаны.`);
+  console.log(`Всплывающие окна: ${checked} проверено в заданных размерах и темах — все сверху и целиком в экране; ряд чисел карточки и знак «?» не обрезаны.`);
 }

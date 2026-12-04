@@ -43,7 +43,12 @@ export function Tabs({ tabs, children, label, footer, collapseFooterOn, footerLa
     if (!button || !list.current) return;
     list.current.style.setProperty("--x", `${button.offsetLeft}px`);
     list.current.style.setProperty("--w", `${button.offsetWidth}px`);
-    button.scrollIntoView({ block: "nearest", inline: "nearest" });
+    const { offsetLeft, offsetWidth } = button;
+    const { scrollLeft, clientWidth } = list.current;
+    if (offsetLeft < scrollLeft) list.current.scrollLeft = offsetLeft;
+    else if (offsetLeft + offsetWidth > scrollLeft + clientWidth) {
+      list.current.scrollLeft = offsetLeft + offsetWidth - clientWidth;
+    }
   }, [active]);
 
   function keys(event: KeyboardEvent) {

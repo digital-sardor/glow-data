@@ -1,5 +1,5 @@
 import { inCabinet } from "../../lib/session";
-import { DayAnchors } from "./jump";
+import { AnchorDetails } from "../../components/ui/anchor-details";
 import { randomUUID } from "node:crypto";
 import { ActionLink, Disclosure, Icon, MoneyInput, Section, Stack } from "../../components/ui";
 import { SuccessMark } from "../../components/ui/cards";
@@ -33,8 +33,7 @@ export async function DayClose({ date }: { date: string }) {
   const done = Number(!open.length) + Number(matched) + Number(!reminders.length);
   return (
     <Section id="day-close" className="dayplan" title="Закрыть день" icon="check" description={dateText(date)}>
-      <DayAnchors section="day-close" date={date} />
-      <details className="dayplan-close" open={!!cash.last || undefined}>
+      <AnchorDetails className="dayplan-close" open={!!cash.last || undefined}>
         <summary className="dayplan-close-open">
           <Icon name="check" /><span>Закрыть день</span><span className="dayplan-close-count">{done} из 3</span>
           <Icon name="chevron-down" className="chev" />
@@ -92,7 +91,7 @@ export async function DayClose({ date }: { date: string }) {
             );
           })}
         </Stack>
-      </details>
+      </AnchorDetails>
     </Section>
   );
 }

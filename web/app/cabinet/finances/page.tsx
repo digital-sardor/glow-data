@@ -1,3 +1,4 @@
+import { comparisonChange } from "../../../lib/comparison-change";
 import { loadReportPage, type ReportBody } from "../../../lib/report-page";
 import styles from "./report.module.css";
 import { Tabs } from "../../../components/ui/tabs";
@@ -88,7 +89,6 @@ function MoneyList({ items, kind }: { items: { id: string; name: string; balance
 }
 
 /* Единица для соседних плиток — одна на всю строку (находка U: «млн» рядом с «тыс» сбивает глаз); цифры после запятой — по D-037. */
-const percent = (now: number, before: number) => before !== 0 ? Math.round(((now - before) / Math.abs(before)) * 100) : null;
 
 /** Суммы по дням для отрезка: выручка (начисления) и касса (поступления − возвраты). Только чтение, кабинет — через общее место. */
 async function dailyFor(sql: TransactionSql, client: string | null, range: Range) {
@@ -250,12 +250,13 @@ async function loadFinanceBody({ page, state, cmp, client, blank, today }: { pag
   // Последняя неделя или месяц не полные (находка T1-14) — на графике отрезок к ним пунктиром и «идёт».
   const lastBucket = nowSeries.at(-1)?.bucket;
   const monthEnd = (day: string) => new Date(Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)), 0)).toISOString().slice(0, 10);
-  const partialLast = !state.cumulative && !!lastBucket && (state.step === "week" ? length(lastBucket) < 7
+  const partialLast = !!lastBucket && (state.step === "week" ? length(lastBucket) < 7
     : state.step === "month" ? lastBucket.to !== monthEnd(lastBucket.from) : false);
   const cmpSeries = cmp && data.cmpDays ? fill(cmp, data.cmpDays) : [];
   const count = Math.max(nowSeries.length, cmpSeries.length);
   const running = (list: { total: number }[]) => { let acc = 0; return list.map(item => state.cumulative ? (acc += item.total) : item.total); };
   const nowValues = running(nowSeries), cmpValues = running(cmpSeries);
+  const showComparison = cmp !== null && !noCompare && cmpValues.some(value => value !== 0);
   const stepWord = { day: "день", week: "неделя", month: "месяц" }[state.step];
   const axis = Array.from({ length: count }, (_, index) => unequal
     ? `${stepWord} ${index + 1}` : bucketLabel((nowSeries[index] ?? cmpSeries[index]).bucket, state.step));
@@ -281,9 +282,9 @@ async function loadFinanceBody({ page, state, cmp, client, blank, today }: { pag
           const value = Number(totals[kpi.key]), before = previous ? Number(previous[kpi.key]) : 0;
           // Разная длина: потоки сравниваем в среднем за день, итог по сумме — только справкой и без цвета (глава «Период и сравнение»).
           const perDay = unequal && kpi.flow;
-          const delta = !previous || noCompare ? null : perDay ? percent(value / nowLength, before / cmpLength) : percent(value, before);
-          const sumDelta = perDay ? percent(value, before) : null;
-          const good = delta === null || kpi.good === null || delta === 0 ? undefined : (delta > 0) === (kpi.good === "up");
+          const delta = !previous || noCompare ? null : perDay ? comparisonChange(value / nowLength, before / cmpLength) : comparisonChange(value, before);
+          const sumDelta = perDay ? comparisonChange(value, before) : null;
+          const good = delta === null || kpi.good === null || delta.percent === 0 ? undefined : (delta.percent > 0) === (kpi.good === "up");
           return <div className={`kpi${index === 0 ? " kpi-key" : ""}`} key={kpi.id}>
             <dt><span className="kpi-dot" style={{ background: kpi.color }} />{kpi.label}</dt>
             <dd>
@@ -294,12 +295,12 @@ async function loadFinanceBody({ page, state, cmp, client, blank, today }: { pag
                 <>Себестоимость препаратов · <span data-testid="costs">{money(totals.costs)}</span>
                   {data.losses !== 0 && <><br />Потери препаратов: <span data-testid="stock-losses">{money(data.losses)}</span>. Учтены в чистой прибыли.</>}</> : kpi.note}</p>
               {previous && !noCompare && <p className="kpi-delta" data-good={good === undefined ? undefined : String(good)} data-testid={`${kpi.id}-delta`}>
-                {delta === null ? "нет базы" : <><Icon name={delta > 0 ? "arrow-up-right" : delta < 0 ? "arrow-down-right" : "arrow-right"} />
-                  {delta > 0 ? "+" : delta < 0 ? "−" : ""}{Math.abs(delta)} %{perDay && <span className="kpi-delta-unit"> в день</span>}
+                {delta === null ? "нет базы" : <><Icon name={delta.percent > 0 ? "arrow-up-right" : delta.percent < 0 ? "arrow-down-right" : "arrow-right"} />
+                  {delta.text}{perDay && <span className="kpi-delta-unit"> в день</span>}
                   <span className="visually-hidden"> к {cmpText}</span></>}
               </p>}
               {perDay && sumDelta !== null && <p className="kpi-delta-sum" title="Суммы за отрезки разной длины сравнивать напрямую нельзя">
-                в сумме {sumDelta > 0 ? "+" : sumDelta < 0 ? "−" : ""}{Math.abs(sumDelta)} % · ≠ длина</p>}
+                в сумме {sumDelta.text} · ≠ длина</p>}
               <Sparkline values={kpi.series} color={kpi.color} label={`${kpi.label} по месяцам`} />
             </dd>
           </div>;
@@ -317,24 +318,30 @@ async function loadFinanceBody({ page, state, cmp, client, blank, today }: { pag
       ...(planning ? [{ id: "planning", label: "Планирование", anchors: ["finance-planning", "profit", "income-goal", "profit-forecast", "cash-check"] }] : []),
     ]}>
       <div className={`${styles.modules} ${styles.dynamics}`}>
+        {cmp && state.compare === "year" && !showComparison && <p className="compare-empty chart-empty">Год назад данных нет.</p>}
         <Section title={`${metricName}${state.cumulative ? " нарастающим итогом" : ` по ${{ day: "дням", week: "неделям", month: "месяцам" }[state.step]}`}`} icon="line"
-          description={cmp && !noCompare ? `${nowText} · пунктир — ${cmpText}${unequal ? " · выровнено по " + { day: "дню", week: "неделе", month: "месяцу" }[state.step] + " отрезка" : ""} · млн сум` : `${nowText} · млн сум`}>
+          description={showComparison ? `${nowText} · пунктир — ${cmpText}${unequal ? " · выровнено по " + { day: "дню", week: "неделе", month: "месяцу" }[state.step] + " отрезка" : ""} · млн сум` : `${nowText} · млн сум`}>
           <div className="chart-controls">
-            <nav className="seg" aria-label="Что на графике">
-              {(["revenue", "cash"] as const).map(key => <Link key={key} prefetch={false} href={chartHref({ metric: key })} aria-current={metric === key ? "true" : undefined} scroll={false}>{key === "cash" ? "Касса" : "Выручка"}</Link>)}
-            </nav>
             <nav className="seg" aria-label="Шаг графика">
               {stepList.filter(item => stepAllowed(item.key, nowLength)).map(item => <Link key={item.key} prefetch={false} href={chartHref({ step: item.key })} aria-current={state.step === item.key ? "true" : undefined} scroll={false}>{item.label}</Link>)}
             </nav>
+            <details className="chart-options">
+              <summary aria-label="Вид графика"><Icon name="more" /></summary>
+              <div className="chart-options-panel">
+            <nav className="seg" aria-label="Что на графике">
+              {(["revenue", "cash"] as const).map(key => <Link key={key} prefetch={false} href={chartHref({ metric: key })} aria-current={metric === key ? "true" : undefined} scroll={false}>{key === "cash" ? "Касса" : "Выручка"}</Link>)}
+            </nav>
             <Link className={state.cumulative ? "chip is-on" : "chip"} prefetch={false} href={chartHref({ cumulative: !state.cumulative })} aria-pressed={state.cumulative} scroll={false}>
               <Icon name={state.cumulative ? "check" : "line"} />Нарастающим итогом</Link>
+              </div>
+            </details>
           </div>
-          {nowSeries.length >= 3 && !empty ? <LineChart partialLast={partialLast && count === nowSeries.length} caption={`${metricName} за ${nowText}${cmp && !noCompare ? `, пунктир — ${cmpText}` : ""}`}
+          {nowSeries.length >= 3 && !empty ? <LineChart partialLast={partialLast && count === nowSeries.length} caption={`${metricName} за ${nowText}${showComparison ? `, пунктир — ${cmpText}` : ""}`}
             labels={axis}
             series={[
               { label: nowText, color: "var(--s1)", values: Array.from({ length: count }, (_, index) => index < nowValues.length && nowSeries[index].bucket.from <= today ? nowValues[index] : null), area: true,
                 points: nowSeries.map(item => rangeText(item.bucket, today, true)) },
-              ...(cmp && cmpSeries.length && !noCompare ? [{ label: cmpText, color: "var(--ink-3)", values: Array.from({ length: count }, (_, index) => index < cmpValues.length ? cmpValues[index] : null), dashed: true,
+              ...(showComparison ? [{ label: cmpText, color: "var(--ink-3)", values: Array.from({ length: count }, (_, index) => index < cmpValues.length ? cmpValues[index] : null), dashed: true,
                 points: cmpSeries.map(item => rangeText(item.bucket, today, true)) }] : []),
             ]} /> : <div className="chart-empty"><Icon name="line" />{empty ? "За период движений нет." : "Для графика нужен период от трёх дней. Цифры за период — в плитках выше."}</div>}
         </Section>

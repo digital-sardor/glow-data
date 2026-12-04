@@ -50,7 +50,13 @@ export const passportChoices = cache(async (sql: TransactionSql, appointmentId: 
     from glow.appointments a left join glow.plan_steps ps on ps.id=a.plan_step_id
     cross join glow.service_passports p join glow.services s on s.id=p.service_id
     left join glow.products t on t.id=p.product_id
-    where a.id=${appointmentId} order by s.name`;
+    left join lateral (
+      select max(v.visited_on) as last_used
+      from glow.charges charge join glow.visits v on v.id=charge.visit_id
+      where charge.service_id=s.id and v.client_id=a.client_id and charge.reversal_of is null
+        and not exists(select from glow.charges reversed where reversed.reversal_of=charge.id)
+    ) recent on true
+    where a.id=${appointmentId} order by recent.last_used desc nulls last,s.name`;
   if (!rows.length) return { items: [], productsByBatch: {} };
   const stock = await availableStock(sql, appointmentId);
   const items = rows.map((r) => ({

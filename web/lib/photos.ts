@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { makeThumbnail } from "./photo-thumbnail";
 import { photoLimit } from "./photo-metadata";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
@@ -58,33 +59,23 @@ export async function storeThumbnail(key: string, thumbnail: string, type: strin
   const { storage, bucket } = storageConfig();
   try {
     const object = await storage.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
-    if (!object.Body) return false;
+    if (!object.Body) return null;
     const actualType = object.ContentType ?? "";
     const length = object.ContentLength ?? 0;
     if (!isPhotoType(actualType) || length < 16 || length > photoLimit ||
         (type !== null && actualType !== type) || (size !== null && length !== size)) {
       await object.Body.transformToWebStream().cancel();
-      return false;
+      return null;
     }
     const original = await object.Body.transformToByteArray();
-    const { default: sharp } = await import("sharp");
-    sharp.cache(false);
-    const image = sharp(original, { limitInputPixels: 40_000_000 });
-    let reduced: Buffer;
-    try {
-      const { format, pages } = await image.metadata();
-      if (actualType !== "image/" + format || (pages ?? 1) > 1) return false;
-      reduced = await image.rotate().resize(320, 320, { fit: "inside", withoutEnlargement: true })
-        .webp({ quality: 78 }).toBuffer();
-    } catch {
-      return false;
-    }
+    const reduced = await makeThumbnail(original, actualType).catch(() => null);
+    if (!reduced) return null;
     await storage.send(new PutObjectCommand({
-      Bucket: bucket, Key: thumbnail, Body: reduced, ContentType: "image/webp",
+      Bucket: bucket, Key: thumbnail, Body: reduced.thumbnail, ContentType: "image/webp",
     }));
-    return true;
+    return reduced.hash;
   } catch (error) {
-    if (missing(error)) return false;
+    if (missing(error)) return null;
     throw error;
   }
 }

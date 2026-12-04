@@ -4,6 +4,7 @@ import { DayGroups, operationsText } from "../../components/ui/day-groups";
 import { MutationForm } from "../../components/ui/mutation-form";
 import { businessClock, cabinet, dateText, money } from "../../lib/practice";
 import { endRule, reverseExpense, saveExpense } from "./actions";
+import { AnchorDetails } from "../../components/ui/anchor-details";
 import { postOutstandingExpenses } from "./posting";
 
 export async function Expenses() {
@@ -25,11 +26,11 @@ export async function Expenses() {
   });
   return (
     <Section title="Расходы кабинета" id="expenses" icon="finance">
-      <details className="profit-fold">
+      <AnchorDetails id="add-expense" className="profit-fold">
         <summary>Добавить расход</summary>
         <MutationForm submit="Сохранить расход" save={saveExpense} done="Расход сохранён">
           <input type="hidden" name="key" value={randomUUID()} />
-          <Input id="add-expense" label="Категория" name="category" list="expense-categories" maxLength={80} required />
+          <Input label="Категория" name="category" list="expense-categories" maxLength={80} required />
           <datalist id="expense-categories">
             {Array.from(
               new Set(["Аренда", "Реклама", "Расходники", "Связь", ...entries.map((x) => x.category)])
@@ -55,7 +56,7 @@ export async function Expenses() {
             <input type="checkbox" name="fixed" />
           </label>
         </MutationForm>
-      </details>
+      </AnchorDetails>
       {rules.length > 0 && (
         <details className="profit-fold">
           <summary>Повторяющиеся расходы · {rules.length}</summary>

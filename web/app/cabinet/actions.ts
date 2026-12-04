@@ -33,8 +33,8 @@ export async function quickAppointment(_: FormState, data: FormData) {
     }
     const matched = serviceName && matchBookingService(await bookingCatalog(sql), serviceName);
     const service = matched ? matched.id : await serviceByName(sql, serviceName);
-    await insertAppointment(sql, data, { clientId: clientId!, serviceId: service, day: day!, time });
-    return `/cabinet?day=${day}`;
+    const booked = await insertAppointment(sql, data, { clientId: clientId!, serviceId: service, day: day!, time });
+    return `/cabinet?day=${day}&booked=${booked}`;
   });
 }
 

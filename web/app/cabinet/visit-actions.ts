@@ -66,7 +66,7 @@ export async function closeVisit(id: string, _: FormState, data: FormData) {
       }
     }
     return path;
-  });
+  }, { stayOnPage: true });
 }
 
 export async function clientPayment(id: string, _: FormState, data: FormData) {

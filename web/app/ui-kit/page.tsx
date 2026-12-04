@@ -50,6 +50,19 @@ function Kit({ summary }: { summary: Summary }) {
       <div className="kit-swatches">{series.map(name => <div key={name}><i style={{ background: `var(--${name})` }} /><code>--{name}</code></div>)}</div>
     </Section>
 
+    <Section title="Глубина и состояния" icon="stock">
+      <div className="kit-depth">
+        <div>Карточка</div><div>Главная карточка</div><div>Лист</div>
+      </div>
+      <div className="row">
+        <Tag icon="debt" tone="bad">Долг</Tag><Tag icon="course" tone="accent">Повтор</Tag>
+        <Tag icon="bell" tone="warn">Напоминание</Tag><Tag icon="stock" tone="good">В наличии</Tag>
+      </div>
+      <div className="row" aria-label="Формы препаратов">
+        <Icon name="syringe" label="Шприц" weight="duotone" /><Icon name="ampoule" label="Ампула" weight="duotone" />
+        <Icon name="vial" label="Флакон" weight="duotone" /><Icon name="tube" label="Туба" weight="duotone" />
+      </div>
+    </Section>
     <Section title="Типографика" icon="tag" description="Manrope, цифры табличные.">
       <div className="stack-sm">
         <p style={{ fontSize: "var(--t-h1)", fontWeight: 720, letterSpacing: "-0.04em", lineHeight: 1.1 }}>Закрытие приёма</p>

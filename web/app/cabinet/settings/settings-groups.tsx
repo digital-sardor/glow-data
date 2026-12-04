@@ -21,7 +21,7 @@ export function SettingsGroups({ groups, footer }: { groups: SettingsGroup[]; fo
     if (group?.id === hash) window.scrollTo({ top: 0 });
     else requestAnimationFrame(() => {
       const target = document.getElementById(hash);
-      for (let parent = target?.closest("details"); parent; parent = parent.parentElement?.closest("details")) parent.open = true;
+      for (let parent = target?.parentElement?.closest("details"); parent; parent = parent.parentElement?.closest("details")) parent.open = true;
       target?.scrollIntoView({ block: "start" });
     });
   }, [groups]);

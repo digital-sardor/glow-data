@@ -1,7 +1,7 @@
 import "./dayplan.css";
 import { DayCounter } from "./insights-ui";
 import { DayLink } from "./jump";
-import { ActionLink, Disclosure, Empty, Section, Stack } from "../../components/ui";
+import { ActionLink, Disclosure, Empty, Icon, Section, Stack } from "../../components/ui";
 import { ActionItem, ActionList, NowCard } from "../../components/ui/cards";
 import { dateText, money } from "../../lib/practice";
 import { endTime, minutesOf } from "../schedule/time";
@@ -17,13 +17,20 @@ function ActionRows({ rows }: { rows: DayAction[] }) {
       {rows.map((row) => (
         <ActionItem
           key={row.id}
-          icon={icons[row.kind]}
-          tone={row.kind === "debt" ? "bad" : row.kind === "buy" ? "warn" : "accent"}
+          icon={row.occasion === "birthday" ? "birthday" : icons[row.kind]}
+          person={row.person}
+          photoId={row.photoId}
+          thumbHash={row.thumbHash}
+          tone={row.kind === "debt" ? "bad" : row.occasion === "birthday" ? "birthday" : row.kind === "buy" || row.kind === "remind" ? "warn" : "accent"}
           title={row.title}
           reason={row.reason}
           amount={row.amount}
           amountLabel={row.amountLabel}
-          action={<DayLink href={row.href} label={row.button} />}
+          action={row.button === "Написать"
+            ? <ActionLink href={row.href} size="sm" variant="quiet" className="day-message" aria-label="Написать" title={row.href.includes("wa.me") ? "Написать в WhatsApp" : "Написать в Telegram"}>
+              <Icon name={row.href.includes("wa.me") ? "whatsapp" : "telegram"} />
+            </ActionLink>
+            : <DayLink href={row.href} label={row.button} />}
         />
       ))}
     </ActionList>
@@ -50,11 +57,14 @@ export async function TodayPlan({ date, view }: { date: string; view?: string })
   return (
     <div className="cols cols-even dayplan" id="day-plan">
       <div className="col">
-        {current && balance && (
+        {current && balance ? (
           <NowCard
             when={`${current.time}–${endTime(current.time, current.minutes)}`}
             status={wait > 0 ? (wait < 60 ? `Через ${wait} мин` : `Через ${Math.floor(wait / 60)} ч${wait % 60 ? ` ${wait % 60} мин` : ""}`) : "Идёт приём"}
             name={current.name}
+            wait={wait}
+            photoId={current.avatarPhoto}
+            thumbHash={current.avatarHash}
             service={current.service ?? "Услуга пока не указана"}
             facts={[
               ...(current.contraindications
@@ -79,7 +89,10 @@ export async function TodayPlan({ date, view }: { date: string; view?: string })
             }
             aside={<ActionLink href={`/cabinet/clients/${current.clientId}`}>Карта клиента</ActionLink>}
           />
-        )}
+        ) : <div className="day-free glow-hero">
+          <Empty icon="today" title={plan.counter.earned ? "На сегодня больше нет приёмов" : "Свободный день"}
+            action={<ActionLink aria-label="Новая запись на свободный день" href="#quick-appointment" size="sm" icon="plus">Записать клиента</ActionLink>} />
+        </div>}
         <DayCounter {...plan.counter} />
       </div>
       <Section title="План дня" icon="plan">

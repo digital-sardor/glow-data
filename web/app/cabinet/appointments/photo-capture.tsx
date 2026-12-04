@@ -129,12 +129,12 @@ export function PhotoCapture({ appointmentId, initial = "before", initialPhotos,
 
   if (compact) return <Stack>
     <ul className="photo-strip">
-      <li className="photo-add">
+      <li className="photo-add photo-add-wide">
         <input id={inputId} type="file" accept="image/*" capture="environment" onChange={capture} disabled={busy}
           aria-label="Снять или выбрать фото" aria-describedby={hintId} />
         <label htmlFor={inputId}>
-          {busy ? <span className="spinner" /> : <Icon name="camera" />}
-          <b>Снять</b><small id={hintId}>{caption}</small>
+          {busy ? <span className="spinner" /> : <span className="camera-target"><Icon name="face" weight="duotone" /><Icon name="camera" /></span>}
+          <span><b>Снять</b><small id={hintId}>{caption} · камера или галерея</small></span>
         </label>
       </li>
       {tiles}

@@ -1,3 +1,4 @@
+import { comparisonChange } from "../../../lib/comparison-change";
 import { loadReportPage, type ReportBody } from "../../../lib/report-page";
 import styles from "./layout.module.css";
 import { loadSlot } from "../../../features/tier/outlet";
@@ -33,7 +34,6 @@ const sum = (value: number) => `${fullNumber(value)}\u00a0сум`;
 const mln = (value: number) => sum(value);
 const pct = (part: number, whole: number) => whole ? Math.round((part / whole) * 100) : 0;
 const one = (value: number) => value.toLocaleString("ru-RU", { maximumFractionDigits: 1 });
-const delta = (now: number | null, before: number | null) => now !== null && before ? Math.round(((now - before) / Math.abs(before)) * 100) : null;
 
 function Finding({ children, base, few }: { children: React.ReactNode; base?: React.ReactNode; few?: boolean }) {
   return <p className="an-finding" data-few={few ? "" : undefined}>
@@ -136,9 +136,9 @@ function DeltaLine({ now, before, cmpText, empty, scale }: { now: number | null;
   if (!cmpText) return null;
   // Прошлый период пуст: служебная строка «сравнить не с чем» в каждой плитке была шумом (D-036) — молчим.
   if (empty) return null;
-  const value = scale && now !== null && before !== null ? delta(now / scale.now, before / scale.before) : delta(now, before);
-  return <span className="an-delta" data-good={value === null || value === 0 ? undefined : String(value > 0)}>
-    {value === null ? `нет данных ${cmpText}` : `${value > 0 ? "+" : value < 0 ? "−" : ""}${Math.abs(value)} %${scale ? " в день" : ""} ${cmpText}`}
+  const change = scale && now !== null && before !== null ? comparisonChange(now / scale.now, before / scale.before) : comparisonChange(now, before);
+  return <span className="an-delta" data-good={change?.percent ? String(change.percent > 0) : undefined}>
+    {change ? <><b className="change-pill">{change.text}{scale && " в день"}</b> <small>{cmpText}</small></> : "нет базы"}
   </span>;
 }
 
@@ -146,6 +146,7 @@ function DeltaLine({ now, before, cmpText, empty, scale }: { now: number | null;
 function Answers({ data, now, before, cmpText, scale }: { data: Analytics; now: Totals; before: Totals | null; cmpText: string | null; scale: Scale }) {
   const full = data.months.filter(row => !row.partial && row.visits > 0);
   const best = full.length >= 3 ? [...full].sort((a, b) => b.revenue - a.revenue)[0] : null;
+  const maxMonth = Math.max(1, ...data.months.map(row => row.revenue));
   const h = data.hypothesis;
   const verdict = { few: "Данных мало", yes: "Да, чаще", no: "Разницы нет", opposite: "Нет, реже" }[h.verdict];
   return <dl className="an-answers" aria-label="Главное за период">
@@ -161,9 +162,13 @@ function Answers({ data, now, before, cmpText, scale }: { data: Analytics; now: 
       <span className="an-big">{verdict}</span>
       <p>{h.verdict === "few" ? `${visitsText(h.visits)}, нужно ${MIN_HYPOTHESIS}` : `${pct(h.firstVisits, h.visits)} % визитов при ${pct(h.firstDays, h.days)} % дней`}</p>
     </dd></div>}
-    <div className="an-answer" data-text=""><dt>Лучший месяц</dt><dd>
+    <div className="an-answer an-best glow-hero" data-text=""><dt>Лучший месяц</dt><dd>
       <span className="an-big">{best ? best.full.replace(/^./, c => c.toUpperCase()) : "—"}</span>
       <p>{best ? `${mln(best.revenue)} · ${clientsText(best.clients)}` : "Нужно хотя бы 3 полных месяца"}</p>
+      {best && <div className="an-best-bars" aria-hidden="true">
+        {data.months.slice(-12).map(row => <span key={row.month} data-best={row.month === best.month ? "" : undefined}
+          style={{ height: (2 + Math.max(0, row.revenue / maxMonth) * 30) + "px" }} title={row.full} />)}
+      </div>}
     </dd></div>
   </dl>;
 }

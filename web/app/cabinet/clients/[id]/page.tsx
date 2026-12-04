@@ -1,3 +1,4 @@
+import { Sparkline } from "../../../../components/ui/charts";
 import { readFields } from "../../../../lib/read-fields";
 import { loadCabinetPage } from "../../../../lib/session";
 import { readHealth } from "../../../../features/medical/health-data";
@@ -83,7 +84,7 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
       entries: clientEntries(sql, id),
       history: visitHistory(sql, id),
       unlinkedPhotos: sql<(Photo & { day: string })[]>`
-        select id, kind, angle, (created_at at time zone 'Asia/Tashkent')::date::text as day from glow.photos where client_id = ${id}
+        select id, kind, angle, thumb_hash as "thumbHash", (created_at at time zone 'Asia/Tashkent')::date::text as day from glow.photos where client_id = ${id}
           and visit_id is null and appointment_id is null and uploaded_at is not null order by created_at`,
       appointments: sql<{ id: string; day: string; time: string; service: string | null; visit: string | null; status: string }[]>`
         select a.id, a.scheduled_on::text as day, to_char(a.scheduled_at, 'HH24:MI') as time, s.name as service, v.id as visit, a.status
@@ -116,7 +117,7 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
     const after = visit.photos.filter(photo => photo.kind === "after");
     return before.flatMap(b => {
       const a = after.find(photo => photo.angle === b.angle) ?? (before.length === 1 ? after[0] : undefined);
-      return a ? [{ day: visit.day, service: visit.services[0]?.name ?? null, before: { id: b.id, angle: b.angle }, after: { id: a.id, angle: a.angle } }] : [];
+      return a ? [{ day: visit.day, service: visit.services[0]?.name ?? null, before: b, after: a }] : [];
     });
   });
 
@@ -190,19 +191,35 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
   ].filter(Boolean).join(" и ") + ` из ${r.attended + r.missed + r.late} ${plural(r.attended + r.missed + r.late, "записи", "записей", "записей")}` : null;
   const archive = await can("growthTools");
   const nextForArchive = upcoming.find(appointment => appointment.day > today || appointment.time >= data.clock.time);
-  const tools = (archive || hasVisibleSlot("client", await currentCabinetPolicy())) ? <div className={`${styles.tools} list`}>
+  const policy = await currentCabinetPolicy();
+  const toolContext = { date: data.clock.day, clientId: id };
+  const isCare = (key: Parameters<typeof can>[0]) =>
+    key === "healthForm" || key === "coursePhotos" || key === "procedurePassport" || key === "courses" || key === "waitlist";
+  const isReminder = (key: Parameters<typeof can>[0]) => key !== "referrals" && !isCare(key);
+  const tools = (archive || hasVisibleSlot("client", policy)) ? <div className={`${styles.tools} list client-tools`}>
+    {hasVisibleSlot("client", policy, isCare) && <Disclosure summary="Здоровье и курс" icon="shield" open>
+      {await loadSlot({ name: "client", where: isCare, context: toolContext })}
+    </Disclosure>}
+    {hasVisibleSlot("client", policy, isReminder) && <Disclosure summary="Напоминания" icon="bell" open>
+      {await loadSlot({ name: "client", where: isReminder, context: toolContext })}
+    </Disclosure>}
     {archive && await loadClientArchive({ clientId: id, nextVisit: nextForArchive ? `${dateText(nextForArchive.day)} в ${nextForArchive.time}` : null })}
-    {await loadSlot({ name: "client", where: key => key !== "referrals", context: { date: data.clock.day, clientId: id } })}
   </div> : undefined;
+  const visitMonths = Array.from({ length: 6 }, (_, index) => {
+    const month = new Date(today.slice(0, 7) + "-01");
+    month.setUTCMonth(month.getUTCMonth() - 5 + index);
+    return data.history.filter(visit => visit.day.startsWith(month.toISOString().slice(0, 7))).length;
+  });
+  const nextIn = next ? Math.max(0, Math.round((Date.parse(next.day) - Date.parse(today)) / 86400000)) : null;
   return <div className="page cl-card">
-    <PageHeader title={c.name} back="/cabinet/clients" backLabel="К списку клиентов"
+    <div className="cl-hero"><PageHeader title={c.name} back="/cabinet/clients" backLabel="К списку клиентов"
       subtitle={[c.phone, c.source].filter(Boolean).join(" · ") || undefined}
       actions={<>
         {c.phone && <ActionLink href={telHref(c.phone)} size="sm" variant="quiet" icon="phone" className="act-compact" aria-label="Позвонить"><span className="act-label">Позвонить</span></ActionLink>}
         <ActionLink href={`/cabinet?client=${id}#quick-appointment`} size="sm" variant="primary" icon="plus">Записать</ActionLink>
       </>}>
       <div className="cl-card-meta">
-        <span className="cl-avatar"><Avatar name={c.name} /><i className="cl-dot" data-status={c.status} /></span>
+        <span className="cl-avatar"><Avatar name={c.name} size="lg" photoId={c.avatarPhoto} thumbHash={c.avatarHash} /><i className="cl-dot" data-status={c.status} /></span>
         <StatusPill status={c.status} />
         {advance === ZERO && debt === ZERO && <span className="cl-muted">Аванса и долга нет</span>}
         <span className="cl-muted cl-card-rhythm" title={statusHints[c.status]}>{rhythmText(c.interval, c.daysSince)}</span>
@@ -210,14 +227,24 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
         {missedLine && <span className="cl-muted cl-card-reliability" data-testid="client-reliability"><Icon name="info" />{missedLine}</span>}
         {c.tags.map(tag => <Link prefetch={false} key={tag} className="cl-tag" href={`/cabinet/clients?tag=${encodeURIComponent(tag)}`}><Icon name="tag" />{tag}</Link>)}
       </div>
-    </PageHeader>
+    </PageHeader></div>
     {(c.contraindications || data.allergies) && <Banner tone="warn" icon="shield">
       {c.contraindications && <div><strong>Противопоказания.</strong> {c.contraindications}</div>}
       {data.allergies && <div><strong>Аллергии.</strong> {data.allergies}</div>}
     </Banner>}
 
+    {pairs.length > 0 && <Section title="До и после" icon="compare" className="cl-photo-hero" description="Последний визит с парой фото. Тяните шторку или выберите другой визит.">
+            <BeforeAfter pairs={pairs.slice(0, 8)} />
+          </Section>}
+
     <dl className="cl-numbers" aria-label="Главные числа клиента">
-      {numbers.map(item => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd>{item.note && <small>{item.note}</small>}</div>)}
+      {numbers.map(item => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd>{item.note && <small>{item.note}</small>}
+        {item.label === "Визитов" && visitMonths.some(Boolean) && <Sparkline values={visitMonths} color="var(--s1)" label="Визиты за шесть месяцев" />}
+      </div>)}
+      {next && <div><dt>Следующий визит</dt>
+        <dd className="client-next"><span className="client-next-ring" aria-hidden="true" />{nextIn === 0 ? "Сегодня" : `Через ${daysText(nextIn ?? 0)}`}</dd>
+        <small>{dateText(next.day)} · {next.time}</small>
+      </div>}
     </dl>
 
     <Tabs label="Разделы карточки клиента" footer={tools} collapseFooterOn="plan" tabs={[
@@ -253,9 +280,7 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
             </div>
           </section>}
 
-          {pairs.length > 0 && <Section title="До и после" icon="compare" description="Последний визит с парой фото. Тяните шторку или выберите другой визит.">
-            <BeforeAfter pairs={pairs.slice(0, 8)} />
-          </Section>}
+
 
           {/* На телефоне — один последний приём и ссылка на «Историю» (длина «Обзора», замечание оркестратора); на ноутбуке — три. */}
           <Section title="Последние приёмы" icon="sparkle" count={data.history.length || undefined} className={data.history.length > 3 ? "cl-recent cl-recent-many" : "cl-recent"}

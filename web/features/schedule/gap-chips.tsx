@@ -1,5 +1,7 @@
 "use client";
 
+import { Icon } from "../../components/ui";
+
 import { useCan } from "../tier/client";
 import { freeIntervals, minutesOf, occupiedIntervals, scheduleFor, timeOf, type ScheduleRules } from "./time";
 
@@ -41,7 +43,7 @@ export function GapChips({ day, rules, busy, minutes, today, now, value, onPick 
   return <div className="gap-chips" role="group" aria-label="Свободное время в этот день">
     <span className="gap-chips-label">Свободно</span>
     <div className="chips">
-      {times.map(time => <button key={time} type="button" className="chip" aria-pressed={value === time} onClick={() => onPick(time)}>{time}</button>)}
+      {times.map(time => <button key={time} type="button" className="chip gap-time" aria-pressed={value === time} onClick={() => onPick(time)}>{value === time && <Icon name="check" />}{time}</button>)}
     </div>
   </div>;
 }

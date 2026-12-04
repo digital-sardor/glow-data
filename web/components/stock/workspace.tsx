@@ -345,22 +345,35 @@ export function StockWorkspace({ data: source, initial, form }: { data: StockOve
   </div>;
 }
 
+function stockIcon(name: string, unit: string) {
+  const form = (name + " " + unit).toLowerCase();
+  if (form.includes("ампул")) return "ampoule";
+  if (form.includes("туб") || form.includes("крем")) return "tube";
+  if (form.includes("флакон") || form.includes("пилинг") || form.includes("ботул")) return "vial";
+  return "syringe";
+}
+
 /* ---------- вид «Препараты»: карточка на препарат ---------- */
 function ProductCards({ products, today, open, onOpen }: { products: ProductView[]; today: string; open: string | null; onOpen: (id: string) => void }) {
   return <ul className="st-cards">{products.map(p => {
     const st = statusText[p.status];
+    const received = Math.max(p.quantity, p.batches.reduce((total, batch) => total + batch.received, 0));
     const max = Math.max(1, ...p.monthly.map(m => m.qty));
     return <li key={p.id}>
       <button type="button" className="st-card" aria-current={open === p.id ? "true" : undefined} onClick={() => onOpen(p.id)} data-testid="stock-product">
         <span className="st-card-head">
-          <span className="st-ico" data-status={p.status} aria-hidden="true"><Icon name="syringe" /></span>
+          <span className="st-ico" data-status={p.status} aria-hidden="true"><Icon name={stockIcon(p.name, p.unit)} weight="duotone" /></span>
           <span className="st-card-title"><b>{keepUnit(p.name)}</b>
             <span className="st-card-sub"><Tag tone={st.tone}>{st.label}</Tag><small>{!p.live.length ? "все партии израсходованы" : p.batches.length > p.live.length ? `в наличии ${p.live.length} из ${p.batches.length} ${plural(p.batches.length, "партии", "партий", "партий")}` : `${batchesText(p.live.length)} в наличии`}</small></span></span>
         </span>
-        <span className="st-card-nums">
+        <span className="st-card-nums" data-status={p.status}>
           <span><b className="num">{qty(p.quantity)}</b> <small>{unitOf(p.quantity, p.unit)}</small></span>
           <span className="st-card-value num">{p.value ? sum(p.value) : "—"}</span>
         </span>
+        {received > 0 && <span className="st-remains" data-status={p.status}>
+          <span className="st-remains-track" aria-hidden="true"><i style={{ width: (100 * p.quantity / received) + "%" }} /></span>
+          <small>Осталось {qty(p.quantity)} из {qty(received)} {unitOf(received, p.unit)}</small>
+        </span>}
         <span className="st-card-facts">
           <span>{p.daysLeft !== null ? <>Хватит на <b>{daysText(p.daysLeft)}</b></> : p.quantity > 0 ? (p.used90 > 0 ? "На сколько хватит — пока мало данных" : "За 90 дней не расходовался") : p.lastUsed ? `Последний расход ${dateText(p.lastUsed)}` : "Не расходовался"}</span>
           {p.nearest && <span>Срок до <b className={until(today, p.nearest) < 0 ? "st-bad" : until(today, p.nearest) <= SOON_DAYS ? "st-warn" : undefined}>{dateText(p.nearest.expiry)}</b></span>}

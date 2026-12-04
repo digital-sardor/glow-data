@@ -48,7 +48,7 @@ async function AppointmentPage({ params }: { params: Promise<{ id: string }> }) 
     const [history, currentVisits, photos, balance] = await Promise.all([
       visitHistory(sql, appointment.client_id, null, appointment.day, 2),
       appointment.visit ? visitHistory(sql, appointment.client_id, appointment.visit) : [],
-      sql<Photo[]>`select id, kind, angle from glow.photos
+      sql<Photo[]>`select id, kind, angle, thumb_hash as "thumbHash" from glow.photos
         where appointment_id = ${id} and uploaded_at is not null order by created_at, id`,
       clientBalance(sql, appointment.client_id),
     ]);

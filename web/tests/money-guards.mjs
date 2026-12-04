@@ -81,7 +81,7 @@ try {
   await page.getByRole("link", { name: /Вымышленная клиентка возврата/ }).first().waitFor();
   assert.equal(query(`select count(*) from glow.clients
     where cabinet_id = '${cabinetId}' and name = 'Вымышленная клиентка возврата';`), "1", "дубля нет");
-  await page.locator(".toast").getByText("Клиент записан").waitFor();
+  await page.locator("[data-sonner-toast]").getByText(/Записана: Вымышленная клиентка возврата.*10:00/).waitFor();
 
   // Закрытие приёма: черновик переживает перезагрузку (U № 8), цена 0 — только с подтверждением (U № 3).
   await page.getByRole("link", { name: /Вымышленная клиентка возврата/ }).first().click();

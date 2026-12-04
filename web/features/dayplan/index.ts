@@ -19,6 +19,10 @@ export type DayAction = {
   amountLabel?: string;
   href: string;
   button: string;
+  person?: string;
+  occasion?: string;
+  photoId?: string | null;
+  thumbHash?: string | null;
 };
 
 export const dayPlan = cache((date: string) =>
@@ -36,10 +40,20 @@ export const dayPlan = cache((date: string) =>
     const actions: DayAction[] = [];
     const due = (await can("retention", sql)) ? await readDue(sql, date) : [];
     const care = (await can("followup", sql)) ? await readCare(sql, date) : [];
-    const templates = due.length || care.length ? await readTemplates(sql) : null;
+    const contacts = [...due, ...care];
+    const [templates, portraits] = contacts.length ? await Promise.all([
+      readTemplates(sql),
+      sql<{ clientId: string; id: string; hash: string | null }[]>`
+        select distinct on(p.client_id) p.client_id as "clientId",p.id,p.thumb_hash as hash
+        from glow.photos p left join glow.visits v on v.id=p.visit_id
+          left join glow.appointments a on a.id=p.appointment_id
+        where p.client_id=any(${contacts.map(item => item.clientId)}::uuid[]) and p.kind='after' and p.uploaded_at is not null
+        order by p.client_id,coalesce(v.visited_on,a.scheduled_on,(p.created_at at time zone 'Asia/Tashkent')::date) desc,p.created_at desc,p.id`,
+    ]) : [null, []] as const;
+    const photoByClient = new Map(portraits.map(photo => [photo.clientId, photo]));
     const booked = new Set(rows.filter((row) => row.date >= date).map((row) => row.clientId));
     const seen = new Set<string>();
-    for (const item of [...due, ...care]) {
+    for (const item of contacts) {
       const debt = item.kind === "debt";
       const id = `${debt ? "debt" : "contact"}-${item.clientId}`;
       if (seen.has(id) || (!debt && booked.has(item.clientId)) || item.lastSent === date) continue;
@@ -49,6 +63,10 @@ export const dayPlan = cache((date: string) =>
         id,
         kind: debt ? "debt" : "return",
         title: item.name,
+        person: item.name,
+        occasion: item.kind,
+        photoId: photoByClient.get(item.clientId)?.id,
+        thumbHash: photoByClient.get(item.clientId)?.hash,
         reason: [labels[item.kind], item.detail || item.serviceName].filter(Boolean).join(" · "),
         amount: item.amount ?? undefined,
         amountLabel: item.amountLabel ?? undefined,
@@ -62,6 +80,9 @@ export const dayPlan = cache((date: string) =>
         id: "prepare-" + row.id,
         kind: "prepare",
         title: `${row.time} · ${row.name}`,
+        person: row.name,
+        photoId: row.avatarPhoto,
+        thumbHash: row.avatarHash,
         reason: [
           row.service ?? "Уточнить услугу",
           passport && row.product && row.norm
@@ -80,6 +101,9 @@ export const dayPlan = cache((date: string) =>
         id: "remind-" + row.id,
         kind: "remind",
         title: row.name,
+        person: row.name,
+        photoId: row.avatarPhoto,
+        thumbHash: row.avatarHash,
         reason: `Напомнить о записи завтра в ${row.time}`,
         amount: row.price ?? undefined,
         amountLabel: "цена записи",

@@ -4,6 +4,7 @@ import {
   type ReactElement, type ReactNode,
 } from "react";
 import { icons, type IconName } from "./icons";
+import { PhotoPreview } from "./photo-preview";
 import { EmptyArt, type EmptyArtName } from "./empty-art";
 import { DateInput } from "./pickers";
 import { fullNumber, roundedMoney, shortMoney as shortMoneyText } from "../../lib/money-format";
@@ -17,10 +18,12 @@ const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boo
 const buttonClass = (variant: Variant = "secondary", size: Size = "md", block = false, extra?: string) =>
   cx("btn", variant !== "secondary" && `btn-${variant}`, size !== "md" && `btn-${size}`, block && "btn-block", extra);
 
-export function Icon({ name, size, className, label }: { name: IconName; size?: number; className?: string; label?: string }) {
-  return <svg className={cx("icon", className)} viewBox="0 0 24 24" width={size} height={size}
-    aria-hidden={label ? undefined : true} role={label ? "img" : undefined} aria-label={label}
-    dangerouslySetInnerHTML={{ __html: icons[name] }} />;
+export function Icon({ name, size, className, label, weight = "regular" }: {
+  name: IconName; size?: number; className?: string; label?: string; weight?: "regular" | "duotone";
+}) {
+  const Glyph = icons[name];
+  return <Glyph className={cx("icon icon-phosphor", className)} size={size} weight={weight}
+    aria-hidden={label ? undefined : true} role={label ? "img" : undefined} aria-label={label} />;
 }
 
 export function Button({ children, variant, size, icon, block, className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & {
@@ -68,7 +71,7 @@ export function Section({ title, children, id, count, description, action, icon,
   return <section id={id} aria-labelledby={headingId} className={cx("card ui-section", flush && "card-flush", className)}>
     <div className="card-head">
       <div>
-        <h2 id={headingId}>{icon && <Icon name={icon} />}{title}{count !== undefined && <span className="count" aria-hidden="true">{count}</span>}</h2>
+        <h2 id={headingId}>{icon && <Icon name={icon} weight="duotone" />}{title}{count !== undefined && <span className="count" aria-hidden="true">{count}</span>}</h2>
         {description && <p className="card-desc">{description}</p>}
       </div>
       {action}
@@ -124,7 +127,7 @@ export function Tag({ children, tone = "neutral", icon, now }: { children: React
 /** `art` — линейный рисунок v9 вместо значка (для больших пустых состояний: первый вход, пустой раздел). */
 export function Empty({ icon = "empty", art, title, children, action }: { icon?: IconName; art?: EmptyArtName; title: string; children?: ReactNode; action?: ReactNode }) {
   return <div className="empty" data-art={art ? "" : undefined}>
-    {art ? <EmptyArt name={art} /> : <span className="empty-icon"><Icon name={icon} /></span>}
+    {art ? <EmptyArt name={art} /> : <span className="empty-icon"><Icon name={icon} weight="duotone" /></span>}
     <p>{title}</p>
     {children && <p>{children}</p>}
     {action}
@@ -147,10 +150,14 @@ export function initials(name: string) {
   return ((parts[0] ?? "") + (parts[1] ?? "")).toUpperCase() || "·";
 }
 
-export function Avatar({ name, size }: { name: string; size?: "sm" | "lg" }) {
+export function Avatar({ name, size, photoId, thumbHash }: {
+  name: string; size?: "sm" | "lg"; photoId?: string | null; thumbHash?: string | null;
+}) {
   let hash = 0;
   for (const char of name) hash = (hash * 31 + char.charCodeAt(0)) >>> 0;
-  return <span className={cx("avatar", size && `avatar-${size}`)} data-tone={hash % 4} aria-hidden="true">{initials(name)}</span>;
+  return <span className={cx("avatar", size && `avatar-${size}`)} data-tone={hash % 6} aria-hidden="true">
+    {initials(name)}{photoId && <PhotoPreview id={photoId} hash={thumbHash} alt="" className="avatar-photo" />}
+  </span>;
 }
 
 /** Сумма в сумах: число и единица. Текст элемента — «1 000 000 сум». */

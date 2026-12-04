@@ -2,12 +2,14 @@
 
 import "./clients.css";
 import { Children, isValidElement, startTransition, useActionState, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
+import { PhotoPreview } from "../ui/photo-preview";
+import type { Photo } from "../../lib/photo-metadata";
 import { Icon, type IconName } from "../ui";
 import { dateShort, dateText } from "../../lib/dates";
 import type { FormState } from "../../lib/practice";
 
 /* ---------- шторка «до и после» ---------- */
-export type PhotoPair = { day: string; service: string | null; before: { id: string; angle: string }; after: { id: string; angle: string } };
+export type PhotoPair = { day: string; service: string | null; before: Pick<Photo, "id" | "angle" | "thumbHash">; after: Pick<Photo, "id" | "angle" | "thumbHash"> };
 
 export function BeforeAfter({ pairs }: { pairs: PhotoPair[] }) {
   const [index, setIndex] = useState(0);
@@ -15,7 +17,6 @@ export function BeforeAfter({ pairs }: { pairs: PhotoPair[] }) {
   const [mode, setMode] = useState<"curtain" | "side">("curtain");
   const pair = pairs[index];
   if (!pair) return null;
-  const src = (id: string) => `/api/records/photos/${id}`;
   function keys(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "Home") { event.preventDefault(); setPos(0); }
     if (event.key === "End") { event.preventDefault(); setPos(100); }
@@ -32,20 +33,20 @@ export function BeforeAfter({ pairs }: { pairs: PhotoPair[] }) {
       </div>
     </div>
     {mode === "curtain" ? <div className="cl-ba-stage" style={{ "--pos": `${pos}%` } as CSSProperties}>
-      <img src={src(pair.after.id)} alt={`После, ${dateText(pair.day)}`} decoding="async" />
-      <img className="cl-ba-before" src={src(pair.before.id)} alt={`До, ${dateText(pair.day)}`} decoding="async" />
+      <PhotoPreview id={pair.after.id} hash={pair.after.thumbHash} full alt={`После, ${dateText(pair.day)}`} />
+      <PhotoPreview className="cl-ba-before" id={pair.before.id} hash={pair.before.thumbHash} full alt={`До, ${dateText(pair.day)}`} />
       <span className="cl-ba-line" aria-hidden="true"><i><Icon name="compare" /></i></span>
-      <em className="cl-ba-label cl-ba-l">До</em><em className="cl-ba-label cl-ba-r">После</em>
+      <em className="cl-ba-label cl-ba-l">До · {dateShort(pair.day)}</em><em className="cl-ba-label cl-ba-r">После · {dateShort(pair.day)}</em>
       <input className="cl-ba-range" type="range" min={0} max={100} step={1} value={pos} onKeyDown={keys}
         onChange={event => setPos(Number(event.target.value))} aria-label="Шторка: сколько показать фото «до»" aria-valuetext={`До — ${pos}%`} />
     </div> : <div className="cl-gpair cl-ba-side">
-      <span className="cl-gimg"><img src={src(pair.before.id)} alt={`До, ${dateText(pair.day)}`} /><em>До</em></span>
-      <span className="cl-gimg"><img src={src(pair.after.id)} alt={`После, ${dateText(pair.day)}`} /><em>После</em></span>
+      <span className="cl-gimg"><PhotoPreview id={pair.before.id} hash={pair.before.thumbHash} full alt={`До, ${dateText(pair.day)}`} /><em>До · {dateShort(pair.day)}</em></span>
+      <span className="cl-gimg"><PhotoPreview id={pair.after.id} hash={pair.after.thumbHash} full alt={`После, ${dateText(pair.day)}`} /><em>После · {dateShort(pair.day)}</em></span>
     </div>}
     {pairs.length > 1 && <div className="cl-ba-pick" role="group" aria-label="Визит для сравнения">
       {pairs.map((item, i) => <button key={item.day + item.before.id} type="button" className="cl-ba-thumb" aria-pressed={i === index}
         onClick={() => { setIndex(i); setPos(50); }} aria-label={`Сравнить ${dateText(item.day)}`}>
-        <img src={src(item.after.id) + "?size=thumb"} alt="" loading="lazy" decoding="async" />
+        <PhotoPreview id={item.after.id} hash={item.after.thumbHash} alt="" />
         <span>{dateShort(item.day)}</span>
       </button>)}
     </div>}

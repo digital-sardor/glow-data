@@ -3,7 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import type { TransactionSql } from "postgres";
 import { hadSession, inCabinet } from "./session";
 
-export type FormState = { error: string };
+export type FormState = { error: string; saved?: boolean };
 export class InputError extends Error {}
 
 export function identifier(value: string) {
@@ -65,7 +65,7 @@ export async function cabinet<T>(query: (sql: TransactionSql) => Promise<T>) {
   return result;
 }
 
-export async function mutate(work: (sql: TransactionSql) => Promise<string>): Promise<FormState> {
+export async function mutate(work: (sql: TransactionSql) => Promise<string>, options?: { stayOnPage?: boolean }): Promise<FormState> {
   let next: string;
   try {
     next = await cabinet(async sql => {
@@ -80,6 +80,7 @@ export async function mutate(work: (sql: TransactionSql) => Promise<string>): Pr
     if (database.code === "23505") return { error: "Такая запись уже есть." };
     throw error;
   }
+  if (options?.stayOnPage) return { error: "", saved: true };
   revalidatePath("/cabinet", "layout");
   redirect(next);
 }
