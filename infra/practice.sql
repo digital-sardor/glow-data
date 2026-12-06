@@ -73,6 +73,13 @@ create table if not exists glow.appointments (
   unique (cabinet_id, plan_step_id)
 );
 
+-- Повтор быстрой записи проверяется отдельно от занятости времени.
+alter table glow.appointments
+  add column if not exists booking_request_key uuid,
+  add column if not exists booking_request_hash text;
+create unique index if not exists appointment_booking_request_key
+  on glow.appointments (cabinet_id, booking_request_key) where booking_request_key is not null;
+
 alter table glow.visits
   alter column cabinet_id set default glow.current_cabinet(),
   add column if not exists appointment_id uuid,

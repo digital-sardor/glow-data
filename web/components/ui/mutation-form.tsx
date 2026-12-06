@@ -6,7 +6,7 @@ import { startTransition, useActionState, useEffect, useRef, type FormEvent, typ
 import type { FormState } from "../../lib/practice";
 import { Icon, Notice, type IconName } from ".";
 import { russianValidity } from "./validity";
-import { dropToast, expectToast, settleToast, SuccessMark } from "./toast";
+import { dropToast, expectToast, settleToast, showFeedback, SuccessMark } from "./toast";
 
 export function MutationForm({ children, submit, save, disabled = false, variant = "secondary", icon, dock = false, block = false, before, done, back, onSubmitStart, feedback }: {
   children: ReactNode;
@@ -32,10 +32,14 @@ export function MutationForm({ children, submit, save, disabled = false, variant
   const was = useRef(false);
   useEffect(() => {
     if (pending) { was.current = true; return; }
-    if (!was.current) return;
+    if (state.saved && state.notice) {
+      dropToast();
+      showFeedback(state.notice, feedback);
+    } else if (was.current) {
+      if (state.error) dropToast(); else settleToast();
+    }
     was.current = false;
-    if (state.error) dropToast(); else settleToast();
-  }, [pending, state]);
+  }, [pending, state, feedback]);
 
   useEffect(() => {
     if (!state.saved) return;

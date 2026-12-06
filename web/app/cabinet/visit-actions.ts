@@ -7,7 +7,7 @@ import { consume, readUseMilli } from "../../features/stock2";
 import { saveServiceVisit } from "../../features/services/visit-write";
 
 import {
-  dayField, field, formId, InputError, mutate, paymentMethod, serviceByName, whole, type FormState,
+  dayField, field, formId, InputError, money, mutate, paymentMethod, serviceByName, whole, type FormState,
 } from "../../lib/practice";
 import { agreeNextStep, nextWindow } from "../../lib/plans";
 
@@ -17,8 +17,8 @@ export async function closeVisit(id: string, _: FormState, data: FormData) {
       select a.client_id, v.id as visit_id, a.status, a.scheduled_on::text as day, glow.business_date()::text as today
       from glow.appointments a left join glow.visits v on v.appointment_id = a.id where a.id = ${id}`;
     if (!appointment) throw new InputError("Запись не найдена.");
-    const path = `/cabinet/appointments/${id}`;
-    if (appointment.visit_id) return path;
+    const alreadyFinished = { notice: "Приём уже завершён. Показываем сохранённый итог." };
+    if (appointment.visit_id) return alreadyFinished;
     if (appointment.status !== "booked") throw new InputError("Запись отменена. Верните её, чтобы завершить приём.");
     // Дата визита — день записи, если он уже прошёл (находка T3-01: прошлую неделю можно внести задним числом).
     // Запись в будущем закрывается сегодняшним днём и только с подтверждением (T3-03).
@@ -50,23 +50,22 @@ export async function closeVisit(id: string, _: FormState, data: FormData) {
     const [result] = await sql<{ visit_id: string; created: boolean }[]>`
       select * from glow.close_appointment(${id}, ${key}, ${visitDay}::date, ${service}, ${price}, ${discount},
         ${milli === null ? batch : null}, ${quantity}, ${received}, ${method}, ${advance}, ${notes})`;
-    if (result.created) {
-      if (milli !== null && batch) {
-        await consume(sql, { batchId: batch, milli, clientId: appointment.client_id, visitId: result.visit_id, day: visitDay });
-      }
-      await saveServiceVisit(sql, result.visit_id, data);
-      await recordProcedurePassport(sql, result.visit_id, service, upcoming);
-      await sql`update glow.photos set visit_id = ${result.visit_id} where appointment_id = ${id} and uploaded_at is not null`;
-      if (upcoming) {
-        await agreeNextStep(sql, appointment.client_id, id, service, upcoming.from, upcoming.to, price - discount);
-      }
-      if (agreement) {
-        await sql`insert into glow.agreements (client_id, visit_id, note, window_from, window_to)
-          values (${appointment.client_id}, ${result.visit_id}, ${agreement}, ${upcoming?.from ?? null}, ${upcoming?.to ?? null})`;
-      }
+    if (!result.created) return alreadyFinished;
+    if (milli !== null && batch) {
+      await consume(sql, { batchId: batch, milli, clientId: appointment.client_id, visitId: result.visit_id, day: visitDay });
     }
-    return path;
-  }, { stayOnPage: true });
+    await saveServiceVisit(sql, result.visit_id, data);
+    await recordProcedurePassport(sql, result.visit_id, service, upcoming);
+    await sql`update glow.photos set visit_id = ${result.visit_id} where appointment_id = ${id} and uploaded_at is not null`;
+    if (upcoming) {
+      await agreeNextStep(sql, appointment.client_id, id, service, upcoming.from, upcoming.to, price - discount);
+    }
+    if (agreement) {
+      await sql`insert into glow.agreements (client_id, visit_id, note, window_from, window_to)
+        values (${appointment.client_id}, ${result.visit_id}, ${agreement}, ${upcoming?.from ?? null}, ${upcoming?.to ?? null})`;
+    }
+    return { notice: received > 0 ? `Получено ${money(received)}` : "Приём сохранён" };
+  });
 }
 
 export async function clientPayment(id: string, _: FormState, data: FormData) {

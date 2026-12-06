@@ -1,5 +1,7 @@
 import assert from "node:assert/strict";
-import { authenticate, browserForTest, checkMobile, cleanCabinet, credentials, mobileContext } from "./local.mjs";
+import { join } from "node:path";
+import { authenticate, browserForTest, checkMobile, cleanCabinet, credentials, doubleSubmit, mobileContext } from "./local.mjs";
+import { withTestCabinet } from "./helpers/n2-cabinet.mjs";
 
 const user = credentials("schedule");
 const browser = await browserForTest();
@@ -48,7 +50,119 @@ try {
   await page.getByText("Открытых договорённостей пока нет.").waitFor();
   assert.deepEqual(errors, []);
   console.log(`PASS: запись и новый клиент за ${elapsed.toFixed(2)} с, перенос, карточка и договорённость на 440 px.`);
+  await checkQuickBooking(browser);
 } finally {
   await browser.close();
   await cleanCabinet(user.email);
+}
+
+async function checkQuickBooking(browser) {
+  await withTestCabinet("quick-booking", async fixture => {
+    const { date, anotherDay, client } = await fixture.inCabinet(async sql => {
+      const [{ date, another_day, previous }] = await sql`select (glow.business_date() + 130)::text as date,
+        (glow.business_date() + 131)::text as another_day,
+        (glow.business_date() + 129)::text as previous`;
+      await sql`insert into glow.cabinet_prefs (key, value) values ('cabinet-tier', 'pro')`;
+      await sql`insert into glow.schedule_week (weekday, starts_at, ends_at)
+        select weekday, '00:00', '20:00' from generate_series(0, 6) weekday`;
+      const [{ id }] = await sql`insert into glow.clients (name) values ('Учебная клиентка полуночи') returning id`;
+      await sql`insert into glow.appointments (client_id, scheduled_on, scheduled_at, duration_minutes) values
+        (${id}, ${previous}, '23:30', 120), (${id}, ${date}, '09:00', 60)`;
+      return { date, anotherDay: another_day, client: id };
+    });
+
+    const context = await mobileContext(browser);
+    try {
+      const page = await context.newPage();
+      const errors = [];
+      page.on("pageerror", error => errors.push(error.message));
+      await authenticate(page, fixture, false);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.getByRole("link", { name: "Записать клиента", exact: true }).first().click();
+      const form = page.getByRole("dialog", { name: "Записать клиента" });
+      const slots = form.getByRole("group", { name: "Свободное время в этот день" });
+      const submit = form.getByRole("button", { name: "Записать", exact: true });
+      await slots.waitFor();
+      const initialDate = await form.getByLabel("Дата записи").inputValue();
+      const initialTime = await slots.getByRole("button").first().innerText();
+
+      // Браузер получает ответ о далёкой дате позже выбора даты. В этот момент
+      // нельзя показать предыдущие свободные окна или сразу отправить форму.
+      let release;
+      const delay = new Promise(resolve => { release = resolve; });
+      const availabilityPost = url => url.pathname === "/cabinet" && !url.search;
+      const hold = async route => {
+        if (route.request().method() === "POST") await delay;
+        await route.continue();
+      };
+      await page.route(availabilityPost, hold);
+      try {
+        await form.getByLabel("Дата записи").fill(date);
+        await form.getByText("Проверяем занятость…").waitFor();
+        assert.equal(await slots.count(), 0);
+        assert.equal(await submit.isDisabled(), true);
+      } finally {
+        release();
+      }
+
+      await slots.getByRole("button", { name: "01:30", exact: true }).waitFor();
+      assert.equal(await slots.getByRole("button", { name: "00:00", exact: true }).count(), 0);
+      assert.equal(await slots.getByRole("button", { name: "09:00", exact: true }).count(), 0);
+      await page.unroute(availabilityPost, hold);
+      await form.getByLabel("Время записи").fill("00:30");
+      await form.getByText(/23:30–01:30 \(\+1 день\)/).waitFor();
+      assert.equal(await submit.isDisabled(), false);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+      if (process.env.TEST_SCREENSHOT_DIR) {
+        await form.screenshot({ path: join(process.env.TEST_SCREENSHOT_DIR, "booking-midnight-390.png"), animations: "disabled" });
+      }
+
+      const failAvailability = route => route.request().method() === "POST" ? route.abort() : route.continue();
+      await page.route(availabilityPost, failAvailability);
+      await form.getByLabel("Дата записи").fill(anotherDay);
+      await form.getByText("Не удалось проверить занятость. Время можно указать вручную.").waitFor();
+      assert.equal(await slots.count(), 0);
+      assert.equal(await submit.isDisabled(), false);
+      await page.unroute(availabilityPost, failAvailability);
+
+      // За время работы с другой датой в исходном дне появилась новая запись.
+      await fixture.inCabinet(sql => sql`insert into glow.appointments (client_id, scheduled_on, scheduled_at, duration_minutes)
+        values (${client}, ${initialDate}, ${initialTime.trim()}, 60)`);
+      await form.getByLabel("Дата записи").fill(initialDate);
+      await form.getByText("Проверяем занятость…").waitFor();
+      await form.getByText("Проверяем занятость…").waitFor({ state: "hidden" });
+      assert.equal(await slots.getByRole("button", { name: initialTime.trim(), exact: true }).count(), 0);
+
+      await form.getByLabel("Дата записи").fill(date);
+      await slots.getByRole("button", { name: "01:30", exact: true }).waitFor();
+
+      const name = "Учебная клиентка повторной записи";
+      await form.getByLabel("Клиент", { exact: true }).fill(name);
+      await form.getByLabel("Время записи").fill("11:30");
+      const receipt = `/cabinet?day=${date}&booked=`;
+      await doubleSubmit(page, submit, receipt);
+      await page.waitForURL(url => url.searchParams.has("booked"));
+      await form.waitFor({ state: "hidden" });
+      const rows = await fixture.inCabinet(sql => sql`select c.id, count(a.id)::int bookings
+        from glow.clients c left join glow.appointments a on a.client_id = c.id where c.name = ${name} group by c.id`);
+      assert.equal(rows.length, 1, "повтор не создаёт второго клиента");
+      assert.equal(rows[0].bookings, 1, "повтор не создаёт второй записи");
+
+      // Повтор существующего расписания и отдельная запись с тем же временем.
+      for (let expected = 1; expected <= 2; expected++) {
+        await page.goto(`/cabinet?day=${date}&client=${client}#quick-appointment`);
+        await form.getByText("Учебная клиентка полуночи", { exact: true }).waitFor();
+        await form.getByLabel("Время записи").fill("11:45");
+        await doubleSubmit(page, submit, receipt);
+        await form.waitFor({ state: "hidden" });
+        const [{ count }] = await fixture.inCabinet(sql => sql`select count(*)::int from glow.appointments
+          where client_id = ${client} and scheduled_on = ${date} and scheduled_at = '11:45'`);
+        assert.equal(count, expected);
+      }
+      assert.deepEqual(errors, []);
+      console.log("PASS: занятость выбранной даты за пределами календаря, запись через полночь, повтор POST без дублей и намеренное пересечение.");
+    } finally {
+      await context.close();
+    }
+  });
 }

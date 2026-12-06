@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import { join } from "node:path";
+import { withTestCabinet } from "./helpers/n2-cabinet.mjs";
 import { authenticate, browserForTest, checkMobile, cleanCabinet, credentials, doubleSubmit, mobileContext, query } from "./local.mjs";
 import { demoImage, publicObjectUrl, removeCabinetPhotos, storage } from "./storage.mjs";
 
@@ -66,6 +68,10 @@ try {
   await page.getByLabel("Партия", { exact: true }).selectOption({ label: "Препарат курса · Партия B · 5 шприцев" });
   await page.getByLabel("Количество из партии", { exact: true }).fill("1");
   await page.getByLabel("Получено сейчас, сум").fill("500000");
+  await page.getByLabel("Способ оплаты").selectOption("transfer");
+  await page.reload();
+  await page.getByText("Вернули несохранённые данные этого приёма.").waitFor();
+  assert.equal(await page.getByLabel("Способ оплаты").inputValue(), "transfer", "черновик помнит способ оплаты");
   await checkMobile(page, "close-440");
   await doubleSubmit(page, page.getByRole("button", { name: "Завершить", exact: true }));
   await page.getByRole("heading", { name: "Приём завершён" }).waitFor();
@@ -98,9 +104,194 @@ try {
   assert.equal(entries, "2|1|800000\n1\n1", "Два разных платежа, ровно один визит и одно списание");
   assert.deepEqual(errors, []);
   console.log(`PASS: прямой PUT фото до и после, закрытый просмотр, защита от перезаписи, партия, закрытие за ${elapsed.toFixed(2)} с, частичная оплата и погашение долга без дубликатов на 440 px.`);
+  await checkCloseRecovery(browser);
+  await checkPhotoRecovery(browser);
 } finally {
   await browser.close();
   await removeCabinetPhotos(user.email);
   await cleanCabinet(user.email);
   storage.destroy();
+}
+
+async function checkCloseRecovery(browser) {
+  await withTestCabinet("visit-recovery", async fixture => {
+    const { appointment, batch } = await fixture.inCabinet(async sql => {
+      const [{ id: client }] = await sql`insert into glow.clients(name) values ('Учебная клиентка контрольного приёма') returning id`;
+      const [{ id: service }] = await sql`insert into glow.services(name, price_sum)
+        values ('Вымышленная процедура', 900000) returning id`;
+      const [{ id: product }] = await sql`insert into glow.products(name, unit)
+        values ('Учебный раствор', 'мл') returning id`;
+      const [{ id: batch }] = await sql`insert into glow.batches(product_id, series, expires_on, unit_cost_sum)
+        values (${product}, 'УЧ-1', glow.business_date()+10, 100000) returning id`;
+      await sql`select glow.stock2_post(${batch}, glow.business_date(), 1000, 'receipt')`;
+      const [{ id: appointment }] = await sql`insert into glow.appointments(client_id, service_id, scheduled_on, scheduled_at)
+        values (${client}, ${service}, glow.business_date(), '10:00') returning id`;
+      return { appointment, batch };
+    });
+
+    const context = await mobileContext(browser);
+    try {
+      const page = await context.newPage();
+      const errors = [];
+      page.on("pageerror", error => errors.push(error.message));
+      await authenticate(page, fixture, false);
+      await page.setViewportSize({ width: 390, height: 844 });
+      const href = `/cabinet/appointments/${appointment}`;
+      const submit = target => target.getByRole("button", { name: "Завершить", exact: true });
+      await page.goto(href);
+      await page.getByLabel("Партия", { exact: true }).selectOption(batch);
+      await page.getByLabel("Получено сейчас, сум").fill("500000");
+      await page.getByLabel("Способ оплаты").selectOption("transfer");
+      await fixture.inCabinet(sql => sql`select glow.stock2_post(${batch}, glow.business_date(), -1000, 'loss')`);
+      await page.reload();
+      const warning = page.getByText(/Партия из черновика больше недоступна/);
+      await warning.waitFor();
+      assert.equal(await submit(page).isDisabled(), true, "недоступную партию нельзя пропустить молча");
+      assert.equal(await page.getByLabel("Партия", { exact: true }).inputValue(), batch, "выбранная партия не потеряна");
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+      if (process.env.TEST_SCREENSHOT_DIR) {
+        await warning.screenshot({ path: join(process.env.TEST_SCREENSHOT_DIR, "close-missing-batch-390.png"), animations: "disabled" });
+      }
+      await page.getByLabel("Партия", { exact: true }).selectOption("");
+      assert.equal(await submit(page).isDisabled(), false);
+      assert.equal(await page.getByLabel("Способ оплаты").inputValue(), "transfer");
+
+      const stale = await context.newPage();
+      stale.on("pageerror", error => errors.push(error.message));
+      await stale.goto(href);
+      await stale.getByLabel("Получено сейчас, сум").fill("700000");
+      await stale.getByLabel("Способ оплаты").selectOption("card");
+
+      await submit(page).click();
+      await page.locator("[data-sonner-toast]").getByText(/Получено 500\s*000 сум/).waitFor();
+      await page.getByRole("heading", { name: "Приём завершён" }).waitFor();
+      await submit(stale).click();
+      await stale.locator("[data-sonner-toast]").getByText(/Приём уже завершён/).waitFor();
+      await stale.getByRole("heading", { name: "Приём завершён" }).waitFor();
+      const receipt = await stale.getByTestId("received-now").innerText();
+      assert.match(receipt, /500\s*000 сум.*перевод/i);
+
+      const [{ visits, payments, amount, method, stock }] = await fixture.inCabinet(sql => sql`select
+        (select count(*)::int from glow.visits) as visits,
+        (select count(*)::int from glow.payments) as payments,
+        (select sum(amount_sum)::text from glow.payments) as amount,
+        (select min(method) from glow.payments) as method,
+        (select count(*)::int from glow.stock_movements where visit_id is not null) as stock`);
+      assert.deepEqual({ visits, payments, amount, method, stock }, {
+        visits: 1, payments: 1, amount: "500000", method: "transfer", stock: 0,
+      });
+      assert.deepEqual(errors, []);
+      console.log("PASS: черновик помнит способ оплаты, недоступную партию надо заменить или снять вручную, устаревшая вкладка показывает сохранённую сумму.");
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+async function checkPhotoRecovery(browser) {
+  await withTestCabinet("photo-retry", async fixture => {
+    const appointment = await fixture.inCabinet(async sql => {
+      const [{ id: client }] = await sql`insert into glow.clients(name) values ('Учебная клиентка · проверка фото') returning id`;
+      const [{ id: service }] = await sql`insert into glow.services(name, price_sum)
+        values ('Вымышленная процедура для фото', 900000) returning id`;
+      await sql`insert into glow.cabinet_prefs(key, value) values ('cabinet-tier', 'pro')`;
+      const [{ id }] = await sql`insert into glow.appointments(client_id, service_id, scheduled_on, scheduled_at)
+        values (${client}, ${service}, glow.business_date(), '11:00') returning id`;
+      return id;
+    });
+
+    const context = await mobileContext(browser);
+    try {
+      const page = await context.newPage();
+      const errors = [];
+      page.on("pageerror", error => errors.push(error.message));
+      await authenticate(page, fixture, false);
+      await page.setViewportSize({ width: 390, height: 844 });
+      const href = `/cabinet/appointments/${appointment}`;
+      await page.goto(href);
+      const photoBlock = page.getByRole("region", { name: "Фото текущего приёма" });
+      const capture = photoBlock.getByLabel("Снять или выбрать фото");
+      const retry = photoBlock.getByRole("button", { name: "Повторить загрузку", exact: true });
+      const discard = photoBlock.getByRole("button", { name: "Отказаться от повтора", exact: true });
+      const angles = photoBlock.getByRole("button", { name: "По ракурсам", exact: true });
+      const quick = photoBlock.getByRole("button", { name: "Быстрое фото", exact: true });
+      const submit = page.getByRole("button", { name: "Завершить", exact: true });
+      const file = { name: "demo.png", mimeType: "image/png", buffer: demoImage };
+      let putCount = 0, postCount = 0, failPut = false;
+
+      // Хранилище приняло фото, сервер подтвердил его, а ответ пропал по дороге в браузер.
+      await page.route(url => url.port === "54332", async route => {
+        if (route.request().method() !== "PUT") return route.continue();
+        putCount++;
+        if (failPut) return route.abort();
+        await route.continue();
+      });
+      await page.route(url => url.pathname === href, async route => {
+        if (route.request().method() === "POST" && ++postCount === 2) {
+          const response = await route.fetch();
+          assert.ok(response.ok());
+          await route.abort();
+          return;
+        }
+        await route.continue();
+      });
+
+      await capture.setInputFiles(file);
+      await retry.waitFor();
+      assert.equal(await angles.isDisabled(), true);
+      assert.equal(await submit.isDisabled(), true);
+      await page.evaluate(() => { location.hash = "medical-camera"; });
+      await retry.waitFor();
+      assert.equal(await quick.getAttribute("aria-pressed"), "true", "ссылка не выбрасывает ожидающий кадр");
+      await page.getByRole("link", { name: "Завершить загрузку фото", exact: true }).click();
+      await page.waitForURL(url => url.hash === "#photo-upload-recovery");
+      if (process.env.TEST_SCREENSHOT_DIR) {
+        await page.screenshot({ path: join(process.env.TEST_SCREENSHOT_DIR, "photo-retry-390.png"), animations: "disabled" });
+      }
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), 390);
+      await retry.click();
+      await photoBlock.getByRole("link", { name: "Фото до", exact: true }).waitFor();
+      assert.equal(putCount, 1, "при повторе подтверждения файл не загружается заново");
+      assert.equal(await angles.isDisabled(), false);
+      assert.equal(await submit.isDisabled(), false);
+      const [{ count }] = await fixture.inCabinet(sql => sql`select count(*)::int from glow.photos
+        where appointment_id = ${appointment} and uploaded_at is not null`);
+      assert.equal(count, 1, "потеря ответа не создаёт второе фото");
+
+      // По ракурсам повторяет отправку файла после неудачного PUT.
+      await angles.click();
+      const angleCapture = photoBlock.getByLabel("Выбрать готовый кадр");
+      const angleKind = photoBlock.getByLabel("Тип кадра");
+      await angleKind.selectOption("after");
+      failPut = true;
+      await angleCapture.setInputFiles(file);
+      await retry.waitFor();
+      assert.equal(await quick.isDisabled(), true);
+      assert.equal(await submit.isDisabled(), true);
+      failPut = false;
+      await retry.click();
+      await photoBlock.getByRole("link", { name: "Фото после", exact: true }).waitFor();
+      assert.equal(putCount, 3, "после неудачной отправки повтор загружает тот же кадр");
+
+      // Следующий неудачный кадр остаётся до явного отказа от повтора.
+      await angleKind.selectOption("control");
+      failPut = true;
+      await angleCapture.setInputFiles(file);
+      await retry.waitFor();
+      assert.equal(await angleCapture.isDisabled(), true);
+      assert.equal(await submit.isDisabled(), true);
+      await discard.click();
+      await retry.waitFor({ state: "hidden" });
+      assert.equal(await angleCapture.isDisabled(), false);
+      assert.equal(await submit.isDisabled(), false);
+      assert.equal(await photoBlock.getByRole("link", { name: "Контрольное фото", exact: true }).count(), 0);
+      const [discarded] = await fixture.inCabinet(sql => sql`select uploaded_at from glow.photos
+        where appointment_id = ${appointment} and kind = 'control'`);
+      assert.equal(discarded.uploaded_at, null);
+      assert.deepEqual(errors, []);
+      console.log("PASS: восстановление загрузки в обоих режимах, подтверждение без второго PUT и явный отказ от повтора на 390 px.");
+    } finally {
+      await context.close();
+    }
+  });
 }

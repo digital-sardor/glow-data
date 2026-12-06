@@ -147,7 +147,7 @@ async function AppointmentPage({ params }: { params: Promise<{ id: string }> }) 
       </div>
     </Section> : <>
       {/* Открытый приём: форма на всю ширину; на ноутбуке итог с кнопкой — карточкой справа, под ним прошлый визит. */}
-      <FinishForm initialPreset={data.preset} norms={data.norms} pricedServices={data.pricedServices} photoTools={photoTools}
+      <FinishForm key={id} initialPreset={data.preset} norms={data.norms} pricedServices={data.pricedServices} photoTools={photoTools}
         sideTools={await loadSlot({ name: "appointmentFields", where: key => key === "repeatVisit" || key === "timers", context: slotContext })}
         discountField={await loadSlot({ name: "appointmentFields", where: key => key === "discounts", context: slotContext })}
         fields={await loadSlot({ name: "appointmentFields", where: key => !["coursePhotos", "repeatVisit", "timers", "discounts"].includes(key), context: slotContext })} appointmentId={id} requestKey={randomUUID()} save={closeVisit.bind(null, id)}

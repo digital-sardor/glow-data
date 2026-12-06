@@ -5,14 +5,14 @@ import { Icon } from "../../components/ui";
 import { useCan } from "../tier/client";
 import { freeIntervals, minutesOf, occupiedIntervals, scheduleFor, timeOf, type ScheduleRules } from "./time";
 
-type Busy = { day: string; time: string; minutes: number };
+type Busy = { date: string; time: string; minutes: number };
 
 /** Свободные окна дня без «дыр»: сначала время впритык к соседним записям, потом остальное; не больше четырёх.
     Считается по графику и занятости, которые лист записи уже получил, — без отдельного запроса. */
 export function gapTimes(day: string, rules: ScheduleRules, busy: Busy[], minutes: number, earliest = 0) {
   const { hours } = scheduleFor(day, rules);
   if (!hours || minutes < 1) return [];
-  const taken = occupiedIntervals(day, busy.map(item => ({ date: item.day, time: item.time, minutes: item.minutes || 60 })));
+  const taken = occupiedIntervals(day, busy);
   const options: { start: number; tight: boolean }[] = [];
   for (const gap of freeIntervals(hours, taken, earliest)) {
     const first = Math.ceil(gap.start / 5) * 5, last = Math.floor((gap.end - minutes) / 5) * 5;

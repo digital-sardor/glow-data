@@ -1,5 +1,7 @@
 "use server";
 
+import { createHash } from "node:crypto";
+
 import { readBookingDetails } from "../../features/schedule/booking";
 import { bookingCatalog } from "../../features/services";
 import { matchBookingService } from "../../features/services/booking-match";
@@ -19,6 +21,20 @@ export async function quickAppointment(_: FormState, data: FormData) {
       throw new InputError("Введите имя нового клиента или выберите клиента из списка.");
     }
 
+    const key = formId(data, "bookingKey", false);
+    if (!key) throw new InputError("Форма записи устарела. Откройте её ещё раз.");
+    const duration = field(data, "durationMinutes", 16);
+    const hash = createHash("sha256").update(JSON.stringify([existingId, name, serviceName, day, time, duration])).digest("hex");
+    const receipt = (id: string) => `/cabinet?day=${day}&booked=${id}`;
+    const [previous] = await sql<{ id: string; booking_request_hash: string }[]>`
+      select id, booking_request_hash from glow.appointments where booking_request_key = ${key}`;
+    if (previous) {
+      if (previous.booking_request_hash !== hash) {
+        throw new InputError("Запись из этой формы уже сохранена. Откройте новую форму.");
+      }
+      return receipt(previous.id);
+    }
+
     let clientId = existingId;
     // Тот же человек дважды — частая ошибка (находка T3-09): новый клиент с таким же именем — только с подтверждением.
     if (!clientId && data.get("confirmNew") !== "on") {
@@ -33,8 +49,10 @@ export async function quickAppointment(_: FormState, data: FormData) {
     }
     const matched = serviceName && matchBookingService(await bookingCatalog(sql), serviceName);
     const service = matched ? matched.id : await serviceByName(sql, serviceName);
-    const booked = await insertAppointment(sql, data, { clientId: clientId!, serviceId: service, day: day!, time });
-    return `/cabinet?day=${day}&booked=${booked}`;
+    const booked = await insertAppointment(sql, data, {
+      clientId: clientId!, serviceId: service, day: day!, time, request: { key, hash },
+    });
+    return receipt(booked);
   });
 }
 

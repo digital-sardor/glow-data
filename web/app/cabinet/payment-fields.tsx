@@ -4,8 +4,14 @@ import { useState } from "react";
 import { Field, Icon, MoneyInput, Select } from "../../components/ui";
 import { fullNumber } from "../../lib/money-format";
 
-export function PaymentMethod() {
-  return <Field label="Способ оплаты"><Select name="method" defaultValue="cash">
+export type PaymentMethodValue = "cash" | "transfer" | "card";
+
+export function PaymentMethod({ value, onChange }: {
+  value?: PaymentMethodValue;
+  onChange?: (value: PaymentMethodValue) => void;
+} = {}) {
+  return <Field label="Способ оплаты"><Select name="method" value={value} defaultValue={value === undefined ? "cash" : undefined}
+    onChange={event => onChange?.(event.target.value as PaymentMethodValue)}>
     <option value="cash">Наличные</option>
     <option value="transfer">Перевод</option>
     <option value="card">Карта</option>

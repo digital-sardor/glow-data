@@ -1,14 +1,15 @@
 "use client";
 
-import { useId, useRef, useState, type ChangeEvent } from "react";
-import { Button, Disclosure, Field, Icon, Input, Notice, Row, Select, Stack } from "../../../components/ui";
+import { useId, useState, type ChangeEvent } from "react";
+import { Disclosure, Field, Icon, Input, Notice, Row, Select, Stack } from "../../../components/ui";
 import { PhotoTile } from "../../../components/ui/photo-tile";
-import { photoLabels, photoLimit, type Photo, type PhotoKind } from "../../../lib/photo-metadata";
-import { finishPhoto, reservePhoto } from "../photo-actions";
+import { isSupportedPhotoType, photoLabels, type Photo, type PhotoKind } from "../../../lib/photo-metadata";
+import { usePhotoUpload, type PhotoUploadPhase } from "./use-photo-upload";
+import { PhotoUploadProblem } from "./photo-upload-problem";
 import { toast } from "../../../components/ui/toast";
 
 async function browserPhoto(file: File): Promise<Blob> {
-  if (["image/jpeg", "image/png", "image/webp"].includes(file.type)) return file;
+  if (isSupportedPhotoType(file.type)) return file;
   const url = URL.createObjectURL(file);
   try {
     const image = new Image();
@@ -31,10 +32,8 @@ async function browserPhoto(file: File): Promise<Blob> {
 
 const shortLabel = { before: "До", after: "После", control: "Контроль" } as const;
 
-type Draft = { id: string; file: File; kind: PhotoKind; angle: string; content?: Blob };
-
-export function PhotoCapture({ appointmentId, initial = "before", initialPhotos, onBusy, compact = false }: {
-  appointmentId: string; initial?: PhotoKind; initialPhotos: Photo[]; onBusy?: (busy: boolean) => void;
+export function PhotoCapture({ appointmentId, initial = "before", initialPhotos, onPhase, compact = false }: {
+  appointmentId: string; initial?: PhotoKind; initialPhotos: Photo[]; onPhase?: (phase: PhotoUploadPhase) => void;
   /** Полоса: плитка «добавить» и миниатюры в один ряд, тип и ракурс — в раскрытии (экран закрытия приёма). */
   compact?: boolean;
 }) {
@@ -42,95 +41,46 @@ export function PhotoCapture({ appointmentId, initial = "before", initialPhotos,
   const [kind, setKind] = useState<PhotoKind>(() => initial === "before" && initialPhotos.some(photo => photo.kind === "before") ? "after" : initial);
   const [angle, setAngle] = useState("");
   const [added, setAdded] = useState<Photo[]>([]);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
   const [saved, setSaved] = useState<PhotoKind | null>(null);
-  const draft = useRef<Draft | null>(null);
-  const sending = useRef(false);
+  const upload = usePhotoUpload(appointmentId, ready => {
+    setAdded(list => [...list, ready]);
+    setSaved(ready.kind);
+    if (ready.kind === "before") setKind("after");
+    toast(`Фото «${shortLabel[ready.kind]}» сохранено`);
+  }, onPhase);
+  const busy = upload.phase === "uploading";
+  const locked = upload.phase !== "idle";
   const inputId = useId();
   const hintId = inputId + "-hint";
-
-  async function upload(photo: Draft) {
-    if (sending.current) return;
-    sending.current = true;
-    setBusy(true);
-    onBusy?.(true);
-    setSaved(null);
-    setError("");
-    try {
-      photo.content ??= await browserPhoto(photo.file);
-      const { type, size } = photo.content;
-      if (size < 16 || size > photoLimit) {
-        setError("Выберите фото размером до 12 МБ.");
-        draft.current = null;
-        return;
-      }
-      const slot = await reservePhoto(appointmentId, photo.id, photo.kind, photo.angle, type, size);
-      if (slot.error) { setError(slot.error); return; }
-      if (slot.upload) {
-        const result = await fetch(slot.upload, {
-          method: "PUT", headers: { "Content-Type": type, "If-None-Match": "*" },
-          body: photo.content, credentials: "omit", referrerPolicy: "no-referrer",
-        });
-        if (!result.ok && result.status !== 412) {
-          setError("Хранилище отклонило загрузку. Повторите попытку.");
-          return;
-        }
-      }
-      const confirmation = await finishPhoto(appointmentId, photo.id);
-      if (!confirmation.photo) {
-        setError(confirmation.error || "Подтвердить фото не удалось.");
-        return;
-      }
-      const ready = confirmation.photo;
-      setAdded(list => [...list, ready]);
-      setSaved(photo.kind);
-      // После «до» следующий снимок почти всегда «после» — переключаем сами, тип можно поменять в раскрытии.
-      if (photo.kind === "before") setKind("after");
-      toast(`Фото «${shortLabel[photo.kind]}» сохранено`);
-      draft.current = null;
-    } catch {
-      setError(photo.content ? "Не удалось загрузить фото. Повторите попытку." :
-        "Устройство не смогло открыть файл. Выберите JPEG, PNG или WebP.");
-    } finally {
-      sending.current = false;
-      setBusy(false);
-      onBusy?.(false);
-    }
-  }
 
   function capture(event: ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     event.target.value = "";
-    if (!file || sending.current) return;
-    const next = { id: crypto.randomUUID(), file, kind, angle: angle.trim() };
-    draft.current = next;
-    void upload(next);
+    if (!file || locked) return;
+    setSaved(null);
+    upload.start({ kind, angle: angle.trim() }, () => browserPhoto(file));
   }
 
   const photos = initialPhotos.concat(added.filter(photo => !initialPhotos.some(existing => existing.id === photo.id)));
   const settings = <Row>
-    <Field label="Тип фото"><Select value={kind} onChange={event => setKind(event.target.value as PhotoKind)} disabled={busy}>
+    <Field label="Тип фото"><Select value={kind} onChange={event => setKind(event.target.value as PhotoKind)} disabled={locked}>
       {Object.entries(photoLabels).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
     </Select></Field>
-    <Input label="Ракурс" value={angle} onChange={event => setAngle(event.target.value)} maxLength={80} disabled={busy} placeholder="Например, анфас"
+    <Input label="Ракурс" value={angle} onChange={event => setAngle(event.target.value)} maxLength={80} disabled={locked} placeholder="Например, анфас"
       onKeyDown={event => { if (event.key === "Enter") event.preventDefault(); }} />
   </Row>;
   const caption = `${photoLabels[kind]}${angle.trim() ? " · " + angle.trim() : ""}`;
   const status = <>
     {busy && <Notice>Загружаем фото…</Notice>}
     {saved && <Notice tone="good">Фото «{shortLabel[saved]}» сохранено{saved === "before" && kind === "after" ? " — следующее снимем как «После»" : ""}.</Notice>}
-    {error && <Notice error>{error}</Notice>}
-    {error && draft.current && <div><Button type="button" icon="refresh" onClick={() => {
-      if (draft.current) void upload(draft.current);
-    }}>Повторить загрузку</Button></div>}
+    <PhotoUploadProblem error={upload.error} retry={upload.phase === "retry" ? upload.retry : undefined} discard={upload.discard} />
   </>;
   const tiles = photos.map(photo => <li key={photo.id}><PhotoTile photo={photo} href={`/cabinet/photos/${photo.id}`} /></li>);
 
   if (compact) return <Stack>
     <ul className="photo-strip">
       <li className="photo-add photo-add-wide">
-        <input id={inputId} type="file" accept="image/*" capture="environment" onChange={capture} disabled={busy}
+        <input id={inputId} type="file" accept="image/*" capture="environment" onChange={capture} disabled={locked}
           aria-label="Снять или выбрать фото" aria-describedby={hintId} />
         <label htmlFor={inputId}>
           {busy ? <span className="spinner" /> : <span className="camera-target"><Icon name="face" weight="duotone" /><Icon name="camera" /></span>}
@@ -146,7 +96,7 @@ export function PhotoCapture({ appointmentId, initial = "before", initialPhotos,
   return <Stack>
     {settings}
     <div className="file-drop">
-      <input id={inputId} type="file" accept="image/*" capture="environment" onChange={capture} disabled={busy} aria-describedby={hintId} />
+      <input id={inputId} type="file" accept="image/*" capture="environment" onChange={capture} disabled={locked} aria-describedby={hintId} />
       <label className="file-drop-face" htmlFor={inputId}>
         <span className="file-icon">{busy ? <span className="spinner" /> : <Icon name="camera" />}</span>
         <span><strong>Снять или выбрать фото</strong><span className="field-hint" id={hintId}>

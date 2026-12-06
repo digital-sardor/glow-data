@@ -5,20 +5,20 @@ import { useCallback, useEffect, useId, useMemo, useState, type KeyboardEvent } 
 import { Field, Icon, initials, Input, Row } from "../../components/ui";
 import { DateInput, Sheet } from "../../components/ui/pickers";
 import { MutationForm } from "../../components/ui/mutation-form";
-import type { ScheduleRules } from "../../features/schedule/time";
+import { bookingConflicts, endTime, type ScheduleRules } from "../../features/schedule/time";
+import { moveTimes } from "./actions";
 import { ScheduleBookingFields } from "../../features/schedule/booking-fields";
 import { GapChips } from "../../features/schedule/gap-chips";
 import { matchBookingService, type BookingService } from "../../features/services/booking-match";
 import styles from "./booking-client.module.css";
+import { browserUuid } from "../../lib/browser-uuid";
 import { nameMatches } from "../../lib/translit";
 import { plural } from "../../components/clients/format";
 import type { FormState } from "../../lib/practice";
 
 const HASH = "#quick-appointment";
-export type Busy = { day: string; time: string; minutes: number; name: string };
+type Busy = Awaited<ReturnType<typeof moveTimes>>;
 export type Reliability = { client_id: string; attended: number; missed: number; late: number };
-const minutesOf = (time: string) => { const [h, m] = time.split(":").map(Number); return h * 60 + m; };
-const clock = (minutes: number) => `${String(Math.floor(minutes / 60) % 24).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 const monthsGen = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
 const longDay = (day: string) => `${Number(day.slice(8))} ${monthsGen[Number(day.slice(5, 7)) - 1]} ${day.slice(0, 4)}`;
 function bookingDate(day: string) {
@@ -39,7 +39,7 @@ export function QuickAppointment({ save, clients, services, day, time, client, s
   day: string; time: string; client?: string;
   /** Меняется после новой записи (день и число записей): лист закрывается сам. */
   stamp: string;
-  busy: Busy[]; today: string; now?: string; reliability?: Reliability[];
+  busy: Busy; today: string; now?: string; reliability?: Reliability[];
 }) {
   const [open, setOpen] = useState(false);
   const search = useSearchParams().toString();
@@ -70,7 +70,7 @@ export function QuickAppointment({ save, clients, services, day, time, client, s
 
 function QuickForm({ save, clients, services, day: initialDay, time: initialTime, client, busy, today, now, rules, suggestedMinutes, reliability }: {
   save: (state: FormState, data: FormData) => Promise<FormState>; clients: { id: string; name: string }[]; services: BookingService[]; rules: ScheduleRules | null; suggestedMinutes?: number;
-  day: string; time: string; client?: string; busy: Busy[]; today: string; now: string; reliability: Reliability[];
+  day: string; time: string; client?: string; busy: Busy; today: string; now: string; reliability: Reliability[];
 }) {
   const preset = clients.find(item => item.id === client) ?? null;
   const [chosen, setChosen] = useState(preset);
@@ -80,10 +80,28 @@ function QuickForm({ save, clients, services, day: initialDay, time: initialTime
   const [service, setService] = useState("");
   const [duration, setDuration] = useState(suggestedMinutes?.toString() ?? "");
   const serviceMinutes = matchBookingService(services, service)?.minutes ?? 60;
-  const newMinutes = rules ? Number(duration) || serviceMinutes : 60;
+  const parsedMinutes = Number(duration);
+  const customMinutes = Number.isInteger(parsedMinutes) && parsedMinutes >= 1 && parsedMinutes <= 1440;
+  const newMinutes = rules ? (customMinutes ? parsedMinutes : serviceMinutes) : 60;
   const [day, setDay] = useState(initialDay);
   const [time, setTime] = useState(initialTime);
+  const [checked, setChecked] = useState<{ day: string; rows: Busy | null } | undefined>({ day: initialDay, rows: busy });
+  const [bookingKey] = useState(browserUuid);
   const listId = useId();
+
+  const rows = checked?.day === day ? checked.rows : undefined;
+  const checking = /^\d{4}-\d{2}-\d{2}$/.test(day) && rows === undefined;
+  useEffect(() => {
+    if (!checking) return;
+    let active = true;
+    const timer = window.setTimeout(() => {
+      void moveTimes(day).then(
+        result => { if (active) setChecked({ day, rows: result }); },
+        () => { if (active) setChecked({ day, rows: null }); },
+      );
+    }, 160);
+    return () => { active = false; window.clearTimeout(timer); };
+  }, [day, checking]);
 
   const matches = useMemo(() => text.trim().length >= 2 ? clients.filter(item => nameMatches(item.name, text)).slice(0, 6) : [], [clients, text]);
   const exact = !chosen && clients.find(item => item.name.trim().toLowerCase() === text.trim().toLowerCase());
@@ -98,16 +116,16 @@ function QuickForm({ save, clients, services, day: initialDay, time: initialTime
     else if (event.key === "Escape") { event.stopPropagation(); setListOpen(false); }
   }
 
-  // Пересечение: те же часы в тот же день (длительность — по услуге, без неё 60 мин).
-  const start = /^\d{2}:\d{2}$/.test(time) ? minutesOf(time) : null;
-  const clash = start === null ? [] : busy.filter(item => item.day === day && minutesOf(item.time) < start + newMinutes && start < minutesOf(item.time) + (item.minutes || 60));
+  const clash = rows && /^\d{4}-\d{2}-\d{2}$/.test(day) && /^\d{2}:\d{2}$/.test(time)
+    ? bookingConflicts(day, time, newMinutes, rows) : [];
   const past = /^\d{4}-\d{2}-\d{2}$/.test(day) && day < today;
   const record = chosen ? reliability.find(item => item.client_id === chosen.id) : undefined;
   const flag = record ? [record.missed ? `${record.missed} ${plural(record.missed, "неявка", "неявки", "неявок")}` : "",
     record.late ? `${record.late} ${plural(record.late, "поздняя отмена", "поздние отмены", "поздних отмен")}` : ""]
     .filter(Boolean).join(" и ") + ` из ${record.attended + record.missed + record.late} ${plural(record.attended + record.missed + record.late, "записи", "записей", "записей")}` : "";
 
-  return <MutationForm save={save} submit="Записать" variant="primary" icon="check" block feedback="booking" done={`Записана: ${chosen?.name ?? text.trim()}, ${bookingDate(day) ?? day} · ${time}`}>
+  return <MutationForm save={save} submit="Записать" variant="primary" icon="check" block feedback="booking" disabled={checking} done={`Записана: ${chosen?.name ?? text.trim()}, ${bookingDate(day) ?? day} · ${time}`}>
+    <input type="hidden" name="bookingKey" value={bookingKey} />
     <div className={chosen ? "field ui-field combo is-chosen" : "field ui-field combo"}>
       <label htmlFor={listId + "-input"}>Клиент</label>
       {chosen ? <div className="combo-chosen">
@@ -140,15 +158,24 @@ function QuickForm({ save, clients, services, day: initialDay, time: initialTime
       {chosen && flag && <p className="field-hint field-warn" data-testid="booking-reliability"><Icon name="info" />{flag}</p>}
     </div>
     <Row>
-      <Field label="Дата записи"><DateInput name="day" value={day} caption={bookingDate(day)} onChange={event => setDay(event.target.value)} required /></Field>
+      <Field label="Дата записи"><DateInput name="day" value={day} caption={bookingDate(day)} onChange={event => {
+        const next = event.target.value;
+        if (next === day) return;
+        setDay(next);
+        setChecked(undefined);
+      }} required /></Field>
       <Input type="time" label="Время записи" name="time" value={time} onChange={event => setTime(event.target.value)} required />
     </Row>
-    <GapChips day={day} rules={rules} busy={busy} minutes={newMinutes} today={today} now={now} value={time} onPick={setTime} />
+    <div role="status" className={checking || rows === null ? undefined : "visually-hidden"}>
+      {checking && <p className="field-hint">Проверяем занятость…</p>}
+      {rows === null && <p className="field-hint field-warn">Не удалось проверить занятость. Время можно указать вручную.</p>}
+    </div>
+    {rows && <GapChips day={day} rules={rules} busy={rows} minutes={newMinutes} today={today} now={now} value={time} onPick={setTime} />}
     {rules && <ScheduleBookingFields day={day} time={time} rules={rules}
       defaultMinutes={serviceMinutes} initialMinutes={suggestedMinutes} onDuration={setDuration} />}
     {past && <p className="field-hint field-warn" role="status"><Icon name="info" />Это прошлая дата — {longDay(day)}. Запись встанет в прошлое; проверьте год.</p>}
     {clash.length > 0 && <p className="field-hint field-warn" role="status"><Icon name="clock" />
-      В это время уже {clash.length === 1 ? "записан клиент" : `записано ${clash.length}`}: {clash.map(item => `${item.name} ${item.time}–${clock(minutesOf(item.time) + (item.minutes || 60))}`).join(", ")}. Записать можно и так.</p>}
+      В это время уже {clash.length === 1 ? "записан клиент" : `записано ${clash.length}`}: {clash.map(item => `${item.name} ${item.time}–${endTime(item.time, item.minutes)}`).join(", ")}. Записать можно и так.</p>}
     <Input label="Услуга" name="service" value={service} onChange={e => setService(e.target.value)} list="services" maxLength={160} autoComplete="off"
       placeholder={services.length ? `Например, ${services[0].name.toLowerCase()}` : "Например, консультация"} />
     <datalist id="services">{services.map(item => <option key={item.name} value={item.name} />)}</datalist>

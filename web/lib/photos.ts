@@ -1,15 +1,11 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { makeThumbnail } from "./photo-thumbnail";
-import { photoLimit } from "./photo-metadata";
+import { isSupportedPhotoType, photoLimit } from "./photo-metadata";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 const lifetime = 60;
-const types = ["image/jpeg", "image/png", "image/webp"];
-
-export function isPhotoType(type: string) {
-  return types.includes(type);
-}
+export { isSupportedPhotoType as isPhotoType };
 
 function signature(id: string, expiry: string, session: string, thumbnail: boolean) {
   return createHmac("sha256", session).update(`photo:${id}:${expiry}${thumbnail ? ":thumb" : ""}`).digest("hex");
@@ -62,7 +58,7 @@ export async function storeThumbnail(key: string, thumbnail: string, type: strin
     if (!object.Body) return null;
     const actualType = object.ContentType ?? "";
     const length = object.ContentLength ?? 0;
-    if (!isPhotoType(actualType) || length < 16 || length > photoLimit ||
+    if (!isSupportedPhotoType(actualType) || length < 16 || length > photoLimit ||
         (type !== null && actualType !== type) || (size !== null && length !== size)) {
       await object.Body.transformToWebStream().cancel();
       return null;
@@ -87,7 +83,7 @@ export async function readPhoto(key: string) {
     if (!object.Body) return null;
     const type = object.ContentType ?? "";
     return new Response(object.Body.transformToWebStream(), { headers: {
-      "Content-Type": isPhotoType(type) ? type : "application/octet-stream",
+      "Content-Type": isSupportedPhotoType(type) ? type : "application/octet-stream",
       "Cache-Control": "private, no-store", "X-Content-Type-Options": "nosniff",
       "Referrer-Policy": "no-referrer",
     } });

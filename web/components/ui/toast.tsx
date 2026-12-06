@@ -32,24 +32,30 @@ export function settleToast() {
     if (!raw) return;
     const { text, at, feedback } = JSON.parse(raw) as { text: string; at: number; feedback?: Feedback };
     if (Date.now() - at >= 20_000) return;
-    if (!feedback) { toast(text); return; }
-    if (feedback === "visit" && /Android/i.test(navigator.userAgent)) navigator.vibrate?.(25);
-    const path = new URL(window.location.href);
-    const booked = feedback === "booking" && path.pathname === "/cabinet" ? path.searchParams.get("booked") : null;
-    window.dispatchEvent(new Event(FEEDBACK_EVENT));
-    sonner(text, {
-      icon: <SuccessMark />,
-      className: "glow-feedback",
-      duration: booked ? 6000 : 3500,
-      action: booked && /^[a-f0-9-]{36}$/.test(booked) ? {
-        label: "Отменить",
-        onClick: () => startTransition(async () => {
-          const result = await setAppointmentStatus(booked, "cancelled", { error: "" }, new FormData());
-          if (result.error) sonner.error(result.error);
-        }),
-      } : undefined,
-    });
+    showFeedback(text, feedback);
   } catch { /* закрытый режим */ }
+}
+
+export function showFeedback(text: string, feedback?: Feedback) {
+  if (!feedback) { toast(text); return; }
+  if (feedback === "visit" && /Android/i.test(navigator.userAgent)) {
+    try { navigator.vibrate?.(25); } catch { /* вибрация может быть отключена устройством */ }
+  }
+  const path = new URL(window.location.href);
+  const booked = feedback === "booking" && path.pathname === "/cabinet" ? path.searchParams.get("booked") : null;
+  window.dispatchEvent(new Event(FEEDBACK_EVENT));
+  sonner(text, {
+    icon: <SuccessMark />,
+    className: "glow-feedback",
+    duration: booked ? 6000 : 3500,
+    action: booked && /^[a-f0-9-]{36}$/.test(booked) ? {
+      label: "Отменить",
+      onClick: () => startTransition(async () => {
+        const result = await setAppointmentStatus(booked, "cancelled", { error: "" }, new FormData());
+        if (result.error) sonner.error(result.error);
+      }),
+    } : undefined,
+  });
 }
 
 /* Место сообщения (D-043): над нижней панелью и над всем, что закреплено внизу экрана (кнопка «Записать клиента»,

@@ -1,4 +1,5 @@
 import { readFields } from "../../../lib/read-fields";
+import { bookingTimes } from "../../../lib/book-appointment";
 import { loadCabinetPage } from "../../../lib/session";
 import { DaySection } from "./day-section";
 import { bookingCatalog } from "../../../features/services";
@@ -100,9 +101,7 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
       clients: sql<{ id: string; name: string }[]>`select id, name from glow.clients ${archive ? sql`where archived_at is null` : sql``} order by name, id`,
       services: bookingCatalog(sql),
       reliability: withReliability ? reliabilityFlags(sql).then(rows => [...rows]) : [],
-      busy: sql<{ day: string; time: string; minutes: number; name: string }[]>`
-        select a.day::text,to_char(a.scheduled_at,'HH24:MI') as time,coalesce(${duration},60)::int as minutes,a.client_name as name
-        from glow.scheduled_rows(${addDays(clock.day,-7)},${addDays(clock.day,120)}) a where a.status='booked'`,
+      busy: bookingTimes(sql, bookingDay),
       week: sql<{ day: string; count: number }[]>`
         select day::text,count(*)::int as count from glow.scheduled_rows(${monday},${addDays(monday,6)})
         where status='booked' group by day`,
