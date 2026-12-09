@@ -128,7 +128,9 @@ await withTestCabinet("dayplan", async (user) => {
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await authenticate(page, user, false);
-    assert.match(await page.locator("#day-bookings summary").innerText(), /Записи · 2 · завершено 1/);
+    // Чистовик (A-003): записи дня раскрыты, а не свёрнуты в строку; то же число — в описании блока.
+    assert.match(await page.locator("#day-bookings").innerText(), /Завершено 1 из 2/);
+    assert.equal(await page.locator("#day-bookings details").count(), 0, "записи дня не свёрнуты");
     assert.match(await page.getByText("Долги клиентов дня", {exact:true}).locator("..").innerText(), /300\s000/);
     assert.match(await page.locator("#agreements").innerText(), /Сейчас писать некому · скоро 1/);
     assert.equal(await page.locator(".nav-list").getByRole("link", {name:"Сегодня",exact:true}).locator(".count").textContent(), "2");

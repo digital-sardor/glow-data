@@ -1,7 +1,7 @@
 import "./dayplan.css";
 import { DayCounter } from "./insights-ui";
 import { DayLink } from "./jump";
-import { ActionLink, Disclosure, Empty, Icon, Section, Stack } from "../../components/ui";
+import { ActionLink, AlertRow, Disclosure, Empty, Icon, Section, Stack } from "../../components/ui";
 import { ActionItem, ActionList, NowCard } from "../../components/ui/cards";
 import { dateText, money } from "../../lib/practice";
 import { endTime, minutesOf } from "../schedule/time";
@@ -27,9 +27,8 @@ function ActionRows({ rows }: { rows: DayAction[] }) {
           amount={row.amount}
           amountLabel={row.amountLabel}
           action={row.button === "Написать"
-            ? <ActionLink href={row.href} size="sm" variant="quiet" className="day-message" aria-label="Написать" title={row.href.includes("wa.me") ? "Написать в WhatsApp" : "Написать в Telegram"}>
-              <Icon name={row.href.includes("wa.me") ? "whatsapp" : "telegram"} />
-            </ActionLink>
+            ? <ActionLink href={row.href} size="sm" className="day-message" icon={row.href.includes("wa.me") ? "whatsapp" : "telegram"}
+              title={row.href.includes("wa.me") ? "Написать в WhatsApp" : "Написать в Telegram"}>Написать</ActionLink>
             : <DayLink href={row.href} label={row.button} />}
         />
       ))}
@@ -89,14 +88,12 @@ export async function TodayPlan({ date, view }: { date: string; view?: string })
             }
             aside={<ActionLink href={`/cabinet/clients/${current.clientId}`}>Карта клиента</ActionLink>}
           />
-        ) : <div className="day-free glow-hero">
-          {overdue ? <Empty icon="clock" title="Есть незакрытые приёмы"
+        ) : overdue ? <AlertRow tone="warn" icon="clock" title="Есть незакрытые приёмы"
             action={<ActionLink href={appointmentUrl(overdue.id)} variant="primary" size="sm">Закрыть приём</ActionLink>}>
             {overdue.time} · {overdue.name}
-          </Empty> : <Empty icon="today" title={plan.hasVisits ? "Новых приёмов сегодня больше нет" : "Свободный день"}
-            action={<ActionLink aria-label="Новая запись на свободный день" href="#quick-appointment" size="sm" icon="plus">Записать клиента</ActionLink>} />
-          }
-        </div>}
+          </AlertRow>
+          : <AlertRow icon="today" title={plan.hasVisits ? "Новых приёмов сегодня больше нет" : "Свободный день"}
+            action={<ActionLink aria-label="Новая запись на свободный день" href="#quick-appointment" size="sm" icon="plus">Записать</ActionLink>} />}
         <DayCounter {...plan.counter} />
       </div>
       <Section title="План дня" icon="plan">

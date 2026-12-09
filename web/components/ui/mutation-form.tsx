@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { startTransition, useActionState, useEffect, useRef, type FormEvent, type ReactNode } from "react";
+import { startTransition, useActionState, useCallback, useEffect, useRef, type FormEvent, type ReactNode } from "react";
 import type { FormState } from "../../lib/practice";
 import { Icon, Notice, type IconName } from ".";
 import { russianValidity } from "./validity";
@@ -28,7 +28,21 @@ export function MutationForm({ children, submit, save, disabled = false, variant
   onSubmitStart?: () => void;
 }) {
   const router = useRouter();
-  const [state, action, pending] = useActionState(save, { error: "" });
+  // Обрыв сети или сбой сервера при сохранении не роняет экран в «Что-то пошло не так»: форма и введённое остаются,
+  // у кнопки — «Не сохранено», ожидаемое подтверждение стирается (G-001, G-002, A-085). Переходы Next пропускаем.
+  const safeSave = useCallback(async (previous: FormState, data: FormData): Promise<FormState> => {
+    try {
+      return await save(previous, data);
+    } catch (error) {
+      const digest = error && typeof error === "object" && "digest" in error ? String((error as { digest?: unknown }).digest) : "";
+      if (digest.startsWith("NEXT_")) throw error;
+      dropToast();
+      return { error: typeof navigator !== "undefined" && navigator.onLine === false
+        ? "Не сохранено: нет связи. Проверьте интернет и нажмите ещё раз — введённое на месте."
+        : "Не сохранено: сервер не ответил. Нажмите ещё раз — введённое на месте." };
+    }
+  }, [save]);
+  const [state, action, pending] = useActionState(safeSave, { error: "" });
   const was = useRef(false);
   useEffect(() => {
     if (pending) { was.current = true; return; }

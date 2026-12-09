@@ -84,6 +84,7 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
     if (!open) return;
     opener.current = document.activeElement;
     // Фокус — на выбранный пункт списка или на сам лист: поле ввода не открывает клавиатуру само.
+    // Т3-18: в листе «Новое…» курсор сразу в первом поле, как в листах iOS. A-017 (без автофокуса на касании) отклонено.
     (panel.current?.querySelector<HTMLElement>("[data-autofocus], [role='option'][aria-selected='true'], [role='gridcell'] [tabindex='0']") ?? panel.current)?.focus({ preventScroll: true });
     const scroll = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
@@ -303,7 +304,7 @@ function Calendar({ value, min, max, onPick, onCancel }: { value: string; min?: 
         return <span role="gridcell" key={key} aria-selected={key === value}>
           <button type="button" tabIndex={key === iso(focus) ? 0 : -1} disabled={!allowed(day)}
             className={cx("cal-day", day.getMonth() !== focus.getMonth() && "is-out", key === today && "is-today")}
-            aria-label={`${day.getDate()} ${months[day.getMonth()].toLowerCase()} ${day.getFullYear()}`}
+            aria-label={`${day.getDate()} ${genitive[day.getMonth()]} ${day.getFullYear()}`}
             onClick={() => onPick(key)} onFocus={() => key !== iso(focus) && setFocus(day)}>{day.getDate()}</button>
         </span>;
       })}</div>)}
@@ -315,8 +316,18 @@ function Calendar({ value, min, max, onPick, onCancel }: { value: string; min?: 
 }
 
 /** Поле даты: печатать можно как в обычном поле, кнопка открывает свой календарь; на телефоне касание открывает лист. */
-export function DateInput({ className, onMouseDown, onInput, caption, ...props }: InputHTMLAttributes<HTMLInputElement> & { caption?: string }) {
+const genitive = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
+/** «2026-12-09» → «9 декабря 2026»: дата словом вместо формата ОС («09/12/2026», B-020). */
+function dateWords(value: string) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  return match ? `${Number(match[3])} ${genitive[Number(match[2]) - 1]} ${match[1]}` : undefined;
+}
+
+export function DateInput({ className, onMouseDown, onInput, caption: ownCaption, ...props }: InputHTMLAttributes<HTMLInputElement> & { caption?: string }) {
   const input = useRef<HTMLInputElement>(null);
+  const [typed, setTyped] = useState(String(props.value ?? props.defaultValue ?? ""));
+  useEffect(() => { if (props.value !== undefined) setTyped(String(props.value)); }, [props.value]);
+  const caption = ownCaption ?? dateWords(typed);
   // Пустое поле браузер подписывает по-своему («dd/mm/yyyy») — показываем свою подсказку по-русски.
   const [empty, setEmpty] = useState(!(props.value ?? props.defaultValue));
   useEffect(() => { if (props.value !== undefined) setEmpty(!props.value); }, [props.value]);
@@ -340,9 +351,16 @@ export function DateInput({ className, onMouseDown, onInput, caption, ...props }
   }, [mode]);
   const calendar = mode && <Calendar value={input.current?.value ?? ""} min={props.min as string | undefined} max={props.max as string | undefined}
     onPick={pick} onCancel={() => { setMode(null); input.current?.focus(); }} />;
-  return <div ref={box} className="date-field" data-empty={empty ? "" : undefined} data-caption={caption && !empty ? "" : undefined}>
+  // Календарь у поля: фокус сразу на выбранный день, Esc закрывает только календарь, а не лист вокруг (G-005).
+  useEffect(() => {
+    if (mode !== "pop") return;
+    const frame = requestAnimationFrame(() => popup.current?.querySelector<HTMLElement>("[role='gridcell'] [tabindex='0']")?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(frame);
+  }, [mode]);
+  return <div ref={box} className="date-field" data-empty={empty ? "" : undefined} data-caption={caption && !empty ? "" : undefined}
+    onKeyDown={event => { if (event.key === "Escape" && mode) { event.preventDefault(); event.stopPropagation(); setMode(null); input.current?.focus(); } }}>
     <input ref={input} type="date" {...props} className={className}
-      onInput={event => { onInput?.(event); setEmpty(!event.currentTarget.value); }}
+      onInput={event => { onInput?.(event); setEmpty(!event.currentTarget.value); setTyped(event.currentTarget.value); }}
       onMouseDown={event => { onMouseDown?.(event); if (!event.defaultPrevented && touchLike()) { event.preventDefault(); open(); } }}
       onKeyDown={event => { if (event.key === "ArrowDown" && event.altKey) { event.preventDefault(); open(); } }} />
     {caption && !empty && <span className="date-caption" aria-hidden="true">{caption}</span>}

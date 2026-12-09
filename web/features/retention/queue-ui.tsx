@@ -12,7 +12,7 @@ export { ContactPreference } from "./contact-preference";
 export const ContactComposer = dynamic(() => import("./contact-composer"));
 
 const icons: Record<Reason, IconName> = {
-  course: "course", repeat: "clock", control: "check", cancelled: "close", long: "clock", birthday: "sparkle", debt: "debt",
+  course: "course", repeat: "clock", control: "calendar-check", cancelled: "close", long: "clock", birthday: "sparkle", debt: "debt",
 };
 
 function reasonText(row: DueItem) {

@@ -3,14 +3,14 @@
 .sketch-app[data-theme="dark"] { color-scheme: dark; }
 .sketch-note {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px;
-  padding: 8px 12px; border: 1px dashed var(--line-strong); border-radius: var(--r-md);
+  padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-md);
   color: var(--ink-3); font-size: var(--t-xs); font-weight: 600;
 }
 .sketch-note > span:first-child { display: inline-flex; align-items: center; gap: 6px; }
 .sketch-note .icon { width: 14px; height: 14px; }
 .sketch-note-links { display: inline-flex; gap: 12px; flex-wrap: wrap; }
 .sketch-index { max-width: 880px; margin: 0 auto; padding: 32px 16px 64px; display: grid; gap: 20px; }
-.sketch-index h1 { font-size: var(--t-h1); font-weight: 720; letter-spacing: -0.04em; }
+.sketch-index h1 { font-size: var(--t-h1); font-weight: 700; letter-spacing: -0.035em; }
 .sketch-index ol { display: grid; gap: 0; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); padding: 0 18px; }
 .sketch-index li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; flex-wrap: wrap; padding: 8px 0; }
 .sketch-index li + li { border-top: 1px solid var(--line-soft); }
@@ -22,8 +22,8 @@
 }
 .sheet-demo-grip { justify-self: center; width: 40px; height: 5px; border-radius: 3px; background: var(--line-strong); }
 .sheet-demo-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px; }
-.sheet-demo-head h2 { font-size: var(--t-h3); font-weight: 720; letter-spacing: -0.02em; }
-.sheet-demo-head p { color: var(--ink-3); font-size: var(--t-sm); font-weight: 550; text-wrap: pretty; }
+.sheet-demo-head h2 { font-size: var(--t-h3); font-weight: 700; letter-spacing: -0.02em; }
+.sheet-demo-head p { color: var(--ink-3); font-size: var(--t-sm); font-weight: 500; text-wrap: pretty; }
 @media (min-width: 700px) {
   .sheet-demo { width: min(100%, 480px); margin: 8px auto 0; padding: 20px; border-radius: var(--r-xl); }
   .sheet-demo-grip { display: none; }

@@ -33,6 +33,8 @@ await withTestCabinet("csp", async user => {
     const [{ id: service }] = await sql`insert into glow.services(name,price_sum) values ('Процедура курса',1000000) returning id`;
     const [{ id: appointment }] = await sql`insert into glow.appointments(client_id,service_id,scheduled_on,scheduled_at)
       values(${client},${service},glow.business_date(),'11:00') returning id`;
+    // Аванс клиентки: «Финансы» показывают плитки и графики, а не пустое состояние (Чистовик) — их стили и проверяет CSP.
+    await sql`insert into glow.payments (client_id, recorded_on, amount_sum) values (${client}, glow.business_date(), 1000000)`;
     return { client, appointment };
   });
   const browser = await chromium.launch({ channel: "chrome",

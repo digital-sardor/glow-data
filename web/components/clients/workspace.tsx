@@ -243,7 +243,8 @@ export function StatusPill({ status }: { status: ClientStatus }) {
 function BalanceTag({ value, full }: { value: string; full?: boolean }) {
   const balance = Number(value);
   if (!balance) return null;
-  const text = full ? fullSum(Math.abs(balance)) : compactSum(balance);
+  // D-040: сумма целиком, где помещается; короткая форма — только для сумм от 10 млн (A-025).
+  const text = full || Math.abs(balance) < 10_000_000 ? fullSum(Math.abs(balance)) : compactSum(balance);
   // На узком экране слово прячется визуально (остаётся для диктора), вместо него знак: «−950 тыс», «+1 млн».
   return balance < 0
     ? <span className="tag tag-bad cl-bal"><span className="cl-bal-word">Долг </span><span><span className="cl-bal-sign" aria-hidden="true">−</span>{text}</span></span>
@@ -281,6 +282,7 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [wide, setWide] = useState(false);
   const search = useRef<HTMLInputElement>(null);
+  const [moreSegs, setMoreSegs] = useState(false);
   const query = useDeferredValue(state.q.trim());
   const patch = useCallback((next: Partial<State>) => setState(current => ({ ...current, ...next })), []);
   const patchFilters = (next: Partial<Filters>) => setState(current => ({ ...current, f: { ...current.f, ...next } }));
@@ -332,6 +334,7 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
 
   const filtered = useMemo(() => clients.filter(c => passes(c, state.f) && searches(c, query)), [clients, state.f, query]);
   const counts = useMemo(() => Object.fromEntries(segments.map(s => [s.id, filtered.filter(inSegment[s.id]).length])) as Record<Segment, number>, [filtered]);
+  const shownSegs = segments.filter(s => s.id === "all" || counts[s.id] > 0 || state.seg === s.id);
   const sort: Sort = state.sort || segmentSort[state.seg] || "name";
   const shown = useMemo(() => {
     const rows = filtered.filter(inSegment[state.seg]).sort((a, b) => compare(sort, a, b) || a.name.localeCompare(b.name, "ru"));
@@ -389,6 +392,12 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
 
   const pageUrl = () => `/cabinet/clients${typeof window === "undefined" ? "" : window.location.search}`;
 
+  // Пустая база (V-011, A-026, A-027): без плиток, поиска и чипов — одно пустое состояние со своим действием.
+  if (clients.length === 0) return <div className="cl-root">
+    <Empty icon="clients" title="Пока никого." action={<a className="btn" href="#new-client"><Icon name="plus" />Добавить клиента</a>}>
+      Добавьте первого клиента или запишите его на «Сегодня» — карточка создастся сама.
+    </Empty>
+  </div>;
   return <div className="cl-root" data-dense={state.dense || undefined}>
     {/* Сводка над списком: последние 30 дней против 30 дней до них. */}
     <div className="cl-pulse" role="list" aria-label="Сводка по клиентам">
@@ -435,11 +444,15 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
           <Icon name={selecting ? "close" : "check"} /><span className="cl-tool-label">{selecting ? "Готово" : "Выбрать"}</span>
         </button>
       </div>
-      <div className="cl-segments cl-toolbar-segments" role="group" aria-label="Сегменты">
-        {segments.map(s => (s.id === "all" || counts[s.id] > 0 || state.seg === s.id) && <button key={s.id} type="button" className="chip"
+      <div className="cl-segments cl-toolbar-segments" role="group" aria-label="Сегменты" data-more={moreSegs || undefined}>
+        {shownSegs.map(s => <button key={s.id} type="button" className="chip"
           aria-pressed={state.seg === s.id} data-seg={s.id} onClick={() => patch({ seg: s.id })}>
           {s.label} <span className="count">{counts[s.id]}</span>
         </button>)}
+        {/* На телефоне — четыре главных сегмента и «Ещё»: чипы видны целиком, а список начинается выше (A-022, Б5). */}
+        {shownSegs.length > 4 && <button type="button" className="chip cl-seg-more" aria-expanded={moreSegs} onClick={() => setMoreSegs(!moreSegs)}>
+          {moreSegs ? "Свернуть" : `Ещё ${shownSegs.length - 4}`}<Icon name={moreSegs ? "chevron-up" : "chevron-down"} />
+        </button>}
       </div>
     </div>
 

@@ -6,13 +6,8 @@
 
 /* 1. Нижняя панель телефона: плотная, содержимое под ней не читается. Тень отделяет её от карточек. */
 @media (max-width: 999px) {
-  .nav {
-    background: color-mix(in srgb, var(--surface) 97%, transparent);
-    -webkit-backdrop-filter: saturate(1.4) blur(24px);
-    backdrop-filter: saturate(1.4) blur(24px);
-    box-shadow: 0 -10px 24px -18px rgba(18, 24, 38, 0.28);
-  }
-  [data-theme="dark"] .nav { box-shadow: 0 -10px 24px -16px rgba(0, 0, 0, 0.7); }
+  /* Чистовик: сплошная поверхность без размытия — в Safari сквозь 97 % читались строки (A-106, B-085). */
+  .nav { background: var(--surface); border-top-color: transparent; box-shadow: var(--shadow-up); }
   /* последний блок страницы не прячется под панелью */
   .app-main { padding-bottom: 40px; }
 }
@@ -67,7 +62,7 @@ html .an-answer .an-big small { white-space: nowrap; }
 /* «Аналитика»: ответы-слова («Разницы нет», «Октябрь 2026») на телефоне занимают всю ширину — не рвутся на две строки. */
 html .an-answers { gap: 10px; }
 html .an-answer { padding: 16px; gap: 6px; }
-html .an-answer .an-big { font-size: 24px; letter-spacing: -0.025em; }
+html .an-answer .an-big { font-size: 24px; letter-spacing: -0.02em; }
 html .an-answer dd { display: grid; gap: 4px; }
 html .an-answer p { font-size: var(--t-xs); color: var(--ink-2); }
 @container page (max-width: 699px) {
@@ -89,7 +84,7 @@ html .an-stats dd small { margin-top: 4px; white-space: normal; }
 @container page (max-width: 699px) { .an-stats > div:last-child:nth-child(odd) { grid-column: 1 / -1; } }
 
 /* Вывод под графиком: обычный текст, а не сплошной жирный синий; сноска — отдельной тихой строкой. */
-html .an-finding { gap: 10px; padding: 12px 14px; font-size: var(--t-sm); font-weight: 550; line-height: 1.5; color: var(--ink); }
+html .an-finding { gap: 10px; padding: 12px 14px; font-size: var(--t-sm); font-weight: 500; line-height: 1.5; color: var(--ink); }
 html .an-finding svg { color: var(--accent-ink); }
 html .an-finding small { margin-top: 6px; font-size: var(--t-xs); font-weight: 500; line-height: 1.45; color: var(--ink-3); }
 html .an-verdict p small { display: block; font-size: var(--t-xs); color: var(--ink-3); line-height: 1.45; }
@@ -105,10 +100,9 @@ html .an-verdict-head b { text-wrap: balance; line-height: 1.35; }
 .period-trigger { min-height: 52px; height: auto; padding-block: 7px; }
 .period-trigger-text b, .period-trigger-text small { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; }
 .period-trigger-text small { text-wrap: balance; }
-.period-trigger-cmp { color: var(--ink-3); }
 
 /* 6. Строки списков: имя не режется многоточием — при нехватке места переносится на вторую строку. */
-.lrow-title { white-space: normal; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.3; }
+.lrow-title { white-space: normal; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.3; }
 
 /* 7. Шапка раздела: заголовок и действия (кнопка, аватар профиля) — одной строкой; подзаголовок — во всю ширину под ними.
    Раньше на телефоне «Приход» и аватар уезжали под подзаголовок отдельной строкой. Разметка PageHeader та же. */
@@ -135,7 +129,7 @@ html .an-verdict-head b { text-wrap: balance; line-height: 1.35; }
 html .cl-board { contain: paint; } /* иначе на телефоне страница растягивалась вбок до 604 px */
 
 /* Партия и срок не обрезаются (правило «перенос вместо обрезки»): подпись полосы переносится, число справа держится. */
-.hbars-head span { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.35; }
+.hbars-head span { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; line-height: 1.35; }
 .hbars-head b, .hbars-head small { flex: none; white-space: nowrap; }
 /* Имя в строке записи на «Сегодня» — до двух строк, без многоточия. */
 .appt-who b { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.3; }
@@ -152,7 +146,7 @@ html .cl-pulse, html .cl-board, .pp-presets { scroll-padding-inline: 16px; }
 /* Семь чисел карточки клиента в четыре колонки: первое шире, чтобы не оставалось пустой серой клетки. */
 @container page (min-width: 600px) and (max-width: 1099px) { html .cl-numbers > div:first-child { grid-column: span 2; } }
 /* Имя на карточке доски — до двух строк, без многоточия. */
-html .cl-bcard-top > b { flex: 1 1 8ch; display: block; white-space: normal; overflow: visible; overflow-wrap: anywhere; line-height: 1.3; }
+html .cl-bcard-top > b { flex: 1 1 8ch; display: block; white-space: normal; overflow: visible; overflow-wrap: break-word; line-height: 1.3; }
 
 /* «Препараты», движения: на телефоне вид операции и сумма — первой строкой, дата и клиент — второй, без сжатия в столбик. */
 @container page (max-width: 520px) {
@@ -179,10 +173,10 @@ html .cl-lane-head small { display: -webkit-box; -webkit-box-orient: vertical; -
 .day-group + .day-group { margin-top: 20px; padding-top: 22px; border-top: 1px solid var(--line-strong); }
 .day-head {
   display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin: 0; padding: 0 0 6px;
-  font-size: var(--t-h3); font-weight: 700; letter-spacing: -0.015em; line-height: 1.25; color: var(--ink);
+  font-size: var(--t-h3); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; color: var(--ink);
 }
 .day-head > span { white-space: nowrap; }
-.day-head small { font-size: var(--t-sm); font-weight: 550; letter-spacing: 0; color: var(--ink-3); white-space: nowrap; }
+.day-head small { font-size: var(--t-sm); font-weight: 500; letter-spacing: 0; color: var(--ink-3); white-space: nowrap; }
 .card-flush .day-head { padding-inline: 18px; }
 .entry { gap: 6px; padding: 14px 0; }
 .day-list > li:last-child { padding-bottom: 4px; }
@@ -205,10 +199,10 @@ html .cl-lane-head small { display: -webkit-box; -webkit-box-orient: vertical; -
 /* Таблица операций «Финансов»: строка-заголовок дня; на телефоне дата в каждой строке не повторяется. */
 .tbl .tbl-day th {
   position: static; padding: 22px 10px 8px; background: none; border-top: 1px solid var(--line-strong); border-bottom: 0;
-  font-size: var(--t-h3); font-weight: 700; color: var(--ink); text-transform: none; letter-spacing: -0.015em; text-align: left;
+  font-size: var(--t-h3); font-weight: 700; color: var(--ink); text-transform: none; letter-spacing: -0.02em; text-align: left;
 }
 .tbl tbody .tbl-day:first-child th { padding-top: 4px; border-top: 0; }
-.tbl .tbl-day th small { margin-left: 10px; font-size: var(--t-sm); font-weight: 550; letter-spacing: 0; color: var(--ink-3); }
+.tbl .tbl-day th small { margin-left: 10px; font-size: var(--t-sm); font-weight: 500; letter-spacing: 0; color: var(--ink-3); }
 @container page (max-width: 620px) {
   .tbl-cards .tbl-day, .tbl-cards .tbl-day th { display: block; }
   .tbl-cards .tbl-day th { padding-left: 0; }
@@ -230,10 +224,10 @@ html .cl-tl-item[data-day-start] { margin-top: 14px; }
 /* Над днями — подпись раздела мельче даты дня, прописными: раздел → день → операция, а не два заголовка подряд. */
 html #client-ledger { margin-top: 8px; }
 html #client-ledger > h3 {
-  margin: 0 0 6px; font-size: var(--t-micro); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3);
+  margin: 0 0 6px; font-size: var(--t-micro); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3);
 }
 /* Дата события в ленте «История» — 15 px, как строка-заголовок; у визита своя крупная дата. */
-html .cl-tl-text > b, html .cl-tl-link > b, html .cl-tl-money > b { font-size: var(--t-body); letter-spacing: -0.01em; }
+html .cl-tl-text > b, html .cl-tl-link > b, html .cl-tl-money > b { font-size: var(--t-body); letter-spacing: -0.006em; }
 
 /* 10. Строка периода «Финансов» и «Аналитики» (чат G, D-038; глава книги «Период и сравнение»).
    Было на ноутбуке: кнопка периода в три строки и список клиента прижаты влево, выключенная стрелка — пустая плитка, справа пусто.
@@ -272,14 +266,14 @@ html .period-client-filter .select-native { min-height: 44px; }
   html .period-client-filter { flex: 1 1 100%; margin-left: 0; order: 2; }
   html .period-caption { flex-basis: 100%; order: 3; }
 }
-html .period-client-filter .select-native { font-size: var(--t-sm); font-weight: 650; }
+html .period-client-filter .select-native { font-size: 1rem; font-weight: 600; }
 
 /* 11. Суммы в плитках (слово владельца 23.11): целиком, если помещается; иначе коротко по D-037. */
 html .kpi, html .cl-pulse-tile, html .an-answer { container: fit-box / inline-size; }
 .fit-money { display: inline; white-space: nowrap; }
 .fit-short { display: none; }
 /* Сначала сумма чуть мельче, но целиком; короткая форма — только если не помещается и так. */
-@container fit-box (max-width: 190px) { .fit-money .fit-full { font-size: 0.8em; letter-spacing: -0.03em; } }
+@container fit-box (max-width: 190px) { .fit-money .fit-full { font-size: 0.8em; letter-spacing: -0.02em; } }
 @container fit-box (max-width: 124px) {
   .fit-money .fit-full { display: none; }
   .fit-money .fit-short { display: inline; }
@@ -296,7 +290,7 @@ html .kpi .kpi-exact[data-fit] { position: absolute; width: 1px; height: 1px; ov
 @container fit-box (max-width: 124px) {
   html .kpi .kpi-exact[data-fit] { position: static; width: auto; height: auto; overflow: hidden; clip-path: none; }
 }
-html .st-pulse .cl-pulse-value .unit, html .cl-pulse-value .fit-money .unit { font-size: 0.6em; font-weight: 650; color: var(--ink-3); letter-spacing: -0.01em; }
+html .st-pulse .cl-pulse-value .unit, html .cl-pulse-value .fit-money .unit { font-size: max(0.6em, 11px); font-weight: 650; color: var(--ink-3); letter-spacing: -0.006em; }
 html .an-answer .an-big .fit-money .unit { font-size: var(--t-sm); font-weight: 650; color: var(--ink-2); }
 /* Итоги строкой на телефоне: три строки «подпись — полная сумма», а не три узкие клетки с «млн…». */
 @container page (max-width: 620px) {
@@ -333,9 +327,9 @@ html .date-ph { display: none; }
 html .field-money .money-box { position: relative; display: grid; }
 html .field-money .money-box .unit-in { top: 0; bottom: 0; height: auto; }
 /* T1 № 1: строка «Из аванса спишется …» вместо переключателя. */
-html .advance-line { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--ink); font-size: var(--t-sm); font-weight: 550; }
+html .advance-line { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--ink); font-size: var(--t-sm); font-weight: 500; }
 html .advance-line svg { width: 18px; height: 18px; flex: none; color: var(--accent-ink); margin-top: 1px; }
-html .advance-line b { font-weight: 750; white-space: nowrap; }
+html .advance-line b { font-weight: 700; white-space: nowrap; }
 /* T2-01: деньги в чеке приёма не обрезаются — длинная сумма переносит плитки в строки. */
 html .ledger-sum dd { overflow: visible; text-overflow: clip; white-space: nowrap; }
 html .ledger-sum { container: ledger / inline-size; }
@@ -362,12 +356,13 @@ html .kpi .kpi-value .unit { font-size: max(0.6875rem, 0.62em); }
 /* T2-06: в ряду плиток подписи одной высоты — числа стоят на одной линии. */
 html .kpis .kpi dt { min-height: 2.5em; align-items: flex-start; }
 /* T2-19 и T2-20: длинное имя и длинная услуга переносятся, а не вылезают и не режутся. */
-html .page-head h1 { overflow-wrap: anywhere; }
-html .svc-sum b, html .svc-sum span { white-space: normal; overflow-wrap: anywhere; }
+/* Заголовок экрана переносится только между словами; длинное имя клиента — по слогам (A-001, B-003). */
+html .page-head h1 { overflow-wrap: normal; word-break: normal; hyphens: auto; -webkit-hyphens: auto; }
+html .svc-sum b, html .svc-sum span { white-space: normal; overflow-wrap: break-word; }
 /* Отменённые и «не пришла» под расписанием дня. */
 html .appts-dropped { margin-top: 10px; }
 html .appts-dropped .appt { opacity: 0.8; }
-html .tfoot-note { color: var(--ink-3); font-weight: 550; }
+html .tfoot-note { color: var(--ink-3); font-weight: 500; }
 
 /* 16. Круг G4 — видимые дефекты из разбора тестировщиков. */
 /* T2-27: на узком экране метка состояния записи уходит под имя — имени хватает одной строки. */
@@ -512,9 +507,11 @@ html .cl-lane-head small { -webkit-line-clamp: unset; line-clamp: none; display:
 }
 /* Неделя и выбор дня на ноутбуке — одним рядом: справа от семи дней не остаётся пустого поля. */
 @container page (min-width: 1000px) {
-  html .page-head:has(> .week) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 24px; align-items: end; }
+  /* Чистовик (B-019, V-023): неделя тянется на всю свободную ширину, выбор дня — сразу справа, без пустого поля. */
+  html .page-head:has(> .week) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: center; }
+  html .page-head:has(> .week) > .week { min-width: 0; }
   html .page-head:has(> .week) > .page-head-row { grid-column: 1 / -1; }
-  html .page-head:has(> .week) > .week-nav { justify-content: flex-end; padding-bottom: 6px; }
+  html .page-head:has(> .week) > .week-nav { justify-content: flex-end; padding-bottom: 0; }
 }
 /* Телефон: «Записать клиента» не перекрывает строку списка (замечание оркестратора). Под кнопкой — сплошная подложка
    цвета фона от нижней панели до кнопки и короткое затухание над ней: строка уходит под подложку целиком, а не
@@ -536,7 +533,7 @@ html .cl-lane-head small { -webkit-line-clamp: unset; line-clamp: none; display:
 /* Заявка YA (страж настроек): ссылка «к содержимому» — цель 44 px; длинное имя в кнопке профиля боковой панели
    не режется многоточием, а переносится (правило книги «имена переносятся»). */
 html .skip-link { display: inline-flex; align-items: center; min-height: var(--h-touch); }
-html .profile-trigger-text b { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.25; }
+html .profile-trigger-text b { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: break-word; line-height: 1.25; }
 /* Страж G: подписи завершённой записи на ноутбуке не гасятся прозрачностью (в тёмной теме было 3,89 : 1) —
    «тише» передаёт сам тон --ink-3, он и так не ниже 4,5. Стрелки недели и поле дня — просвет 8 px. */
 html .appt[data-state="done"] .appt-who small, html .appt[data-state="done"] .appt-money { opacity: 1; }
@@ -564,7 +561,7 @@ html .page > .pro-lock + .pro-lock .pro-lock-do small { display: none; }
 
 /* «Финансы», телефон (перестройка 23.11): «Касса» во всю ширину сверху, остальные четыре — ровно 2×2.
    Раньше последняя нечётная плитка тоже растягивалась, и «Авансы» стояли одни с пустой половиной. */
-@container page (max-width: 640px) {
+@container page (max-width: 899px) {
   html .kpis:has(> :is(.kpi[data-lead], .kpi-key)) > .kpi:last-child:nth-child(odd):not([data-lead], .kpi-key) { grid-column: auto; }
 }
 
@@ -587,6 +584,20 @@ html .page > .pro-lock + .pro-lock .pro-lock-do small { display: none; }
 
 /* F (24.11): заголовок страницы на узком телефоне не рвётся посреди слова («Расписан/ие», «Назаров/а»).
    Размер подстраивается под место рядом с кнопками шапки; перенос — только между словами. */
-@media (max-width: 440px) {
-  html .page-head h1 { overflow-wrap: break-word; font-size: clamp(1.25rem, calc((100vw - 248px) * 0.176), 1.625rem); }
+/* Чистовик: на телефоне кегль заголовка постоянный (26 px) и не зависит от числа кнопок (B-041).
+   Место даёт шапка: кнопки со значком сворачиваются в значок 44×44, подпись остаётся для экранного диктора. */
+@container page (max-width: 440px) {
+  html .page-head h1 { font-size: 1.625rem; }
+  html .page-head:not(:has(.cl-card-meta)) .page-actions .btn:not(.icon-btn):has(> svg) {
+    font-size: 0; gap: 0; width: 44px; min-width: 44px; padding: 0; justify-content: center;
+  }
+  html .page-head:not(:has(.cl-card-meta)) .page-actions .btn:not(.icon-btn):has(> svg) > svg { width: 20px; height: 20px; }
+}
+/* Чистовик (V-002): самый узкий телефон — заголовок 22 px, чтобы «Препараты» и «Финансы» стояли одним словом рядом с тремя значками. */
+@container page (max-width: 300px) { html .page-head h1 { font-size: 1.375rem; } }
+/* Персона P1: «+» в шапке на телефоне везде одного вида — тихий значок 44×44. Navy остаётся у главного действия в содержимом. */
+@container page (max-width: 440px) {
+  html .page-head:not(:has(.cl-card-meta)) .page-actions .btn-primary:has(> svg) {
+    color: var(--ink); background: var(--surface); border-color: var(--line-strong); box-shadow: none;
+  }
 }

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { Field, Icon } from "../../components/ui";
+import { DateInput, Field, Icon } from "../../components/ui";
 import { ADMIN_SECTIONS, AdminShell, type AdminSectionKey } from "../../components/ui/admin-shell";
 import { ownerLogout } from "./auth-actions";
 import { inAdmin } from "../../lib/admin-session";
@@ -92,7 +92,7 @@ export function DateField({
 }) {
   return (
     <Field label={label}>
-      <input type="date" name={name} defaultValue={value || ""} required={required} min={min} max={max} />
+      <DateInput name={name} defaultValue={value || ""} required={required} min={min} max={max} />
     </Field>
   );
 }

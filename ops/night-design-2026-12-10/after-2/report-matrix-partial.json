@@ -1,0 +1,1276 @@
+[
+ {
+  "key": "home",
+  "label": "320-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1224
+ },
+ {
+  "key": "home",
+  "label": "320-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1222
+ },
+ {
+  "key": "today",
+  "label": "320-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1647
+ },
+ {
+  "key": "today",
+  "label": "320-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1649
+ },
+ {
+  "key": "today",
+  "label": "375-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1644
+ },
+ {
+  "key": "home",
+  "label": "375-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1062
+ },
+ {
+  "key": "today",
+  "label": "375-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1336
+ },
+ {
+  "key": "clients",
+  "label": "375-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1568
+ },
+ {
+  "key": "clients",
+  "label": "320-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1570
+ },
+ {
+  "key": "clients",
+  "label": "320-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1581
+ },
+ {
+  "key": "home",
+  "label": "375-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1112
+ },
+ {
+  "key": "clients",
+  "label": "375-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1620
+ },
+ {
+  "key": "client",
+  "label": "320-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1536
+ },
+ {
+  "key": "client",
+  "label": "375-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1567
+ },
+ {
+  "key": "client",
+  "label": "320-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1557
+ },
+ {
+  "key": "today",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1398
+ },
+ {
+  "key": "client",
+  "label": "375-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1186
+ },
+ {
+  "key": "finances",
+  "label": "320-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1180
+ },
+ {
+  "key": "finances",
+  "label": "375-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1212
+ },
+ {
+  "key": "finances",
+  "label": "320-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1211
+ },
+ {
+  "key": "clients",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1231
+ },
+ {
+  "key": "finances",
+  "label": "375-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1078
+ },
+ {
+  "key": "stock",
+  "label": "320-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1075
+ },
+ {
+  "key": "stock",
+  "label": "320-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1097
+ },
+ {
+  "key": "stock",
+  "label": "375-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1106
+ },
+ {
+  "key": "stock",
+  "label": "375-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1065
+ },
+ {
+  "key": "client",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1354
+ },
+ {
+  "key": "settings-services",
+  "label": "320-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 995
+ },
+ {
+  "key": "settings-services",
+  "label": "320-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1088
+ },
+ {
+  "key": "settings-services",
+  "label": "375-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1083
+ },
+ {
+  "key": "settings-services",
+  "label": "375-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1074
+ },
+ {
+  "key": "finances",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1163
+ },
+ {
+  "key": "home",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1218
+ },
+ {
+  "key": "home",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1148
+ },
+ {
+  "key": "today",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1380
+ },
+ {
+  "key": "stock",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1053
+ },
+ {
+  "key": "today",
+  "label": "393-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1390
+ },
+ {
+  "key": "home",
+  "label": "393-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1058
+ },
+ {
+  "key": "clients",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1183
+ },
+ {
+  "key": "today",
+  "label": "393-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1366
+ },
+ {
+  "key": "settings-services",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1096
+ },
+ {
+  "key": "clients",
+  "label": "393-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1194
+ },
+ {
+  "key": "home",
+  "label": "393-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 993
+ },
+ {
+  "key": "client",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1334
+ },
+ {
+  "key": "clients",
+  "label": "393-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1510
+ },
+ {
+  "key": "home",
+  "label": "430-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1101
+ },
+ {
+  "key": "today",
+  "label": "430-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1514
+ },
+ {
+  "key": "client",
+  "label": "393-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1394
+ },
+ {
+  "key": "finances",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1293
+ },
+ {
+  "key": "client",
+  "label": "393-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1399
+ },
+ {
+  "key": "finances",
+  "label": "393-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1435
+ },
+ {
+  "key": "clients",
+  "label": "430-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1692
+ },
+ {
+  "key": "stock",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1174
+ },
+ {
+  "key": "today",
+  "label": "430-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1506
+ },
+ {
+  "key": "finances",
+  "label": "393-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1166
+ },
+ {
+  "key": "stock",
+  "label": "393-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1060
+ },
+ {
+  "key": "settings-services",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1187
+ },
+ {
+  "key": "client",
+  "label": "430-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1485
+ },
+ {
+  "key": "stock",
+  "label": "393-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1171
+ },
+ {
+  "key": "settings-services",
+  "label": "393-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1127
+ },
+ {
+  "key": "clients",
+  "label": "430-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1921
+ },
+ {
+  "key": "home",
+  "label": "430-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1068
+ },
+ {
+  "key": "settings-services",
+  "label": "393-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1200
+ },
+ {
+  "key": "finances",
+  "label": "430-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1470
+ },
+ {
+  "key": "client",
+  "label": "430-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1602
+ },
+ {
+  "key": "today",
+  "label": "1440-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1558
+ },
+ {
+  "key": "home",
+  "label": "1440-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1109
+ },
+ {
+  "key": "stock",
+  "label": "430-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1160
+ },
+ {
+  "key": "today",
+  "label": "1440-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1381
+ },
+ {
+  "key": "finances",
+  "label": "430-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1285
+ },
+ {
+  "key": "clients",
+  "label": "1440-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1285
+ },
+ {
+  "key": "home",
+  "label": "1440-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1097
+ },
+ {
+  "key": "settings-services",
+  "label": "430-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1088
+ },
+ {
+  "key": "clients",
+  "label": "1440-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1264
+ },
+ {
+  "key": "stock",
+  "label": "430-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1045
+ },
+ {
+  "key": "client",
+  "label": "1440-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1637
+ },
+ {
+  "key": "home",
+  "label": "1920-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1123
+ },
+ {
+  "key": "today",
+  "label": "1920-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1510
+ },
+ {
+  "key": "client",
+  "label": "1440-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1329
+ },
+ {
+  "key": "settings-services",
+  "label": "430-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1109
+ },
+ {
+  "key": "finances",
+  "label": "1440-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1184
+ },
+ {
+  "key": "today",
+  "label": "1920-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1460
+ },
+ {
+  "key": "clients",
+  "label": "1920-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1349
+ },
+ {
+  "key": "finances",
+  "label": "1440-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1283
+ },
+ {
+  "key": "home",
+  "label": "1920-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1019
+ },
+ {
+  "key": "stock",
+  "label": "1440-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1054
+ },
+ {
+  "key": "stock",
+  "label": "1440-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1203
+ },
+ {
+  "key": "clients",
+  "label": "1920-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1406
+ },
+ {
+  "key": "client",
+  "label": "1920-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1481
+ },
+ {
+  "key": "settings-services",
+  "label": "1440-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1023
+ },
+ {
+  "key": "today",
+  "label": "2560-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1506
+ },
+ {
+  "key": "settings-services",
+  "label": "1440-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 981
+ },
+ {
+  "key": "finances",
+  "label": "1920-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1151
+ },
+ {
+  "key": "client",
+  "label": "1920-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1326
+ },
+ {
+  "key": "home",
+  "label": "2560-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1044
+ },
+ {
+  "key": "clients",
+  "label": "2560-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1226
+ },
+ {
+  "key": "stock",
+  "label": "1920-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1003
+ },
+ {
+  "key": "today",
+  "label": "2560-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1340
+ },
+ {
+  "key": "finances",
+  "label": "1920-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1057
+ },
+ {
+  "key": "home",
+  "label": "2560-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1003
+ },
+ {
+  "key": "client",
+  "label": "2560-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1231
+ },
+ {
+  "key": "settings-services",
+  "label": "1920-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 948
+ },
+ {
+  "key": "stock",
+  "label": "1920-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1074
+ },
+ {
+  "key": "clients",
+  "label": "2560-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1324
+ },
+ {
+  "key": "finances",
+  "label": "2560-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 990
+ },
+ {
+  "key": "today",
+  "label": "ipad-p-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1362
+ },
+ {
+  "key": "home",
+  "label": "ipad-p-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1029
+ },
+ {
+  "key": "settings-services",
+  "label": "1920-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1007
+ },
+ {
+  "key": "stock",
+  "label": "2560-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1104
+ },
+ {
+  "key": "client",
+  "label": "2560-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1428
+ },
+ {
+  "key": "clients",
+  "label": "ipad-p-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1219
+ },
+ {
+  "key": "home",
+  "label": "ipad-p-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1074
+ },
+ {
+  "key": "settings-services",
+  "label": "2560-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1064
+ },
+ {
+  "key": "today",
+  "label": "ipad-p-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1587
+ },
+ {
+  "key": "finances",
+  "label": "2560-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1418
+ },
+ {
+  "key": "today",
+  "label": "ipad-l-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1623
+ },
+ {
+  "key": "home",
+  "label": "ipad-l-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1268
+ },
+ {
+  "key": "stock",
+  "label": "2560-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2292
+ },
+ {
+  "key": "clients",
+  "label": "ipad-p-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2970
+ },
+ {
+  "key": "clients",
+  "label": "ipad-l-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2212
+ },
+ {
+  "key": "settings-services",
+  "label": "2560-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1203
+ },
+ {
+  "key": "client",
+  "label": "ipad-p-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 5168
+ },
+ {
+  "key": "today",
+  "label": "ipad-l-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2025
+ },
+ {
+  "key": "client",
+  "label": "ipad-l-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1685
+ },
+ {
+  "key": "home",
+  "label": "ipad-l-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1201
+ },
+ {
+  "key": "finances",
+  "label": "ipad-p-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1393
+ },
+ {
+  "key": "clients",
+  "label": "ipad-l-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1667
+ },
+ {
+  "key": "finances",
+  "label": "ipad-l-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1254
+ },
+ {
+  "key": "stock",
+  "label": "ipad-p-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1101
+ },
+ {
+  "key": "today",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1579
+ },
+ {
+  "key": "client",
+  "label": "ipad-l-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1466
+ },
+ {
+  "key": "stock",
+  "label": "ipad-l-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1312
+ },
+ {
+  "key": "settings-services",
+  "label": "ipad-p-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1153
+ },
+ {
+  "key": "client",
+  "label": "ipad-p-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 5227
+ },
+ {
+  "key": "clients",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1921
+ },
+ {
+  "key": "settings-services",
+  "label": "ipad-l-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1266
+ },
+ {
+  "key": "finances",
+  "label": "ipad-l-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1806
+ },
+ {
+  "key": "finances",
+  "label": "ipad-p-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1576
+ },
+ {
+  "key": "home",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1643
+ },
+ {
+  "key": "stock",
+  "label": "ipad-l-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1310
+ },
+ {
+  "key": "client",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2127
+ },
+ {
+  "key": "stock",
+  "label": "ipad-p-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1506
+ },
+ {
+  "key": "today",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2190
+ },
+ {
+  "key": "home",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1545
+ },
+ {
+  "key": "settings-services",
+  "label": "ipad-l-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1454
+ },
+ {
+  "key": "settings-services",
+  "label": "ipad-p-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1603
+ },
+ {
+  "key": "finances",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1854
+ },
+ {
+  "key": "home",
+  "label": "mbp16-full-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1321
+ },
+ {
+  "key": "today",
+  "label": "mbp16-full-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1970
+ },
+ {
+  "key": "clients",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2746
+ },
+ {
+  "key": "stock",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1714
+ },
+ {
+  "key": "today",
+  "label": "mbp16-full-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1961
+ },
+ {
+  "key": "home",
+  "label": "mbp16-full-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1486
+ },
+ {
+  "key": "settings-services",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1975
+ },
+ {
+  "key": "client",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2958
+ },
+ {
+  "key": "clients",
+  "label": "mbp16-full-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 3306
+ },
+ {
+  "key": "clients",
+  "label": "mbp16-full-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2400
+ },
+ {
+  "key": "today",
+  "label": "mbp14-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1469
+ },
+ {
+  "key": "home",
+  "label": "mbp14-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1503
+ },
+ {
+  "key": "finances",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1667
+ },
+ {
+  "key": "client",
+  "label": "mbp16-full-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2322
+ },
+ {
+  "key": "client",
+  "label": "mbp16-full-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2614
+ },
+ {
+  "key": "clients",
+  "label": "mbp14-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2515
+ },
+ {
+  "key": "today",
+  "label": "mbp14-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1910
+ },
+ {
+  "key": "stock",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1727
+ },
+ {
+  "key": "finances",
+  "label": "mbp16-full-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2021
+ },
+ {
+  "key": "settings-services",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1431
+ },
+ {
+  "key": "finances",
+  "label": "mbp16-full-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2049
+ },
+ {
+  "key": "client",
+  "label": "mbp14-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2836
+ },
+ {
+  "key": "clients",
+  "label": "mbp14-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2912
+ },
+ {
+  "key": "stock",
+  "label": "mbp16-full-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1939
+ },
+ {
+  "key": "home",
+  "label": "mbp14-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1591
+ },
+ {
+  "key": "stock",
+  "label": "mbp16-full-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2116
+ },
+ {
+  "key": "finances",
+  "label": "mbp14-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1640
+ },
+ {
+  "key": "settings-services",
+  "label": "mbp16-full-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1498
+ },
+ {
+  "key": "client",
+  "label": "mbp14-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2052
+ },
+ {
+  "key": "settings-services",
+  "label": "mbp16-full-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1452
+ },
+ {
+  "key": "stock",
+  "label": "mbp14-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1198
+ },
+ {
+  "key": "finances",
+  "label": "mbp14-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1315
+ },
+ {
+  "key": "settings-services",
+  "label": "mbp14-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1225
+ },
+ {
+  "key": "stock",
+  "label": "mbp14-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1287
+ },
+ {
+  "key": "settings-services",
+  "label": "mbp14-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1172
+ }
+]

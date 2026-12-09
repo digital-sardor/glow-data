@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Field, Input } from "../../components/ui";
+import { DateInput, Field, Input } from "../../components/ui";
 import { tiers, type Billing, type Tier } from "./model";
 
 export function RenewalFields({ tier: initial, amount, date, tariffs }: {
@@ -29,7 +29,7 @@ export function RenewalFields({ tier: initial, amount, date, tariffs }: {
       <Input name="promo_code" label="Промокод" maxLength={32} />
       <Input name="discount_pct" label="Разовая скидка, %" type="number" min={1} max={99} hint="Если промокода нет." />
     </> :
-      <Field label="Оплачено до"><input type="date" name="paid_until" min={date} required /></Field>}
+      <Field label="Оплачено до"><DateInput name="paid_until" min={date} required /></Field>}
     <Input key={tier + mode} label="Сумма, сум" name="amount_sum" inputMode="numeric" pattern="[0-9]+"
       defaultValue={(mode === "annual" ? tariff?.annual_price_sum : mode ? tariff?.price_sum : amount) ?? undefined}
       hint={mode ? "При скидке или промокоде укажите фактически полученную сумму." : undefined} required />

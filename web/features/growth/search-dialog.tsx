@@ -79,7 +79,7 @@ export default function SearchDialog({ keyboard, onClose }: { keyboard: boolean;
 
   return <Sheet open onClose={close} title="Поиск по кабинету">
     <div className="stack growth-search">
-      <Input label="Клиент, запись, услуга или раздел" type="search" data-autofocus={keyboard ? "" : undefined} maxLength={100} autoComplete="off"
+      <Input label="Клиент, запись, услуга или раздел" type="search" data-autofocus="" maxLength={100} autoComplete="off"
         value={query} onChange={event => setQuery(event.target.value)} />
       <SearchLinks title="Быстрые действия" entries={quick} close={close} />
       <SearchLinks title="Разделы" entries={pages} close={close} />

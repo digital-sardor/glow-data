@@ -14,7 +14,7 @@
   opacity: var(--pv-fade, 1);
 }
 .pv-caption { display: grid; gap: 2px; min-width: 0; margin: 0; }
-.pv-caption b { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.pv-caption b { font-size: 15px; font-weight: 650; letter-spacing: -0.006em; overflow-wrap: break-word; }
 .pv-caption small { font-size: 12px; font-weight: 600; color: #A9A8A3; font-variant-numeric: tabular-nums; }
 .pv-tools { display: flex; align-items: center; gap: 8px; flex: none; }
 .pv-btn {
@@ -24,7 +24,7 @@
   transition: background var(--d-fast) var(--e-out), transform var(--d-press) var(--e-out);
 }
 .pv-btn svg { width: 20px; height: 20px; flex: none; }
-.pv-btn:active { transform: scale(0.97); }
+.pv-btn:active { transform: scale(var(--press)); }
 .pv-close { padding: 0; width: 44px; }
 .pv-stage { position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; cursor: zoom-in; }
 .pv-stage[data-zoomed] { cursor: grab; }
@@ -58,3 +58,6 @@
 .pv-mouse { display: none; }
 @media (hover: hover) and (pointer: fine) { .pv-touch { display: none; } .pv-mouse { display: grid; } }
 @media (prefers-reduced-motion: reduce) { .pv, .pv-slide, .pv-slide img { animation: none; transition: none; } }
+/* Подсказка жестов — один раз: через 3 с тихо уходит, снимок остаётся главным (A-058, B-047). */
+@keyframes pv-hint-out { to { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: no-preference) { .pv-hint { animation: pv-hint-out 400ms var(--e-out) 3200ms forwards; } }

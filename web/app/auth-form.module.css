@@ -1,15 +1,26 @@
+/* Глаз пароля — внутри поля справа (A-082, B-083): рамка у обёртки, поле и кнопка 44×44 стоят рядом и не перекрываются. */
 .passwordField {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--h-touch);
+  display: flex;
   align-items: stretch;
-  gap: var(--s-2);
-}
-.passwordField :global(.password-eye) {
-  position: static;
-  width: var(--h-touch);
-  height: auto;
+  gap: 8px;
   min-height: var(--h-touch);
   border: 1px solid var(--field-line);
+  border-radius: var(--r-md);
   background: var(--surface);
-  color: var(--ink-2);
+  transition: border-color var(--d-fast) var(--e-out), box-shadow var(--d-fast) var(--e-out);
+}
+.passwordField:focus-within { border-color: var(--focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--focus) 24%, transparent); }
+.passwordField:has(input:user-invalid) { border-color: var(--bad); background: var(--bad-soft); }
+.passwordField input:is(input) { flex: 1; min-width: 0; border: 0 !important; box-shadow: none !important; background: transparent !important; }
+.passwordField :global(.password-eye) {
+  position: static;
+  flex: none;
+  width: var(--h-touch);
+  min-width: var(--h-touch);
+  height: auto;
+  min-height: var(--h-touch);
+  border: 0;
+  border-radius: 0 var(--r-md) var(--r-md) 0;
+  background: transparent;
+  color: var(--ink-3);
 }

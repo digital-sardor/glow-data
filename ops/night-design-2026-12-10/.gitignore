@@ -1,0 +1,14 @@
+# Полная матрица снимков остаётся на Mac (сотни МБ). В git — только первые экраны iPhone 390 и MacBook 16" в обеих темах.
+before/**/*.jpg
+after*/**/*.jpg
+!before/**/390-*-chromium-fold.jpg
+!before/**/mbp16-*-chromium-fold.jpg
+!after/**/390-*-chromium-fold.jpg
+!after/**/mbp16-*-chromium-fold.jpg
+!before/state-*/*-390-*.jpg
+!after/state-*/*-390-*.jpg
+audit/*-shots/**
+qa/*-shots/**
+qa/**/*.webm
+users/*-shots/**
+!users/*-shots/*.jpg

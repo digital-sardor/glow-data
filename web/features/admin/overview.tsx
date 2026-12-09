@@ -51,15 +51,18 @@ export function IncomeChart({ months }: { months: Billing["monthly"] }) {
         ))}
       </ul>
     );
+  // Текущий месяц без поступлений не рисуем «обвалом» к нулю: он ещё идёт (A-090, B-039).
+  const empty = months.length > 2 && months.at(-1)!.income_sum === 0;
+  if (empty) months = months.slice(0, -1);
   return (
     <LineChart
       labels={months.map((m) =>
         new Date(m.month).toLocaleDateString("ru-RU", { month: "short", timeZone: "Asia/Tashkent" }).replace(".", ""),
       )}
       unit="млн сум"
-      partialLast
+      partialLast={!empty}
       height={180}
-      caption="Доход с учётом обратных записей, текущий месяц ещё идёт"
+      caption={empty ? "Доход с учётом обратных записей; в текущем месяце поступлений пока нет" : "Доход с учётом обратных записей, текущий месяц ещё идёт"}
       series={[{ label: "Получено", color: "var(--s1)", area: true, values: months.map((m) => m.income_sum) }]}
     />
   );
@@ -176,7 +179,10 @@ export async function OverviewScreen() {
                   {owe.length > 1 && <ActionItem key="owe" icon="debt" tone="bad"
                     title={"Не оплатили " + owe.length + " " + plural(owe.length, "кабинет", "кабинета", "кабинетов")}
                     amount={oweSum || undefined} amountLabel="за просроченный период"
-                    reason={owe.map(t => { const c = directory.get(t.target); return c ? ownerLabel(c) : "Кабинет"; }).join(", ")}
+                    reason={(() => { // Три названия и «и ещё N» вместо абзаца из всех кабинетов (A-089, B-076).
+                      const names = owe.map(t => { const c = directory.get(t.target); return c ? ownerLabel(c) : "Кабинет"; });
+                      return names.slice(0, 3).join(", ") + (names.length > 3 ? ` и ещё ${names.length - 3}` : "");
+                    })()}
                     action={<ActionLink href="/admin/billing" size="sm">К оплатам</ActionLink>} />}
                   {shown.map(task)}
                 </ActionList>

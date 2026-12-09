@@ -219,7 +219,7 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
     <Reveal />
     <PageHeader title={isToday ? "Сегодня" : "Расписание"} subtitle={longDate(day)}
       actions={<>
-        <ActionLink href="#quick-appointment" variant="primary" size="sm" icon="plus" aria-label="Записать клиента"
+        <ActionLink href="#quick-appointment" size="sm" icon="plus" aria-label="Записать клиента"
           className={data.rules ? undefined : "only-wide"}><span>Записать<span className={navStyles.bookingWord}> клиента</span></span></ActionLink>
         <ProfileButton place="head" />
       </>}>
@@ -250,7 +250,7 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
     {view === "day" && <div className="cols cols-flow">
       <div className="col">
         <DaySection id="day-bookings"
-          collapsedSummary={hasDayPlan && data.appointments.length > 1 ? `Записи · ${data.appointments.length} · завершено ${done}` : undefined}
+          collapsedSummary={hasDayPlan && data.appointments.length > 8 ? `Записи · ${data.appointments.length} · завершено ${done}` : undefined}
           title={`Записи · ${dateText(day)}`} count={data.appointments.length}
           description={data.appointments.length ? `Завершено ${done} из ${data.appointments.length}${compactDay ? " · долгов нет" : ""}` : undefined}>
           {appointments}

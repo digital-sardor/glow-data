@@ -35,8 +35,17 @@ export function readTheme(): ThemeChoice {
   try { const value = localStorage.getItem(STORE); if (value === "dark" || value === "system") return value; } catch { /* закрытый режим */ }
   return "light";
 }
+const PAPER = { light: "#FBFBFA", dark: "#0E0E10" } as const;
+/** Тема меняется одним кадром: переходы цвета на время смены выключены, полоса Safari берёт цвет бумаги выбранной темы. */
 export function applyTheme(choice: ThemeChoice) {
-  document.documentElement.dataset.theme = choice === "system" ? (systemDark() ? "dark" : "light") : choice;
+  const root = document.documentElement;
+  const next = choice === "system" ? (systemDark() ? "dark" : "light") : choice;
+  if (root.dataset.theme !== next) {
+    root.classList.add("theme-switching");
+    root.dataset.theme = next;
+    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("theme-switching")));
+  }
+  document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach(meta => { meta.content = PAPER[next]; meta.removeAttribute("media"); });
 }
 
 /** Инициалы: по имени («Ойдин Рашидова» → «ОР»), без имени — по почте («demo@…» → «DE»). */
@@ -47,9 +56,9 @@ function letters(email: string, name: string | null) {
   return (parts.length > 1 ? parts[0][0] + parts[1][0] : local.slice(0, 2)).toUpperCase() || "·";
 }
 
-export function ProfileButton({ place }: { place: "nav" | "head" }) {
+export function ProfileButton({ place, search = true }: { place: "nav" | "head"; search?: boolean }) {
   const profile = useContext(ProfileContext);
-  const showSearch = useCan("growthStart");
+  const showSearch = useCan("growthStart") && search;
   const [open, setOpen] = useState(false);
   if (!profile) return null;
   const mark = <span className="avatar avatar-me" aria-hidden="true">{letters(profile.email, profile.name)}</span>;
@@ -139,10 +148,10 @@ function ProfileSheet({ open, onClose, profile, mark }: { open: boolean; onClose
         <TierSwitch tier={profile.tier} editable={profile.selfTier} />
       </div>
       <Link prefetch={false} className="profile-item" href="/cabinet/settings" onClick={onClose}>
-        <Icon name="settings" /><span>Настройки</span><Icon name="chevron-right" className="profile-item-end" />
+        <Icon name="gear" /><span>Настройки</span><Icon name="chevron-right" className="profile-item-end" />
       </Link>
       {(growthStart || growthShare || growthTools) && <Link prefetch={false} className="profile-item" href="/cabinet/growth" onClick={onClose}>
-        <Icon name="settings" /><span>Инструменты кабинета</span><Icon name="chevron-right" className="profile-item-end" />
+        <Icon name="toolbox" /><span>Инструменты кабинета</span><Icon name="chevron-right" className="profile-item-end" />
       </Link>}
       {showNotifications && <Link prefetch={false} className="profile-item" href="/cabinet#day-notifications" onClick={onClose}>
         <Icon name="bell" /><span>Уведомления</span><Icon name="chevron-right" className="profile-item-end" />

@@ -106,8 +106,8 @@ export function Columns({ columns, keys, unit, mode = "stack", line, height = 22
   for (const point of linePoints) { if (!point) { segments.push([]); continue; } if (!segments.length) segments.push([]); segments[segments.length - 1].push(point); }
 
   return <div className="chart">
-    <Legend items={[...keys.map(key => ({ label: key.label, color: key.color })),
-      ...(line ? [{ label: line.label, color: line.color, kind: "line" as const }] : [])]} />
+    {(keys.length > 1 || line) && <Legend items={[...keys.map(key => ({ label: key.label, color: key.color })),
+      ...(line ? [{ label: line.label, color: line.color, kind: "line" as const }] : [])]} />}
     <div className="chart-stage" ref={ref} data-hover={hover !== null ? "" : undefined} {...keysFor(columns.length, hover, setHover)}>
       <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={caption}
         onPointerLeave={event => event.pointerType === "mouse" && setHover(null)}>

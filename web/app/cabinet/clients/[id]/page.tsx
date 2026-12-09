@@ -216,7 +216,8 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
       subtitle={[c.phone, c.source].filter(Boolean).join(" · ") || undefined}
       actions={<>
         {c.phone && <ActionLink href={telHref(c.phone)} size="sm" variant="quiet" icon="phone" className="act-compact" aria-label="Позвонить"><span className="act-label">Позвонить</span></ActionLink>}
-        <ActionLink href={`/cabinet?client=${id}#quick-appointment`} size="sm" variant="primary" icon="plus">Записать</ActionLink>
+        {/* Одна navy на экран (V-004): при долге главное — «Принять оплату» в «Сейчас важно», «Записать» тише. */}
+        <ActionLink href={`/cabinet?client=${id}#quick-appointment`} size="sm" variant={debt > ZERO ? "secondary" : "primary"} icon="plus">Записать</ActionLink>
       </>}>
       <div className="cl-card-meta">
         <span className="cl-avatar"><Avatar name={c.name} size="lg" photoId={c.avatarPhoto} thumbHash={c.avatarHash} /><i className="cl-dot" data-status={c.status} /></span>
@@ -232,20 +233,6 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
       {c.contraindications && <div><strong>Противопоказания.</strong> {c.contraindications}</div>}
       {data.allergies && <div><strong>Аллергии.</strong> {data.allergies}</div>}
     </Banner>}
-
-    {pairs.length > 0 && <Section title="До и после" icon="compare" className="cl-photo-hero" description="Последний визит с парой фото. Тяните шторку или выберите другой визит.">
-            <BeforeAfter pairs={pairs.slice(0, 8)} />
-          </Section>}
-
-    <dl className="cl-numbers" aria-label="Главные числа клиента">
-      {numbers.map(item => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd>{item.note && <small>{item.note}</small>}
-        {item.label === "Визитов" && visitMonths.some(Boolean) && <Sparkline values={visitMonths} color="var(--s1)" label="Визиты за шесть месяцев" />}
-      </div>)}
-      {next && <div><dt>Следующий визит</dt>
-        <dd className="client-next"><span className="client-next-ring" aria-hidden="true" />{nextIn === 0 ? "Сегодня" : `Через ${daysText(nextIn ?? 0)}`}</dd>
-        <small>{dateText(next.day)} · {next.time}</small>
-      </div>}
-    </dl>
 
     <Tabs label="Разделы карточки клиента" footer={tools} collapseFooterOn="plan" tabs={[
       { id: "overview", label: "Обзор", anchors: ["notes", "agreements", "profile", "client-referrals"] },
@@ -265,22 +252,33 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
             </li>)}</ul>
           </section>
 
-          {(advance > ZERO || debt > ZERO) && <section className="card client-summary" aria-label="Аванс и долг">
+          {/* Долг уже стоит строкой с действием в «Сейчас важно» — здесь только аванс (V-014). */}
+          {advance > ZERO && <section className="card client-summary" aria-label="Аванс">
             <div className="client-money">
-              <div className={advance > ZERO ? "is-advance" : "is-zero"}>
+              {advance > ZERO && <div className="is-advance">
                 <span><Term name="advance">Аванс</Term></span><b data-testid="card-advance">{money(data.balance.advance)}</b>
                 {advance > ZERO ? <AdvanceBar cash={data.balance.cash} revenue={data.balance.revenue} advance={data.balance.advance} />
-                  : <small className="client-money-note">{debt > ZERO ? "Аванса нет — услуги оплачены не полностью" : "Свободных денег клиента нет"}</small>}
-              </div>
-              <div className={debt > ZERO ? "is-debt" : "is-zero"}>
-                <span>Долг</span><b data-testid="card-debt">{money(data.balance.debt)}</b>
-                {/* Кнопка «Принять оплату» — одна, в «Сейчас важно» (находки T1 № 16, T3-12). */}
-                <small className="client-money-note">{debt > ZERO ? "За оказанные услуги" : "Клиент ничего не должен"}</small>
-              </div>
+                  : null}
+              </div>}
+
             </div>
           </section>}
 
 
+
+          {pairs.length > 0 && <Section title="До и после" icon="compare" className="cl-photo-hero" description="Последний визит с парой фото. Тяните шторку или выберите другой визит.">
+                  <BeforeAfter pairs={pairs.slice(0, 8)} />
+                </Section>}
+
+          <dl className="cl-numbers" aria-label="Главные числа клиента">
+            {numbers.map(item => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd>{item.note && <small>{item.note}</small>}
+              {item.label === "Визитов" && visitMonths.some(Boolean) && <Sparkline values={visitMonths} color="var(--s1)" label="Визиты за шесть месяцев" partial />}
+            </div>)}
+            {next && <div><dt>Следующий визит</dt>
+              <dd className="client-next"><span className="client-next-ring" aria-hidden="true" />{nextIn === 0 ? "Сегодня" : `Через ${daysText(nextIn ?? 0)}`}</dd>
+              <small>{dateText(next.day)} · {next.time}</small>
+            </div>}
+          </dl>
 
           {/* На телефоне — один последний приём и ссылка на «Историю» (длина «Обзора», замечание оркестратора); на ноутбуке — три. */}
           <Section title="Последние приёмы" icon="sparkle" count={data.history.length || undefined} className={data.history.length > 3 ? "cl-recent cl-recent-many" : "cl-recent"}

@@ -46,7 +46,7 @@ export async function loadRetentionPage() {
     </Stack>);
   }
   if (referrals) {
-    tabs.push({ id: "sources", label: "Клиентки", anchors: ["retention-sources", "retention-gold"] });
+    tabs.push({ id: "sources", label: "Клиенты", anchors: ["retention-sources", "retention-gold"] });
     panels.push(<Fragment key="sources">{await RetentionSources()}</Fragment>);
   }
   return <div className="page">

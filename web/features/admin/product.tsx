@@ -112,7 +112,7 @@ export async function ProductScreen({ params }: { params: { feature?: string; id
         <div className="admin-stack">
           <Section title="О чём просят" icon="send">
             {p.topics.length ? <ul className="list">{p.topics.map(row => <ListRow key={row.tag} title={row.tag}
-              end={"Просили " + row.count + " раз"} href={"/admin/inbox?tag=" + encodeURIComponent(row.tag)} />)}</ul> :
+              end={"Просили " + row.count + " " + (row.count % 10 >= 2 && row.count % 10 <= 4 && (row.count % 100 < 12 || row.count % 100 > 14) ? "раза" : "раз")} href={"/admin/inbox?tag=" + encodeURIComponent(row.tag)} />)}</ul> :
               <Empty title="У сообщений пока нет меток" />}
           </Section>
           <Section title="Идеи" icon="sparkle" action={<ActionLink href="/admin/product?idea=new#ideas" size="sm">Новая идея</ActionLink>} id="ideas">

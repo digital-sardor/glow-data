@@ -66,7 +66,7 @@ export function ClientProfileFields({ client, tags, compact = false }: { client?
     <Input label="Имя клиента" name="name" defaultValue={client?.name} maxLength={160} required autoComplete="off" />
     <Row>
       <Input label="Телефон" type="tel" name="phone" defaultValue={client?.phone} maxLength={64} inputMode="tel" placeholder="+998 90 …"
-        pattern="[+0-9\s()\-]{5,}" title="Только цифры, «+», пробелы и дефисы" />
+        pattern="[+0-9\s\(\)\-]{5,}" title="Только цифры, «+», пробелы и дефисы" />
       <Input label="Источник" name="source" defaultValue={client?.source} maxLength={160} list={sourceList}
         placeholder="Instagram, 2GIS…" />
     </Row>

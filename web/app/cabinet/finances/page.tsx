@@ -25,11 +25,12 @@ import { weekdayText } from "../../../components/ui/day-groups";
 
 const monthNames = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
 const monthShort = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
-const seriesColor = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)", "var(--s5)", "var(--s6)"];
+// Порядок рядов: соседи далеко по оттенку и различимы при нарушениях цветового зрения (B-087).
+const seriesColor = ["var(--s1)", "var(--s3)", "var(--s5)", "var(--s2)", "var(--s4)", "var(--s6)"];
 const methodKeys = [
   { key: "card", label: "Карта", color: "var(--s1)" },
-  { key: "cash", label: "Наличные", color: "var(--s2)" },
-  { key: "transfer", label: "Перевод", color: "var(--s3)" },
+  { key: "cash", label: "Наличные", color: "var(--s3)" },
+  { key: "transfer", label: "Перевод", color: "var(--s5)" },
 ];
 
 const monthStart = (day: string, offset = 0) => {
@@ -155,7 +156,8 @@ async function FinancesPage({ searchParams }: { searchParams: Promise<Record<str
     <SeenFinances already={head.seen} />
     <PageHeader title="Финансы" subtitle={<>{rangeText(state, today)}{clientName && <> · {clientName}</>}</>} actions={actions} />
     {picker(state, cmp)}
-    <Suspense key={periodHref(state)} fallback={<Skeleton kind="finances" />}>
+    {/* Без key: при смене периода старые цифры стоят, пока не придут новые, — экран не мигает каркасом (P2, «менять на месте»). */}
+    <Suspense fallback={<Skeleton kind="finances" />}>
       {body(() => loadFinanceBody({ page, state, cmp, client: head.client, blank: head.blank, today }))}
     </Suspense>
   </div>;
@@ -267,6 +269,11 @@ async function loadFinanceBody({ page, state, cmp, client, blank, today }: { pag
   // Подпись сравнения стоит в строке периода (D-038); здесь — только когда сравнить не с чем.
   const compareEmpty = cmp && noCompare ? `Для сравнения с ${cmpText} нет данных` : null;
 
+  // Пустой кабинет (V-012, A-065, B-074): не пять плиток «0 сум», а одно пустое состояние с выходом.
+  if (data.blank) return <Empty icon="finance" title="Цифры появятся после первого приёма"
+    action={<ActionLink href="/cabinet" icon="today">Открыть «Сегодня»</ActionLink>}>
+    Закройте приём или примите платёж — касса, выручка, авансы и долги посчитаются сами.
+  </Empty>;
   return <>
     {empty && (data.blank ? <Banner tone="accent" icon="info">Цифры появятся после первого завершённого приёма или платежа.</Banner>
       : <Banner tone="accent" icon="info">За этот период движений нет. Выберите другой период или весь кабинет.</Banner>)}
@@ -301,7 +308,7 @@ async function loadFinanceBody({ page, state, cmp, client, blank, today }: { pag
               </p>}
               {perDay && sumDelta !== null && <p className="kpi-delta-sum" title="Суммы за отрезки разной длины сравнивать напрямую нельзя">
                 в сумме {sumDelta.text} · ≠ длина</p>}
-              <Sparkline values={kpi.series} color={kpi.color} label={`${kpi.label} по месяцам`} />
+              <Sparkline values={kpi.series} color={kpi.color} label={`${kpi.label} по месяцам`} partial />
             </dd>
           </div>;
         })}
@@ -409,7 +416,7 @@ async function loadFinanceBody({ page, state, cmp, client, blank, today }: { pag
                 <td>{item.reversal ? <Tag tone="outline">Отмена ошибки</Tag> : item.kind === "refund" ? <Tag tone="bad">Возврат</Tag> : <span className="pay-tag" data-method={item.method}><Tag>{paymentMethods[item.method]}</Tag></span>}</td>
                 <td className="r"><b className={item.kind === "refund" ? "money-neg" : undefined}>{money(item.kind === "refund" ? -BigInt(item.amount) : item.amount)}</b></td>
               </tr>])}</tbody>
-              <tfoot><tr><td colSpan={2}>Сумма этих {operations.length} {operations.length === 1 ? "операции" : "операций"}<small className="tfoot-note"> · итог периода — «Касса» выше</small></td>
+              <tfoot><tr><td colSpan={2}>{operations.length === 1 ? "Сумма этой операции" : `Сумма этих ${operations.length} ${operations.length % 10 === 1 && operations.length % 100 !== 11 ? "операции" : "операций"}`}<small className="tfoot-note"> · итог периода — «Касса» выше</small></td>
                 <td className="r"><b>{money(operations.reduce((all, item) => all + (item.kind === "refund" ? -BigInt(item.amount) : BigInt(item.amount)), BigInt(0)))}</b></td></tr></tfoot>
             </table>
           </div> : <div style={{ padding: "0 18px 18px" }}><Empty icon="table" title={page ? "На этой странице платежей нет." : "Платежей за период нет."} /></div>}

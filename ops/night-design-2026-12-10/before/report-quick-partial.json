@@ -1,0 +1,142 @@
+[
+ {
+  "key": "login",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1275
+ },
+ {
+  "key": "admin",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1632
+ },
+ {
+  "key": "ui-kit",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2720
+ },
+ {
+  "key": "login",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1057
+ },
+ {
+  "key": "today",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1651
+ },
+ {
+  "key": "today",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1614
+ },
+ {
+  "key": "admin",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1174
+ },
+ {
+  "key": "clients",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1570
+ },
+ {
+  "key": "clients",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1569
+ },
+ {
+  "key": "ui-kit",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2048
+ },
+ {
+  "key": "today",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1380
+ },
+ {
+  "key": "login",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1130
+ },
+ {
+  "key": "admin",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1261
+ },
+ {
+  "key": "clients",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1533
+ },
+ {
+  "key": "ui-kit",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2152
+ },
+ {
+  "key": "login",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1210
+ },
+ {
+  "key": "today",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1478
+ },
+ {
+  "key": "admin",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1259
+ },
+ {
+  "key": "clients",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1517
+ },
+ {
+  "key": "ui-kit",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2155
+ }
+]

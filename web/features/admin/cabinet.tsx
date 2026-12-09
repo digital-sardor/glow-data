@@ -40,7 +40,7 @@ export function CabinetScreen({ c, settings, editSubscription, grantPro }: {
           <KpiStrip
             label="Использование"
             items={[
-              { label: "Клиентки", value: c.clients },
+              { label: "Клиенты", value: c.clients },
               { label: "Приёмы за 30 дней", value: c.visits_30d },
               { label: "Фото", value: c.photos, note: bytes(c.storage_bytes) },
               { label: "Активность", value: day(c.last_active, true) },

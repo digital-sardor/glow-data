@@ -88,7 +88,7 @@ async function checkReport({ email, password }, _id, { data: cab }) {
     }
 
     // 3. Часть месяца — декады, половины и карточка гипотезы.
-    await page.getByRole("tab", { name: "Полмесяца" }).click();
+    await page.getByRole("tab", { name: "Дни месяца" }).click();
     const partPanel = page.locator("#panel-month-part");
     await partPanel.getByRole("button", { name: "Таблица" }).click();
     for (const row of decades) {

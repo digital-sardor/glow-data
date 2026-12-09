@@ -31,7 +31,7 @@
   gap: var(--s-3);
 }
 [data-medical] {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   min-width: 0;
 }
 @media (min-width: 700px) {
@@ -120,7 +120,7 @@
   width: 100%;
   height: clamp(calc(var(--s-24) * 2), 56dvh, 75dvh);
   object-fit: contain;
-  background: var(--surface-2);
+  background: transparent;
   border-radius: var(--r-md);
 }
 @media (max-width: 699px) {

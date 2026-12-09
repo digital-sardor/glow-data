@@ -164,7 +164,8 @@ export function LineChart({ labels, series, height = 240, unit: unitForms = "м�
   const lastIndex = main.values.reduce<number>((last, value, index) => value === null ? last : index, -1);
 
   return <div className="chart">
-    <Legend items={series.map(item => ({ label: item.label, color: item.color, kind: item.dashed ? "dashed" : "line" }))} />
+    {/* Один ряд — имя уже в заголовке, легенда не нужна (dataviz, V-026). */}
+    {series.length > 1 && <Legend items={series.map(item => ({ label: item.label, color: item.color, kind: item.dashed ? "dashed" : "line" }))} />}
     <div className="chart-stage chart-lines" ref={ref} data-hover={hover !== null ? "" : undefined} {...chartKeys(count, hover, setHover)}>
       <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={caption}
         onPointerMove={move} onPointerDown={move} onPointerLeave={event => event.pointerType === "mouse" && setHover(null)}>
@@ -181,10 +182,10 @@ export function LineChart({ labels, series, height = 240, unit: unitForms = "м�
           const points = item.values.map((value, index) => value === null ? null : [x(index), y(value)] as Pt).filter((point): point is Pt => point !== null);
           const cut = partialLast && item === main && points.length > 2 && item.values.at(-1) !== null && item.values.at(-1) !== undefined;
           const path = monotonePath(cut ? points.slice(0, -1) : points);
-          const full = cut ? monotonePath(points) : path;
           return <g key={index}>
+            {/* Заливка — только под полными периодами: неполный хвост не рисует «обвал» (A-090, B-039). */}
             {item.area && points.length > 1 && <path className="chart-area draw-fade" fill={`url(#${gradient})`}
-              d={`${full}L${points.at(-1)![0]},${y(0)}L${points[0][0]},${y(0)}Z`} />}
+              d={`${path}L${(cut ? points.at(-2)! : points.at(-1)!)[0]},${y(0)}L${points[0][0]},${y(0)}Z`} />}
             <path className={item.dashed ? "chart-line-prev" : "chart-line draw-line"} pathLength={item.dashed ? undefined : 1}
               stroke={item.dashed ? undefined : item.color} d={path} />
             {cut && <path className="chart-line-partial" stroke={item.dashed ? "var(--ink-3)" : item.color}
@@ -242,13 +243,13 @@ export function StackedBars({ columns, keys, height = 240, caption }: {
   return <div className="chart">
     <div className="chart-legend-row">
       <ToggleLegend items={allKeys} hidden={hidden} onChange={setHidden} />
-      {negMax > 0 && <Legend items={[{ label: "Возвраты", color: "var(--bad)" }]} />}
+      {negMax > 0 && <Legend items={[{ label: "Возвраты", color: "var(--s-other)" }]} />}
     </div>
     <div className="chart-stage" ref={ref} data-hover={hover !== null ? "" : undefined} {...chartKeys(columns.length, hover, setHover)}>
       <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={caption}
         onPointerLeave={event => event.pointerType === "mouse" && setHover(null)}>
         <defs><pattern id={pattern} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <rect width="6" height="6" fill="var(--bad-soft)" /><rect width="3" height="6" fill="var(--bad)" />
+          <rect width="6" height="6" fill="var(--surface-3)" /><rect width="3" height="6" fill="var(--s-other)" />
         </pattern>
           {keys.map(key => <linearGradient key={key.key} id={`${pattern}-${key.key}`} x1="0" x2="0" y1="0" y2="1">
             <stop offset="0" stopColor={key.color} />
@@ -268,7 +269,8 @@ export function StackedBars({ columns, keys, height = 240, caption }: {
           const cx = pad.l + slot * index + (slot - bar) / 2;
           return <g key={index} className={column.partial ? "chart-bar is-partial" : "chart-bar"} data-active={hover === index ? "" : undefined} data-recent={recent ? "" : undefined}
             onPointerEnter={() => setHover(index)} onPointerDown={() => setHover(index)}>
-            <rect x={pad.l + slot * index} y={pad.t} width={slot} height={height - pad.t - pad.b} fill={recent ? "var(--accent-soft)" : "transparent"} rx={4} />
+            {/* Полоса-мишень для наведения; не красится: голубой фон читался как данные (B-030). */}
+            <rect x={pad.l + slot * index} y={pad.t} width={slot} height={height - pad.t - pad.b} fill="transparent" rx={4} />
             {parts.map((key, part) => {
               const h = y(column.parts[key.key] ?? 0);
               top -= h;
@@ -282,7 +284,7 @@ export function StackedBars({ columns, keys, height = 240, caption }: {
                 : <rect key={key.key} className="draw-bar" x={cx} y={top} width={bar} height={drawHeight} fill={fill} />;
             })}
             {totals[index] > 0 && hover === null && (slot >= 58 || index === best || recent) &&
-              <text className="chart-last" x={Math.min(width - 5, cx + bar / 2)} y={zero - y(totals[index]) - 6} textAnchor={recent && slot < 58 ? "end" : "middle"}>
+              <text className="chart-last" x={recent ? Math.min(width - 2, pad.l + slot * (index + 1)) : cx + bar / 2} y={zero - y(totals[index]) - 6} textAnchor={recent ? "end" : "middle"}>
                 {mln(totals[index])}{column.partial && slot >= 58 ? " · идёт" : ""}
               </text>}
             {(column.negative ?? 0) > 0 && <rect className="draw-bar-neg" x={cx} y={zero + 2} width={bar}
@@ -293,7 +295,7 @@ export function StackedBars({ columns, keys, height = 240, caption }: {
       </svg>
       {hover !== null && <Tip x={pad.l + slot * hover + slot / 2} y={zero - y(totals[hover])} width={width} title={columns[hover].full}
         rows={[...keys.map(key => ({ label: key.label, color: key.color, value: sum(columns[hover].parts[key.key] ?? 0) })),
-          ...((columns[hover].negative ?? 0) > 0 ? [{ label: "Возвраты", color: "var(--bad)", value: sum(-(columns[hover].negative ?? 0)) }] : []),
+          ...((columns[hover].negative ?? 0) > 0 ? [{ label: "Возвраты", color: "var(--s-other)", value: sum(-(columns[hover].negative ?? 0)) }] : []),
           { label: "Касса", value: sum(totals[hover] - (columns[hover].negative ?? 0)) }]} />}
     </div>
     {slot < 58 && columns.some(column => column.partial) && <p className="chart-month-note">* Месяц идёт</p>}
@@ -301,7 +303,7 @@ export function StackedBars({ columns, keys, height = 240, caption }: {
 }
 
 /** Мини-график для плитки: без осей, точка на последнем значении. */
-export function Sparkline({ values, color = "var(--s1)", label }: { values: number[]; color?: string; label: string }) {
+export function Sparkline({ values, color = "var(--s1)", label, partial = false }: { values: number[]; color?: string; label: string; partial?: boolean }) {
   // Рисуем в настоящих пикселях: без растяжения линия не рвётся, а точка остаётся кругом.
   const [ref, width] = useWidth(160, 60);
   const height = 34;
@@ -311,15 +313,23 @@ export function Sparkline({ values, color = "var(--s1)", label }: { values: numb
   const x = (index: number) => 3 + (index / (values.length - 1)) * (width - 8);
   const y = (value: number) => 4 + (1 - (value - min) / (max - min || 1)) * (height - 8);
   const points = values.map((value, index) => [x(index), y(value)] as Pt);
-  const path = monotonePath(points);
+  // Неполный последний период (текущий месяц) не рисуем: хвост вниз читался как обвал (B-027, V-009).
+  // Линия кончается последним полным периодом; сам текущий период — в числе плитки.
+  const cut = partial && points.length > 2;
+  const shown = cut ? values.slice(0, -1) : values;
+  const sx = (index: number) => 3 + (index / (shown.length - 1)) * (width - 8);
+  const sMax = Math.max(...shown), sMin = Math.min(0, ...shown);
+  const sy = (value: number) => 4 + (1 - (value - sMin) / (sMax - sMin || 1)) * (height - 8);
+  const drawn = cut ? shown.map((value, index) => [sx(index), sy(value)] as Pt) : points;
+  const path = monotonePath(drawn);
   return <div ref={ref} className="spark-box">
     <svg className="spark" viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={label}>
       <defs><linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
         <stop offset="0" stopColor={color} stopOpacity="0.18" /><stop offset="1" stopColor={color} stopOpacity="0" />
       </linearGradient></defs>
-      <path className="draw-fade" d={`${path}L${points.at(-1)![0]},${height}L${points[0][0]},${height}Z`} fill={`url(#${gradient})`} />
+      <path className="draw-fade" d={`${path}L${drawn.at(-1)![0]},${height}L${drawn[0][0]},${height}Z`} fill={`url(#${gradient})`} />
       <path className="draw-line" pathLength={1} d={path} fill="none" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx={points.at(-1)![0]} cy={points.at(-1)![1]} r={2.6} fill={color} />
+      <circle cx={drawn.at(-1)![0]} cy={drawn.at(-1)![1]} r={2.6} fill={color} />
     </svg>
   </div>;
 }

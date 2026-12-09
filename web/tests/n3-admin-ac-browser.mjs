@@ -31,8 +31,10 @@ await isolatedPanel(async fixture => {
     assert.equal((await report("overview")).goals.cabinet_goal, 12);
     await page.getByRole("button", { name: "Найти: кабинет, лид или оплата", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Поиск и действия" });
-    await dialog.getByRole("searchbox").fill("studio-ac");
-    await dialog.getByRole("button", { name: "Найти в панели" }).click();
+    // Палитра ⌘K: первой строкой — поиск по панели, Enter открывает результаты.
+    await dialog.getByRole("combobox").fill("studio-ac");
+    await dialog.getByRole("option", { name: /Найти «studio-ac»/ }).waitFor();
+    await dialog.getByRole("combobox").press("Enter");
     await page.waitForURL("**/admin/search?q=studio-ac");
     await page.getByText("studio-ac@example.test", { exact: true }).waitFor();
 

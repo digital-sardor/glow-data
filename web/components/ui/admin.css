@@ -2,32 +2,29 @@
    Отличие от кабинета: тёмная колонка разделов (в тёмной теме — синяя), подпись «Панель сервиса», плотнее таблицы. */
 
 /* ---------- оболочка ---------- */
+/* Чистовик (B-075, A-104): панель разделов — та же бумага, что у кабинета, с линией справа.
+   Тёмная плита в светлой теме и синяя в тёмной делали админку отдельным продуктом и спорили с D-020. */
 .adm {
-  --rail-bg: var(--tip-bg); --rail-ink: var(--tip-ink); --rail-ink-2: var(--tip-ink-2); --rail-line: var(--tip-line);
-  --rail-hover: color-mix(in srgb, var(--tip-ink) 8%, transparent);
-  --rail-current: color-mix(in srgb, var(--tip-ink) 13%, transparent);
-  --rail-mark: var(--seq-3);
+  --rail-bg: var(--surface); --rail-ink: var(--ink); --rail-ink-2: var(--ink-3); --rail-line: var(--line);
+  --rail-hover: var(--wash-hover);
+  --rail-current: var(--accent-soft);
+  --rail-mark: var(--accent-ink);
   min-height: 100dvh; background: var(--bg); color: var(--ink);
   padding-bottom: calc(72px + env(safe-area-inset-bottom));
 }
-.adm[data-theme="dark"], [data-theme="dark"] .adm {
-  --rail-bg: var(--accent-soft); --rail-ink: var(--ink); --rail-ink-2: var(--ink-2); --rail-line: var(--accent-soft-2);
-  --rail-hover: color-mix(in srgb, var(--ink) 7%, transparent);
-  --rail-current: var(--accent-soft-2);
-  --rail-mark: var(--accent-ink);
-}
+
 .adm-brand { display: inline-flex; align-items: center; gap: 10px; min-width: 0; color: var(--rail-ink); }
 .adm-mark {
-  width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; flex: none;
+  width: 32px; height: 32px; border-radius: var(--r-sm); display: grid; place-items: center; flex: none;
   border: 1.5px solid var(--rail-mark); color: var(--rail-mark);
-  font-size: 0.75rem; font-weight: 800; letter-spacing: -0.04em;
+  font-size: 0.75rem; font-weight: 800; letter-spacing: -0.035em;
 }
 .adm-brand-text { display: grid; gap: 1px; line-height: 1.3; }
-.adm-brand-text b { font-size: 0.9375rem; font-weight: 750; letter-spacing: -0.03em; }
+.adm-brand-text b { font-size: 0.9375rem; font-weight: 700; letter-spacing: -0.02em; }
 .adm-brand-text small { font-size: var(--t-xs); font-weight: 600; color: var(--rail-ink-2); }
 .adm-avatar {
   width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; flex: none;
-  background: var(--rail-current); color: var(--rail-ink); font-size: var(--t-sm); font-weight: 750;
+  background: var(--rail-current); color: var(--rail-ink); font-size: var(--t-sm); font-weight: 700;
 }
 
 /* телефон: тёмная полоса сверху и снизу */
@@ -57,7 +54,7 @@
   transition: color var(--d-fast) var(--e-out), background-color var(--d-fast) var(--e-out), transform var(--d-press) var(--e-out);
 }
 .adm-link svg { width: 20px; height: 20px; flex: none; }
-.adm-link:active { transform: scale(0.97); }
+.adm-link:active { transform: scale(var(--press)); }
 .adm-link[aria-current="page"] { color: var(--rail-ink); background: var(--rail-current); --i-fill: currentColor; }
 .adm-link:focus-visible { outline: var(--ring-focus) solid var(--rail-mark); outline-offset: 2px; }
 .adm-link-bar {
@@ -70,7 +67,7 @@
 .adm-count {
   display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; margin-left: auto;
   border-radius: var(--r-pill); background: var(--rail-current); color: var(--rail-ink);
-  font-size: var(--t-micro); font-weight: 750; font-variant-numeric: tabular-nums;
+  font-size: var(--t-micro); font-weight: 700; font-variant-numeric: tabular-nums;
 }
 .adm-count[data-tone="accent"] { background: var(--accent); color: var(--on-accent); }
 .adm-count[data-tone="bad"] { background: var(--bad); color: var(--surface); }
@@ -84,7 +81,6 @@
   animation: adm-pop var(--d-base) var(--e-out);
 }
 .adm-more-panel ul { display: grid; gap: 2px; }
-.adm-link-more { min-height: var(--h-touch); padding: 0 12px; font-size: var(--t-body); }
 .adm-more-foot { border-top: 1px solid var(--rail-line); padding-top: 8px; }
 @keyframes adm-pop { from { opacity: 0; transform: translateY(6px) scale(0.98); } }
 
@@ -94,7 +90,7 @@
   .adm-rail {
     position: fixed; inset: 0 auto 0 0; z-index: var(--z-rail); width: 248px;
     display: flex; flex-direction: column; gap: 24px; padding: 22px 14px 16px;
-    background: var(--rail-bg); color: var(--rail-ink); overflow-y: auto;
+    background: var(--rail-bg); color: var(--rail-ink); overflow-y: auto; border-right: 1px solid var(--rail-line);
   }
   .adm-rail > .adm-brand { padding: 0 8px; }
   .adm-list { display: grid; gap: 2px; }
@@ -119,7 +115,7 @@
 .kpi-strip > div, .kpi-strip > a { display: grid; align-content: start; gap: 4px; min-width: 0; padding: 14px 16px; background: var(--surface); }
 .kpi-strip dt { font-size: var(--t-xs); font-weight: 650; color: var(--ink-2); }
 .kpi-strip dd { margin: 0; display: grid; gap: 2px; }
-.kpi-strip .strip-value { font-size: var(--t-num-md); font-weight: 720; letter-spacing: -0.04em; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.kpi-strip .strip-value { font-size: var(--t-num-md); font-weight: 700; letter-spacing: -0.035em; line-height: 1.15; font-variant-numeric: tabular-nums; }
 .kpi-strip .strip-value .unit { font-size: 0.65em; font-weight: 600; color: var(--ink-3); letter-spacing: 0; }
 .kpi-strip .strip-note { font-size: var(--t-xs); font-weight: 600; color: var(--ink-3); }
 .kpi-strip .strip-note[data-tone="good"] { color: var(--good); }
@@ -137,7 +133,7 @@
 .money-head { display: grid; gap: 4px; }
 .money-head dt { font-size: var(--t-sm); font-weight: 650; color: var(--ink-2); }
 .money-head dd { margin: 0; }
-.money-big { font-size: var(--t-num-lg); font-weight: 750; letter-spacing: -0.045em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.money-big { font-size: var(--t-num-lg); font-weight: 700; letter-spacing: -0.035em; line-height: 1.1; font-variant-numeric: tabular-nums; }
 .money-big .unit { font-size: 0.55em; font-weight: 600; color: var(--ink-3); letter-spacing: 0; }
 .money-line { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: var(--t-sm); font-weight: 600; color: var(--ink-3); }
 .money-line b { color: var(--ink); font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -147,7 +143,7 @@
 .funnel li { display: grid; gap: 6px; }
 .funnel-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: var(--t-sm); font-weight: 650; }
 .funnel-head span:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink-2); }
-.funnel-head b { color: var(--ink); font-weight: 750; }
+.funnel-head b { color: var(--ink); font-weight: 700; }
 .funnel-bar { height: 10px; border-radius: var(--r-pill); background: var(--surface-3); overflow: hidden; }
 .funnel-bar i { display: block; height: 100%; border-radius: inherit; background: var(--s1); transform-origin: left; animation: adm-grow var(--d-draw) var(--e-out) backwards; }
 .funnel-drop { font-size: var(--t-xs); font-weight: 600; color: var(--ink-3); }
@@ -183,7 +179,7 @@
 .feed { display: grid; }
 .feed li { display: grid; grid-template-columns: 32px minmax(0, 1fr); gap: 12px; padding: 10px 0; }
 .feed li + li { border-top: 1px solid var(--line-soft); }
-.feed-mark { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-2); color: var(--ink-2); }
+.feed-mark { width: 32px; height: 32px; border-radius: var(--r-btn-sm); display: grid; place-items: center; background: var(--surface-2); color: var(--ink-2); }
 .feed-mark svg { width: 16px; height: 16px; }
 .feed li[data-tone="good"] .feed-mark { background: var(--good-soft); color: var(--good); }
 .feed li[data-tone="accent"] .feed-mark { background: var(--accent-soft); color: var(--accent-ink); }
@@ -213,8 +209,8 @@
 .board-col-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 2px 4px 4px; font-size: var(--t-sm); font-weight: 700; }
 .board-card { display: grid; gap: 6px; padding: 12px; border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); min-width: 0; }
 a.board-card { color: inherit; text-decoration: none; transition: border-color var(--d-fast) var(--e-out), transform var(--d-press) var(--e-out); }
-a.board-card:active { transform: scale(0.98); }
-.board-card h3 { font-size: var(--t-sm); font-weight: 700; letter-spacing: -0.01em; }
+a.board-card:active { transform: scale(var(--press)); }
+.board-card h3 { font-size: var(--t-sm); font-weight: 700; letter-spacing: -0.006em; }
 .board-card p { font-size: var(--t-xs); font-weight: 600; color: var(--ink-3); text-wrap: pretty; }
 .board-next { display: flex; align-items: center; gap: 6px; font-size: var(--t-xs); font-weight: 650; color: var(--ink-2); }
 .board-next svg { width: 14px; height: 14px; flex: none; }
@@ -238,8 +234,8 @@ a.board-card:active { transform: scale(0.98); }
 .dt-cards { display: grid; }
 .dt-cards > li + li { border-top: 1px solid var(--line-soft); }
 .dt-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; padding: 14px 16px; color: inherit; text-decoration: none; }
-.dt-card-title { font-weight: 700; font-size: var(--t-body); letter-spacing: -0.012em; }
-.dt-card-sub { grid-column: 1; font-size: var(--t-sm); font-weight: 550; color: var(--ink-3); }
+.dt-card-title { font-weight: 700; font-size: var(--t-body); letter-spacing: -0.006em; }
+.dt-card-sub { grid-column: 1; font-size: var(--t-sm); font-weight: 500; color: var(--ink-3); }
 .dt-card-end { grid-row: 1 / span 2; grid-column: 2; display: grid; justify-items: end; align-content: center; gap: 4px; }
 .dt-card-facts { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 4px; font-size: var(--t-xs); font-weight: 600; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 @container page (min-width: 900px) {
@@ -309,7 +305,7 @@ a.board-card:active { transform: scale(0.98); }
 .shares-label .tag { flex: none; }
 .board-more { display: flex; align-items: center; min-height: 36px; padding: 0 4px; font-size: var(--t-xs); font-weight: 650; color: var(--ink-3); text-decoration: none; }
 a.board-more { color: var(--accent-ink); }
-.board-card p { overflow-wrap: anywhere; }
+.board-card p { overflow-wrap: break-word; }
 
 /* ---------- круг 1 критиков ---------- */
 /* Действие внутри строки списка (разобрать сообщение, исправить оплату) — тихая ссылка по ширине текста, а не плашка во всю строку.
@@ -322,7 +318,7 @@ a.board-more { color: var(--accent-ink); }
 /* Отличие от кабинета на ноутбуке: кроме тёмной колонки — тонкая линия акцента по верху рабочей области. */
 @media (min-width: 1000px) {
   .adm-main { position: relative; }
-  .adm::before { content: ""; position: fixed; z-index: var(--z-header); inset: 0 0 auto 248px; height: 3px; background: var(--accent); pointer-events: none; }
+
 }
 /* Доска на телефоне: одна стадия на экран, листается вбок; край следующей виден (стопкой стадий страница уходила на 3 экрана). */
 @container page (max-width: 639px) {
@@ -351,11 +347,11 @@ a.board-more { color: var(--accent-ink); }
    Многоточием не режем (правило стража раскладки), кроме подписи владельца в колонке: полный адрес — во всплывающей подсказке. */
 .adm-me > span:last-child { min-width: 0; }
 .adm-me b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dt-card-title, .dt-card-sub, .feed-when { overflow-wrap: anywhere; }
+.dt-card-title, .dt-card-sub, .feed-when { overflow-wrap: break-word; }
 .dt-card-sub { min-width: 0; }
 .dt-card-facts > :not(:first-child) { color: var(--ink-3); }
 @container page (min-width: 900px) {
-  .dt-table .dt-link small { max-width: 34ch; white-space: normal; overflow-wrap: anywhere; }
+  .dt-table .dt-link small { max-width: 34ch; white-space: normal; overflow-wrap: break-word; }
 }
 .feed li > div { min-width: 0; }
 /* Наборы таблицы на телефоне: правый край гаснет — видно, что лента листается дальше. */
@@ -382,7 +378,7 @@ a.board-more { color: var(--accent-ink); }
 /* Цель и лимит: подпись, шкала, отметка темпа. */
 .goal, .meter { display: grid; gap: 8px; }
 .goal-head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); }
-.goal-head b { font-size: var(--t-body); font-weight: 750; color: var(--ink); font-variant-numeric: tabular-nums; }
+.goal-head b { font-size: var(--t-body); font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; }
 .goal-head > span:last-child { font-variant-numeric: tabular-nums; }
 .goal-bar { position: relative; height: 10px; border-radius: 999px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-soft); }
 .goal-bar > i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--s1); }
@@ -394,10 +390,10 @@ a.board-more { color: var(--accent-ink); }
 .goals { display: grid; gap: 20px; }
 
 /* Утренняя сводка: спокойный абзац без рамки-тревоги. */
-.brief { display: grid; gap: 6px; padding: 18px 20px; border-radius: var(--r-lg); background: var(--surface-2); border: 1px solid var(--line-soft); }
+.brief { display: grid; gap: 6px; padding: 2px 0 4px; }
 .brief-when { font-size: var(--t-xs); font-weight: 700; color: var(--ink-3); }
-.brief-text { font-size: var(--t-body); font-weight: 550; line-height: 1.55; color: var(--ink); text-wrap: pretty; max-width: 80ch; }
-.brief-text b { font-weight: 750; }
+.brief-text { font-size: var(--t-body); font-weight: 500; line-height: 1.55; color: var(--ink); text-wrap: pretty; max-width: 80ch; }
+.brief-text b { font-weight: 700; }
 
 /* Готовый текст для косметолога: как сообщение в мессенджере. */
 .tpl { display: grid; gap: 10px; }
@@ -405,7 +401,7 @@ a.board-more { color: var(--accent-ink); }
 .tpl-head { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; font-size: var(--t-sm); }
 .tpl-head b { font-weight: 700; }
 .tpl-head span { font-size: var(--t-xs); font-weight: 600; color: var(--ink-3); }
-.tpl-text { padding: 12px 14px; border-radius: 4px 14px 14px 14px; background: var(--accent-soft); color: var(--ink); font-size: var(--t-sm); font-weight: 550; line-height: 1.5; white-space: pre-line; max-width: 62ch; }
+.tpl-text { padding: 12px 14px; border-radius: 4px 14px 14px 14px; background: var(--accent-soft); color: var(--ink); font-size: var(--t-sm); font-weight: 500; line-height: 1.5; white-space: pre-line; max-width: 62ch; }
 
 /* Причины оценки. */
 .reasons { display: grid; gap: 8px; }
@@ -425,7 +421,7 @@ a.board-more { color: var(--accent-ink); }
 
 /* Выбор строк и действия над несколькими. */
 /* Галочка: видимый квадрат 20px, а область нажатия 32px мышью и 44px пальцем. */
-.dt-check { appearance: none; display: grid; place-items: center; width: 32px; height: 32px; margin: 0; border-radius: 10px; background: none; cursor: pointer; }
+.dt-check { appearance: none; display: grid; place-items: center; width: 32px; height: 32px; margin: 0; border-radius: var(--r-btn-sm); background: none; cursor: pointer; }
 .dt-check::before { content: ""; width: 20px; height: 20px; box-sizing: border-box; border-radius: 6px; border: 1.5px solid var(--line-strong); background: var(--surface) center / 14px no-repeat; transition: background-color var(--d-fast) var(--e-out), border-color var(--d-fast) var(--e-out); }
 .dt-check:checked::before { border-color: var(--accent); background-color: var(--accent);
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5'/%3E%3C/svg%3E"); }
@@ -443,7 +439,7 @@ a.board-more { color: var(--accent-ink); }
 /* Счёт на оплату: страница для печати. */
 .invoice { display: grid; gap: 24px; max-width: 760px; padding: 32px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
 .invoice-head { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.invoice-head h2 { font-size: var(--t-h2); font-weight: 750; letter-spacing: -0.02em; }
+.invoice-head h2 { font-size: var(--t-h2); font-weight: 700; letter-spacing: -0.02em; }
 .invoice-parties { display: grid; gap: 16px; }
 @container page (min-width: 640px) { .invoice-parties { grid-template-columns: 1fr 1fr; } }
 .invoice-parties h3 { font-size: var(--t-xs); font-weight: 700; color: var(--ink-3); margin-bottom: 4px; }
@@ -452,7 +448,7 @@ a.board-more { color: var(--accent-ink); }
 .invoice th, .invoice td { padding: 10px 0; border-bottom: 1px solid var(--line-soft); text-align: left; }
 .invoice th { font-size: var(--t-xs); color: var(--ink-3); font-weight: 700; }
 .invoice td:last-child, .invoice th:last-child { text-align: right; font-variant-numeric: tabular-nums; }
-.invoice tfoot td { border-bottom: 0; font-size: var(--t-body); font-weight: 750; }
+.invoice tfoot td { border-bottom: 0; font-size: var(--t-body); font-weight: 700; }
 .invoice-foot { font-size: var(--t-xs); font-weight: 600; color: var(--ink-3); }
 @media print {
   .adm-rail, .adm-top, .adm-bar, .page-head .row, .no-print { display: none !important; }
@@ -544,3 +540,6 @@ a.board-more { color: var(--accent-ink); }
   /* Сумма слева, кнопка «Оплачено» у правого края. */
   .adm .list .lrow:has(> .lrow-end .btn) > .lrow-end > .row { width: 100%; justify-content: space-between; }
 }
+
+.adm-top { border-bottom: 1px solid var(--rail-line); }
+.adm-link[aria-current="page"] { color: var(--accent-ink); }

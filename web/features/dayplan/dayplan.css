@@ -3,7 +3,7 @@
 }
 .dayplan {
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 @container page (min-width: 900px) {

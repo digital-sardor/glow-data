@@ -227,6 +227,10 @@ try {
   const other = await (await mobileContext(browser)).newPage();
   other.on("pageerror", error => errors.push(error.message));
   await authenticate(other, users[1]);
+  // Своя клиентка второго кабинета: пустая база показывает одно пустое состояние без фильтров (Чистовик, V-011),
+  // а здесь проверяется именно лист фильтров — в нём не должно быть меток первого кабинета.
+  query(`begin; select set_config('glow.cabinet_id', (select cabinet_id::text from glow.accounts where email = '${users[1].email}'), true) \\g /dev/null
+    set local role glow_app; insert into glow.clients (name) values ('Своя клиентка Б'); commit;`);
   const missing = await openTestPage(other, `/cabinet/clients/${clientA}`);
   assert.equal(missing.status(), 404, "чужая карточка — не найдено");
   await openTestPage(other, "/cabinet/clients");
