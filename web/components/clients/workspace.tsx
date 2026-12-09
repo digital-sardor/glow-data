@@ -394,7 +394,7 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
 
   // Пустая база (V-011, A-026, A-027): без плиток, поиска и чипов — одно пустое состояние со своим действием.
   if (clients.length === 0) return <div className="cl-root">
-    <Empty icon="clients" title="Пока никого." action={<a className="btn" href="#new-client"><Icon name="plus" />Новый клиент</a>}>
+    <Empty icon="clients" title="Пока никого." action={<a className="btn" href="#new-client"><Icon name="plus" />Добавить клиента</a>}>
       Добавьте первого клиента или запишите его на «Сегодня» — карточка создастся сама.
     </Empty>
   </div>;
