@@ -170,3 +170,11 @@
 .stock-tools > details > summary { min-height: 64px; }
 .stock-tools > details > summary > .icon:first-child { color: var(--accent-ink); }
 .stock-tools #stock2-batchReactions:not([open]) { border-color: transparent; background: transparent; }
+/* Чистовик (A-068, A-069): на телефоне инструменты склада — строками во всю ширину, слова не рвутся. */
+@container page (max-width: 699px) {
+  .stock-tools { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .stock-tools > details > summary { min-height: 52px; }
+}
+.stock-tools > details > summary span { overflow-wrap: normal; hyphens: auto; -webkit-hyphens: auto; }
+/* «Заканчивается» говорится один раз — меткой и полосой; число остатка обычными чернилами (B-069). */
+.st-card-nums > :first-child { color: var(--ink); }

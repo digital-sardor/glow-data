@@ -98,7 +98,7 @@ export async function GrowthPage({ params }: { params: Promise<{ section?: strin
     ] : []),
   ];
   return <div className="page growth-page">
-    <PageHeader actions={search} title="Инструменты кабинета" back="/cabinet/settings" backLabel="Настройки" />
+    <PageHeader actions={search} title="Инструменты" back="/cabinet/settings" backLabel="Настройки" />
     <nav className="card card-flush growth-menu" aria-label="Инструменты кабинета">
       <ul>{tools.map(tool => <li key={tool.href}>
         <a href={tool.href} className="growth-menu-row">

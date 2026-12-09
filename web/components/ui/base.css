@@ -1855,3 +1855,32 @@ html body .chip[role="radio"][aria-checked="true"]::before {
 /* Плитки показателей (B-028, B-029): без декоративных точек, сравнение — всегда капсулой. */
 .kpi dt .kpi-dot { display: none; }
 .kpi .kpi-delta:not([data-good="true"], [data-good="false"]) { width: fit-content; padding: 2px 7px; border-radius: var(--r-pill); background: var(--surface-2); color: var(--ink-2); }
+
+/* ---------- Главная для гостя (Чистовик) ---------- */
+.landing { gap: 40px; align-content: center; grid-template-columns: minmax(0, 440px); justify-content: center; }
+.landing-copy { display: grid; gap: 16px; }
+.landing h1 { font-size: clamp(1.875rem, 1.3rem + 2.4vw, 2.75rem); font-weight: 700; letter-spacing: var(--tr-display); line-height: 1.08; text-wrap: balance; }
+.landing-lead { color: var(--ink-2); font-size: 1.0625rem; line-height: 1.55; text-wrap: pretty; max-width: 46ch; }
+.landing-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+.landing-actions .btn { width: 100%; }
+.landing-note { color: var(--ink-3); font-size: var(--t-sm); }
+.landing-glimpse { margin: 0; display: grid; gap: 10px; justify-items: center; }
+.landing-glimpse figcaption { color: var(--ink-3); font-size: var(--t-sm); text-align: center; }
+.lg-card { width: 100%; max-width: 380px; display: grid; gap: 14px; padding: 18px; border: 1px solid var(--line); border-radius: var(--r-xl); background: var(--surface); box-shadow: var(--shadow-2); }
+.lg-head { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.lg-head b { display: block; font-size: var(--t-body); font-weight: 650; }
+.lg-head small { color: var(--ink-3); font-size: var(--t-sm); }
+.lg-avatar { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-ink); font-weight: 650; }
+.lg-rows { display: grid; }
+.lg-rows li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line-soft); font-size: var(--t-sm); }
+.lg-rows li span { color: var(--ink-3); }
+.lg-rows li b { font-weight: 600; text-align: right; }
+.lg-card i { font-style: normal; color: var(--ink-3); font-size: 0.78em; font-weight: 500; }
+.lg-total { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
+.lg-total span { font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); }
+.lg-total b { font-size: 1.5rem; font-weight: 700; letter-spacing: var(--tr-display); color: var(--accent-ink); }
+.lg-button { display: grid; place-items: center; min-height: 48px; border-radius: var(--r-md); background: var(--accent); color: var(--on-accent); font-weight: 650; box-shadow: var(--shadow-btn); }
+@media (min-width: 900px) {
+  .landing { grid-template-columns: minmax(0, 460px) minmax(0, 400px); gap: 72px; }
+  .landing-glimpse { justify-items: stretch; }
+}
