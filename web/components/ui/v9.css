@@ -617,7 +617,7 @@
 @container slot (max-width: 96px) {
   .wk-slot .wk-item { padding: 4px 6px; }
   .wk-slot .wk-item .wk-item-time, .wk-slot .wk-item .wk-item-main small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  .wk-slot .wk-item .wk-item-main b { overflow-wrap: anywhere; hyphens: auto; }
+  .wk-slot .wk-item .wk-item-main b { overflow-wrap: break-word; hyphens: auto; }
 }
 /* Месяц: вся клетка — ссылка на день; высота клетки — цель нажатия. На телефоне сетка выходит к краям карточки, чтобы клетка была от 44 px. */
 .ml-day:has(> .ml-link) { padding: 0; }
@@ -840,7 +840,7 @@ html body .health-line { background: var(--warn-soft); border-radius: var(--r-md
 .passport-choice {
   padding: 9px 10px; min-height: 48px; display: flex; gap: 8px; align-items: center; text-align: left;
   border: 1px solid var(--line); color: var(--ink); background: var(--surface);
-  border-radius: var(--r-md); font: inherit; cursor: pointer; overflow-wrap: anywhere;
+  border-radius: var(--r-md); font: inherit; cursor: pointer; overflow-wrap: break-word;
 }
 .passport-choice > .icon { flex: none; color: var(--accent-ink); }
 .passport-choice span { display: grid; }

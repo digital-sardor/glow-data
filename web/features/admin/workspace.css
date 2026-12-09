@@ -18,10 +18,10 @@
 }
 .adm .adm-me {
   min-width: 0;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .adm .adm-main {
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .adm .dt-table td:first-child {
   white-space: normal;
@@ -42,7 +42,7 @@
 }
 .adm .admin-text {
   white-space: pre-wrap;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   max-width: 72ch; /* текст письма читается строкой разумной длины, а не во всю ширину экрана */
 }
 .adm .admin-table {
@@ -177,7 +177,7 @@
   display: block;
   width: fit-content;
   max-width: 100%;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
   user-select: all;
 }
 

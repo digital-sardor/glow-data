@@ -89,7 +89,7 @@ export async function TodayPlan({ date, view }: { date: string; view?: string })
             aside={<ActionLink href={`/cabinet/clients/${current.clientId}`}>Карта клиента</ActionLink>}
           />
         ) : overdue ? <AlertRow tone="warn" icon="clock" title="Есть незакрытые приёмы"
-            action={<ActionLink href={appointmentUrl(overdue.id)} size="sm">Закрыть приём</ActionLink>}>
+            action={<ActionLink href={appointmentUrl(overdue.id)} variant="primary" size="sm">Закрыть приём</ActionLink>}>
             {overdue.time} · {overdue.name}
           </AlertRow>
           : <AlertRow icon="today" title={plan.hasVisits ? "Новых приёмов сегодня больше нет" : "Свободный день"}

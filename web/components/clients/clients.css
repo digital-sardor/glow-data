@@ -452,7 +452,7 @@
 .cl-props > div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; padding: 8px 0; border-top: 1px solid var(--line-soft); }
 .cl-props > div:first-child { border-top: 0; padding-top: 0; }
 .cl-props dt { font-size: var(--t-sm); font-weight: 600; color: var(--ink-3); }
-.cl-props dd { margin: 0; font-size: var(--t-sm); font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.cl-props dd { margin: 0; font-size: var(--t-sm); font-weight: 600; color: var(--ink); overflow-wrap: break-word; }
 
 /* единая лента */
 .cl-tl-wrap { display: grid; gap: 14px; }
@@ -665,7 +665,7 @@
     display: block;
     white-space: normal;
     overflow: visible;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     -webkit-line-clamp: unset;
     line-clamp: unset;
   }
@@ -769,3 +769,10 @@ html body .cl-rows .cl-dot { display: none; }
 .cl-seg-more { color: var(--ink-2); }
 .cl-seg-more svg { width: 14px; height: 14px; }
 @container page (min-width: 700px) { .cl-seg-more { display: none; } }
+/* Чистовик (V-010): переключатель видов — тот же сегмент, что «День / Неделя / Месяц». */
+html body .cl-root .cl-views { background: color-mix(in oklab, var(--ink) 5%, transparent); border: 0; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 4%, transparent); border-radius: var(--r-md); padding: 3px; }
+html body .cl-root .cl-view { border-radius: var(--r-btn-sm); color: var(--ink-2); font-weight: 600; }
+html body .cl-root .cl-view[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px color-mix(in oklab, var(--ink) 6%, transparent), var(--shadow-1); }
+[data-theme="dark"] .cl-root .cl-view[aria-pressed="true"] { background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--line-strong); }
+/* V-008: на самом узком телефоне виды — два ряда по два, подписи целиком. */
+@container page (max-width: 300px) { html body .cl-root .cl-toolbar .cl-views { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); } }

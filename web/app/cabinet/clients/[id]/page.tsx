@@ -216,7 +216,8 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
       subtitle={[c.phone, c.source].filter(Boolean).join(" · ") || undefined}
       actions={<>
         {c.phone && <ActionLink href={telHref(c.phone)} size="sm" variant="quiet" icon="phone" className="act-compact" aria-label="Позвонить"><span className="act-label">Позвонить</span></ActionLink>}
-        <ActionLink href={`/cabinet?client=${id}#quick-appointment`} size="sm" variant="primary" icon="plus">Записать</ActionLink>
+        {/* Одна navy на экран (V-004): при долге главное — «Принять оплату» в «Сейчас важно», «Записать» тише. */}
+        <ActionLink href={`/cabinet?client=${id}#quick-appointment`} size="sm" variant={debt > ZERO ? "secondary" : "primary"} icon="plus">Записать</ActionLink>
       </>}>
       <div className="cl-card-meta">
         <span className="cl-avatar"><Avatar name={c.name} size="lg" photoId={c.avatarPhoto} thumbHash={c.avatarHash} /><i className="cl-dot" data-status={c.status} /></span>
@@ -251,18 +252,15 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
             </li>)}</ul>
           </section>
 
-          {(advance > ZERO || debt > ZERO) && <section className="card client-summary" aria-label="Аванс и долг">
+          {/* Долг уже стоит строкой с действием в «Сейчас важно» — здесь только аванс (V-014). */}
+          {advance > ZERO && <section className="card client-summary" aria-label="Аванс">
             <div className="client-money">
               {advance > ZERO && <div className="is-advance">
                 <span><Term name="advance">Аванс</Term></span><b data-testid="card-advance">{money(data.balance.advance)}</b>
                 {advance > ZERO ? <AdvanceBar cash={data.balance.cash} revenue={data.balance.revenue} advance={data.balance.advance} />
                   : null}
               </div>}
-              {debt > ZERO && <div className="is-debt">
-                <span>Долг</span><b data-testid="card-debt">{money(data.balance.debt)}</b>
-                {/* Кнопка «Принять оплату» — одна, в «Сейчас важно» (находки T1 № 16, T3-12). */}
-                <small className="client-money-note">За оказанные услуги</small>
-              </div>}
+
             </div>
           </section>}
 

@@ -306,7 +306,7 @@ a.board-card:active { transform: scale(var(--press)); }
 .shares-label .tag { flex: none; }
 .board-more { display: flex; align-items: center; min-height: 36px; padding: 0 4px; font-size: var(--t-xs); font-weight: 650; color: var(--ink-3); text-decoration: none; }
 a.board-more { color: var(--accent-ink); }
-.board-card p { overflow-wrap: anywhere; }
+.board-card p { overflow-wrap: break-word; }
 
 /* ---------- круг 1 критиков ---------- */
 /* Действие внутри строки списка (разобрать сообщение, исправить оплату) — тихая ссылка по ширине текста, а не плашка во всю строку.
@@ -348,11 +348,11 @@ a.board-more { color: var(--accent-ink); }
    Многоточием не режем (правило стража раскладки), кроме подписи владельца в колонке: полный адрес — во всплывающей подсказке. */
 .adm-me > span:last-child { min-width: 0; }
 .adm-me b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dt-card-title, .dt-card-sub, .feed-when { overflow-wrap: anywhere; }
+.dt-card-title, .dt-card-sub, .feed-when { overflow-wrap: break-word; }
 .dt-card-sub { min-width: 0; }
 .dt-card-facts > :not(:first-child) { color: var(--ink-3); }
 @container page (min-width: 900px) {
-  .dt-table .dt-link small { max-width: 34ch; white-space: normal; overflow-wrap: anywhere; }
+  .dt-table .dt-link small { max-width: 34ch; white-space: normal; overflow-wrap: break-word; }
 }
 .feed li > div { min-width: 0; }
 /* Наборы таблицы на телефоне: правый край гаснет — видно, что лента листается дальше. */

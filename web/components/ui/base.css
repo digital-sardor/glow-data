@@ -15,7 +15,8 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   min-height: 100dvh;
-  overflow-wrap: anywhere;
+  /* break-word, а не anywhere: слово рвётся, только если не помещается в строку целиком (V-002, V-005…V-007). */
+  overflow-wrap: break-word;
 }
 * { box-sizing: border-box; }
 :where(h1, h2, h3, h4, p, ul, ol, dl, dd, figure) { margin: 0; }
@@ -704,9 +705,7 @@ a.lrow:active::after { background: var(--wash-press); }
 /* ---------- вход ---------- */
 .auth {
   min-height: 100dvh; display: grid; place-items: center; padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
-  background:
-    radial-gradient(80% 50% at 50% -10%, color-mix(in srgb, var(--accent) 10%, transparent), transparent 70%),
-    var(--bg);
+  background: var(--bg); /* без радиального свечения (V-022) */
 }
 .auth-card { width: 100%; max-width: 400px; display: grid; gap: 20px; padding: 28px 24px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-xl); box-shadow: var(--shadow-2); animation: rise var(--d-sheet) var(--e-out) backwards; }
 .auth-brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.02em; }
@@ -1861,7 +1860,7 @@ html body .chip[role="radio"][aria-checked="true"]::before {
 .landing-copy { display: grid; gap: 16px; }
 .landing h1 { font-size: clamp(1.875rem, 1.3rem + 2.4vw, 2.75rem); font-weight: 700; letter-spacing: var(--tr-display); line-height: 1.08; text-wrap: balance; }
 .landing-lead { color: var(--ink-2); font-size: 1.0625rem; line-height: 1.55; text-wrap: pretty; max-width: 46ch; }
-.landing-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+.landing-actions { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 168px), 1fr)); gap: 10px; margin-top: 4px; }
 .landing-actions .btn { width: 100%; }
 .landing-note { color: var(--ink-3); font-size: var(--t-sm); }
 .landing-glimpse { margin: 0; display: grid; gap: 10px; justify-items: center; }
@@ -1875,11 +1874,11 @@ html body .chip[role="radio"][aria-checked="true"]::before {
 .lg-rows li { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line-soft); font-size: var(--t-sm); }
 .lg-rows li span { color: var(--ink-3); }
 .lg-rows li b { font-weight: 600; text-align: right; }
-.lg-card i { font-style: normal; color: var(--ink-3); font-size: 0.78em; font-weight: 500; }
+.lg-card i { font-style: normal; color: var(--ink-3); font-size: max(0.78em, 11px); font-weight: 500; }
 .lg-total { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .lg-total span { font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); }
 .lg-total b { font-size: 1.5rem; font-weight: 700; letter-spacing: var(--tr-display); color: var(--accent-ink); }
-.lg-button { display: grid; place-items: center; min-height: 48px; border-radius: var(--r-md); background: var(--accent); color: var(--on-accent); font-weight: 650; box-shadow: var(--shadow-btn); }
+.lg-button { display: grid; place-items: center; min-height: 48px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent-ink); font-weight: 650; box-shadow: inset 0 0 0 1px var(--accent-soft-2); }
 @media (min-width: 900px) {
   .landing { grid-template-columns: minmax(0, 460px) minmax(0, 400px); gap: 72px; }
   .landing-glimpse { justify-items: stretch; }
@@ -1905,3 +1904,13 @@ html body .chip[role="radio"][aria-checked="true"]::before {
 .kit-press.btn-primary { background: var(--accent-press); }
 .kit-focus.btn { outline: 2px solid var(--focus); outline-offset: 2px; }
 .toast.kit-static { animation: none; }
+/* Аванс в карточке клиента — без рамки внутри карточки (V-014). */
+.client-summary .client-money > div { border: 0; padding: 0; background: transparent; }
+/* Прошлый визит внутри закрытия приёма — не карточка в карточке, а блок с линией снизу (V-016). */
+html body .close-card .close-side > .ui-section { border: 0; border-radius: 0; padding: 0 0 14px; background: none; box-shadow: none; border-bottom: 1px solid var(--line-soft); }
+/* Код партии одним куском (V-017, DESIGN). */
+.batch-code, .medical-passport code, .medical-passport .batch { white-space: nowrap; }
+
+/* Админка (V-020, V-021): мелкие подписи не мельче 11 px, подсказка клавиши читается. */
+.adm-main small { font-size: max(11px, 0.85em); }
+.adm-find .kbd, .cl-kbd { opacity: 1; color: var(--ink-3); }

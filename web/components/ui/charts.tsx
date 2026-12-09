@@ -164,7 +164,8 @@ export function LineChart({ labels, series, height = 240, unit: unitForms = "м�
   const lastIndex = main.values.reduce<number>((last, value, index) => value === null ? last : index, -1);
 
   return <div className="chart">
-    <Legend items={series.map(item => ({ label: item.label, color: item.color, kind: item.dashed ? "dashed" : "line" }))} />
+    {/* Один ряд — имя уже в заголовке, легенда не нужна (dataviz, V-026). */}
+    {series.length > 1 && <Legend items={series.map(item => ({ label: item.label, color: item.color, kind: item.dashed ? "dashed" : "line" }))} />}
     <div className="chart-stage chart-lines" ref={ref} data-hover={hover !== null ? "" : undefined} {...chartKeys(count, hover, setHover)}>
       <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={caption}
         onPointerMove={move} onPointerDown={move} onPointerLeave={event => event.pointerType === "mouse" && setHover(null)}>
@@ -283,7 +284,7 @@ export function StackedBars({ columns, keys, height = 240, caption }: {
                 : <rect key={key.key} className="draw-bar" x={cx} y={top} width={bar} height={drawHeight} fill={fill} />;
             })}
             {totals[index] > 0 && hover === null && (slot >= 58 || index === best || recent) &&
-              <text className="chart-last" x={Math.min(width - 5, cx + bar / 2)} y={zero - y(totals[index]) - 6} textAnchor={recent && slot < 58 ? "end" : "middle"}>
+              <text className="chart-last" x={recent ? Math.min(width - 2, pad.l + slot * (index + 1)) : cx + bar / 2} y={zero - y(totals[index]) - 6} textAnchor={recent ? "end" : "middle"}>
                 {mln(totals[index])}{column.partial && slot >= 58 ? " · идёт" : ""}
               </text>}
             {(column.negative ?? 0) > 0 && <rect className="draw-bar-neg" x={cx} y={zero + 2} width={bar}
@@ -312,19 +313,23 @@ export function Sparkline({ values, color = "var(--s1)", label, partial = false 
   const x = (index: number) => 3 + (index / (values.length - 1)) * (width - 8);
   const y = (value: number) => 4 + (1 - (value - min) / (max - min || 1)) * (height - 8);
   const points = values.map((value, index) => [x(index), y(value)] as Pt);
-  // Неполный последний период (текущий месяц) — пунктиром: иначе линия «падает» и читается как обвал (B-027).
+  // Неполный последний период (текущий месяц) не рисуем: хвост вниз читался как обвал (B-027, V-009).
+  // Линия кончается последним полным периодом; сам текущий период — в числе плитки.
   const cut = partial && points.length > 2;
-  const path = monotonePath(cut ? points.slice(0, -1) : points);
-  const tail = cut ? `M${points.at(-2)![0]},${points.at(-2)![1]}L${points.at(-1)![0]},${points.at(-1)![1]}` : "";
+  const shown = cut ? values.slice(0, -1) : values;
+  const sx = (index: number) => 3 + (index / (shown.length - 1)) * (width - 8);
+  const sMax = Math.max(...shown), sMin = Math.min(0, ...shown);
+  const sy = (value: number) => 4 + (1 - (value - sMin) / (sMax - sMin || 1)) * (height - 8);
+  const drawn = cut ? shown.map((value, index) => [sx(index), sy(value)] as Pt) : points;
+  const path = monotonePath(drawn);
   return <div ref={ref} className="spark-box">
     <svg className="spark" viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={label}>
       <defs><linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
         <stop offset="0" stopColor={color} stopOpacity="0.18" /><stop offset="1" stopColor={color} stopOpacity="0" />
       </linearGradient></defs>
-      <path className="draw-fade" d={`${path}L${points.at(-1)![0]},${height}L${points[0][0]},${height}Z`} fill={`url(#${gradient})`} />
+      <path className="draw-fade" d={`${path}L${drawn.at(-1)![0]},${height}L${drawn[0][0]},${height}Z`} fill={`url(#${gradient})`} />
       <path className="draw-line" pathLength={1} d={path} fill="none" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
-      {cut && <path d={tail} fill="none" stroke={color} strokeOpacity={0.55} strokeWidth={1.4} strokeDasharray="2 3" strokeLinecap="round" />}
-      <circle cx={points.at(-1)![0]} cy={points.at(-1)![1]} r={2.6} fill={cut ? "var(--surface)" : color} stroke={color} strokeWidth={cut ? 1.4 : 0} />
+      <circle cx={drawn.at(-1)![0]} cy={drawn.at(-1)![1]} r={2.6} fill={color} />
     </svg>
   </div>;
 }

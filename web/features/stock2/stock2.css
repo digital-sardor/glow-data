@@ -2,7 +2,7 @@
 .stock2-qty .qty-value input { min-height: var(--h-touch); }
 #stock2-loss .form-actions { display: grid; justify-items: start; }
 .stock2-list { list-style: none; padding: 0; margin: 0; }
-.stock2-list > li { display: grid; justify-items: start; gap: var(--s-2); padding-block: var(--s-3); overflow-wrap: anywhere; }
+.stock2-list > li { display: grid; justify-items: start; gap: var(--s-2); padding-block: var(--s-3); overflow-wrap: break-word; }
 .stock2-list > li + li { border-top: 1px solid var(--line); }
 .stock2-list > li > span:not(.tag) { color: var(--ink-2); font-size: var(--t-sm); }
 

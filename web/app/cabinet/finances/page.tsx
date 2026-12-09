@@ -268,6 +268,11 @@ async function loadFinanceBody({ page, state, cmp, client, blank, today }: { pag
   // Подпись сравнения стоит в строке периода (D-038); здесь — только когда сравнить не с чем.
   const compareEmpty = cmp && noCompare ? `Для сравнения с ${cmpText} нет данных` : null;
 
+  // Пустой кабинет (V-012, A-065, B-074): не пять плиток «0 сум», а одно пустое состояние с выходом.
+  if (data.blank) return <Empty icon="finance" title="Цифры появятся после первого приёма"
+    action={<ActionLink href="/cabinet" icon="today">Открыть «Сегодня»</ActionLink>}>
+    Закройте приём или примите платёж — касса, выручка, авансы и долги посчитаются сами.
+  </Empty>;
   return <>
     {empty && (data.blank ? <Banner tone="accent" icon="info">Цифры появятся после первого завершённого приёма или платежа.</Banner>
       : <Banner tone="accent" icon="info">За этот период движений нет. Выберите другой период или весь кабинет.</Banner>)}

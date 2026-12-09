@@ -57,7 +57,7 @@ export default async function Page({ params }: { params: Promise<{ id: string }>
                 <ul>
                   {v.materials.map((m, i) => (
                     <li key={i}>
-                      {m.name} · партия {m.series} · {formatQty(m.milli, m.unit)}
+                      {m.name} · <span className="nowrap">партия {m.series}</span> · {formatQty(m.milli, m.unit)}
                     </li>
                   ))}
                 </ul>

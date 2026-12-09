@@ -392,6 +392,12 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
 
   const pageUrl = () => `/cabinet/clients${typeof window === "undefined" ? "" : window.location.search}`;
 
+  // Пустая база (V-011, A-026, A-027): без плиток, поиска и чипов — одно пустое состояние со своим действием.
+  if (clients.length === 0) return <div className="cl-root">
+    <Empty icon="clients" title="Пока никого." action={<a className="btn" href="#new-client"><Icon name="plus" />Новый клиент</a>}>
+      Добавьте первого клиента или запишите его на «Сегодня» — карточка создастся сама.
+    </Empty>
+  </div>;
   return <div className="cl-root" data-dense={state.dense || undefined}>
     {/* Сводка над списком: последние 30 дней против 30 дней до них. */}
     <div className="cl-pulse" role="list" aria-label="Сводка по клиентам">

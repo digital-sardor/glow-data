@@ -219,7 +219,7 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
     <Reveal />
     <PageHeader title={isToday ? "Сегодня" : "Расписание"} subtitle={longDate(day)}
       actions={<>
-        <ActionLink href="#quick-appointment" variant="primary" size="sm" icon="plus" aria-label="Записать клиента"
+        <ActionLink href="#quick-appointment" size="sm" icon="plus" aria-label="Записать клиента"
           className={data.rules ? undefined : "only-wide"}><span>Записать<span className={navStyles.bookingWord}> клиента</span></span></ActionLink>
         <ProfileButton place="head" />
       </>}>
