@@ -25,11 +25,12 @@ import { weekdayText } from "../../../components/ui/day-groups";
 
 const monthNames = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
 const monthShort = ["янв", "фев", "мар", "апр", "май", "июн", "июл", "авг", "сен", "окт", "ноя", "дек"];
-const seriesColor = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)", "var(--s5)", "var(--s6)"];
+// Порядок рядов: соседи далеко по оттенку и различимы при нарушениях цветового зрения (B-087).
+const seriesColor = ["var(--s1)", "var(--s3)", "var(--s5)", "var(--s2)", "var(--s4)", "var(--s6)"];
 const methodKeys = [
   { key: "card", label: "Карта", color: "var(--s1)" },
-  { key: "cash", label: "Наличные", color: "var(--s2)" },
-  { key: "transfer", label: "Перевод", color: "var(--s3)" },
+  { key: "cash", label: "Наличные", color: "var(--s3)" },
+  { key: "transfer", label: "Перевод", color: "var(--s5)" },
 ];
 
 const monthStart = (day: string, offset = 0) => {
@@ -301,7 +302,7 @@ async function loadFinanceBody({ page, state, cmp, client, blank, today }: { pag
               </p>}
               {perDay && sumDelta !== null && <p className="kpi-delta-sum" title="Суммы за отрезки разной длины сравнивать напрямую нельзя">
                 в сумме {sumDelta.text} · ≠ длина</p>}
-              <Sparkline values={kpi.series} color={kpi.color} label={`${kpi.label} по месяцам`} />
+              <Sparkline values={kpi.series} color={kpi.color} label={`${kpi.label} по месяцам`} partial />
             </dd>
           </div>;
         })}

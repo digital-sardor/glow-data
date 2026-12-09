@@ -117,7 +117,7 @@ async function loadAnalyticsBody({ range, cmp, today }: { range: Range; cmp: Ran
   return <>
     <Answers data={data} now={now} before={before} cmpText={cmpText} scale={scale} />
     <Tabs label="Разделы аналитики" tabs={[
-      { id: "months", label: "Месяцы" }, { id: "prices", label: "Цены" }, { id: "month-part", label: "Полмесяца" },
+      { id: "months", label: "Месяцы" }, { id: "prices", label: "Цены" }, { id: "month-part", label: "Дни месяца" },
       { id: "week", label: "Часы" }, { id: "people", label: "Клиенты" }, { id: "services", label: "Услуги" },
     ]}>
       <MonthsBlock data={data} />
@@ -162,9 +162,10 @@ function Answers({ data, now, before, cmpText, scale }: { data: Analytics; now: 
       <span className="an-big">{verdict}</span>
       <p>{h.verdict === "few" ? `${visitsText(h.visits)}, нужно ${MIN_HYPOTHESIS}` : `${pct(h.firstVisits, h.visits)} % визитов при ${pct(h.firstDays, h.days)} % дней`}</p>
     </dd></div>}
-    <div className="an-answer an-best glow-hero" data-text=""><dt>Лучший месяц</dt><dd>
-      <span className="an-big">{best ? best.full.replace(/^./, c => c.toUpperCase()) : "—"}</span>
-      <p>{best ? `${mln(best.revenue)} · ${clientsText(best.clients)}` : "Нужно хотя бы 3 полных месяца"}</p>
+    <div className="an-answer an-best" data-text=""><dt>Лучший месяц</dt><dd>
+      {/* Главное число — сумма; месяц и клиенты подписью (B-034). */}
+      <span className="an-big">{best ? mln(best.revenue) : "—"}</span>
+      <p>{best ? `${best.full.replace(/^./, c => c.toUpperCase())} · ${clientsText(best.clients)}` : "Нужно хотя бы 3 полных месяца"}</p>
       {best && <div className="an-best-bars" aria-hidden="true">
         {data.months.slice(-12).map(row => <span key={row.month} data-best={row.month === best.month ? "" : undefined}
           style={{ height: (2 + Math.max(0, row.revenue / maxMonth) * 30) + "px" }} title={row.full} />)}
@@ -183,10 +184,10 @@ function MonthsBlock({ data }: { data: Analytics }) {
     <ChartSwitch label="месяцы" chart={<div className="an-pair">
       <Columns caption="Клиенты по месяцам" unit="count" height={170}
         columns={rows.map(row => ({ label: row.label, full: row.full, values: [row.clients], partial: row.partial }))}
-        keys={[{ label: "Клиентов", color: "var(--s1)" }]} />
+        keys={[{ label: "Клиентов", color: "var(--s3)" }]} />
       <Columns caption="Выручка по месяцам" unit="sum" height={170}
         columns={rows.map(row => ({ label: row.label, full: row.full, values: [row.revenue], partial: row.partial }))}
-        keys={[{ label: "Выручка", color: "var(--s2)" }]} />
+        keys={[{ label: "Выручка", color: "var(--s1)" }]} />
     </div>}
       table={<table className="tbl"><thead><tr><th>Месяц</th><th className="num">Клиентов</th><th className="num">Новых</th><th className="num">Визитов</th>
         <th className="num">Выручка</th><th className="num">Касса</th><th className="num">Средний чек</th><th className="num">На клиента</th></tr></thead>

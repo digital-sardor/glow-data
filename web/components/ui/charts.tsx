@@ -181,10 +181,10 @@ export function LineChart({ labels, series, height = 240, unit: unitForms = "м�
           const points = item.values.map((value, index) => value === null ? null : [x(index), y(value)] as Pt).filter((point): point is Pt => point !== null);
           const cut = partialLast && item === main && points.length > 2 && item.values.at(-1) !== null && item.values.at(-1) !== undefined;
           const path = monotonePath(cut ? points.slice(0, -1) : points);
-          const full = cut ? monotonePath(points) : path;
           return <g key={index}>
+            {/* Заливка — только под полными периодами: неполный хвост не рисует «обвал» (A-090, B-039). */}
             {item.area && points.length > 1 && <path className="chart-area draw-fade" fill={`url(#${gradient})`}
-              d={`${full}L${points.at(-1)![0]},${y(0)}L${points[0][0]},${y(0)}Z`} />}
+              d={`${path}L${(cut ? points.at(-2)! : points.at(-1)!)[0]},${y(0)}L${points[0][0]},${y(0)}Z`} />}
             <path className={item.dashed ? "chart-line-prev" : "chart-line draw-line"} pathLength={item.dashed ? undefined : 1}
               stroke={item.dashed ? undefined : item.color} d={path} />
             {cut && <path className="chart-line-partial" stroke={item.dashed ? "var(--ink-3)" : item.color}
@@ -301,7 +301,7 @@ export function StackedBars({ columns, keys, height = 240, caption }: {
 }
 
 /** Мини-график для плитки: без осей, точка на последнем значении. */
-export function Sparkline({ values, color = "var(--s1)", label }: { values: number[]; color?: string; label: string }) {
+export function Sparkline({ values, color = "var(--s1)", label, partial = false }: { values: number[]; color?: string; label: string; partial?: boolean }) {
   // Рисуем в настоящих пикселях: без растяжения линия не рвётся, а точка остаётся кругом.
   const [ref, width] = useWidth(160, 60);
   const height = 34;
@@ -311,7 +311,10 @@ export function Sparkline({ values, color = "var(--s1)", label }: { values: numb
   const x = (index: number) => 3 + (index / (values.length - 1)) * (width - 8);
   const y = (value: number) => 4 + (1 - (value - min) / (max - min || 1)) * (height - 8);
   const points = values.map((value, index) => [x(index), y(value)] as Pt);
-  const path = monotonePath(points);
+  // Неполный последний период (текущий месяц) — пунктиром: иначе линия «падает» и читается как обвал (B-027).
+  const cut = partial && points.length > 2;
+  const path = monotonePath(cut ? points.slice(0, -1) : points);
+  const tail = cut ? `M${points.at(-2)![0]},${points.at(-2)![1]}L${points.at(-1)![0]},${points.at(-1)![1]}` : "";
   return <div ref={ref} className="spark-box">
     <svg className="spark" viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={label}>
       <defs><linearGradient id={gradient} x1="0" x2="0" y1="0" y2="1">
@@ -319,7 +322,8 @@ export function Sparkline({ values, color = "var(--s1)", label }: { values: numb
       </linearGradient></defs>
       <path className="draw-fade" d={`${path}L${points.at(-1)![0]},${height}L${points[0][0]},${height}Z`} fill={`url(#${gradient})`} />
       <path className="draw-line" pathLength={1} d={path} fill="none" stroke={color} strokeWidth={1.6} strokeLinecap="round" strokeLinejoin="round" />
-      <circle cx={points.at(-1)![0]} cy={points.at(-1)![1]} r={2.6} fill={color} />
+      {cut && <path d={tail} fill="none" stroke={color} strokeOpacity={0.55} strokeWidth={1.4} strokeDasharray="2 3" strokeLinecap="round" />}
+      <circle cx={points.at(-1)![0]} cy={points.at(-1)![1]} r={2.6} fill={cut ? "var(--surface)" : color} stroke={color} strokeWidth={cut ? 1.4 : 0} />
     </svg>
   </div>;
 }

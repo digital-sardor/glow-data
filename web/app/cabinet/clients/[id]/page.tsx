@@ -274,7 +274,7 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
 
           <dl className="cl-numbers" aria-label="Главные числа клиента">
             {numbers.map(item => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd>{item.note && <small>{item.note}</small>}
-              {item.label === "Визитов" && visitMonths.some(Boolean) && <Sparkline values={visitMonths} color="var(--s1)" label="Визиты за шесть месяцев" />}
+              {item.label === "Визитов" && visitMonths.some(Boolean) && <Sparkline values={visitMonths} color="var(--s1)" label="Визиты за шесть месяцев" partial />}
             </div>)}
             {next && <div><dt>Следующий визит</dt>
               <dd className="client-next"><span className="client-next-ring" aria-hidden="true" />{nextIn === 0 ? "Сегодня" : `Через ${daysText(nextIn ?? 0)}`}</dd>

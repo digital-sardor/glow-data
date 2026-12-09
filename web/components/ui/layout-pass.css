@@ -267,7 +267,7 @@ html .period-client-filter .select-native { min-height: 44px; }
   html .period-client-filter { flex: 1 1 100%; margin-left: 0; order: 2; }
   html .period-caption { flex-basis: 100%; order: 3; }
 }
-html .period-client-filter .select-native { font-size: var(--t-sm); font-weight: 650; }
+html .period-client-filter .select-native { font-size: 1rem; font-weight: 600; }
 
 /* 11. Суммы в плитках (слово владельца 23.11): целиком, если помещается; иначе коротко по D-037. */
 html .kpi, html .cl-pulse-tile, html .an-answer { container: fit-box / inline-size; }
@@ -560,7 +560,7 @@ html .page > .pro-lock + .pro-lock .pro-lock-do small { display: none; }
 
 /* «Финансы», телефон (перестройка 23.11): «Касса» во всю ширину сверху, остальные четыре — ровно 2×2.
    Раньше последняя нечётная плитка тоже растягивалась, и «Авансы» стояли одни с пустой половиной. */
-@container page (max-width: 640px) {
+@container page (max-width: 899px) {
   html .kpis:has(> :is(.kpi[data-lead], .kpi-key)) > .kpi:last-child:nth-child(odd):not([data-lead], .kpi-key) { grid-column: auto; }
 }
 
