@@ -8,6 +8,8 @@ export async function ownerLogin(_: string, data: FormData) {
   await requireAdminFormOrigin();
   const status = await authenticateOwner("login", String(data.get("email") ?? "").trim().toLowerCase().slice(0, 254), String(data.get("password") ?? ""), String(data.get("code") ?? "").slice(0, 16));
   if (status === "limited") return "Слишком много попыток. Попробуйте через 15 минут.";
+  if (status === "limited_account") return "Слишком много попыток входа для этой почты. Попробуйте через час.";
+  if (status === "limited_otp") return "Слишком много попыток ввода кода. Попробуйте через 15 минут.";
   if (status === "otp") return "Введите шестизначный код из приложения-аутентификатора.";
   if (status === "otp_invalid") return "Код не подходит или уже использован. Дождитесь нового кода.";
   if (status !== "ok") return "Проверьте почту и пароль.";

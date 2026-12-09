@@ -68,8 +68,10 @@ try {
     const { page, context, ids, email, password } = owner;
     const other = guests.find(p => p !== owner);
     await logout(page);
-    await submit(page, email, randomUUID(), "Войти");
-    await page.getByRole("alert").filter({ hasText: "Не удалось войти"}).waitFor();
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await submit(page, email, randomUUID(), "Войти");
+      await page.getByRole("alert").filter({ hasText: "Не удалось войти"}).waitFor();
+    }
     await submit(page, email, password, "Войти");
     await page.waitForURL("**/cabinet");
     await page.getByRole("link", { name: "Клиенты", exact: true }).click();

@@ -115,6 +115,14 @@ await isolatedPanel(async ({ owner, app, fixture }) => {
   const secret = createHash("sha256").update(randomUUID()).digest("hex");
   fixture(`update admin.owners set otp_secret=decode(repeat('01',20),'hex'),
     password_hash=admin_crypto.crypt('${secret}',admin_crypto.gen_salt('bf',4)) where email='${ownerEmail}'`);
+  fixture(`insert into admin.login_attempts(source,address,started_at,attempts) values
+    (':email-password','${ownerEmail}',now(),30),(':email-otp','${ownerEmail}',now(),5)`);
+  const fromAnotherNetwork = code => owner`select admin.sign_in(${ownerEmail},${secret},
+    ${randomBytes(32).toString("hex")},${code},'192.0.2.24') as status`;
+  assert.equal((await fromAnotherNetwork(null))[0].status, "limited_account");
+  fixture(`delete from admin.login_attempts where source=':email-password' and address='${ownerEmail}'`);
+  assert.equal((await fromAnotherNetwork(null))[0].status, "limited_otp");
+  fixture(`delete from admin.login_attempts where source=':email-otp' and address='${ownerEmail}'`);
   for (let attempt = 0; attempt < 5; attempt++) {
     const nextSession = randomBytes(32).toString("hex");
     const [row] = await owner`select admin.sign_in(${ownerEmail},${secret},${nextSession},'invalid') as status`;

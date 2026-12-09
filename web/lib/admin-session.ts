@@ -47,7 +47,7 @@ export async function authenticateOwner(mode: "setup" | "login", identifier: str
     (await cookies()).set(cookieName, token, { path: "/admin", httpOnly: true, sameSite: "strict",
       secure: process.env.NODE_ENV === "production" || process.env.SESSION_COOKIE_SECURE === "true", maxAge: 43200 });
   }
-  return row.status as "ok" | "invalid" | "limited" | "otp" | "otp_invalid";
+  return row.status as "ok" | "invalid" | "limited" | "limited_account" | "limited_otp" | "otp" | "otp_invalid";
 }
 
 export async function endOwnerSession() {

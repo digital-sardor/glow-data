@@ -143,8 +143,10 @@ language sql set search_path=pg_catalog,pg_temp as $$
   insert into admin.login_attempts as a(source,address,started_at,attempts)
     values(source_key,address_key,now(),1)
     on conflict(source,address) do update set
-      attempts=case when a.started_at<=now()-interval '15 minutes' then 1 else least(a.attempts+1,max_count+1) end,
-      started_at=case when a.started_at<=now()-interval '15 minutes' then now() else a.started_at end
+      attempts=case when a.started_at<=now()-make_interval(mins=>case source_key when ':email-password' then 60 else 15 end)
+        then 1 else least(a.attempts+1,max_count+1) end,
+      started_at=case when a.started_at<=now()-make_interval(mins=>case source_key when ':email-password' then 60 else 15 end)
+        then now() else a.started_at end
     returning attempts<=max_count
 $$;
 
@@ -156,12 +158,20 @@ begin
   delete from admin.sessions where expires_at<now()-interval '1 day';
   if not admin.count_login(source_key,'',25) then return 'limited'; end if;
   if not admin.count_login(source_key,normalized,5) then return 'limited'; end if;
+  if not admin.count_login(':email-password',normalized,30) then return 'limited_account'; end if;
   select * into account from admin.owners where email=normalized for update;
   if not found or account.password_hash is null or secret !~ '^[0-9a-f]{64}$' then return 'invalid'; end if;
   if secret is null or admin_crypto.crypt(secret,account.password_hash) is distinct from account.password_hash then
     return 'invalid';
   end if;
+  update admin.login_attempts set attempts=attempts-1
+    where source=':email-password' and admin.login_attempts.address=normalized;
   if account.otp_secret is not null then
+    if exists(select from admin.login_attempts
+      where source=':email-otp' and admin.login_attempts.address=normalized
+        and started_at>now()-interval '15 minutes' and attempts>=5) then
+      return 'limited_otp';
+    end if;
     if nullif(code,'') is null then
       -- Opening the code step need not consume a password failure.
       update admin.login_attempts set attempts=attempts-1
@@ -169,7 +179,10 @@ begin
       return 'otp';
     end if;
     next_step:=admin.otp_match(account.otp_secret,code,account.otp_last_step);
-    if next_step is null then return 'otp_invalid'; end if;
+    if next_step is null then
+      perform admin.count_login(':email-otp',normalized,5);
+      return 'otp_invalid';
+    end if;
   end if;
   update admin.owners set otp_last_step=next_step where id=account.id;
   delete from admin.login_attempts where source=source_key and admin.login_attempts.address=normalized;
