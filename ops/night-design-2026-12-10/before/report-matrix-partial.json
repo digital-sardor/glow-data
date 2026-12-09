@@ -1,0 +1,716 @@
+[
+ {
+  "key": "admin-invoice",
+  "label": "320-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1303
+ },
+ {
+  "key": "admin-invoice",
+  "label": "320-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1485
+ },
+ {
+  "key": "appointment-open",
+  "label": "375-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1881
+ },
+ {
+  "key": "appointment-open",
+  "label": "320-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1889
+ },
+ {
+  "key": "appointment-open",
+  "label": "320-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1879
+ },
+ {
+  "key": "admin-invoice",
+  "label": "375-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1134
+ },
+ {
+  "key": "appointment-open",
+  "label": "375-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1305
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "320-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1290
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "375-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1291
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "320-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1291
+ },
+ {
+  "key": "admin-invoice",
+  "label": "375-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1369
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "375-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1263
+ },
+ {
+  "key": "admin-invoice",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1327
+ },
+ {
+  "key": "appointment-open",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1768
+ },
+ {
+  "key": "appointment-open",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1776
+ },
+ {
+  "key": "admin-invoice",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1495
+ },
+ {
+  "key": "appointment-open",
+  "label": "393-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1376
+ },
+ {
+  "key": "admin-invoice",
+  "label": "393-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1419
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1558
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1592
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "393-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1541
+ },
+ {
+  "key": "appointment-open",
+  "label": "393-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1398
+ },
+ {
+  "key": "admin-invoice",
+  "label": "393-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1184
+ },
+ {
+  "key": "admin-invoice",
+  "label": "430-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1228
+ },
+ {
+  "key": "appointment-open",
+  "label": "430-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1393
+ },
+ {
+  "key": "appointment-open",
+  "label": "430-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1227
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "393-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1196
+ },
+ {
+  "key": "admin-invoice",
+  "label": "430-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1102
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "430-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1205
+ },
+ {
+  "key": "appointment-open",
+  "label": "1440-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1296
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "430-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1442
+ },
+ {
+  "key": "admin-invoice",
+  "label": "1440-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1403
+ },
+ {
+  "key": "appointment-open",
+  "label": "1440-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1308
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "1440-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1455
+ },
+ {
+  "key": "admin-invoice",
+  "label": "1440-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1476
+ },
+ {
+  "key": "admin-invoice",
+  "label": "1920-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1981
+ },
+ {
+  "key": "appointment-open",
+  "label": "1920-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2207
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "1440-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2067
+ },
+ {
+  "key": "admin-invoice",
+  "label": "1920-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1918
+ },
+ {
+  "key": "appointment-open",
+  "label": "1920-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2142
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "1920-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1548
+ },
+ {
+  "key": "appointment-open",
+  "label": "2560-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2007
+ },
+ {
+  "key": "admin-invoice",
+  "label": "2560-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1727
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "1920-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1547
+ },
+ {
+  "key": "admin-invoice",
+  "label": "2560-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1472
+ },
+ {
+  "key": "appointment-open",
+  "label": "2560-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2256
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "2560-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2464
+ },
+ {
+  "key": "appointment-open",
+  "label": "ipad-p-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2278
+ },
+ {
+  "key": "admin-invoice",
+  "label": "ipad-p-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2674
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "2560-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2463
+ },
+ {
+  "key": "appointment-open",
+  "label": "ipad-p-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2344
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "ipad-p-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1916
+ },
+ {
+  "key": "admin-invoice",
+  "label": "ipad-p-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1805
+ },
+ {
+  "key": "appointment-open",
+  "label": "ipad-l-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2203
+ },
+ {
+  "key": "admin-invoice",
+  "label": "ipad-l-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2268
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "ipad-p-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2403
+ },
+ {
+  "key": "appointment-open",
+  "label": "ipad-l-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2981
+ },
+ {
+  "key": "admin-invoice",
+  "label": "ipad-l-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2394
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "ipad-l-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2458
+ },
+ {
+  "key": "admin-invoice",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1798
+ },
+ {
+  "key": "appointment-open",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2303
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "ipad-l-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2259
+ },
+ {
+  "key": "appointment-open",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2794
+ },
+ {
+  "key": "admin-invoice",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2348
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2638
+ },
+ {
+  "key": "admin-invoice",
+  "label": "mbp16-full-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2079
+ },
+ {
+  "key": "appointment-open",
+  "label": "mbp16-full-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2520
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2149
+ },
+ {
+  "key": "admin-invoice",
+  "label": "mbp16-full-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1881
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "mbp16-full-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1592
+ },
+ {
+  "key": "appointment-open",
+  "label": "mbp16-full-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2674
+ },
+ {
+  "key": "appointment-open",
+  "label": "mbp14-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2146
+ },
+ {
+  "key": "admin-invoice",
+  "label": "mbp14-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1397
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "mbp16-full-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1669
+ },
+ {
+  "key": "admin-invoice",
+  "label": "mbp14-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1347
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "mbp14-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1352
+ },
+ {
+  "key": "appointment-open",
+  "label": "mbp14-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1593
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "mbp14-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1354
+ },
+ {
+  "key": "admin-invoice",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1581
+ },
+ {
+  "key": "admin-invoice",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1616
+ },
+ {
+  "key": "appointment-open",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1889
+ },
+ {
+  "key": "appointment-open",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2152
+ },
+ {
+  "key": "appointment-open",
+  "label": "375-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1400
+ },
+ {
+  "key": "admin-invoice",
+  "label": "375-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1107
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1104
+ },
+ {
+  "key": "appointment-open",
+  "label": "375-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1163
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1058
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "375-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1164
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "375-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1048
+ },
+ {
+  "key": "appointment-open",
+  "label": "430-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1135
+ },
+ {
+  "key": "admin-invoice",
+  "label": "375-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1192
+ },
+ {
+  "key": "admin-invoice",
+  "label": "430-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1129
+ },
+ {
+  "key": "appointment-open",
+  "label": "430-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1168
+ },
+ {
+  "key": "admin-invoice",
+  "label": "430-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1051
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "430-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1020
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "430-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1001
+ },
+ {
+  "key": "admin-invoice",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1149
+ },
+ {
+  "key": "appointment-open",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1401
+ },
+ {
+  "key": "admin-invoice",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1202
+ },
+ {
+  "key": "appointment-open",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1387
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1156
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1154
+ }
+]
