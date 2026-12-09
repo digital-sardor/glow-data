@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { withTestCabinet } from "./helpers/n2-cabinet.mjs";
-import { authenticate, browserForTest, checkMobile, cleanCabinet, credentials, doubleSubmit, mobileContext, query } from "./local.mjs";
+import { authenticate, base, browserForTest, checkMobile, cleanCabinet, credentials, doubleSubmit, mobileContext, query } from "./local.mjs";
 import { demoImage, publicObjectUrl, removeCabinetPhotos, storage } from "./storage.mjs";
 
 const user = credentials("visit");
@@ -46,6 +46,16 @@ try {
   const signed = new URL(upload.url());
   assert.equal(signed.searchParams.get("X-Amz-Expires"), "60");
   assert.equal(signed.searchParams.get("X-Amz-SignedHeaders"), "content-length;content-type;host;if-none-match");
+  assert.equal(await upload.request().headerValue("if-none-match"), "*");
+  const preflight = await fetch(signed, { method: "OPTIONS", headers: {
+    Origin: base.origin, "Access-Control-Request-Method": "PUT",
+    "Access-Control-Request-Headers": "content-type,if-none-match",
+  } });
+  assert.ok(preflight.ok, "Локальное хранилище принимает OPTIONS");
+  assert.ok([base.origin, "*"].includes(preflight.headers.get("access-control-allow-origin")));
+  assert.match(preflight.headers.get("access-control-allow-methods") ?? "", /(?:^|,\s*)PUT(?:,|$)/i);
+  const allowedHeaders = preflight.headers.get("access-control-allow-headers")?.toLowerCase().split(/,\s*/) ?? [];
+  assert.ok(allowedHeaders.includes("*") || ["content-type", "if-none-match"].every(header => allowedHeaders.includes(header)));
   assert.equal((await context.request.put(signed.href, {
     data: demoImage, headers: { "Content-Type": "image/png", "If-None-Match": "*" },
   })).status(), 412, "Повторная запись файла отклонена");

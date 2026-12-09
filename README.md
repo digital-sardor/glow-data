@@ -167,6 +167,24 @@ npx --yes vercel@latest deploy --prod
 
 Откройте публичную ссылку выше в Safari на iPhone при выключенном Mac и обновите страницу. У гостя открывается Glow Data с кнопками «Открыть кабинет» и «Создать кабинет». Вошедший пользователь сразу попадает в кабинет. Если после долгого перерыва Supabase приостановил бесплатный проект, откройте проект в панели Supabase и нажмите **Resume project**. [Правила паузы Supabase](https://supabase.com/docs/guides/platform/free-project-pausing)
 
+### Настройка хранилища
+
+Бакет `demo-photos` остаётся закрытым. Браузер отправляет фото по подписанному адресу из `PHOTO_ENDPOINT`; подпись действует 60 секунд и включает `Content-Type`, `Content-Length` и `If-None-Match: *`. Последний заголовок запрещает перезаписать файл при повторе. Если файл уже сохранён, хранилище отвечает `412`, а приложение проверяет сохранённое фото и завершает загрузку.
+
+На адресе S3 браузер сначала отправляет проверочный запрос `OPTIONS`. Шлюз должен вернуть успешный статус и такие разрешения для тестового сайта:
+
+```http
+Access-Control-Allow-Origin: https://glow-data-test.vercel.app
+Access-Control-Allow-Methods: PUT
+Access-Control-Allow-Headers: content-type, if-none-match
+Vary: Origin
+```
+
+Тот же origin должен быть разрешён на ответах `PUT`, включая `412`. Для локального браузера используют точный origin локального приложения с портом. `Content-Length` выставляет сам браузер. Он участвует в подписи, но добавлять его в список CORS-заголовков не нужно. Запрос идёт без cookie.
+
+В публичном коде Supabase обработчик `PutObject` передаёт `If-None-Match` в условную запись. CORS для маршрута Storage устанавливает шлюз. В таблице совместимости Supabase `PutBucketCors` и `GetBucketCors` отмечены как неподдерживаемые. Правило выше описывает ответ шлюза, а не настройку бакета командой AWS CLI. [Таблица совместимости Supabase S3](https://supabase.com/docs/guides/storage/s3/compatibility) · [Обработчик PutObject](https://github.com/supabase/storage/blob/feb4b09bcf7addd2500e7b81aeb712369b3b7e91/src/http/routes/s3/commands/put-object.ts) · [Шлюз Supabase](https://github.com/supabase/supabase/blob/master/docker/volumes/api/kong.yml)
+
+Перед следующим разрешённым релизом проверьте в браузере ответ `OPTIONS` от адреса облачного S3, затем загрузку одного вымышленного фото и ответ `412` на повтор. Если шлюз отклоняет заголовок, обратитесь в поддержку Supabase с методом, origin и именами заголовков. Подписанный адрес и ключи держите у себя.
 
 ### Уборка пустых кабинетов проверки запуска
 
