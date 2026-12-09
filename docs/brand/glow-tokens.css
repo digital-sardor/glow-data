@@ -1,4 +1,4 @@
-/* Glow Data — токены обеих тем. Создано сборкой книги (издание 08). Правки вносить в docs/brand/src/css/01-tokens.css. */
+/* Glow Data — токены обеих тем. Создано сборкой книги (издание 09). Правки вносить в docs/brand/src/css/01-tokens.css. */
 /* ============ Glow Data · токены ============
    Три слоя: шкалы (не зависят от темы) → смысловые цвета темы → компоненты.
    Компоненты читают только смысловые имена. Светлая тема открывается первой (D-013). */
@@ -59,16 +59,24 @@
   --d-press: 110ms;   /* отклик на нажатие */
   --d-fast: 160ms;    /* наведение, смена цвета */
   --d-base: 240ms;    /* вкладки, раскрытие, подсказки */
-  --d-sheet: 380ms;   /* листы и шторки */
+  --d-sheet: 360ms;   /* листы и шторки */
   --d-draw: 520ms;    /* отрисовка графика */
   --d-count: 900ms;   /* счёт числа */
-  --e-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --e-out: cubic-bezier(0.23, 1, 0.32, 1);
   --e-inout: cubic-bezier(0.65, 0, 0.35, 1);
   --e-sheet: cubic-bezier(0.32, 0.72, 0, 1);
   --stagger: 45ms;
 
   /* слои */
   --z-base: 0; --z-sticky: 10; --z-header: 20; --z-dock: 25; --z-rail: 30; --z-tabbar: 30; --z-dropdown: 35; --z-scrim: 39; --z-sheet: 40; --z-dialog: 50; --z-pop: 55; --z-tip: 60; --z-toast: 70;
+}
+
+/* Чистовик (издание 09, ночь 10.12.2026): шкалы насыщенности и интервалов, нажатие, тень вверх. */
+:root {
+  --fw-text: 500; --fw-label: 600; --fw-title: 650; --fw-strong: 700;
+  --tr-display: -0.035em; --tr-title: -0.02em; --tr-text: -0.006em; --tr-caps: 0.06em;
+  --t-ui: 0.875rem; --press: 0.97; --press-sm: 0.96; --d-exit: 160ms;
+  --r-btn-sm: 10px; --card-shadow: none;
 }
 
 /* theme:light */
@@ -79,7 +87,7 @@
   --surface-2: #F6F7F9;
   --surface-3: #ECEEF2;
   --raised: #FFFFFF;
-  --line: #E3E6EB;
+  --line: #E2E5EA;
   --line-soft: #EFF1F4;
   --line-strong: #C6CCD6;
   --field-line: #8A93A3;
@@ -111,7 +119,7 @@
   --s4: #965447;
   --s5: #5B4360;
   --s6: #608565;
-  --s-other: #9AA3B0;
+  --s-other: #8A93A3;
   /* палитра рядов (D-024): OKLCH, приглушённая; s1 — navy бренда. Различимость проверена для дейтеранопии, протанопии и тританопии */
   --seq-1: #EEF2FC;
   --seq-2: #C9D6F6;
@@ -137,19 +145,19 @@
 /* theme:dark */
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0F0F10;
+  --bg: #0E0E10;
   --surface: #18181A;
-  --surface-2: #1F1F21;
-  --surface-3: #2A2A2D;
-  --raised: #232326;
-  --line: #323236;
-  --line-soft: #28282B;
-  --line-strong: #454548;
-  --field-line: #7C7C82;
+  --surface-2: #1F1F22;
+  --surface-3: #28282C;
+  --raised: #222225;
+  --line: #303035;
+  --line-soft: #252529;
+  --line-strong: #43434A;
+  --field-line: #6F6F77;
   --ink: #F2F1ED;
   --ink-2: #BFBEBA;
   --ink-3: #9F9E9A;
-  --ink-4: #7C7C79;
+  --ink-4: #75757A;
   --accent: #3D62D0;
   --accent-hover: #4A6FDB;
   --accent-press: #3354BA;
@@ -174,7 +182,7 @@
   --s4: #BC7868;
   --s5: #8B6E94;
   --s6: #84A98B;
-  --s-other: #6B6B69;
+  --s-other: #6F6F77;
   --seq-1: #1D2540;
   --seq-2: #26356A;
   --seq-3: #33499A;

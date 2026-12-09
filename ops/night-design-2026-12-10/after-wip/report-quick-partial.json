@@ -1,0 +1,58 @@
+[
+ {
+  "key": "home",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 3315
+ },
+ {
+  "key": "home",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 3343
+ },
+ {
+  "key": "ui-kit",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 4273
+ },
+ {
+  "key": "ui-kit",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 4304
+ },
+ {
+  "key": "home",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2790
+ },
+ {
+  "key": "home",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2218
+ },
+ {
+  "key": "ui-kit",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 3143
+ },
+ {
+  "key": "ui-kit",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 3615
+ }
+]
