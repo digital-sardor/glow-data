@@ -330,9 +330,6 @@
 .cl-sheet-foot .btn-primary { flex: 1; }
 @media (min-width: 700px) { .cl-sheet-foot .btn-primary { flex: none; } }
 
-.cl-foot-hint { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0; font-size: var(--t-sm); font-weight: 500; color: var(--ink-3); }
-.cl-foot-hint svg { width: 16px; height: 16px; }
-
 /* ввод меток */
 .cl-taginput-box {
   display: flex; flex-wrap: wrap; gap: var(--s-2); align-items: center; min-height: 44px; padding: 6px 8px;

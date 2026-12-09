@@ -100,7 +100,6 @@ html .an-verdict-head b { text-wrap: balance; line-height: 1.35; }
 .period-trigger { min-height: 52px; height: auto; padding-block: 7px; }
 .period-trigger-text b, .period-trigger-text small { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.3; }
 .period-trigger-text small { text-wrap: balance; }
-.period-trigger-cmp { color: var(--ink-3); }
 
 /* 6. Строки списков: имя не режется многоточием — при нехватке места переносится на вторую строку. */
 .lrow-title { white-space: normal; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-height: 1.3; }

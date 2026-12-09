@@ -672,7 +672,6 @@ html body .pro-more-head h3 { font-size: var(--t-sm); font-weight: 650; color: v
 html body .pro-more-item { border-top-color: var(--line-soft); padding: 6px 0; }
 html body .pro-more em { color: var(--ink-2); font-weight: 650; font-size: var(--t-sm); }
 html body .pro-page-list .lrow-end { font-weight: 700; color: var(--ink); }
-html body .page-about { margin: -4px 0 0; color: var(--ink-2); font-size: var(--t-sm); line-height: 1.5; max-width: 60ch; }
 html body .pro-page-list .lrow-sub { white-space: normal; }
 /* «Вернуть»: группы поводов на широком экране — колонками, а не тремя лентами во всю ширину. */
 .queue-groups { display: grid; gap: var(--gap-section, 20px); grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); align-items: start; }
@@ -798,8 +797,6 @@ html body .toast { animation: none; opacity: 1; transform: translateY(0); transi
   html body .nav-list .nav-link { min-height: 44px; }
   html body .nav-list .nav-link[aria-current] { background: transparent; }
 }
-.day-free { border: 1px solid var(--line); border-radius: var(--r-lg); padding: 12px; }
-.day-free .empty { background: none; padding: 16px 12px; }
 .now-person { display: flex; gap: 12px; align-items: center; }
 .now-person .avatar { flex-shrink: 0; }
 .now-who { min-width: 0; }
