@@ -344,7 +344,7 @@ html { scrollbar-color: var(--line-strong) transparent; }
 .tag-warn { background: var(--warn-soft); color: var(--warn); }
 .tag-bad { background: var(--bad-soft); color: var(--bad); }
 .tag-outline { background: transparent; border: 1px solid var(--line-strong); color: var(--ink-2); }
-.tag-now::before { animation: pulse 1.6s var(--e-inout) infinite; }
+.tag-now::before { animation: pulse 1.6s var(--e-inout) 3; } /* три пульса и стоп (B-061) */
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
 .chip {
   display: inline-flex; align-items: center; gap: 6px; min-height: 34px; padding: 0 12px;
@@ -536,8 +536,9 @@ a.lrow:active::after { background: var(--wash-press); }
 .chart-dot { stroke: var(--surface); stroke-width: 2; }
 .chart-bar { transition: opacity var(--d-fast) var(--e-out); }
 .chart-stage[data-hover] .chart-bar:not([data-active]) { opacity: 0.42; }
-.draw-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 800ms var(--e-out) 80ms forwards; }
-.draw-fade { animation: fade 520ms var(--e-out) 420ms backwards; }
+.draw-line { stroke-dasharray: 1; stroke-dashoffset: 0; animation: draw-in 520ms var(--e-out) 60ms backwards; }
+@keyframes draw-in { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+.draw-fade { animation: fade 360ms var(--e-out) 240ms backwards; }
 .draw-bar { transform-box: fill-box; transform-origin: bottom; animation: grow-y var(--d-draw) var(--e-out) backwards; }
 .draw-bar-neg { transform-box: fill-box; transform-origin: top; animation: grow-y var(--d-draw) var(--e-out) backwards; }
 .draw-arc { animation: fade var(--d-draw) var(--e-out) backwards; }
@@ -722,13 +723,13 @@ a.lrow:active::after { background: var(--wash-press); }
 /* ---------- движение ---------- */
 /* Заполнение backwards, а не both: «застывшая» анимация transform оставляет у блока свой слой,
    и выпадающие окна внутри него (календарь, меню) уходят под соседние карточки. */
-.enter { animation: rise 360ms var(--e-out) backwards; }
-.enter-list > * { animation: rise 340ms var(--e-out) backwards; }
+.enter { animation: rise 260ms var(--e-out) backwards; }
+.enter-list > * { animation: rise var(--d-base) var(--e-out) backwards; }
 .enter-list > :nth-child(2) { animation-delay: 45ms; } .enter-list > :nth-child(3) { animation-delay: 90ms; }
 .enter-list > :nth-child(4) { animation-delay: 135ms; } .enter-list > :nth-child(5) { animation-delay: 180ms; }
 .enter-list > :nth-child(6) { animation-delay: 225ms; } .enter-list > :nth-child(7) { animation-delay: 270ms; }
 .enter-list > :nth-child(n+8) { animation-delay: 315ms; }
-@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes draw { to { stroke-dashoffset: 0; } }
 @keyframes grow-y { from { transform: scaleY(0); } to { transform: scaleY(1); } }
@@ -1128,7 +1129,7 @@ h1, h2, h3 { text-wrap: balance; }
 .cal-foot { display: flex; justify-content: flex-end; }
 
 .sheet-layer { position: fixed; inset: 0; z-index: var(--z-sheet); display: grid; align-items: end; }
-.sheet-backdrop { position: absolute; inset: 0; background: rgba(10, 12, 18, .42); animation: fade-in var(--d-sheet) var(--e-sheet); border: 0; }
+.sheet-backdrop { position: absolute; inset: 0; background: var(--scrim); animation: fade-in var(--d-sheet) var(--e-sheet); border: 0; }
 .sheet {
   position: relative; max-height: 86dvh; display: grid; grid-template-rows: auto minmax(0, 1fr);
   border-radius: 24px 24px 0 0; background: var(--surface); box-shadow: 0 -12px 40px -12px rgba(0, 0, 0, .3);
@@ -1266,17 +1267,14 @@ h1, h2, h3 { text-wrap: balance; }
 @container page (max-width: 520px) { .client-cols .client-head .avatar { display: none; } }
 
 /* ---------- движение на настоящих экранах ---------- */
-.reveal-wait { opacity: 0; transform: translateY(8px); }
-.reveal-in { animation: rise 340ms var(--e-out) backwards; }
-/* Строки списков появляются лесенкой (шаг 45 мс, не больше 8 шагов) — и при открытии вкладки. */
-.list > li, .timeline > li, .batches > li, .photos > li { animation: rise 340ms var(--e-out) backwards; }
-.list > li:nth-child(2), .timeline > li:nth-child(2), .batches > li:nth-child(2), .photos > li:nth-child(2) { animation-delay: 45ms; }
-.list > li:nth-child(3), .timeline > li:nth-child(3), .batches > li:nth-child(3), .photos > li:nth-child(3) { animation-delay: 90ms; }
-.list > li:nth-child(4), .timeline > li:nth-child(4), .batches > li:nth-child(4), .photos > li:nth-child(4) { animation-delay: 135ms; }
-.list > li:nth-child(5), .timeline > li:nth-child(5), .batches > li:nth-child(5), .photos > li:nth-child(5) { animation-delay: 180ms; }
-.list > li:nth-child(6), .timeline > li:nth-child(6), .batches > li:nth-child(6), .photos > li:nth-child(6) { animation-delay: 225ms; }
-.list > li:nth-child(7), .timeline > li:nth-child(7), .batches > li:nth-child(7), .photos > li:nth-child(7) { animation-delay: 270ms; }
-.list > li:nth-child(n+8), .timeline > li:nth-child(n+8), .batches > li:nth-child(n+8), .photos > li:nth-child(n+8) { animation-delay: 315ms; }
+.reveal-wait { opacity: 0; transform: translateY(6px); }
+.reveal-in { animation: rise var(--d-base) var(--e-out) backwards; }
+/* Строки списков появляются короткой лесенкой: 200 мс, шаг 30 мс, не больше 5 шагов (B-058). */
+.list > li, .timeline > li, .batches > li, .photos > li { animation: rise var(--d-base) var(--e-out) backwards; }
+.list > li:nth-child(2), .timeline > li:nth-child(2), .batches > li:nth-child(2), .photos > li:nth-child(2) { animation-delay: 30ms; }
+.list > li:nth-child(3), .timeline > li:nth-child(3), .batches > li:nth-child(3), .photos > li:nth-child(3) { animation-delay: 60ms; }
+.list > li:nth-child(4), .timeline > li:nth-child(4), .batches > li:nth-child(4), .photos > li:nth-child(4) { animation-delay: 90ms; }
+.list > li:nth-child(n+5), .timeline > li:nth-child(n+5), .batches > li:nth-child(n+5), .photos > li:nth-child(n+5) { animation-delay: 120ms; }
 /* Отклик нажатия там, где его не было. */
 .lrow:active, .agree-compact a:active, .tabs [role="tab"]:active, .period-seg a:active, .week a:active { transform: scale(var(--press)); }
 .lrow, .tabs [role="tab"], .period-seg a, .week a { transition: transform var(--d-press, 90ms) var(--e-out), background-color var(--d-fast) var(--e-out), color var(--d-fast) var(--e-out); }
@@ -1569,8 +1567,8 @@ h1, h2, h3 { text-wrap: balance; }
 /* ---------- всплывающее подтверждение ---------- */
 .toast-zone { position: fixed; z-index: var(--z-toast, 90); left: 0; right: 0; bottom: calc(84px + env(safe-area-inset-bottom)); display: grid; justify-items: center; pointer-events: none; padding: 0 16px; }
 @media (min-width: 1000px) { .toast-zone { bottom: 28px; padding-left: 76px; } }
-.toast { display: inline-flex; align-items: center; gap: 8px; max-width: min(420px, 100%); padding: 11px 16px; border-radius: var(--r-pill); background: var(--tip-bg, #1C1D22); color: var(--tip-ink, #fff); font-size: var(--t-sm); font-weight: 650; box-shadow: var(--shadow-3); border: 1px solid var(--tip-line, transparent); animation: toast-in 240ms var(--e-out) both, toast-out 260ms var(--e-out) 2940ms both; }
-.toast svg { width: 18px; height: 18px; color: var(--good-on-dark, #6FD3A1); flex: none; }
+.toast { display: inline-flex; align-items: center; gap: 10px; max-width: min(420px, 100%); min-height: 48px; padding: 12px 16px; border-radius: var(--r-md); background: var(--raised); color: var(--ink); font-size: var(--t-ui); font-weight: 600; box-shadow: var(--shadow-3); border: 1px solid var(--line); animation: toast-in 240ms var(--e-out) both, toast-out 260ms var(--e-out) 2940ms both; }
+.toast svg { width: 18px; height: 18px; color: var(--good); flex: none; }
 @keyframes toast-in { from { opacity: 0; transform: translateY(10px) scale(.98); } }
 @keyframes toast-out { to { opacity: 0; transform: translateY(6px); } }
 @media (prefers-reduced-motion: reduce) { .toast { animation: none; } }
@@ -1614,7 +1612,7 @@ h1, h2, h3 { text-wrap: balance; }
 .first-steps-line:active { transform: scale(var(--press)); }
 @media (hover: hover) and (pointer: fine) { .first-steps-line:hover { border-color: var(--accent-soft-2); } }
 .first-steps-bar { height: 6px; border-radius: var(--r-pill); background: var(--surface-3); overflow: hidden; }
-.first-steps-bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); transition: width var(--d-base) var(--e-out); }
+.first-steps-bar i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
 .first-steps-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
 .first-steps-list li { display: flex; gap: 12px; align-items: flex-start; padding: 8px 0; }
 .first-steps-list li > div { display: grid; gap: 6px; justify-items: start; min-width: 0; }
@@ -1678,7 +1676,7 @@ h1, h2, h3 { text-wrap: balance; }
 .hbars-head small[data-good="true"] { color: var(--good); }
 .hbars-head small[data-good="false"] { color: var(--bad); }
 .hbars-track { height: 10px; border-radius: var(--r-pill); background: var(--surface-3); overflow: hidden; }
-.hbars-track i { display: block; height: 100%; border-radius: inherit; transform-origin: left; animation: grow-x 520ms var(--e-out) backwards; }
+.hbars-track i { display: block; height: 100%; border-radius: inherit; transform-origin: left; animation: grow-x var(--d-draw) var(--e-out) backwards; }
 .hbars-now { background: var(--s1); }
 .hbars-track-prev { height: 4px; background: transparent; }
 .hbars-track-prev i { background: var(--ink-4); opacity: 0.7; }
