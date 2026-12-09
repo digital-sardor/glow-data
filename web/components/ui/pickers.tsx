@@ -84,12 +84,8 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
     if (!open) return;
     opener.current = document.activeElement;
     // Фокус — на выбранный пункт списка или на сам лист: поле ввода не открывает клавиатуру само.
-    // На касании поле формы не ловит фокус само — клавиатура закрыла бы половину листа (A-017, Rauno). Поиск — ловит (A-018).
-    const coarse = window.matchMedia("(pointer: coarse)").matches;
-    const auto = panel.current?.querySelector<HTMLElement>("[data-autofocus]");
-    const typing = auto?.matches("input:not([type='search'], [type='checkbox'], [type='radio']), textarea") && auto.dataset.autofocus !== "always";
-    const target = (coarse && typing ? null : auto) ?? panel.current?.querySelector<HTMLElement>("[role='option'][aria-selected='true'], [role='gridcell'] [tabindex='0']");
-    (target ?? panel.current)?.focus({ preventScroll: true });
+    // Т3-18: в листе «Новое…» курсор сразу в первом поле, как в листах iOS. A-017 (без автофокуса на касании) отклонено.
+    (panel.current?.querySelector<HTMLElement>("[data-autofocus], [role='option'][aria-selected='true'], [role='gridcell'] [tabindex='0']") ?? panel.current)?.focus({ preventScroll: true });
     const scroll = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
     return () => {
