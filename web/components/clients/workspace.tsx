@@ -414,7 +414,7 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
       <div className="search cl-search">
         <Icon name="search" />
         <input ref={search} type="search" value={state.q} onChange={event => patch({ q: event.target.value })}
-          placeholder="Поиск клиента" aria-label="Поиск клиента" autoComplete="off" enterKeyHint="search" />
+          placeholder="Поиск" aria-label="Поиск клиента" autoComplete="off" enterKeyHint="search" />
         <kbd className="cl-kbd" aria-hidden="true">/</kbd>
       </div>
       <div className="cl-views" role="group" aria-label="Вид списка">

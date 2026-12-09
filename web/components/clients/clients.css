@@ -706,15 +706,18 @@ html body .cl-hero .cl-card-meta .cl-avatar { display: inline-flex; }
 .cl-hero .cl-card-meta .avatar { width: 52px; height: 52px; }
 @container page (max-width: 699px) {
   html body .cl-root .cl-toolbar:not(.st-toolbar) {
-    grid-template-areas: "search search views" "segments segments tools";
-    grid-template-columns: minmax(0,1fr) minmax(0,1fr) auto;
+    grid-template-areas: "search tools" "views views" "segments segments";
+    grid-template-columns: minmax(0, 1fr) auto;
     align-items: center;
   }
-  html body .cl-root .cl-toolbar .cl-views { padding: 2px; grid-template-columns: none; grid-auto-columns: minmax(44px,1fr); }
+  html body .cl-root .cl-toolbar .cl-views { padding: 2px; grid-template-columns: repeat(4, minmax(44px, 1fr)); }
   html body .cl-root .cl-view { min-width: 44px; min-height: 44px; padding: 0; }
   html body .cl-root .cl-view .icon { display: block; }
   .cl-view > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .cl-toolbar-segments { grid-area: segments; margin: 0; min-width: 0; padding-inline: 0; }
+  .cl-root .cl-toolbar-segments {
+    grid-area: segments; margin: 0; min-width: 0; padding-inline: 0;
+    flex-wrap: wrap; overflow: visible; -webkit-mask-image: none; mask-image: none; animation: none;
+  }
 }
 @container page (min-width: 700px) {
   .cl-toolbar-segments { grid-column: 1 / -1; }

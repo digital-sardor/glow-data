@@ -9,6 +9,7 @@ import { labels, messageLink } from "../retention/messages";
 import { shoppingList } from "../stock2/forecast";
 import { formatQty } from "../stock2/quantity";
 import { appointmentUrl, dayUrl, nextBooking, openBookings } from "./bookings";
+import { minutesOf } from "../schedule/time";
 
 export type DayAction = {
   id: string;
@@ -32,6 +33,8 @@ export const dayPlan = cache((date: string) =>
     const rows = await openBookings(sql, date, true);
     const today = rows.filter((row) => row.date === date);
     const current = nextBooking(rows, date, clock.time);
+    const now = minutesOf(clock.time);
+    const overdue = today.find(row => minutesOf(row.time) + row.minutes <= now);
     const balance = current && (await clientBalance(sql, current.clientId));
     const [last] = current
       ? await sql<{ day: string }[]>`select visited_on::text as day from glow.visits
@@ -137,14 +140,16 @@ export const dayPlan = cache((date: string) =>
         });
     }
     const [ledger] = await sql<
-      { earned: string }[]
-    >`select coalesce(sum(amount_sum),0)::text as earned from glow.charges where recorded_on=${date}`;
+      { earned: string; hasVisits: boolean }[]
+    >`select coalesce(sum(amount_sum),0)::text as earned,
+      exists(select from glow.visits where visited_on=${date} and appointment_id is not null) as "hasVisits"
+      from glow.charges where recorded_on=${date}`;
     const counter = {
       earned: Number(ledger.earned),
       pending: today.reduce((sum, row) => sum + (row.price ?? 0), 0),
       unknown: today.filter((row) => row.price === null).length,
     };
-    return { actions, counter, current, balance, last, clock, passport, visitNotes: await can("visitNotes", sql) };
+    return { actions, counter, current, overdue, hasVisits: ledger.hasVisits, balance, last, clock, passport, visitNotes: await can("visitNotes", sql) };
   }),
 );
 

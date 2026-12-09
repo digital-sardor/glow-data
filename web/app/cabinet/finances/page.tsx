@@ -226,7 +226,7 @@ async function loadFinanceBody({ page, state, cmp, client, blank, today }: { pag
   const kpis: { label: string; id: string; key: keyof Totals; series: number[]; good: "up" | "down" | null; color: string; note: string; flow: boolean }[] = [
     { label: "Касса", id: "cash", key: "cash", series: months.map(item => Number(item.totals.cash)), good: "up", color: "var(--s1)", note: totals.refunds === "0" ? "Возвратов не было" : "Поступления минус возвраты", flow: true },
     { label: "Выручка", id: "revenue", key: "revenue", series: months.map(item => Number(item.totals.revenue)), good: "up", color: "var(--s1)", note: "Услуги оказаны, оплачены или нет", flow: true },
-    { label: "Остаток после затрат", id: "after-costs", key: "after_costs", series: months.map(item => Number(item.totals.after_costs)), good: "up", color: "var(--s6)", note: "Выручка минус препараты", flow: true },
+    { label: "Остаток после затрат", id: "after-costs", key: "after_costs", series: months.map(item => Number(item.totals.after_costs)), good: "up", color: "var(--s6)", note: "", flow: true },
     { label: "Авансы на конец периода", id: "period-advance", key: "advance", series: months.map(item => Number(item.totals.advance)), good: null, color: "var(--accent)", note: "Оплачено вперёд за будущие услуги", flow: false },
     { label: "Долги на конец периода", id: "period-debt", key: "debt", series: months.map(item => Number(item.totals.debt)), good: "down", color: "var(--bad)", note: "Клиенты должны за оказанные услуги", flow: false },
   ];
@@ -292,8 +292,8 @@ async function loadFinanceBody({ page, state, cmp, client, blank, today }: { pag
               <p className="kpi-value"><FitMoney value={value} unit={tileUnit} rounded /></p>
               <p className="kpi-exact" data-testid={kpi.id} data-fit="">{money(totals[kpi.key])}</p>
               <p className={kpi.id === "after-costs" ? `kpi-note ${styles.costNote}` : "kpi-note"}>{kpi.id === "after-costs" ?
-                <>Себестоимость препаратов · <span data-testid="costs">{money(totals.costs)}</span>
-                  {data.losses !== 0 && <><br />Потери препаратов: <span data-testid="stock-losses">{money(data.losses)}</span>. Учтены в чистой прибыли.</>}</> : kpi.note}</p>
+                <>Списания препаратов · <span data-testid="costs">{money(totals.costs)}</span>
+                  {data.losses !== 0 && <><br />Из них потери · <span data-testid="stock-losses">{money(data.losses)}</span></>}</> : kpi.note}</p>
               {previous && !noCompare && <p className="kpi-delta" data-good={good === undefined ? undefined : String(good)} data-testid={`${kpi.id}-delta`}>
                 {delta === null ? "нет базы" : <><Icon name={delta.percent > 0 ? "arrow-up-right" : delta.percent < 0 ? "arrow-down-right" : "arrow-right"} />
                   {delta.text}{perDay && <span className="kpi-delta-unit"> в день</span>}

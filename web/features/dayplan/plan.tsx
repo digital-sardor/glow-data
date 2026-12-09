@@ -42,7 +42,7 @@ export async function TodayPlan({ date, view }: { date: string; view?: string })
   const plan = await dayPlan(date);
   if (!plan) return null;
   const retention = await can("retention");
-  const { current, balance, last, clock } = plan;
+  const { current, overdue, balance, last, clock } = plan;
   // Ближайшая запись уже стоит карточкой «Сейчас» — в плане её строку «Подготовить» не повторяем (круг 6–7: одна
   // клиентка трижды). Что подготовить по паспорту услуги — переносим фактом в карточку.
   const currentHref = current && balance ? appointmentUrl(current.id) : null;
@@ -90,8 +90,12 @@ export async function TodayPlan({ date, view }: { date: string; view?: string })
             aside={<ActionLink href={`/cabinet/clients/${current.clientId}`}>Карта клиента</ActionLink>}
           />
         ) : <div className="day-free glow-hero">
-          <Empty icon="today" title={plan.counter.earned ? "На сегодня больше нет приёмов" : "Свободный день"}
+          {overdue ? <Empty icon="clock" title="Есть незакрытые приёмы"
+            action={<ActionLink href={appointmentUrl(overdue.id)} variant="primary" size="sm">Закрыть приём</ActionLink>}>
+            {overdue.time} · {overdue.name}
+          </Empty> : <Empty icon="today" title={plan.hasVisits ? "Новых приёмов сегодня больше нет" : "Свободный день"}
             action={<ActionLink aria-label="Новая запись на свободный день" href="#quick-appointment" size="sm" icon="plus">Записать клиента</ActionLink>} />
+          }
         </div>}
         <DayCounter {...plan.counter} />
       </div>
