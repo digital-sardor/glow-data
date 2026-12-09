@@ -111,7 +111,11 @@ try {
   await page.getByRole("link", { name: "Клиенты", exact: true }).tap();
   await page.getByText("Пока никого.", { exact: true }).waitFor();
   await page.getByRole("link", { name: "Финансы", exact: true }).tap();
-  await checkAmounts(page, { receipts: 0, refunds: 0, cash: 0, revenue: 0, costs: 0, "period-advance": 0, "period-debt": 0 });
+  // Пустой кабинет (Чистовик, V-012): одно пустое состояние вместо нулевых плиток — и ни одной суммы первого кабинета.
+  await page.getByText("Цифры появятся после первого приёма", { exact: true }).waitFor();
+  for (const id of ["receipts", "refunds", "cash", "revenue", "costs", "period-advance", "period-debt"])
+    assert.equal(await page.getByTestId(id).count(), 0, `в пустом кабинете нет плитки ${id}`);
+  assert.equal(await page.getByText(/4\s000\s000|3\s000\s000|1\s300\s000/).count(), 0, "суммы первого кабинета не видны");
   await checkMobile(page, "07-isolated-finances-440");
   for (const path of [
     `/api/records/clients/${ids.client}`, `/api/records/visits/${visit}`,
