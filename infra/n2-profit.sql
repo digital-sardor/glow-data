@@ -202,6 +202,11 @@ end $$;
 
 alter table glow.payment_dues add column if not exists plan_id uuid;
 alter table glow.payment_dues add column if not exists position integer;
+-- Only an upgrade from the old allocator needs this repair. The helper below
+-- marks an installed allocator that already excludes visit and course receipts.
+select set_config('glow.upgrade_promise_allocator',
+  (to_regclass('glow.profit_open_dues') is not null
+   and to_regprocedure('glow.is_course_deposit(uuid)') is null)::text, true);
 -- n2-services.sql follows this migration on a new database.
 create or replace function glow.is_course_deposit(payment uuid) returns boolean language plpgsql stable as $$
 begin
@@ -215,7 +220,7 @@ create or replace view glow.profit_open_dues with(security_invoker=true) as
       select sum(case p.kind when 'refund' then -r.amount_sum else r.amount_sum end)
       from glow.due_receipts r join glow.payments p on p.id=r.payment_id
       where r.due_id=d.id and not exists(select from glow.payments rev where rev.reversal_of=r.payment_id)
-        and (d.kind<>'promise' or (p.visit_id is null and
+        and (d.kind<>'promise' or p.kind='refund' or (p.visit_id is null and
           not glow.is_course_deposit(p.id)))
     ),0)))::bigint as remaining,d.plan_id,d.position
   from glow.payment_dues d;
@@ -223,10 +228,11 @@ grant select on glow.profit_open_dues to glow_app;
 
 -- Restore reminders closed by historical visit payments or course prepayments.
 update glow.agreements a set resolved_on=null
-  from glow.profit_open_dues d where d.agreement_id=a.id and d.kind='promise' and d.remaining>0
+  from glow.profit_open_dues d where current_setting('glow.upgrade_promise_allocator')::boolean
+    and d.agreement_id=a.id and d.kind='promise' and d.remaining>0
     and a.resolved_on is not null
     and exists (select from glow.due_receipts r join glow.payments p on p.id=r.payment_id
-      where r.due_id=d.id and (p.visit_id is not null or glow.is_course_deposit(p.id)));
+      where r.due_id=d.id and p.kind='receipt' and (p.visit_id is not null or glow.is_course_deposit(p.id)));
 
 create or replace function glow.profit_apply_receipt() returns trigger language plpgsql as $$
 declare

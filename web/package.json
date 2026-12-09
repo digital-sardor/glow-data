@@ -41,7 +41,7 @@
     "test:n2:stock2": "node --env-file=.env.local tests/n2-stock2.mjs",
     "test:n2:schedule": "node --env-file=.env.local tests/n2-schedule.mjs",
     "test:n2:retention": "node --env-file=.env.local tests/n2-retention.mjs",
-    "test:n2:profit": "node --env-file=.env.local tests/n2-profit.mjs",
+    "test:n2:profit": "node --env-file=.env.local tests/n2-promise-migration.mjs && node --env-file=.env.local tests/n2-profit.mjs",
     "test:n2:dayplan": "node --env-file=.env.local tests/n2-dayplan.mjs",
     "test:n2:demo": "node --env-file=.env.local tests/n2-demo.mjs",
     "test:n2:existing": "node --env-file=.env.local tests/n2-existing.mjs",
