@@ -776,3 +776,5 @@ html body .cl-root .cl-view[aria-pressed="true"] { background: var(--surface); c
 [data-theme="dark"] .cl-root .cl-view[aria-pressed="true"] { background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--line-strong); }
 /* V-008: на самом узком телефоне виды — два ряда по два, подписи целиком. */
 @container page (max-width: 300px) { html body .cl-root .cl-toolbar .cl-views { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+/* Плитки чисел клиента — с волосяной линией, как остальные карточки (V-033). */
+html body .cl-card .cl-numbers > div { border: 1px solid var(--line); background: var(--surface); padding: 12px 14px; align-content: start; }

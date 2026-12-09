@@ -298,3 +298,4 @@
     gap: var(--s-2);
   }
 }
+@media (pointer: coarse) { .palette-field .kbd, .palette-item .kbd { display: none; } }
