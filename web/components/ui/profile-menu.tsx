@@ -35,8 +35,17 @@ export function readTheme(): ThemeChoice {
   try { const value = localStorage.getItem(STORE); if (value === "dark" || value === "system") return value; } catch { /* закрытый режим */ }
   return "light";
 }
+const PAPER = { light: "#FBFBFA", dark: "#0E0E10" } as const;
+/** Тема меняется одним кадром: переходы цвета на время смены выключены, полоса Safari берёт цвет бумаги выбранной темы. */
 export function applyTheme(choice: ThemeChoice) {
-  document.documentElement.dataset.theme = choice === "system" ? (systemDark() ? "dark" : "light") : choice;
+  const root = document.documentElement;
+  const next = choice === "system" ? (systemDark() ? "dark" : "light") : choice;
+  if (root.dataset.theme !== next) {
+    root.classList.add("theme-switching");
+    root.dataset.theme = next;
+    requestAnimationFrame(() => requestAnimationFrame(() => root.classList.remove("theme-switching")));
+  }
+  document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]').forEach(meta => { meta.content = PAPER[next]; meta.removeAttribute("media"); });
 }
 
 /** Инициалы: по имени («Ойдин Рашидова» → «ОР»), без имени — по почте («demo@…» → «DE»). */

@@ -65,11 +65,11 @@ function Kit({ summary }: { summary: Summary }) {
     </Section>
     <Section title="Типографика" icon="tag" description="Manrope, цифры табличные.">
       <div className="stack-sm">
-        <p style={{ fontSize: "var(--t-h1)", fontWeight: 720, letterSpacing: "-0.04em", lineHeight: 1.1 }}>Закрытие приёма</p>
-        <p style={{ fontSize: "var(--t-h3)", fontWeight: 680 }}>Заголовок блока · 17 px</p>
+        <p style={{ fontSize: "var(--t-h1)", fontWeight: 700, letterSpacing: "-0.04em", lineHeight: 1.1 }}>Закрытие приёма</p>
+        <p style={{ fontSize: "var(--t-h3)", fontWeight: 650 }}>Заголовок блока · 17 px</p>
         <p>Основной текст 15 px. Клиентка Дилноза пришла на третью процедуру курса.</p>
         <p className="small muted">Подпись 13 px — единицы, даты, пояснения.</p>
-        <p className="kpi-value" style={{ fontSize: "1.75rem", fontWeight: 720, letterSpacing: "-0.045em" }}>{shortMoney(nov.cash, "млн").number}<span className="unit" style={{ fontSize: "0.62em", color: "var(--ink-3)" }}> млн</span></p>
+        <p className="kpi-value" style={{ fontSize: "1.75rem", fontWeight: 700, letterSpacing: "-0.045em" }}>{shortMoney(nov.cash, "млн").number}<span className="unit" style={{ fontSize: "0.62em", color: "var(--ink-3)" }}> млн</span></p>
       </div>
     </Section>
 

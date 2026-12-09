@@ -6,13 +6,8 @@
 
 /* 1. Нижняя панель телефона: плотная, содержимое под ней не читается. Тень отделяет её от карточек. */
 @media (max-width: 999px) {
-  .nav {
-    background: color-mix(in srgb, var(--surface) 97%, transparent);
-    -webkit-backdrop-filter: saturate(1.4) blur(24px);
-    backdrop-filter: saturate(1.4) blur(24px);
-    box-shadow: 0 -10px 24px -18px rgba(18, 24, 38, 0.28);
-  }
-  [data-theme="dark"] .nav { box-shadow: 0 -10px 24px -16px rgba(0, 0, 0, 0.7); }
+  /* Чистовик: сплошная поверхность без размытия — в Safari сквозь 97 % читались строки (A-106, B-085). */
+  .nav { background: var(--surface); border-top-color: transparent; box-shadow: var(--shadow-up); }
   /* последний блок страницы не прячется под панелью */
   .app-main { padding-bottom: 40px; }
 }
@@ -67,7 +62,7 @@ html .an-answer .an-big small { white-space: nowrap; }
 /* «Аналитика»: ответы-слова («Разницы нет», «Октябрь 2026») на телефоне занимают всю ширину — не рвутся на две строки. */
 html .an-answers { gap: 10px; }
 html .an-answer { padding: 16px; gap: 6px; }
-html .an-answer .an-big { font-size: 24px; letter-spacing: -0.025em; }
+html .an-answer .an-big { font-size: 24px; letter-spacing: -0.02em; }
 html .an-answer dd { display: grid; gap: 4px; }
 html .an-answer p { font-size: var(--t-xs); color: var(--ink-2); }
 @container page (max-width: 699px) {
@@ -89,7 +84,7 @@ html .an-stats dd small { margin-top: 4px; white-space: normal; }
 @container page (max-width: 699px) { .an-stats > div:last-child:nth-child(odd) { grid-column: 1 / -1; } }
 
 /* Вывод под графиком: обычный текст, а не сплошной жирный синий; сноска — отдельной тихой строкой. */
-html .an-finding { gap: 10px; padding: 12px 14px; font-size: var(--t-sm); font-weight: 550; line-height: 1.5; color: var(--ink); }
+html .an-finding { gap: 10px; padding: 12px 14px; font-size: var(--t-sm); font-weight: 500; line-height: 1.5; color: var(--ink); }
 html .an-finding svg { color: var(--accent-ink); }
 html .an-finding small { margin-top: 6px; font-size: var(--t-xs); font-weight: 500; line-height: 1.45; color: var(--ink-3); }
 html .an-verdict p small { display: block; font-size: var(--t-xs); color: var(--ink-3); line-height: 1.45; }
@@ -179,10 +174,10 @@ html .cl-lane-head small { display: -webkit-box; -webkit-box-orient: vertical; -
 .day-group + .day-group { margin-top: 20px; padding-top: 22px; border-top: 1px solid var(--line-strong); }
 .day-head {
   display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 10px; margin: 0; padding: 0 0 6px;
-  font-size: var(--t-h3); font-weight: 700; letter-spacing: -0.015em; line-height: 1.25; color: var(--ink);
+  font-size: var(--t-h3); font-weight: 700; letter-spacing: -0.02em; line-height: 1.25; color: var(--ink);
 }
 .day-head > span { white-space: nowrap; }
-.day-head small { font-size: var(--t-sm); font-weight: 550; letter-spacing: 0; color: var(--ink-3); white-space: nowrap; }
+.day-head small { font-size: var(--t-sm); font-weight: 500; letter-spacing: 0; color: var(--ink-3); white-space: nowrap; }
 .card-flush .day-head { padding-inline: 18px; }
 .entry { gap: 6px; padding: 14px 0; }
 .day-list > li:last-child { padding-bottom: 4px; }
@@ -205,10 +200,10 @@ html .cl-lane-head small { display: -webkit-box; -webkit-box-orient: vertical; -
 /* Таблица операций «Финансов»: строка-заголовок дня; на телефоне дата в каждой строке не повторяется. */
 .tbl .tbl-day th {
   position: static; padding: 22px 10px 8px; background: none; border-top: 1px solid var(--line-strong); border-bottom: 0;
-  font-size: var(--t-h3); font-weight: 700; color: var(--ink); text-transform: none; letter-spacing: -0.015em; text-align: left;
+  font-size: var(--t-h3); font-weight: 700; color: var(--ink); text-transform: none; letter-spacing: -0.02em; text-align: left;
 }
 .tbl tbody .tbl-day:first-child th { padding-top: 4px; border-top: 0; }
-.tbl .tbl-day th small { margin-left: 10px; font-size: var(--t-sm); font-weight: 550; letter-spacing: 0; color: var(--ink-3); }
+.tbl .tbl-day th small { margin-left: 10px; font-size: var(--t-sm); font-weight: 500; letter-spacing: 0; color: var(--ink-3); }
 @container page (max-width: 620px) {
   .tbl-cards .tbl-day, .tbl-cards .tbl-day th { display: block; }
   .tbl-cards .tbl-day th { padding-left: 0; }
@@ -230,10 +225,10 @@ html .cl-tl-item[data-day-start] { margin-top: 14px; }
 /* Над днями — подпись раздела мельче даты дня, прописными: раздел → день → операция, а не два заголовка подряд. */
 html #client-ledger { margin-top: 8px; }
 html #client-ledger > h3 {
-  margin: 0 0 6px; font-size: var(--t-micro); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-3);
+  margin: 0 0 6px; font-size: var(--t-micro); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3);
 }
 /* Дата события в ленте «История» — 15 px, как строка-заголовок; у визита своя крупная дата. */
-html .cl-tl-text > b, html .cl-tl-link > b, html .cl-tl-money > b { font-size: var(--t-body); letter-spacing: -0.01em; }
+html .cl-tl-text > b, html .cl-tl-link > b, html .cl-tl-money > b { font-size: var(--t-body); letter-spacing: -0.006em; }
 
 /* 10. Строка периода «Финансов» и «Аналитики» (чат G, D-038; глава книги «Период и сравнение»).
    Было на ноутбуке: кнопка периода в три строки и список клиента прижаты влево, выключенная стрелка — пустая плитка, справа пусто.
@@ -279,7 +274,7 @@ html .kpi, html .cl-pulse-tile, html .an-answer { container: fit-box / inline-si
 .fit-money { display: inline; white-space: nowrap; }
 .fit-short { display: none; }
 /* Сначала сумма чуть мельче, но целиком; короткая форма — только если не помещается и так. */
-@container fit-box (max-width: 190px) { .fit-money .fit-full { font-size: 0.8em; letter-spacing: -0.03em; } }
+@container fit-box (max-width: 190px) { .fit-money .fit-full { font-size: 0.8em; letter-spacing: -0.02em; } }
 @container fit-box (max-width: 124px) {
   .fit-money .fit-full { display: none; }
   .fit-money .fit-short { display: inline; }
@@ -296,7 +291,7 @@ html .kpi .kpi-exact[data-fit] { position: absolute; width: 1px; height: 1px; ov
 @container fit-box (max-width: 124px) {
   html .kpi .kpi-exact[data-fit] { position: static; width: auto; height: auto; overflow: hidden; clip-path: none; }
 }
-html .st-pulse .cl-pulse-value .unit, html .cl-pulse-value .fit-money .unit { font-size: 0.6em; font-weight: 650; color: var(--ink-3); letter-spacing: -0.01em; }
+html .st-pulse .cl-pulse-value .unit, html .cl-pulse-value .fit-money .unit { font-size: max(0.6em, 11px); font-weight: 650; color: var(--ink-3); letter-spacing: -0.006em; }
 html .an-answer .an-big .fit-money .unit { font-size: var(--t-sm); font-weight: 650; color: var(--ink-2); }
 /* Итоги строкой на телефоне: три строки «подпись — полная сумма», а не три узкие клетки с «млн…». */
 @container page (max-width: 620px) {
@@ -333,9 +328,9 @@ html .date-ph { display: none; }
 html .field-money .money-box { position: relative; display: grid; }
 html .field-money .money-box .unit-in { top: 0; bottom: 0; height: auto; }
 /* T1 № 1: строка «Из аванса спишется …» вместо переключателя. */
-html .advance-line { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--ink); font-size: var(--t-sm); font-weight: 550; }
+html .advance-line { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--ink); font-size: var(--t-sm); font-weight: 500; }
 html .advance-line svg { width: 18px; height: 18px; flex: none; color: var(--accent-ink); margin-top: 1px; }
-html .advance-line b { font-weight: 750; white-space: nowrap; }
+html .advance-line b { font-weight: 700; white-space: nowrap; }
 /* T2-01: деньги в чеке приёма не обрезаются — длинная сумма переносит плитки в строки. */
 html .ledger-sum dd { overflow: visible; text-overflow: clip; white-space: nowrap; }
 html .ledger-sum { container: ledger / inline-size; }
@@ -362,12 +357,13 @@ html .kpi .kpi-value .unit { font-size: max(0.6875rem, 0.62em); }
 /* T2-06: в ряду плиток подписи одной высоты — числа стоят на одной линии. */
 html .kpis .kpi dt { min-height: 2.5em; align-items: flex-start; }
 /* T2-19 и T2-20: длинное имя и длинная услуга переносятся, а не вылезают и не режутся. */
-html .page-head h1 { overflow-wrap: anywhere; }
+/* Заголовок экрана переносится только между словами; длинное имя клиента — по слогам (A-001, B-003). */
+html .page-head h1 { overflow-wrap: normal; word-break: normal; hyphens: auto; -webkit-hyphens: auto; }
 html .svc-sum b, html .svc-sum span { white-space: normal; overflow-wrap: anywhere; }
 /* Отменённые и «не пришла» под расписанием дня. */
 html .appts-dropped { margin-top: 10px; }
 html .appts-dropped .appt { opacity: 0.8; }
-html .tfoot-note { color: var(--ink-3); font-weight: 550; }
+html .tfoot-note { color: var(--ink-3); font-weight: 500; }
 
 /* 16. Круг G4 — видимые дефекты из разбора тестировщиков. */
 /* T2-27: на узком экране метка состояния записи уходит под имя — имени хватает одной строки. */
@@ -587,6 +583,12 @@ html .page > .pro-lock + .pro-lock .pro-lock-do small { display: none; }
 
 /* F (24.11): заголовок страницы на узком телефоне не рвётся посреди слова («Расписан/ие», «Назаров/а»).
    Размер подстраивается под место рядом с кнопками шапки; перенос — только между словами. */
-@media (max-width: 440px) {
-  html .page-head h1 { overflow-wrap: break-word; font-size: clamp(1.25rem, calc((100vw - 248px) * 0.176), 1.625rem); }
+/* Чистовик: на телефоне кегль заголовка постоянный (26 px) и не зависит от числа кнопок (B-041).
+   Место даёт шапка: кнопки со значком сворачиваются в значок 44×44, подпись остаётся для экранного диктора. */
+@container page (max-width: 440px) {
+  html .page-head h1 { font-size: 1.625rem; }
+  html .page-head:not(:has(.cl-card-meta)) .page-actions .btn:not(.icon-btn):has(> svg) {
+    font-size: 0; gap: 0; width: 44px; min-width: 44px; padding: 0; justify-content: center;
+  }
+  html .page-head:not(:has(.cl-card-meta)) .page-actions .btn:not(.icon-btn):has(> svg) > svg { width: 20px; height: 20px; }
 }

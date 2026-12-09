@@ -25,12 +25,12 @@ export const viewport: Viewport = {
   viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#FBFBFA" },
-    { media: "(prefers-color-scheme: dark)", color: "#0F0F10" },
+    { media: "(prefers-color-scheme: dark)", color: "#0E0E10" },
   ],
 };
 
 // Тема выбирается до первой отрисовки, чтобы не было вспышки. Светлая — по умолчанию (D-013).
-const themeScript = `try{var t=localStorage.getItem("glow-theme");if(t==="system")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}`;
+const themeScript = `try{var t=localStorage.getItem("glow-theme");if(t==="system")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";if(t==="dark"||t==="light"){document.documentElement.dataset.theme=t;document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.content=t==="dark"?"#0E0E10":"#FBFBFA";m.removeAttribute("media")})}}catch(e){}`;
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const nonce = (await headers()).get("x-glow-nonce") ?? undefined;
