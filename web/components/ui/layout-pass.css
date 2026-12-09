@@ -507,9 +507,11 @@ html .cl-lane-head small { -webkit-line-clamp: unset; line-clamp: none; display:
 }
 /* Неделя и выбор дня на ноутбуке — одним рядом: справа от семи дней не остаётся пустого поля. */
 @container page (min-width: 1000px) {
-  html .page-head:has(> .week) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 24px; align-items: end; }
+  /* Чистовик (B-019, V-023): неделя тянется на всю свободную ширину, выбор дня — сразу справа, без пустого поля. */
+  html .page-head:has(> .week) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: center; }
+  html .page-head:has(> .week) > .week { min-width: 0; }
   html .page-head:has(> .week) > .page-head-row { grid-column: 1 / -1; }
-  html .page-head:has(> .week) > .week-nav { justify-content: flex-end; padding-bottom: 6px; }
+  html .page-head:has(> .week) > .week-nav { justify-content: flex-end; padding-bottom: 0; }
 }
 /* Телефон: «Записать клиента» не перекрывает строку списка (замечание оркестратора). Под кнопкой — сплошная подложка
    цвета фона от нижней панели до кнопки и короткое затухание над ней: строка уходит под подложку целиком, а не
