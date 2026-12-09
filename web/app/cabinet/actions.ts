@@ -46,7 +46,7 @@ export async function quickAppointment(_: FormState, data: FormData) {
     if (!clientId) {
       const phone = field(data, "phone", 32);
       if (phone && !/^[+0-9\s()\-]{5,}$/.test(phone)) throw new InputError("Телефон — только цифры, «+», пробелы, скобки и дефисы.");
-      const [created] = await sql<{ id: string }[]>`insert into glow.clients (name, phone) values (${name}, ${phone || null}) returning id`;
+      const [created] = await sql<{ id: string }[]>`insert into glow.clients (name, phone) values (${name}, ${phone}) returning id`;
       clientId = created.id;
     }
     const matched = serviceName && matchBookingService(await bookingCatalog(sql), serviceName);
