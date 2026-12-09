@@ -229,7 +229,7 @@
 .cl-lane-title { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 0.9375rem; letter-spacing: -0.02em; }
 .cl-lane-head small { font-size: var(--t-xs); color: var(--ink-3); font-weight: 500; line-height: 1.4; text-wrap: pretty; }
 .cl-lane-list { display: grid; gap: 8px; }
-.cl-lane-empty { margin: 0; padding: 16px 4px; font-size: var(--t-sm); color: var(--ink-3); text-align: center; border: 1px dashed var(--line-strong); border-radius: var(--r-md); }
+.cl-lane-empty { margin: 0; padding: 16px 4px; font-size: var(--t-sm); color: var(--ink-3); text-align: center; border: 1px solid var(--line-strong); border-radius: var(--r-md); }
 .cl-bcard {
   display: grid; gap: 6px; padding: 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface);
   color: inherit; text-decoration: none; transition: border-color var(--d-fast) var(--e-out), box-shadow var(--d-fast) var(--e-out), transform var(--d-press) var(--e-out);
@@ -299,7 +299,7 @@
 .cl-peek-list svg { width: 17px; height: 17px; flex: none; margin-top: 1px; color: var(--ink-3); }
 .cl-peek-list small { color: var(--ink-3); }
 .cl-peek-photos { border-radius: var(--r-md); overflow: hidden; }
-.cl-pinned { display: flex; gap: 8px; margin: 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--surface-2); font-size: var(--t-sm); font-weight: 500; color: var(--ink-2); line-height: 1.45; }
+.cl-pinned { display: flex; gap: 8px; margin: 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--surface); border: 1px solid var(--line); font-size: var(--t-sm); font-weight: 500; color: var(--ink-2); line-height: 1.45; }
 .cl-pinned svg { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--ink-3); }
 
 /* выбор нескольких */

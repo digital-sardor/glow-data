@@ -142,7 +142,7 @@
 .tl-now b { padding: 1px 7px; border-radius: var(--r-pill); background: var(--bad); color: var(--surface); font-size: 0.6875rem; font-weight: 700; font-variant-numeric: tabular-nums; }
 .tl-now::after { content: ""; flex: 1; height: 2px; border-radius: 2px; background: var(--bad); }
 .tl-row:has(> .tl-now) { margin-top: 10px; }
-.tl-empty { display: grid; justify-items: start; gap: 10px; padding: 18px; border: 1px dashed var(--line-strong); border-radius: var(--r-lg); color: var(--ink-3); font-size: var(--t-sm); font-weight: 500; }
+.tl-empty { display: grid; justify-items: start; gap: 10px; padding: 18px; border: 1px solid var(--line); border-radius: var(--r-lg); color: var(--ink-3); font-size: var(--t-sm); font-weight: 500; }
 
 /* ---------- месяц загрузки ---------- */
 .ml { display: grid; gap: 6px; min-width: 0; }
@@ -187,7 +187,7 @@
 .wdp-time input::-webkit-datetime-edit { padding: 0; }
 .wdp-time input::-webkit-date-and-time-value { text-align: center; }
 .wdp-dash { color: var(--ink-3); }
-.wdp-none { padding: 14px; border: 1px dashed var(--warn-line); border-radius: var(--r-md); background: var(--warn-soft); color: var(--warn); font-size: var(--t-sm); font-weight: 600; }
+.wdp-none { padding: 14px; border: 1px solid var(--warn-line); border-radius: var(--r-md); background: var(--warn-soft); color: var(--warn); font-size: var(--t-sm); font-weight: 600; }
 /* Узкий телефон: семь дней не помещаются по 44px с зазором — полоса становится одним сегментным переключателем. */
 @container page (max-width: 440px) {
   .wdp-days { gap: 0; }
@@ -642,9 +642,9 @@
 /* Пустое место внутри карточки — строкой со значком слева, а не рамкой на полэкрана. Пустой экран целиком — по-прежнему по центру. */
 :is(.card, .ui-section) .empty {
   grid-template-columns: 40px minmax(0, 1fr); column-gap: 14px; row-gap: 2px; justify-items: start; align-items: start; text-align: left;
-  padding: 14px 16px; border: 0; border-radius: var(--r-md); background: var(--surface-2);
+  padding: 4px 0; border: 0; border-radius: 0; background: transparent;
 }
-:is(.card, .ui-section) .empty > .empty-icon { grid-row: 1 / span 4; width: 40px; height: 40px; margin: 0; border-radius: 12px; background: var(--surface); }
+:is(.card, .ui-section) .empty > .empty-icon { grid-row: 1 / span 4; width: 40px; height: 40px; margin: 0; border-radius: var(--r-md); background: var(--surface-2); }
 :is(.card, .ui-section) .empty > .empty-art { grid-row: 1 / span 4; width: 56px; height: auto; }
 :is(.card, .ui-section) .empty > :not(.empty-icon, .empty-art) { grid-column: 2; }
 :is(.card, .ui-section) .empty p { max-width: 60ch; }
@@ -822,8 +822,7 @@ html body .toast { animation: none; opacity: 1; transform: translateY(0); transi
   border: 1px solid var(--surface); background: var(--action-soft, var(--accent-soft)); color: var(--action-ink, var(--accent-ink));
 }
 .action-mark[data-person] .action-kind .icon { inline-size: 13px; block-size: 13px; }
-html body #day-plan .action-do .day-message { width: 44px; height: 44px; border-radius: 50%; border: 0; background: var(--accent-soft); color: var(--accent-ink); }
-html body #day-plan .action-do .day-message svg { width: 19px; height: 19px; }
+/* Все действия «Плана дня» одного вида: малая кнопка с глаголом, мессенджер — значком внутри (A-011, B-023). */
 .avatar {
   --avatar-hue: 263;
   background-color: oklch(var(--avatar-bg) var(--avatar-hue));

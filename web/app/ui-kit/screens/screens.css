@@ -3,7 +3,7 @@
 .sketch-app[data-theme="dark"] { color-scheme: dark; }
 .sketch-note {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px;
-  padding: 8px 12px; border: 1px dashed var(--line-strong); border-radius: var(--r-md);
+  padding: 8px 12px; border: 1px solid var(--line); border-radius: var(--r-md);
   color: var(--ink-3); font-size: var(--t-xs); font-weight: 600;
 }
 .sketch-note > span:first-child { display: inline-flex; align-items: center; gap: 6px; }

@@ -26,7 +26,7 @@
 .an-finding { display: flex; gap: 8px; align-items: flex-start; margin: 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--accent-ink); font-size: var(--t-sm); font-weight: 600; line-height: 1.45; }
 .an-finding svg { flex: none; width: 16px; height: 16px; margin-top: 2px; }
 .an-finding small { display: block; font-weight: 500; color: var(--ink-2); }
-.an-finding[data-few] { background: transparent; border: 1px dashed var(--line-strong); color: var(--ink-2); }
+.an-finding[data-few] { background: transparent; border: 1px solid var(--line); color: var(--ink-2); }
 
 .an-switch { display: grid; gap: 10px; min-width: 0; }
 .an-seg { justify-self: start; }

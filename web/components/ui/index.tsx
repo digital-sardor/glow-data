@@ -117,6 +117,17 @@ export function Banner({ children, tone = "accent", icon }: { children: ReactNod
   </div>;
 }
 
+/** Строка-алерт: значок, одна-две строки текста и действие справа. Вместо карточки-героя ради одной фразы (A-004, B-010). */
+export function AlertRow({ title, children, action, tone = "neutral", icon = "info" }: {
+  title: ReactNode; children?: ReactNode; action?: ReactNode; tone?: "neutral" | "accent" | "warn" | "bad" | "good"; icon?: IconName;
+}) {
+  return <div className="alert-row" data-tone={tone} role="status">
+    <span className="alert-row-mark" aria-hidden="true"><Icon name={icon} /></span>
+    <div className="alert-row-text"><b>{title}</b>{children && <span>{children}</span>}</div>
+    {action && <div className="alert-row-action">{action}</div>}
+  </div>;
+}
+
 export type Tone = "neutral" | "accent" | "good" | "warn" | "bad" | "outline";
 export function Tag({ children, tone = "neutral", icon, now }: { children: ReactNode; tone?: Tone; icon?: IconName; now?: boolean }) {
   return <span className={cx("tag", tone !== "neutral" && `tag-${tone}`, icon && "has-icon", now && "tag-now")}>
