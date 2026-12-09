@@ -176,7 +176,10 @@ export async function OverviewScreen() {
                   {owe.length > 1 && <ActionItem key="owe" icon="debt" tone="bad"
                     title={"Не оплатили " + owe.length + " " + plural(owe.length, "кабинет", "кабинета", "кабинетов")}
                     amount={oweSum || undefined} amountLabel="за просроченный период"
-                    reason={owe.map(t => { const c = directory.get(t.target); return c ? ownerLabel(c) : "Кабинет"; }).join(", ")}
+                    reason={(() => { // Три названия и «и ещё N» вместо абзаца из всех кабинетов (A-089, B-076).
+                      const names = owe.map(t => { const c = directory.get(t.target); return c ? ownerLabel(c) : "Кабинет"; });
+                      return names.slice(0, 3).join(", ") + (names.length > 3 ? ` и ещё ${names.length - 3}` : "");
+                    })()}
                     action={<ActionLink href="/admin/billing" size="sm">К оплатам</ActionLink>} />}
                   {shown.map(task)}
                 </ActionList>

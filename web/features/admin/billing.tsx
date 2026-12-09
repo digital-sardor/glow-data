@@ -63,7 +63,7 @@ export async function BillingScreen({ params }: { params: Record<string, string 
           ? "Просрочено " + late(expiry(c)!) + " дн. · с " + day(expiry(c))
           : "Продлить до " + day(expiry(c))}
         // Вся строка — ссылка на «Оплачено и продлить»; видимая метка-кнопка говорит, что нажатие сделает (круг Q2-1).
-        end={<span className="row row-center nb">{money(c.price_sum)}<span className="btn btn-sm" aria-hidden="true">Оплачено</span></span>}
+        end={<span className="row row-center nb">{money(c.price_sum)}<span className="btn btn-sm" aria-hidden="true">Отметить оплату</span></span>}
       />
     );
   }

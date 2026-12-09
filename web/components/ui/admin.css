@@ -2,20 +2,17 @@
    Отличие от кабинета: тёмная колонка разделов (в тёмной теме — синяя), подпись «Панель сервиса», плотнее таблицы. */
 
 /* ---------- оболочка ---------- */
+/* Чистовик (B-075, A-104): панель разделов — та же бумага, что у кабинета, с линией справа.
+   Тёмная плита в светлой теме и синяя в тёмной делали админку отдельным продуктом и спорили с D-020. */
 .adm {
-  --rail-bg: var(--tip-bg); --rail-ink: var(--tip-ink); --rail-ink-2: var(--tip-ink-2); --rail-line: var(--tip-line);
-  --rail-hover: color-mix(in srgb, var(--tip-ink) 8%, transparent);
-  --rail-current: color-mix(in srgb, var(--tip-ink) 13%, transparent);
-  --rail-mark: var(--seq-3);
+  --rail-bg: var(--surface); --rail-ink: var(--ink); --rail-ink-2: var(--ink-3); --rail-line: var(--line);
+  --rail-hover: var(--wash-hover);
+  --rail-current: var(--accent-soft);
+  --rail-mark: var(--accent-ink);
   min-height: 100dvh; background: var(--bg); color: var(--ink);
   padding-bottom: calc(72px + env(safe-area-inset-bottom));
 }
-.adm[data-theme="dark"], [data-theme="dark"] .adm {
-  --rail-bg: var(--accent-soft); --rail-ink: var(--ink); --rail-ink-2: var(--ink-2); --rail-line: var(--accent-soft-2);
-  --rail-hover: color-mix(in srgb, var(--ink) 7%, transparent);
-  --rail-current: var(--accent-soft-2);
-  --rail-mark: var(--accent-ink);
-}
+
 .adm-brand { display: inline-flex; align-items: center; gap: 10px; min-width: 0; color: var(--rail-ink); }
 .adm-mark {
   width: 32px; height: 32px; border-radius: var(--r-sm); display: grid; place-items: center; flex: none;
@@ -94,7 +91,7 @@
   .adm-rail {
     position: fixed; inset: 0 auto 0 0; z-index: var(--z-rail); width: 248px;
     display: flex; flex-direction: column; gap: 24px; padding: 22px 14px 16px;
-    background: var(--rail-bg); color: var(--rail-ink); overflow-y: auto;
+    background: var(--rail-bg); color: var(--rail-ink); overflow-y: auto; border-right: 1px solid var(--rail-line);
   }
   .adm-rail > .adm-brand { padding: 0 8px; }
   .adm-list { display: grid; gap: 2px; }
@@ -322,7 +319,7 @@ a.board-more { color: var(--accent-ink); }
 /* Отличие от кабинета на ноутбуке: кроме тёмной колонки — тонкая линия акцента по верху рабочей области. */
 @media (min-width: 1000px) {
   .adm-main { position: relative; }
-  .adm::before { content: ""; position: fixed; z-index: var(--z-header); inset: 0 0 auto 248px; height: 3px; background: var(--accent); pointer-events: none; }
+
 }
 /* Доска на телефоне: одна стадия на экран, листается вбок; край следующей виден (стопкой стадий страница уходила на 3 экрана). */
 @container page (max-width: 639px) {
@@ -544,3 +541,6 @@ a.board-more { color: var(--accent-ink); }
   /* Сумма слева, кнопка «Оплачено» у правого края. */
   .adm .list .lrow:has(> .lrow-end .btn) > .lrow-end > .row { width: 100%; justify-content: space-between; }
 }
+
+.adm-top { border-bottom: 1px solid var(--rail-line); }
+.adm-link[aria-current="page"] { color: var(--accent-ink); }
