@@ -1,15 +1,16 @@
-.passwordField {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) var(--h-touch);
-  align-items: stretch;
-  gap: var(--s-2);
-}
+/* Глаз пароля — внутри поля справа (A-082, B-083): поле во всю ширину, как соседнее «Почта». */
+.passwordField { position: relative; display: grid; }
+.passwordField input { padding-right: 52px; }
 .passwordField :global(.password-eye) {
-  position: static;
-  width: var(--h-touch);
-  height: auto;
-  min-height: var(--h-touch);
-  border: 1px solid var(--field-line);
-  background: var(--surface);
-  color: var(--ink-2);
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  transform: translateY(-50%);
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  min-width: 40px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-3);
 }
