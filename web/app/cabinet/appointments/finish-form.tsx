@@ -170,9 +170,8 @@ export function FinishForm({ save, cabinetId, appointmentId, requestKey, service
   // Цена 0 — не ошибка, но частая опечатка (находка U № 3): просим подтвердить, что приём бесплатный.
   const free = amounts.price.trim() !== "" && amounts.price.replace(/\s/g, "") !== "" && Number(amounts.price.replace(/\s/g, "")) === 0;
   const editor = { service: serviceName, discount: amounts.discount, batch, quantity, apply: applyPreset };
-  return <Section title="Закрытие приёма" id="finish" icon="check" className={`close-card ${layout.editor}`}>
+  return <Section title="Закрытие приёма" id="finish" icon="clipboard" className={`close-card ${layout.editor}`}>
       <MutationForm save={save} submit="Завершить" feedback="visit" disabled={photoPhase !== "idle" || unavailableBatch} variant="primary" icon="check" dock
-        back={{ href: back, label: "Назад к расписанию" }}
         before={<div className="close-total" aria-live="polite">
           <div className="close-total-main">
             <span>{rest > 0 ? (hasPayment ? "Останется долг" : "К оплате") : rest < 0 ? "Переплата уйдёт в аванс" : "Останется аванса"}</span>
@@ -198,6 +197,11 @@ export function FinishForm({ save, cabinetId, appointmentId, requestKey, service
           <button type="button" className="link-btn" onClick={resetDraft}>Начать заново</button></p>}
 
         <div className="close-main">
+        {/* Чистовик (A-043): фото первым блоком — «до» снимают до процедуры. После «до» полоса сама переходит на «после». */}
+        <section id="visit-photos" className="form-group form-group-first" aria-label="Фото текущего приёма">
+          <h3>Фото</h3>
+          <PhotoOptions advanced={photoTools} appointmentId={appointmentId} initialPhotos={photos} onPhase={setPhotoPhase} compact />
+        </section>
         <VisitEditorContext.Provider value={editor}>{fields}</VisitEditorContext.Provider>
         {early && <div className="refund-warn" role="alert">
           <p><Icon name="info" /><span><b>Запись на {early} ещё не наступила.</b> Если приём был сегодня, отметьте это — визит запишется сегодняшним днём. Иначе перенесите запись.</span></p>
@@ -231,11 +235,6 @@ export function FinishForm({ save, cabinetId, appointmentId, requestKey, service
           </div>}
         </div>
 
-        {/* Фото — сразу под «Что сделали» (находка U № 4): «до» снимают в начале приёма. После «до» полоса сама переходит на «после». */}
-        <section id="visit-photos" className="form-group" aria-label="Фото текущего приёма">
-          <h3>Фото</h3>
-          <PhotoOptions advanced={photoTools} appointmentId={appointmentId} initialPhotos={photos} onPhase={setPhotoPhase} compact />
-        </section>
 
         <div className="form-group" id="visit-batch">
           <h3><span>Препарат и <Term name="batch">партия</Term></span></h3>

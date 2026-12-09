@@ -17,6 +17,7 @@ import {
   SunIcon, SyringeIcon, TableIcon, TagIcon, TelegramLogoIcon,
   TestTubeIcon, TrashIcon, TrayIcon, UserCircleIcon, UsersIcon,
   WalletIcon, WarningIcon, WarningCircleIcon, WhatsappLogoIcon, XIcon,
+  ClipboardTextIcon, GearSixIcon, ToolboxIcon, CalendarCheckIcon,
 } from "@phosphor-icons/react/ssr";
 
 export const icons = {
@@ -43,6 +44,7 @@ export const icons = {
   "success": CheckCircleIcon, "clock": ClockIcon, "empty": TrayIcon, "offline": CloudSlashIcon,
   "sun": SunIcon, "moon": MoonIcon, "sparkle": SparkleIcon, "grip": DotsSixVerticalIcon,
   "birthday": CakeIcon, "whatsapp": WhatsappLogoIcon, "telegram": TelegramLogoIcon,
+  "clipboard": ClipboardTextIcon, "gear": GearSixIcon, "toolbox": ToolboxIcon, "calendar-check": CalendarCheckIcon,
 } as const;
 
 export type IconName = keyof typeof icons;

@@ -128,7 +128,7 @@ async function AppointmentPage({ params }: { params: Promise<{ id: string }> }) 
           <div className="links-row">
             <ActionLink href={`${clientPath}#finances`} size="sm" variant="quiet" icon="finance">Деньги клиента</ActionLink>
             <ActionLink href={`${clientPath}#plans`} size="sm" variant="quiet" icon="plan">План клиента</ActionLink>
-            <ActionLink href={`/cabinet?day=${appointment.day}`} size="sm" variant="secondary" icon="today">К расписанию</ActionLink>
+            <ActionLink href={`/cabinet?day=${appointment.day}`} size="sm" variant="secondary" icon="today" className="links-main">К расписанию</ActionLink>
           </div>
         </Section>
         <Disclosure summary="Добавить фото после приёма" icon="camera">

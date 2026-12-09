@@ -148,10 +148,10 @@ function ProfileSheet({ open, onClose, profile, mark }: { open: boolean; onClose
         <TierSwitch tier={profile.tier} editable={profile.selfTier} />
       </div>
       <Link prefetch={false} className="profile-item" href="/cabinet/settings" onClick={onClose}>
-        <Icon name="settings" /><span>Настройки</span><Icon name="chevron-right" className="profile-item-end" />
+        <Icon name="gear" /><span>Настройки</span><Icon name="chevron-right" className="profile-item-end" />
       </Link>
       {(growthStart || growthShare || growthTools) && <Link prefetch={false} className="profile-item" href="/cabinet/growth" onClick={onClose}>
-        <Icon name="settings" /><span>Инструменты кабинета</span><Icon name="chevron-right" className="profile-item-end" />
+        <Icon name="toolbox" /><span>Инструменты кабинета</span><Icon name="chevron-right" className="profile-item-end" />
       </Link>}
       {showNotifications && <Link prefetch={false} className="profile-item" href="/cabinet#day-notifications" onClick={onClose}>
         <Icon name="bell" /><span>Уведомления</span><Icon name="chevron-right" className="profile-item-end" />

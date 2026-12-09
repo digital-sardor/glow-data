@@ -1297,7 +1297,8 @@ h1, h2, h3 { text-wrap: balance; }
 .close-ledger { display: none; }
 @media (max-width: 999px) {
   .close-card { padding-bottom: 0; }
-  .close-side { margin-top: 4px; }
+  /* Чистовик (A-042): прошлый визит — до формы, его смотрят перед процедурой. */
+  .close-card > form > .close-side { order: -1; margin: 0 0 4px; }
 }
 @media (min-width: 1000px) {
   .close-card > form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 360px); grid-template-rows: auto 1fr; column-gap: 28px; align-items: start; }
@@ -1838,3 +1839,18 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
 .client-money > .is-debt { border-color: var(--bad-line); background: var(--bad-soft); }
 .client-money > .is-debt b { color: var(--bad); }
 .client-money > .is-advance b { color: var(--accent-ink); }
+.form-group.form-group-first { padding-top: 0; border-top: 0; }
+/* Ряд ссылок после приёма (A-056, B-045): главный возврат во всю ширину первым, тихие — ровной парой. */
+.links-row > .links-main { order: -1; }
+@media (max-width: 999px) { .links-row > .links-main { grid-column: 1 / -1; } }
+/* Итог приёма (A-055, B-046): ноль тихо и мельче, плашка с галочкой не дублирует заголовок. */
+.ledger-sum .is-zero dd { font-size: var(--t-body); font-weight: 600; }
+.receipt-hero .ok { display: none; }
+.receipt-hero .receipt-paid { flex: 1; }
+/* Выбор одного из чипов (радио, A-048): выбранный читается сразу — рамка navy и галочка, а не бледная подложка. */
+html body .chip[role="radio"][aria-checked="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-ink); box-shadow: inset 0 0 0 1px var(--accent); font-weight: 650; }
+html body .chip[role="radio"][aria-checked="true"]::before {
+  content: ""; width: 14px; height: 14px; margin-right: 6px; flex: none; background: currentColor;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23000' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+}
