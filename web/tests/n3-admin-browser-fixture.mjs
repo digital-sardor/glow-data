@@ -35,7 +35,9 @@ export async function withAdminBrowser(work, fixture) {
         reducedMotion: "reduce",
         colorScheme: theme,
       });
-      await ctx.addInitScript((t) => localStorage.setItem("glow-theme", t), theme);
+      await ctx.addInitScript(({ origin, theme }) => {
+        if (location.origin === origin) localStorage.setItem("glow-theme", theme);
+      }, { origin: base.origin, theme });
       await ctx.addCookies([
         {
           name: "glow_owner_session",

@@ -61,7 +61,7 @@ export async function isolatedPanel(work) {
           throw new Error("Каталог тестовой сборки должен быть без файлов окружения Next.");
         }
       } else {
-        for(const path of ["app","components","features","lib","package.json","tsconfig.json","next.config.ts","next-env.d.ts","instrumentation.ts"])
+        for(const path of ["app","components","features","lib","package.json","tsconfig.json","next.config.ts","proxy.ts","next-env.d.ts","instrumentation.ts"])
           await cp(join(web,path),join(folder,path),{recursive:true});
         await symlink(join(web,"node_modules"),join(folder,"node_modules"),"dir");
       }
