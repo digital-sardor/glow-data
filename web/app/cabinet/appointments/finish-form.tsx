@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ActionLink, Disclosure, Field, Icon, Input, MoneyInput, Row, Section, Select } from "../../../components/ui";
 import { MutationForm } from "../../../components/ui/mutation-form";
 import type { FormState } from "../../../lib/practice";
 import type { Photo } from "../../../lib/photo-metadata";
 import { PaymentMethod, type PaymentMethodValue } from "../payment-fields";
-import { draftKey, readCloseDraft, type CloseDraft } from "./close-draft";
+import { draftGeneration, draftKey, restoreCloseDraft, saveCloseDraft, type CloseDraft } from "./close-draft";
 import layout from "./visit-layout.module.css";
 import { PhotoOptions } from "./photo-options";
 import type { PhotoUploadPhase } from "./use-photo-upload";
@@ -32,16 +32,16 @@ const windows = [["2", "через 2 недели"], ["3-4", "через 3–4 �
 /* Закрытие приёма — один экран, как в книге (глава screen-close): что сделали, партия с клетками и счётчиком,
    оплата с переключателем аванса, следующий этап чипами, итог и «Завершить» у нижнего края. */
 /** Приём закрыт — черновик формы больше не нужен (находка U № 8). */
-export function ClearCloseDraft({ appointmentId }: { appointmentId: string }) {
-  useEffect(() => { try { localStorage.removeItem(draftKey(appointmentId)); } catch { /* закрытый режим */ } }, [appointmentId]);
+export function ClearCloseDraft({ cabinetId, appointmentId }: { cabinetId: string; appointmentId: string }) {
+  useEffect(() => { try { localStorage.removeItem(draftKey(cabinetId, appointmentId)); } catch { /* закрытый режим */ } }, [cabinetId, appointmentId]);
   return null;
 }
 
-export function FinishForm({ save, appointmentId, requestKey, service, price, pricedServices, batches, photos, advance, advanceValue, aside, fields, discountField, sideTools, photoTools, initialPreset, norms, back, early }: {
+export function FinishForm({ save, cabinetId, appointmentId, requestKey, service, price, pricedServices, batches, photos, advance, advanceValue, aside, fields, discountField, sideTools, photoTools, initialPreset, norms, back, early }: {
   save: (state: FormState, data: FormData) => Promise<FormState>;
   norms: Record<string, { product: string; milli: number }>;
   pricedServices: string[];
-  appointmentId: string; requestKey: string; service: string; price: string; batches: BatchChoice[];
+  cabinetId: string; appointmentId: string; requestKey: string; service: string; price: string; batches: BatchChoice[];
   photos: Photo[]; advance: string; advanceValue: string;
   /** Справа на ноутбуке под итогом (прошлый визит, заметки); на телефоне — после формы. */
   aside?: React.ReactNode;
@@ -77,6 +77,8 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, pr
   const [freeOk, setFreeOk] = useState(false);
   const [restored, setRestored] = useState(false);
   const [draftReady, setDraftReady] = useState(false);
+  const generation = useRef<string | null>(null);
+  const storageKey = draftKey(cabinetId, appointmentId);
 
   function normFor(service: string, batchId: string) {
     const norm = Object.hasOwn(norms, service) ? norms[service] : undefined;
@@ -87,11 +89,11 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, pr
     const norm = normFor(service, batchId);
     return norm ? formatQty(norm).replace(/\s/g, "") : "";
   }
-  // Черновик (находка U № 8): всё введённое живёт в браузере, пока приём не закрыт, — звонок или перезагрузка не стирают форму.
+  // Черновик (находка U № 8): всё введённое живёт в браузере, на 24 часа, чтобы звонок или перезагрузка не стирали форму.
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(draftKey(appointmentId));
-      const d = raw ? readCloseDraft(raw) : null;
+      generation.current = draftGeneration(localStorage);
+      const d = restoreCloseDraft(localStorage, storageKey);
       if (d) {
         setEditOpen(!number(d.amounts.price) || !d.serviceName);
         setServiceName(d.serviceName);
@@ -111,20 +113,20 @@ export function FinishForm({ save, appointmentId, requestKey, service, price, pr
     setDraftReady(true);
     // Только при открытии экрана.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [appointmentId]);
+  }, [storageKey]);
   useEffect(() => {
     if (!draftReady) return;
     const d: CloseDraft = { quantityVersion: 2, serviceName, amounts, batch, quantity, method, nextWindow, useAdvance, agreement, notes, from: range.from, to: range.to, freeOk };
     const touched = serviceName !== initialService || amounts.price !== initialPrice || amounts.discount || amounts.received
       || batch !== initialBatch || quantity !== initialQuantity || nextWindow
-      || method !== "cash" || useAdvance || agreement || notes || range.from || range.to;
+      || method !== "cash" || useAdvance || agreement || notes || range.from || range.to || freeOk;
     try {
-      if (touched) localStorage.setItem(draftKey(appointmentId), JSON.stringify(d));
-      else localStorage.removeItem(draftKey(appointmentId));
+      if (touched) saveCloseDraft(localStorage, storageKey, d, generation.current);
+      else if (generation.current === draftGeneration(localStorage)) localStorage.removeItem(storageKey);
     } catch { /* закрытый режим */ }
-  }, [draftReady, appointmentId, serviceName, amounts, batch, quantity, method, nextWindow, useAdvance, agreement, notes, range, freeOk, initialService, initialPrice, initialBatch, initialQuantity]);
+  }, [draftReady, storageKey, serviceName, amounts, batch, quantity, method, nextWindow, useAdvance, agreement, notes, range, freeOk, initialService, initialPrice, initialBatch, initialQuantity]);
   function resetDraft() {
-    try { localStorage.removeItem(draftKey(appointmentId)); } catch { /* закрытый режим */ }
+    try { if (generation.current === draftGeneration(localStorage)) localStorage.removeItem(storageKey); } catch { /* закрытый режим */ }
     setServiceName(initialService); setAmounts({ price: initialPrice, discount: "", received: "" });
     setBatch(initialBatch); setQuantity(initialQuantity); setNextWindow("");
     setUseAdvance(false); setAgreement(""); setNotes(""); setRange({ from: "", to: "" }); setFreeOk(false); setRestored(false);

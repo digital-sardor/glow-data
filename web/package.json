@@ -20,7 +20,7 @@
     "admin:demo": "node scripts/admin-demo.mjs",
     "test:admin:integration": "node --env-file=.env.local tests/n3-admin-integration.mjs",
     "setup:storage": "node --env-file=.env.local scripts/setup-local-storage.mjs",
-    "test:visit": "node --env-file=.env.local tests/visit.mjs",
+    "test:visit": "node tests/close-draft.mjs && node --env-file=.env.local tests/visit.mjs",
     "test:plan": "node --env-file=.env.local tests/plan-finances.mjs",
     "demo:dilnoza": "node --env-file=.env.local scripts/seed-control-example.mjs",
     "test:acceptance": "node --env-file=.env.local tests/acceptance.mjs",

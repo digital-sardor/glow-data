@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { createContext, useActionState, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { clearCloseDrafts, removeExpiredCloseDrafts } from "../../app/cabinet/appointments/close-draft";
 import { saveProfile } from "../../app/cabinet/profile-actions";
 import { Icon, Notice } from ".";
 import { GrowthSearchButton } from "../../features/growth/launcher";
@@ -19,6 +20,12 @@ type Profile = { tier: Tier; selfTier: boolean; email: string; name: string | nu
 const ProfileContext = createContext<Profile | null>(null);
 
 export function ProfileProvider({ value, children }: { value: Profile; children: ReactNode }) {
+  useEffect(() => {
+    const prune = () => { try { removeExpiredCloseDrafts(localStorage); } catch { /* закрытый режим */ } };
+    prune();
+    window.addEventListener("focus", prune);
+    return () => window.removeEventListener("focus", prune);
+  }, []);
   return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;
 }
 
@@ -100,7 +107,11 @@ function ProfileSheet({ open, onClose, profile, mark }: { open: boolean; onClose
       <p>На этом устройстве нужно будет снова ввести почту и пароль. Записи и деньги останутся в кабинете.</p>
       <div className="profile-confirm-actions">
         <button ref={stay} type="button" className="btn" onClick={() => setConfirm(false)} data-autofocus>Остаться</button>
-        <form action={async () => { setLeaving(true); await profile.logout(); }}>
+        <form action={async () => {
+          setLeaving(true);
+          try { clearCloseDrafts(localStorage); } catch { /* закрытый режим */ }
+          await profile.logout();
+        }}>
           <button type="submit" className="btn btn-primary" disabled={leaving} aria-busy={leaving || undefined}>
             <Icon name="logout" />{leaving ? "Выходим…" : "Выйти"}
           </button>

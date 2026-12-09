@@ -27,7 +27,7 @@ import { PhotoOptions } from "../photo-options";
 const ZERO = BigInt(0);
 
 type Appointment = {
-  minutes: number | null; confirmed: boolean; client_id: string; client: string; day: string; time: string; service: string | null; price: string | null;
+  minutes: number | null; confirmed: boolean; cabinet_id: string; client_id: string; client: string; day: string; time: string; service: string | null; price: string | null;
   contraindications: string; notes: string; visit: string | null; step: number | null; status: "booked" | "cancelled" | "no_show"; today: string;
 };
 
@@ -37,7 +37,7 @@ async function AppointmentPage({ params }: { params: Promise<{ id: string }> }) 
     const scheduleOn = await can("schedule", sql);
     const [appointment] = await sql<Appointment[]>`
       select ${scheduleOn ? sql`coalesce(a.duration_minutes, s.minutes, 60)` : sql`null::int`} as minutes,
-        ${scheduleOn ? sql`a.confirmed_at is not null` : sql`false`} as confirmed, c.id as client_id, c.name as client, c.contraindications, c.notes, a.scheduled_on::text as day,
+        ${scheduleOn ? sql`a.confirmed_at is not null` : sql`false`} as confirmed, a.cabinet_id, c.id as client_id, c.name as client, c.contraindications, c.notes, a.scheduled_on::text as day,
         to_char(a.scheduled_at, 'HH24:MI') as time, s.name as service, coalesce(p.estimate_sum, ${features.plannedPrices.ready ? sql`glow.service_price_on(s.id, least(a.scheduled_on, glow.business_date()))` : sql`s.price_sum`}) as price,
         v.id as visit, p.position as step, a.status, glow.business_date()::text as today
       from glow.appointments a join glow.clients c on c.id = a.client_id
@@ -101,7 +101,7 @@ async function AppointmentPage({ params }: { params: Promise<{ id: string }> }) 
     {appointment.contraindications && !await can("healthForm") && <Banner tone="warn" icon="shield"><strong>Противопоказания.</strong> {appointment.contraindications}</Banner>}
     {current ? <div className="cols cols-flow">
       <div className="col">
-        <ClearCloseDraft appointmentId={id} />
+        <ClearCloseDraft cabinetId={appointment.cabinet_id} appointmentId={id} />
         <Section className="order-top" title="Приём завершён" icon="success">
           <div className="receipt-hero">
             <span className="ok" aria-hidden="true"><Icon name="check" /></span>
@@ -147,7 +147,7 @@ async function AppointmentPage({ params }: { params: Promise<{ id: string }> }) 
       </div>
     </Section> : <>
       {/* Открытый приём: форма на всю ширину; на ноутбуке итог с кнопкой — карточкой справа, под ним прошлый визит. */}
-      <FinishForm key={id} initialPreset={data.preset} norms={data.norms} pricedServices={data.pricedServices} photoTools={photoTools}
+      <FinishForm key={appointment.cabinet_id + ":" + id} cabinetId={appointment.cabinet_id} initialPreset={data.preset} norms={data.norms} pricedServices={data.pricedServices} photoTools={photoTools}
         sideTools={await loadSlot({ name: "appointmentFields", where: key => key === "repeatVisit" || key === "timers", context: slotContext })}
         discountField={await loadSlot({ name: "appointmentFields", where: key => key === "discounts", context: slotContext })}
         fields={await loadSlot({ name: "appointmentFields", where: key => !["coursePhotos", "repeatVisit", "timers", "discounts"].includes(key), context: slotContext })} appointmentId={id} requestKey={randomUUID()} save={closeVisit.bind(null, id)}
