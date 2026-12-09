@@ -154,6 +154,13 @@ function QuickForm({ save, clients, services, day: initialDay, time: initialTime
             : text.trim().length >= 2 ? "Такого клиента нет — новый создастся вместе с записью." : "Начните вводить — покажем похожих клиентов."}
         </p>}
       </>}
+      {/* Новая клиентка — сразу с телефоном (A-015, персона P1): иначе «Позвонить» и напоминания не работают. Поле необязательное. */}
+      {!chosen && !matches.length && text.trim().length >= 2 && <div className="field ui-field">
+        <label htmlFor={listId + "-phone"}>Телефон новой клиентки</label>
+        <input id={listId + "-phone"} name="phone" type="tel" inputMode="tel" autoComplete="tel" maxLength={32}
+          placeholder="+998 90 000 00 00" pattern="[+0-9\s\(\)\-]{5,}" />
+        <p className="field-hint">Можно оставить пустым и добавить потом в карточке.</p>
+      </div>}
       {/* Pro «Надёжность клиентки»: пометка при записи, только если были неявки или поздние отмены (K, 24.11). */}
       {chosen && flag && <p className="field-hint field-warn" data-testid="booking-reliability"><Icon name="info" />{flag}</p>}
     </div>

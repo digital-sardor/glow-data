@@ -43,6 +43,7 @@ promo/**/review/*/sheets/
 promo/**/assets/audio/
 promo/**/audio/sfx/
 .next-fast/
+.next-fast2/
 
 # Видео-гайд: тяжёлые звук и видео не храним в git, только сценарий и исходники сборки
 promo/glow-data-guide/**/*.wav

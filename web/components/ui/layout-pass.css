@@ -595,3 +595,9 @@ html .page > .pro-lock + .pro-lock .pro-lock-do small { display: none; }
 }
 /* Чистовик (V-002): самый узкий телефон — заголовок 22 px, чтобы «Препараты» и «Финансы» стояли одним словом рядом с тремя значками. */
 @container page (max-width: 300px) { html .page-head h1 { font-size: 1.375rem; } }
+/* Персона P1: «+» в шапке на телефоне везде одного вида — тихий значок 44×44. Navy остаётся у главного действия в содержимом. */
+@container page (max-width: 440px) {
+  html .page-head:not(:has(.cl-card-meta)) .page-actions .btn-primary:has(> svg) {
+    color: var(--ink); background: var(--surface); border-color: var(--line-strong); box-shadow: none;
+  }
+}

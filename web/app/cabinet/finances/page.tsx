@@ -416,7 +416,7 @@ async function loadFinanceBody({ page, state, cmp, client, blank, today }: { pag
                 <td>{item.reversal ? <Tag tone="outline">Отмена ошибки</Tag> : item.kind === "refund" ? <Tag tone="bad">Возврат</Tag> : <span className="pay-tag" data-method={item.method}><Tag>{paymentMethods[item.method]}</Tag></span>}</td>
                 <td className="r"><b className={item.kind === "refund" ? "money-neg" : undefined}>{money(item.kind === "refund" ? -BigInt(item.amount) : item.amount)}</b></td>
               </tr>])}</tbody>
-              <tfoot><tr><td colSpan={2}>Сумма этих {operations.length} {operations.length === 1 ? "операции" : "операций"}<small className="tfoot-note"> · итог периода — «Касса» выше</small></td>
+              <tfoot><tr><td colSpan={2}>{operations.length === 1 ? "Сумма этой операции" : `Сумма этих ${operations.length} ${operations.length % 10 === 1 && operations.length % 100 !== 11 ? "операции" : "операций"}`}<small className="tfoot-note"> · итог периода — «Касса» выше</small></td>
                 <td className="r"><b>{money(operations.reduce((all, item) => all + (item.kind === "refund" ? -BigInt(item.amount) : BigInt(item.amount)), BigInt(0)))}</b></td></tr></tfoot>
             </table>
           </div> : <div style={{ padding: "0 18px 18px" }}><Empty icon="table" title={page ? "На этой странице платежей нет." : "Платежей за период нет."} /></div>}

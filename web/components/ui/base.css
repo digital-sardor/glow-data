@@ -1867,3 +1867,6 @@ html body .close-card .close-side > .ui-section { border: 0; border-radius: 0; p
 .lrow-main { min-width: 0; }
 .lrow-wrap .lrow-main, .lrow-wrap .lrow-main > *, .tabs-footer .disclosure-body .list, .tabs-footer .disclosure-body .list * { overflow-wrap: anywhere; }
 .tabs-footer .disclosure-body .list .btn { white-space: normal; text-align: center; }
+/* Персона P1: прошлый визит в закрытии приёма — подпись блока, а не второй заголовок подряд. */
+html body .close-card .close-side > .ui-section h2 { font-size: var(--t-sm); font-weight: 600; color: var(--ink-3); letter-spacing: 0; }
+html body .close-card .close-side > .ui-section h2 svg { width: 16px; height: 16px; }
