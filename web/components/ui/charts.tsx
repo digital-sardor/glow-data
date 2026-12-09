@@ -242,13 +242,13 @@ export function StackedBars({ columns, keys, height = 240, caption }: {
   return <div className="chart">
     <div className="chart-legend-row">
       <ToggleLegend items={allKeys} hidden={hidden} onChange={setHidden} />
-      {negMax > 0 && <Legend items={[{ label: "Возвраты", color: "var(--bad)" }]} />}
+      {negMax > 0 && <Legend items={[{ label: "Возвраты", color: "var(--s-other)" }]} />}
     </div>
     <div className="chart-stage" ref={ref} data-hover={hover !== null ? "" : undefined} {...chartKeys(columns.length, hover, setHover)}>
       <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={caption}
         onPointerLeave={event => event.pointerType === "mouse" && setHover(null)}>
         <defs><pattern id={pattern} width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-          <rect width="6" height="6" fill="var(--bad-soft)" /><rect width="3" height="6" fill="var(--bad)" />
+          <rect width="6" height="6" fill="var(--surface-3)" /><rect width="3" height="6" fill="var(--s-other)" />
         </pattern>
           {keys.map(key => <linearGradient key={key.key} id={`${pattern}-${key.key}`} x1="0" x2="0" y1="0" y2="1">
             <stop offset="0" stopColor={key.color} />
@@ -268,7 +268,8 @@ export function StackedBars({ columns, keys, height = 240, caption }: {
           const cx = pad.l + slot * index + (slot - bar) / 2;
           return <g key={index} className={column.partial ? "chart-bar is-partial" : "chart-bar"} data-active={hover === index ? "" : undefined} data-recent={recent ? "" : undefined}
             onPointerEnter={() => setHover(index)} onPointerDown={() => setHover(index)}>
-            <rect x={pad.l + slot * index} y={pad.t} width={slot} height={height - pad.t - pad.b} fill={recent ? "var(--accent-soft)" : "transparent"} rx={4} />
+            {/* Полоса-мишень для наведения; не красится: голубой фон читался как данные (B-030). */}
+            <rect x={pad.l + slot * index} y={pad.t} width={slot} height={height - pad.t - pad.b} fill="transparent" rx={4} />
             {parts.map((key, part) => {
               const h = y(column.parts[key.key] ?? 0);
               top -= h;
@@ -293,7 +294,7 @@ export function StackedBars({ columns, keys, height = 240, caption }: {
       </svg>
       {hover !== null && <Tip x={pad.l + slot * hover + slot / 2} y={zero - y(totals[hover])} width={width} title={columns[hover].full}
         rows={[...keys.map(key => ({ label: key.label, color: key.color, value: sum(columns[hover].parts[key.key] ?? 0) })),
-          ...((columns[hover].negative ?? 0) > 0 ? [{ label: "Возвраты", color: "var(--bad)", value: sum(-(columns[hover].negative ?? 0)) }] : []),
+          ...((columns[hover].negative ?? 0) > 0 ? [{ label: "Возвраты", color: "var(--s-other)", value: sum(-(columns[hover].negative ?? 0)) }] : []),
           { label: "Касса", value: sum(totals[hover] - (columns[hover].negative ?? 0)) }]} />}
     </div>
     {slot < 58 && columns.some(column => column.partial) && <p className="chart-month-note">* Месяц идёт</p>}
