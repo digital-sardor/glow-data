@@ -11,6 +11,7 @@ import { Skeleton } from "../../components/ui/skeleton";
 import { FirstStepsLine } from "../cabinet/first-steps-card";
 import { icons } from "../../components/ui/icons";
 import { V9Kit } from "./v9-section";
+import { KitFoundations } from "./foundations";
 
 export const metadata: Metadata = { title: "UI kit" };
 export const dynamic = "force-dynamic";
@@ -36,8 +37,8 @@ function Kit({ summary }: { summary: Summary }) {
   const nov = months.at(-1)!;
   const methodKeys = [
     { key: "Карта", label: "Карта", color: "var(--s1)" },
-    { key: "Наличные", label: "Наличные", color: "var(--s2)" },
-    { key: "Перевод", label: "Перевод", color: "var(--s3)" },
+    { key: "Наличные", label: "Наличные", color: "var(--s3)" },
+    { key: "Перевод", label: "Перевод", color: "var(--s5)" },
   ];
   const rows = summary.services.cur.rows;
   const parts = rows.slice(0, 5).map((row, index) => ({ label: row.name, value: row.revenue, color: `var(--s${index + 1})` }));
@@ -50,6 +51,7 @@ function Kit({ summary }: { summary: Summary }) {
       <div className="kit-swatches">{series.map(name => <div key={name}><i style={{ background: `var(--${name})` }} /><code>--{name}</code></div>)}</div>
     </Section>
 
+    <KitFoundations />
     <Section title="Глубина и состояния" icon="stock">
       <div className="kit-depth">
         <div>Карточка</div><div>Главная карточка</div><div>Лист</div>
@@ -73,7 +75,7 @@ function Kit({ summary }: { summary: Summary }) {
       </div>
     </Section>
 
-    <Section title="Кнопки" icon="check" description="Главная — одна на экран. Нажатие — сжатие 0.97 за 110 мс.">
+    <Section title="Кнопки" icon="check" description="Главная — одна на экран. Нажатие — сжатие 0.97 за 120 мс.">
       <Row center>
         <Button variant="primary" icon="check">Завершить приём</Button>
         <Button icon="plus">Записать</Button>

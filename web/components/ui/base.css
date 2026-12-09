@@ -1884,3 +1884,24 @@ html body .chip[role="radio"][aria-checked="true"]::before {
   .landing { grid-template-columns: minmax(0, 460px) minmax(0, 400px); gap: 72px; }
   .landing-glimpse { justify-items: stretch; }
 }
+
+/* ---------- Витрина: основы Чистовика ---------- */
+.kit-type { display: grid; gap: 10px; }
+.kit-type > div { display: grid; grid-template-columns: 120px minmax(0, 1fr); gap: 12px; align-items: baseline; padding-bottom: 10px; border-bottom: 1px solid var(--line-soft); }
+.kit-type code, .kit-radii code, .kit-motion code { font-size: var(--t-xs); color: var(--ink-3); }
+.kit-number { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.kit-number b { font-size: var(--t-num-lg); font-weight: 700; letter-spacing: var(--tr-display); }
+.kit-number .unit { color: var(--ink-3); font-size: max(0.74em, 11px); }
+.kit-number small { flex-basis: 100%; color: var(--ink-3); font-size: var(--t-sm); }
+.kit-radii { display: flex; flex-wrap: wrap; gap: 12px; }
+.kit-radii > div { display: grid; gap: 6px; justify-items: center; }
+.kit-radii i { width: 56px; height: 40px; border: 1px solid var(--line-strong); background: var(--surface-2); }
+.kit-states { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
+.kit-states > div { display: grid; gap: 8px; justify-items: start; }
+.kit-states small { color: var(--ink-3); font-size: var(--t-xs); font-weight: 600; }
+.kit-hover.btn { background: var(--surface-2); border-color: var(--field-line); }
+.kit-hover.btn-primary { background: var(--accent-hover); border-color: transparent; }
+.kit-press.btn { transform: scale(var(--press)); }
+.kit-press.btn-primary { background: var(--accent-press); }
+.kit-focus.btn { outline: 2px solid var(--focus); outline-offset: 2px; }
+.toast.kit-static { animation: none; }
