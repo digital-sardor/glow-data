@@ -156,7 +156,8 @@ async function FinancesPage({ searchParams }: { searchParams: Promise<Record<str
     <SeenFinances already={head.seen} />
     <PageHeader title="Финансы" subtitle={<>{rangeText(state, today)}{clientName && <> · {clientName}</>}</>} actions={actions} />
     {picker(state, cmp)}
-    <Suspense key={periodHref(state)} fallback={<Skeleton kind="finances" />}>
+    {/* Без key: при смене периода старые цифры стоят, пока не придут новые, — экран не мигает каркасом (P2, «менять на месте»). */}
+    <Suspense fallback={<Skeleton kind="finances" />}>
       {body(() => loadFinanceBody({ page, state, cmp, client: head.client, blank: head.blank, today }))}
     </Suspense>
   </div>;

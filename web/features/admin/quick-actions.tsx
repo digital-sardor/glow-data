@@ -4,8 +4,9 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../../components/ui";
 import type { IconName } from "../../components/ui/icons";
+import { paletteSearch, type PaletteHit } from "./palette-search";
 
-type Item = { id: string; label: string; hint?: string; href: string; icon: IconName; group: "Найти" | "Разделы" | "Действия"; keys?: string };
+type Item = { id: string; label: string; hint?: string; href: string; icon: IconName; group: "Найти" | "Кабинеты" | "Лиды" | "Разделы" | "Действия"; keys?: string };
 
 const sections: Item[] = [
   { id: "overview", label: "Обзор", href: "/admin", icon: "today", group: "Разделы" },
@@ -36,14 +37,25 @@ export function QuickActions() {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
 
+  const [hits, setHits] = useState<PaletteHit[]>([]);
+  // Живые результаты по мере ввода: запрос через 200 мс после последней буквы, устаревшие ответы отбрасываются.
+  useEffect(() => {
+    const q = query.trim();
+    if (q.length < 2) { setHits([]); return; }
+    let live = true;
+    const timer = window.setTimeout(() => { paletteSearch(q).then(found => { if (live) setHits(found); }).catch(() => { if (live) setHits([]); }); }, 200);
+    return () => { live = false; window.clearTimeout(timer); };
+  }, [query]);
+
   const items = useMemo(() => {
     const q = norm(query.trim());
     const match = (item: Item) => !q || norm(item.label + " " + (item.hint ?? "")).includes(q);
     const found: Item[] = q.length >= 2
       ? [{ id: "search", label: `Найти «${query.trim()}»`, hint: "кабинеты, лиды, оплаты", href: "/admin/search?q=" + encodeURIComponent(query.trim()), icon: "search", group: "Найти" }]
       : [];
-    return [...found, ...sections.filter(match), ...actions.filter(match)];
-  }, [query]);
+    const live: Item[] = hits.map(hit => ({ ...hit, icon: hit.group === "Кабинеты" ? "laptop" : "tag" }));
+    return [...found, ...live, ...sections.filter(match), ...actions.filter(match)];
+  }, [query, hits]);
 
   function open() {
     if (!dialog.current || dialog.current.open) return;
