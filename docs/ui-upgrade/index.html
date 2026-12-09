@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Glow Data: план улучшения UI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: план для владельца, спокойно и точно, как сам продукт
+   IDEA лист разметки макета: скрин с красными номерками, справа правки по номерам
+   PICTURE полоса из шести волн работ с днями и отдачей, дальше скрины каждого экрана
+   COLOUR бумага и чернила Glow Data, один navy, номерки — красная разметка редактора
+   TYPE Manrope целиком, табличные цифры
+   LAYOUT ноутбук: скрин 320px слева, правки справа; телефон: скрин, потом список */
+:root{color-scheme:light dark;--bg:light-dark(#FBFBFA,#0F0F10);--card:light-dark(#FFFFFF,#18181A);--quiet:light-dark(#F6F7F9,#1F1F22);--line:light-dark(#E3E6EB,#2A2A2E);--ink:light-dark(#121826,#F2F1ED);--ink2:light-dark(#465163,#B9B8B2);--cap:light-dark(#5B6677,#9A9993);--navy:light-dark(#2347A8,#A9BEFF);--navyfill:light-dark(#2347A8,#3D62D0);--wash:light-dark(#EEF2FC,#1B2340);--mark:#E5482F;--markwash:light-dark(#FDEBE7,#3A1C17);--good:light-dark(#1D6A50,#7FD1AE);--goodw:light-dark(#E5F2EC,#14281F);--warn:light-dark(#85560F,#F0C47A);--warnw:light-dark(#FAF0DB,#2E2412);--bad:light-dark(#A23248,#F29AAB);--badw:light-dark(#FBE9EC,#33161C)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;font-feature-settings:"tnum";overflow-x:clip}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1{font-size:clamp(32px,4.6vw,48px);line-height:1.05;letter-spacing:-.04em;margin:0 0 14px;font-weight:700;text-wrap:balance}
+h2{font-size:28px;line-height:1.1;letter-spacing:-.035em;margin:0 0 8px;font-weight:700;text-wrap:balance}
+h3{font-size:17px;letter-spacing:-.02em;margin:0 0 6px;font-weight:700}
+p{margin:0 0 12px;max-width:70ch}
+.lead{font-size:18px;color:var(--ink2);max-width:62ch}
+.cap{color:var(--cap);font-size:14px}
+.nav{display:flex;gap:6px;flex-wrap:wrap;margin-top:22px}
+.nav a{color:var(--navy);text-decoration:none;font-weight:600;font-size:14px;padding:8px 12px;border-radius:999px;background:var(--wash)}
+.nav a:hover{background:color-mix(in oklab,var(--wash),var(--navyfill) 12%)}
+.tally{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:26px 0 8px}
+.tally div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:0 1px 1px rgb(18 24 38/.03),0 4px 10px -6px rgb(18 24 38/.08)}
+.tally b{display:block;font-size:34px;letter-spacing:-.045em;line-height:1.1}
+.tally span{color:var(--cap);font-size:14px}
+.waves{margin-top:26px;background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:0 1px 1px rgb(18 24 38/.03),0 10px 30px -18px rgb(18 24 38/.18)}
+.wv{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) 5.5em;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.wv:first-of-type{border-top:0}
+.wv h3{margin:0;font-size:15px}
+.wv small{display:block;color:var(--cap);font-size:13px;line-height:1.35}
+.bar{height:26px;border-radius:8px;background:var(--quiet);position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:8px;background:linear-gradient(90deg,color-mix(in oklab,var(--navyfill),white 30%),var(--navyfill))}
+.bar em{position:absolute;left:10px;top:3px;font-style:normal;font-size:13px;font-weight:700;color:#fff;white-space:nowrap}
+.wv .d{text-align:right;font-weight:700;white-space:nowrap;font-size:14px}
+.wv.fix .bar i{background:linear-gradient(90deg,#F08A77,var(--mark))}
+.legend{display:flex;gap:16px;flex-wrap:wrap;margin-top:10px}
+section{border-top:1px solid var(--line)}
+.bugs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin-top:16px}
+.bug{background:var(--markwash);border-radius:16px;padding:14px 16px}
+.bug b{display:block;margin-bottom:4px}
+.bug span{color:var(--ink2);font-size:15px}
+.found{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;margin-top:16px}
+.f{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.f h3 .tag{font-size:12px;font-weight:700;color:var(--navy);background:var(--wash);padding:2px 8px;border-radius:999px;margin-left:6px;vertical-align:2px}
+.f p{font-size:15px;color:var(--ink2);margin:0}
+.f code{font-size:13px;background:var(--quiet);padding:1px 5px;border-radius:5px}
+.screen{display:grid;grid-template-columns:320px minmax(0,1fr);gap:clamp(20px,3vw,40px);align-items:start;margin-top:20px}
+.shot{position:sticky;top:16px;background:var(--quiet);border:1px solid var(--line);border-radius:22px;padding:10px}
+.shot .sc{max-height:min(640px,80vh);overflow-y:auto;border-radius:14px;overscroll-behavior:contain}
+.shot img{display:block;width:100%;height:auto}
+.shot.wide{position:static}
+.shot.wide .sc{max-height:none}
+.screen.lap{grid-template-columns:minmax(0,1fr)}
+.shot figcaption{font-size:13px;color:var(--cap);padding:8px 4px 0}
+ol.fx{list-style:none;padding:0;margin:0;counter-reset:n}
+ol.fx li{counter-increment:n;position:relative;padding:12px 0 12px 46px;border-top:1px solid var(--line)}
+ol.fx li:first-child{border-top:0}
+ol.fx li::before{content:counter(n);position:absolute;left:0;top:12px;width:30px;height:30px;border-radius:50%;background:var(--mark);color:#fff;font-weight:800;font-size:15px;display:grid;place-items:center;box-shadow:0 0 0 4px var(--markwash)}
+ol.fx b{display:block;font-size:16px}
+ol.fx span{color:var(--ink2);font-size:15px}
+.cols2{columns:2 300px;column-gap:28px}
+.cols2 li{break-inside:avoid}
+.tw{overflow-x:auto;margin-top:14px;border:1px solid var(--line);border-radius:16px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:11px 14px;border-top:1px solid var(--line);vertical-align:top}
+thead th{border-top:0;font-size:13px;color:var(--cap);font-weight:600;background:var(--quiet)}
+td:first-child{font-weight:700;white-space:nowrap}
+.v{display:inline-block;font-size:13px;font-weight:700;padding:2px 9px;border-radius:999px;white-space:nowrap}
+.v.y{background:var(--goodw);color:var(--good)}.v.m{background:var(--warnw);color:var(--warn)}.v.n{background:var(--badw);color:var(--bad)}
+.refs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin-top:14px}
+.refs div{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:15px;color:var(--ink2)}
+.refs b{color:var(--ink);display:block}
+a{color:var(--navy)}
+.ask{display:grid;gap:12px;margin-top:16px}
+.ask div{background:var(--wash);border-radius:16px;padding:16px 18px}
+.ask b{display:block;font-size:17px;margin-bottom:4px}
+.ask p{margin:0;color:var(--ink2);font-size:15px}
+.ask .rec{color:var(--navy);font-weight:700}
+@media(max-width:760px){.screen{grid-template-columns:minmax(0,1fr)}.shot{position:static}.shot .sc{max-height:520px}.wv{grid-template-columns:minmax(0,1fr) 4.5em}.wv .bar{grid-column:1/-1;grid-row:2}}
+@media(max-width:600px){table{font-size:13px}th,td{padding:8px 8px}}
+</style>
+</head>
+<body>
+
+<header class="band"><div class="wrap">
+<h1>Как поднять Glow Data на уровень выше по красоте и «сочности»</h1>
+<p class="lead">Основа уже аккуратная: бумажный фон, один navy, точные цифры. Не хватает трёх вещей: глубины (тени и слои), жизни (движение и отклик) и фото клиентов на первом плане. Кроме того, семь мелких дефектов портят вид сильнее, чем любой стиль. План разбит на шесть волн: сначала дефекты, потом общая основа, потом главные элементы экранов.</p>
+<p class="cap">Скрины сняты 4 декабря в локальном демо-кабинете (Chrome, ширина 390 и 1440). Экран закрытия приёма взят со снимка 24.11: в демо сегодня нет записей. Все клиенты и суммы вымышленные.</p>
+<div class="tally">
+<div><b>10</b><span>экранов разобрано</span></div>
+<div><b>45</b><span>точек правки на скринах</span></div>
+<div><b>7</b><span>дефектов, портящих вид</span></div>
+<div><b>0 КБ</b><span>весит основа: только CSS</span></div>
+</div>
+
+<div class="waves" aria-label="Порядок работ">
+<div class="wv fix"><div><h3>0. Починить дефекты</h3><small>пустоты, ошибка, проценты</small></div><div class="bar"><i style="width:12%"></i></div><div class="d">0,5 дня</div></div>
+<div class="wv"><div><h3>1. Основа</h3><small>движение, тени, цвет, иконки</small></div><div class="bar"><i style="width:30%"><em>самая большая отдача</em></i></div><div class="d">1–2 дня</div></div>
+<div class="wv"><div><h3>2. Главные элементы экранов</h3><small>«Сегодня», клиент, приём, касса</small></div><div class="bar"><i style="width:45%"><em>то, что запомнят</em></i></div><div class="d">2–3 дня</div></div>
+<div class="wv"><div><h3>3. Графики</h3><small>кривые, градиенты, палитра</small></div><div class="bar"><i style="width:25%"></i></div><div class="d">1–2 дня</div></div>
+<div class="wv"><div><h3>4. Фото везде</h3><small>заглушки, аватары, миниатюры</small></div><div class="bar"><i style="width:25%"></i></div><div class="d">1–2 дня</div></div>
+<div class="wv"><div><h3>5. Проверка</h3><small>до и после, критик, тесты</small></div><div class="bar"><i style="width:12%"></i></div><div class="d">0,5 дня</div></div>
+<p class="cap" style="margin:10px 0 0">Дни — оценка агента, это допущение. Ширина полосы показывает примерный объём работ.</p>
+</div>
+
+<nav class="nav" aria-label="Разделы">
+<a href="#bugs">Дефекты</a><a href="#base">Основа</a><a href="#today">Сегодня</a><a href="#client">Клиент</a><a href="#clients">Клиенты</a><a href="#visit">Приём</a><a href="#finances">Финансы</a><a href="#stock">Препараты</a><a href="#analytics">Аналитика</a><a href="#booking">Запись</a><a href="#laptop">Ноутбук</a><a href="#dark">Тёмная тема</a><a href="#libs">Библиотеки</a><a href="#science">Исследования</a><a href="#ask">Решить вам</a>
+</nav>
+</div></header>
+
+<section id="bugs" class="band"><div class="wrap">
+<h2>Волна 0. Сначала семь дефектов: из-за них интерфейс выглядит недоделанным</h2>
+<p>Никакой стиль не спасёт экран, где посередине дыра в полэкрана или написано «+76 356 %». Это первые полдня работы.</p>
+<div class="bugs">
+<div class="bug"><b>Ошибка на «Аналитике»</b><span>Внизу красная плашка «1 Issue». Это ошибка страницы, которую показывает режим разработки. Разобрать до полировки.</span></div>
+<div class="bug"><b>Дыра на «Сегодня» (телефон)</b><span>Под переключателем «День / Неделя / Месяц» пусто, а «Кому написать» ушло на ~450 px вниз от «Плана дня».</span></div>
+<div class="bug"><b>Дыра в карточке клиента</b><span>После блока «До и после» пустая полоса ~1400 px до «О клиенте». Похоже, это место оставлено под скрытую вкладку.</span></div>
+<div class="bug"><b>Нелепые проценты</b><span>«+76 356 %» в «Финансах», «+1033 %» в «Аналитике». Когда год назад денег почти не было, процент теряет смысл. Лучше писать «нет базы» или «в 11 раз».</span></div>
+<div class="bug"><b>Обрезанная плитка</b><span>В «Клиентах» на телефоне вторая плитка уходит за правый край, и не видно, что её можно прокрутить.</span></div>
+<div class="bug"><b>Пунктир на нуле</b><span>Линия «год назад» в «Финансах» лежит на нуле. Если данных нет, её лучше не рисовать, а написать «год назад данных нет».</span></div>
+<div class="bug"><b>Пустое демо</b><span>Демо-данные заканчиваются 23.11, поэтому на любом показе «Сегодня» пустое и главный экран не продаёт продукт. Нужно ваше решение (см. «Решить вам»).</span></div>
+</div>
+</div></section>
+
+<section id="base" class="band"><div class="wrap">
+<h2>Волна 1. Основа: шесть системных правок меняют все экраны сразу</h2>
+<p>Правки вносятся в токены и UI kit (<code>web/components/ui/tokens.css</code>, <code>v9.css</code>), а не на каждом экране. Так экраны останутся одинаковыми по стилю, а витрина <code>/ui-kit</code> покажет всё на одной странице.</p>
+<div class="found">
+<div class="f"><h3>Движение <span class="tag">0 КБ</span></h3><p>Четыре токена: 120 мс (нажатие), 200 мс (появление), 320 мс (лист), пружина через CSS <code>linear()</code>. Шторки и тосты появляются через <code>@starting-style</code>. Нажатая кнопка сжимается до 97 %. Всё отключается при «Уменьшить движение». Ориентир — iOS и Linear.</p></div>
+<div class="f"><h3>Глубина <span class="tag">0 КБ</span></h3><p>Вместо одной тени — три слоя: 1 px, 4 px и 16 px, все в оттенке чернил, а не чёрные. Свет падает сверху. Три уровня: карточка, приподнятая карточка (главный элемент экрана) и лист. По верхнему краю карточки тонкий светлый блик.</p></div>
+<div class="f"><h3>Цвет <span class="tag">вам решать</span></h3><p>Navy остаётся единственным фирменным цветом. Сочность добавляют цветные подложки статусов (долг, повтор, напоминание, склад) и чистая палитра графиков. Шкалы в OKLCH с одинаковой светлотой (инструмент Harmonizer). Сейчас коричневый и бирюзовый на графиках выглядят пыльными.</p></div>
+<div class="f"><h3>Иконки <span class="tag">Phosphor</span></h3><p>Обычный вес для рабочих мест. Duotone (вторая заливка цветом с прозрачностью 20 %) — в «Плане дня», пустых состояниях, навигации и шапках плиток. Сейчас иконки тонкие и одинаковые: например, в «Препаратах» у всех пяти препаратов один шприц.</p></div>
+<div class="f"><h3>Фактура <span class="tag">по желанию</span></h3><p>На фон-бумагу едва заметное зерно, 2–3 % (SVG-шум). Плюс один мягкий градиент navy только на главной карточке экрана. Так фон станет «бумагой», а не пустым серым.</p></div>
+<div class="f"><h3>Тёмная тема</h3><p>Поверхности на две ступени светлее фона и с тонкой светлой кромкой. Синий кнопок мягче, цветные подложки с прозрачностью 18 %. Сейчас карточки почти сливаются с фоном.</p></div>
+</div>
+</div></section>
+
+<section id="today" class="band"><div class="wrap">
+<h2>«Сегодня»: здесь должен быть главный элемент дня, а сейчас пустое место</h2>
+<div class="screen">
+<figure class="shot" style="margin:0"><div class="sc"><img src="img/today.webp" alt="Экран «Сегодня» на телефоне с пятью номерками" loading="lazy"></div><figcaption>Телефон 390 px, светлая тема. Скрин прокручивается.</figcaption></figure>
+<ol class="fx">
+<li><b>Полоса недели: вместо точек — загрузка</b><span>Под каждым днём короткий столбик высотой по числу записей. Сегодня — navy с цветной тенью того же оттенка. Выходные по графику приглушены.</span></li>
+<li><b>Пустота → карточка «Следующий приём»</b><span>Фото или аватар клиента, услуга, кольцо обратного отсчёта «через 4 ч 13 мин», мягкий градиент navy. Если записей нет — карточка «Свободный день» с иллюстрацией duotone и кнопкой «Записать клиента».</span></li>
+<li><b>Иконки событий — разные по цвету и смыслу</b><span>Долг — красная подложка, повтор курса — navy, напоминание — янтарная, день рождения — сливовая. Лучше всего: аватар клиента, а в его углу маленький значок типа события.</span></li>
+<li><b>«Написать» ×4 в рамке → тихие кнопки</b><span>Круглая кнопка WhatsApp или Telegram 40 px без рамки или ссылка текстом. Сумму долга показать цветом долга. Список станет легче примерно на треть.</span></li>
+<li><b>Поднять «Кому написать»</b><span>Убрать пустое место под «Планом дня» (это дефект из волны 0) и поставить блок сразу после плана.</span></li>
+</ol>
+</div>
+</div></section>
+
+<section id="client" class="band"><div class="wrap">
+<h2>Карточка клиента: лучший элемент уже есть — слайдер «до и после», его надо поднять наверх</h2>
+<div class="screen">
+<figure class="shot" style="margin:0"><div class="sc"><img src="img/client.webp" alt="Карточка клиента на телефоне с шестью номерками" loading="lazy"></div><figcaption>Азиза Назарова (вымышленная клиентка), телефон.</figcaption></figure>
+<ol class="fx">
+<li><b>Шапка-герой</b><span>Крупный аватар: последнее фото «после» в круге, а без фото — инициалы на градиенте. Метки «Пора написать» и «Опаздывает» сейчас мелкие, их сделать заметнее. Фон шапки — мягкий оттенок цвета аватара.</span></li>
+<li><b>Цифры похожи на таблицу Excel</b><span>Четыре плитки без рамок-сеток. У «Визитов» мини-график по месяцам. У «Следующего визита» кольцо «через 22 дня» цветом статуса.</span></li>
+<li><b>Вкладки с переездом</b><span>Подчёркивание плавно переезжает к выбранной вкладке, счётчики («45», «22») показаны в маленьких пилюлях.</span></li>
+<li><b>«До и после» — в первый экран</b><span>Слайдер на всю ширину, скругление 22 px, ручка с тенью, дата на каждой половине. Лента миниатюр показывает цветную заглушку ThumbHash, пока фото грузится, а не серый квадрат.</span></li>
+<li><b>Пустота ~1400 px</b><span>Дефект из волны 0.</span></li>
+<li><b>Семь одинаковых раскрытий</b><span>Собрать в две группы: «Здоровье и курс» и «Напоминания». У каждой строки иконка в цветной подложке.</span></li>
+</ol>
+</div>
+</div></section>
+
+<section id="clients" class="band"><div class="wrap">
+<h2>«Клиенты»: список хорош, но до первого клиента три ряда кнопок</h2>
+<div class="screen">
+<figure class="shot" style="margin:0"><div class="sc"><img src="img/clients.webp" alt="Список клиентов на телефоне с четырьмя номерками" loading="lazy"></div><figcaption>35 вымышленных клиентов, телефон.</figcaption></figure>
+<ol class="fx">
+<li><b>Обрезанная плитка</b><span>Две плитки по 50 % без прокрутки или явная подсказка прокрутки: край следующей плитки и точки.</span></li>
+<li><b>Сжать управление</b><span>Виды «Карточки / Таблица / Доска / До и после» — иконками в строке поиска. Сегменты «Все / Пора написать / Должники» остаются одной строкой.</span></li>
+<li><b>Живые аватары</b><span>Если у клиента есть фото — его фото. Если нет — инициалы на градиенте, цвет из имени (6 оттенков OKLCH одинаковой светлоты). Точку статуса оставить.</span></li>
+<li><b>Суммы одной колонкой</b><span>«−950 тыс» и «+1 млн» выровнять справа, табличными цифрами, без рамки у пилюли. Тогда глаз сразу находит должников.</span></li>
+</ol>
+</div>
+</div></section>
+
+<section id="visit" class="band"><div class="wrap">
+<h2>Закрытие приёма: главный момент дня сейчас заканчивается без всякого отклика</h2>
+<div class="screen">
+<figure class="shot" style="margin:0"><div class="sc"><img src="img/visit.webp" alt="Экран закрытия приёма на телефоне с четырьмя номерками" loading="lazy"></div><figcaption>Снимок от 24.11: в сегодняшнем демо нет записей.</figcaption></figure>
+<ol class="fx">
+<li><b>Предупреждение об анкете</b><span>Полоса в янтарной подложке со значком, а не серая строка.</span></li>
+<li><b>Услуга — карточки, а не системный список</b><span>Три последние услуги из паспорта: название и цена, выбранная выделена navy.</span></li>
+<li><b>Фото — большая зона камеры</b><span>Вместо маленького пунктирного квадрата — зона на всю ширину с силуэтом ракурса («анфас», «профиль») и значком duotone.</span></li>
+<li><b>«Завершить» с наградой</b><span>Кнопка превращается в галочку, которая рисуется линией за 400 мс, и всплывает «Получено 150 000 сум». Без конфетти: спокойно, как в Things. На Android короткая вибрация.</span></li>
+</ol>
+</div>
+</div></section>
+
+<section id="finances" class="band"><div class="wrap">
+<h2>«Финансы»: все плитки одного веса, и главная цифра теряется</h2>
+<div class="screen">
+<figure class="shot" style="margin:0"><div class="sc"><img src="img/finances.webp" alt="Финансы на телефоне с шестью номерками" loading="lazy"></div><figcaption>12 месяцев, вымышленные суммы.</figcaption></figure>
+<ol class="fx">
+<li><b>«+76 356 %»</b><span>Дефект из волны 0. Правило: если база меньше примерно 5 % текущей суммы, писать «нет базы».</span></li>
+<li><b>Линия падает в конце</b><span>Текущий месяц неполный: последний отрезок рисовать пунктиром с подписью «идёт», как уже сделано у столбиков.</span></li>
+<li><b>«Касса» — главная плитка</b><span>Мягкий градиент navy, линия крупнее, градиентная заливка под ней. Остальные плитки тише. Проценты — в цветных пилюлях. Бегущие цифры не делаем: вы это уже отклонили.</span></li>
+<li><b>Три ряда переключателей</b><span>Один сегмент «Дни / Недели / Месяцы», остальное убрать в меню «⋯».</span></li>
+<li><b>Пунктир на нуле</b><span>Дефект из волны 0.</span></li>
+<li><b>Пыльные цвета</b><span>Новая палитра серий в OKLCH. Верх столбика скруглить на 4 px, между слоями зазор 2 px, последний месяц подсветить.</span></li>
+</ol>
+</div>
+</div></section>
+
+<section id="stock" class="band"><div class="wrap">
+<h2>«Препараты»: все пять препаратов выглядят одинаково</h2>
+<div class="screen">
+<figure class="shot" style="margin:0"><div class="sc"><img src="img/stock.webp" alt="Препараты на телефоне с четырьмя номерками" loading="lazy"></div><figcaption>Склад демо-кабинета, телефон.</figcaption></figure>
+<ol class="fx">
+<li><b>Свой значок для каждой формы</b><span>Флакон, ампула, шприц, туба — Phosphor duotone. Подложка значка — цвет статуса.</span></li>
+<li><b>Статус и число вместе</b><span>«3 флакона» окрасить цветом статуса, тогда метку «Заканчивается» можно сделать мельче.</span></li>
+<li><b>Полоса остатка</b><span>Тонкая полоса «осталось 3 из 16» цветом статуса: остаток понятен с одного взгляда, без чтения.</span></li>
+<li><b>Пять одинаковых раскрытий</b><span>Плитки 2×2 с иконками: «Запас до воскресенья», «Вскрытые», «Инвентаризация», «Поставщики». Журнал реакций — ссылкой ниже.</span></li>
+</ol>
+</div>
+</div></section>
+
+<section id="analytics" class="band"><div class="wrap">
+<h2>«Аналитика»: «Лучший месяц» просится стать главным элементом экрана</h2>
+<div class="screen">
+<figure class="shot" style="margin:0"><div class="sc"><img src="img/analytics.webp" alt="Аналитика на телефоне с четырьмя номерками" loading="lazy"></div><figcaption>Внизу слева видна плашка ошибки.</figcaption></figure>
+<ol class="fx">
+<li><b>«+1033 %» в две строки</b><span>Пилюля «в 11 раз» и подпись «к прошлому году» отдельной строкой.</span></li>
+<li><b>Ошибка страницы</b><span>Дефект из волны 0.</span></li>
+<li><b>Лучший месяц — главный элемент</b><span>Мини-столбики 12 месяцев, октябрь подсвечен navy, сумма над ним. Сейчас это просто текст справа.</span></li>
+<li><b>Сплошные бруски</b><span>Градиент сверху вниз, скруглённый верх, подписи значений над столбиками.</span></li>
+</ol>
+</div>
+</div></section>
+
+<section id="booking" class="band"><div class="wrap">
+<h2>Лист «Записать клиента»: удобный, но поля выглядят системными</h2>
+<div class="screen">
+<figure class="shot" style="margin:0"><div class="sc"><img src="img/booking.webp" alt="Лист записи клиента с четырьмя номерками" loading="lazy"></div><figcaption>Лист снизу, телефон.</figcaption></figure>
+<ol class="fx">
+<li><b>Дата «05/12/2026»</b><span>Показывать по-русски: «Сб, 5 декабря». Календарь использовать свой, он в приложении уже есть.</span></li>
+<li><b>Выбранное время — заливкой</b><span>Navy с белым текстом и галочкой. Сейчас выбранный и свободный чипы почти не отличаются.</span></li>
+<li><b>Длительность — чипами</b><span>30 / 45 / 60 / 90 мин и «своя». Вместо пустого поля с числом справа.</span></li>
+<li><b>После «Записать»</b><span>Галочка на кнопке, лист уезжает с пружиной, тост «Записана: Севара, сб 10:00» с кнопкой «Отменить».</span></li>
+</ol>
+</div>
+</div></section>
+
+<section id="laptop" class="band"><div class="wrap">
+<h2>Ноутбук: широкий экран пустеет, колонки разной длины</h2>
+<div class="screen lap">
+<figure class="shot wide" style="margin:0"><div class="sc"><img src="img/laptop-today.webp" alt="«Сегодня» на ноутбуке с пятью номерками" loading="lazy"></div><figcaption>1440 px, светлая тема.</figcaption></figure>
+<ol class="fx cols2">
+<li><b>Боковое меню бледное</b><span>Активный пункт — плашка, которая переезжает между пунктами. Счётчики в пилюлях, иконки duotone у активного пункта.</span></li>
+<li><b>Неделя висит в воздухе</b><span>Собрать в карточку с загрузкой по дням, как на телефоне.</span></li>
+<li><b>Пустое состояние — серый блок</b><span>Иллюстрация duotone и кнопка «Записать клиента» внутри.</span></li>
+<li><b>Колонки разной длины</b><span>«Кому написать» занимает пол-ширины, справа пусто. Левая колонка должна заканчиваться вместе с «Планом дня».</span></li>
+<li><b>Кнопки «Написать» столбиком</b><span>Тихие значки мессенджеров в одну строку с суммой.</span></li>
+</ol>
+</div>
+</div></section>
+
+<section id="dark" class="band"><div class="wrap">
+<h2>Тёмная тема: всё на месте, но плоско</h2>
+<div class="screen">
+<figure class="shot" style="margin:0"><div class="sc"><img src="img/dark.webp" alt="«Сегодня» в тёмной теме с тремя номерками" loading="lazy"></div><figcaption>Телефон, тёмная тема.</figcaption></figure>
+<ol class="fx">
+<li><b>Синий слишком кричит</b><span>Кнопка и выбранный день — приглушённый navy с лёгким внутренним свечением.</span></li>
+<li><b>Карточки сливаются с фоном</b><span>Поверхность на две ступени светлее фона, сверху кромка 1 px белого на 6 %.</span></li>
+<li><b>Мутные подложки иконок</b><span>Цвет статуса с прозрачностью 18 % и сама иконка светлее.</span></li>
+</ol>
+</div>
+</div></section>
+
+<section id="libs" class="band"><div class="wrap">
+<h2>Библиотеки: почти всё делается на CSS, ставить стоит две-три</h2>
+<p>Сейчас в приложении нет ни одной UI-библиотеки: всё написано своё. Это плюс, ничего лишнего. Большую часть «премиума» дают возможности браузера, а пакеты нужны только там, где своё хромает.</p>
+<div class="tw"><table>
+<thead><tr><th>Что</th><th>Зачем</th><th>Вес</th><th>Вердикт</th></tr></thead>
+<tbody>
+<tr><td>CSS <code>linear()</code>, <code>@starting-style</code></td><td>Пружины как в iOS, плавное появление шторок и тостов</td><td>0 КБ</td><td><span class="v y">брать</span></td></tr>
+<tr><td>Phosphor Icons</td><td>9000 иконок, 6 весов, включая duotone; MIT</td><td>только нужные</td><td><span class="v y">брать</span></td></tr>
+<tr><td>Sonner</td><td>Тосты стопкой, свайп, «Сохраняем… → Готово»; MIT</td><td>~10 КБ</td><td><span class="v y">брать</span></td></tr>
+<tr><td>ThumbHash</td><td>Цветная заглушка фото из 25 байт, пока грузится оригинал</td><td>&lt;1 КБ</td><td><span class="v y">брать</span></td></tr>
+<tr><td>Harmonizer (Evil Martians)</td><td>Инструмент: шкалы цветов OKLCH с ровным контрастом</td><td>не пакет</td><td><span class="v y">брать</span></td></tr>
+<tr><td>Base UI Drawer</td><td>Шторка со свайпом и точками остановки; на неё перешёл shadcn</td><td>один компонент</td><td><span class="v m">если своя хромает</span></td></tr>
+<tr><td>Motion (LazyMotion)</td><td>Перетаскивание с инерцией, переходы раскладки</td><td>~5 КБ на старте</td><td><span class="v m">только для жестов</span></td></tr>
+<tr><td>react-zoom-pan-pinch</td><td>Увеличение двумя пальцами в просмотре фото</td><td>~15–20 КБ</td><td><span class="v m">если свой не тянет</span></td></tr>
+<tr><td>react-compare-slider</td><td>Слайдер «до и после»</td><td>—</td><td><span class="v n">не нужен: свой есть</span></td></tr>
+<tr><td>Vaul</td><td>Шторки</td><td>—</td><td><span class="v n">автор бросил</span></td></tr>
+<tr><td>Recharts, Tremor</td><td>Готовые графики</td><td>150–200 КБ</td><td><span class="v n">тяжело, всё одинаковое</span></td></tr>
+<tr><td>Rive, Lottie</td><td>Анимации успеха</td><td>до 1 МБ</td><td><span class="v n">галочка на SVG весит 0</span></td></tr>
+<tr><td>React <code>&lt;ViewTransition&gt;</code></td><td>Переходы между экранами</td><td>—</td><td><span class="v n">пока экспериментальный</span></td></tr>
+</tbody></table></div>
+<p class="cap" style="margin-top:10px">Вес примерный, по документации. Перед установкой проверю совместимость с React 19 и Next 16.</p>
+</div></section>
+
+<section id="science" class="band"><div class="wrap">
+<h2>Исследования: что подтверждает этот курс</h2>
+<ol class="fx cols2">
+<li><b>«Красиво — значит удобно»</b><span>Kurosu и Kashimura, 1995: красивый интерфейс кажется удобнее, и ему прощают мелкие недочёты. <a href="https://www.nngroup.com/articles/aesthetic-usability-effect/">NN/g</a></span></li>
+<li><b>Ответ быстрее 400 мс</b><span>Порог Доэрти: мгновенный отклик кнопки держит внимание. Отсюда сжатие при нажатии и оптимистичный тост. <a href="https://lawsofux.com/doherty-threshold/">Laws of UX</a></span></li>
+<li><b>Скелетоны, а не крутилки</b><span>Для загрузок 1–10 секунд при известной раскладке. Если загрузка короче секунды, лучше ничего не показывать. <a href="https://www.nngroup.com/articles/skeleton-screens/">NN/g</a></span></li>
+<li><b>Длительности движения</b><span>Material 3: короткие 50–200 мс, средние 250–400 мс. Apple: пружины и уважение к «Уменьшить движение». <a href="https://m3.material.io/styles/motion/easing-and-duration/tokens-specs">M3</a>, <a href="https://developer.apple.com/design/human-interface-guidelines/motion">HIG</a></span></li>
+<li><b>Правила Эмиля Ковальски</b><span>Анимации интерфейса короче 300 мс, при появлении замедление к концу, частые действия не анимировать. <a href="https://emilkowal.ski/ui/great-animations">emilkowal.ski</a></span></li>
+<li><b>Приглушённое внушает доверие</b><span>В исследованиях банковских и страховых сайтов приглушённым цветам доверяли больше, чем ярким. Поэтому основа спокойная, а сочность — в акцентах и фото. <a href="https://www.grid.uns.ac.rs/symposium/download/2022/28.pdf">PDF</a></span></li>
+<li><b>Зона нажатия</b><span>Минимум 24 px по WCAG 2.2, у Apple 44 pt. Тихие кнопки-значки делаем не меньше 40 px. <a href="https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum.html">W3C</a></span></li>
+</ol>
+<h3 style="margin-top:22px">На кого равняться</h3>
+<div class="refs">
+<div><b>Mercury</b>Тихий фон, одна крупная сумма, тонкие разделители вместо рамок.</div>
+<div><b>Revolut</b>Пружинные шторки, скелетоны в списке операций.</div>
+<div><b>Linear</b>Многослойные тени, движение 150–200 мс, точные фокусы.</div>
+<div><b>Fresha</b>Тот же домен: экран записи и закрытия визита, но без розового.</div>
+<div><b>Apple Health</b>Градиент под линией графика, карточки-сводки.</div>
+<div><b>Things 3</b>Бумажная эстетика и маленькие награды за завершение.</div>
+</div>
+</div></section>
+
+<section id="ask" class="band"><div class="wrap">
+<h2>Решить вам: четыре вопроса, без которых волны 1–4 не начать</h2>
+<div class="ask">
+<div><b>1. Палитра</b><p>Оставить один navy и добавить цветные подложки статусов и чистую палитру графиков — или ввести второй фирменный цвет? <span class="rec">Рекомендую первое:</span> бренд остаётся спокойным, а сочность появляется там, где цвет что-то значит.</p></div>
+<div><b>2. Иконки</b><p>Перейти на Phosphor, обычный вес и duotone, — или дорисовывать свои? <span class="rec">Рекомендую Phosphor:</span> 9000 иконок, бесплатно, есть duotone.</p></div>
+<div><b>3. Демо-кабинет</b><p>В D-029 демо обрезали по 23.11, поэтому сейчас «Сегодня» на показе пустое. <span class="rec">Рекомендую</span> строить демо от текущей даты: каждый день есть записи, долги и «Следующий приём».</p></div>
+<div><b>4. Новые пакеты</b><p>Разрешить две зависимости: Phosphor и Sonner. ThumbHash добавлю только вместе с волной фото.</p></div>
+</div>
+<h3 style="margin-top:26px">Как проверю результат</h3>
+<p>Снимки «было → стало» каждого экрана на 390 и 1440 px в обеих темах, проход критика по брендбуку, <code>npm run test:local</code>, проверка с включённым «Уменьшить движение». Настоящий iPhone останется за вами: я проверяю только эмуляцию Chrome и WebKit.</p>
+</div></section>
+
+</body>
+</html>
