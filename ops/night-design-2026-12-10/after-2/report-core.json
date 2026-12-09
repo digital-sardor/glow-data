@@ -1,0 +1,2758 @@
+[
+ {
+  "key": "admin-login",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1527
+ },
+ {
+  "key": "home",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1556
+ },
+ {
+  "key": "admin",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1676
+ },
+ {
+  "key": "today",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1911
+ },
+ {
+  "key": "admin-setup",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1011
+ },
+ {
+  "key": "login",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1269
+ },
+ {
+  "key": "ui-kit",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2936
+ },
+ {
+  "key": "admin-cabinets",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1317
+ },
+ {
+  "key": "clients",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1535
+ },
+ {
+  "key": "register",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1028
+ },
+ {
+  "key": "ui-kit-screens",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1182
+ },
+ {
+  "key": "admin-cabinet",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1205
+ },
+ {
+  "key": "today",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1493
+ },
+ {
+  "key": "client",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1298
+ },
+ {
+  "key": "booking",
+  "label": "390-light-chromium",
+  "status": 404,
+  "overflow": 0,
+  "ms": 1046
+ },
+ {
+  "key": "admin-billing",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1159
+ },
+ {
+  "key": "ui-kit-admin",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1335
+ },
+ {
+  "key": "client-plan",
+  "label": "390-light-chromium",
+  "overflow": 0,
+  "ms": 999
+ },
+ {
+  "key": "clients",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1561
+ },
+ {
+  "key": "review",
+  "label": "390-light-chromium",
+  "status": 404,
+  "overflow": 0,
+  "ms": 999
+ },
+ {
+  "key": "admin-invoice",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1135
+ },
+ {
+  "key": "home",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1039
+ },
+ {
+  "key": "client-finances",
+  "label": "390-light-chromium",
+  "overflow": 0,
+  "ms": 1036
+ },
+ {
+  "key": "missing",
+  "label": "390-light-chromium",
+  "status": 404,
+  "overflow": 0,
+  "ms": 1017
+ },
+ {
+  "key": "client",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1414
+ },
+ {
+  "key": "login",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1028
+ },
+ {
+  "key": "admin-sales",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1133
+ },
+ {
+  "key": "appointment-open",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1198
+ },
+ {
+  "key": "client-plan",
+  "label": "390-dark-chromium",
+  "overflow": 0,
+  "ms": 953
+ },
+ {
+  "key": "admin",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1211
+ },
+ {
+  "key": "register",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1004
+ },
+ {
+  "key": "admin-lead",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1084
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1068
+ },
+ {
+  "key": "client-finances",
+  "label": "390-dark-chromium",
+  "overflow": 0,
+  "ms": 1046
+ },
+ {
+  "key": "admin-cabinets",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1100
+ },
+ {
+  "key": "booking",
+  "label": "390-dark-chromium",
+  "status": 404,
+  "overflow": 0,
+  "ms": 1013
+ },
+ {
+  "key": "admin-inbox",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1049
+ },
+ {
+  "key": "appointment-done",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1080
+ },
+ {
+  "key": "appointment-open",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1104
+ },
+ {
+  "key": "admin-cabinet",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1083
+ },
+ {
+  "key": "review",
+  "label": "390-dark-chromium",
+  "status": 404,
+  "overflow": 0,
+  "ms": 999
+ },
+ {
+  "key": "admin-log",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1070
+ },
+ {
+  "key": "photo",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1018
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1064
+ },
+ {
+  "key": "admin-billing",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1122
+ },
+ {
+  "key": "missing",
+  "label": "390-dark-chromium",
+  "status": 404,
+  "overflow": 0,
+  "ms": 1017
+ },
+ {
+  "key": "admin-product",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1131
+ },
+ {
+  "key": "finances",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1158
+ },
+ {
+  "key": "appointment-done",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1133
+ },
+ {
+  "key": "admin-invoice",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1163
+ },
+ {
+  "key": "admin-login",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1087
+ },
+ {
+  "key": "admin-search",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1085
+ },
+ {
+  "key": "analytics",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1115
+ },
+ {
+  "key": "photo",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1153
+ },
+ {
+  "key": "admin-sales",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1168
+ },
+ {
+  "key": "admin-setup",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1060
+ },
+ {
+  "key": "admin-system",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1349
+ },
+ {
+  "key": "growth",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1474
+ },
+ {
+  "key": "finances",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1265
+ },
+ {
+  "key": "admin-lead",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1485
+ },
+ {
+  "key": "retention",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1364
+ },
+ {
+  "key": "analytics",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1344
+ },
+ {
+  "key": "today",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1932
+ },
+ {
+  "key": "admin-inbox",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1399
+ },
+ {
+  "key": "ui-kit",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 3203
+ },
+ {
+  "key": "growth",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1358
+ },
+ {
+  "key": "stock",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1425
+ },
+ {
+  "key": "admin-log",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1159
+ },
+ {
+  "key": "clients",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1754
+ },
+ {
+  "key": "ui-kit-screens",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1240
+ },
+ {
+  "key": "retention",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1239
+ },
+ {
+  "key": "settings",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1174
+ },
+ {
+  "key": "admin-product",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1358
+ },
+ {
+  "key": "client",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1545
+ },
+ {
+  "key": "ui-kit-admin",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1340
+ },
+ {
+  "key": "settings-services",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1217
+ },
+ {
+  "key": "stock",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1250
+ },
+ {
+  "key": "admin-search",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1433
+ },
+ {
+  "key": "client-plan",
+  "label": "mbp16-light-chromium",
+  "overflow": 0,
+  "ms": 1083
+ },
+ {
+  "key": "settings",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1338
+ },
+ {
+  "key": "pro",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1428
+ },
+ {
+  "key": "home",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1235
+ },
+ {
+  "key": "admin-system",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1152
+ },
+ {
+  "key": "client-finances",
+  "label": "mbp16-light-chromium",
+  "overflow": 0,
+  "ms": 1322
+ },
+ {
+  "key": "settings-services",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1277
+ },
+ {
+  "key": "medical-passport",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1219
+ },
+ {
+  "key": "login",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1247
+ },
+ {
+  "key": "admin",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1365
+ },
+ {
+  "key": "appointment-open",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1468
+ },
+ {
+  "key": "medical-show",
+  "label": "390-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1258
+ },
+ {
+  "key": "pro",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1375
+ },
+ {
+  "key": "register",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1294
+ },
+ {
+  "key": "admin-cabinets",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1360
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1381
+ },
+ {
+  "key": "cabinet-missing",
+  "label": "390-light-chromium",
+  "status": 404,
+  "overflow": 0,
+  "ms": 1192
+ },
+ {
+  "key": "medical-passport",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1609
+ },
+ {
+  "key": "booking",
+  "label": "mbp16-light-chromium",
+  "status": 404,
+  "overflow": 0,
+  "ms": 1686
+ },
+ {
+  "key": "admin-cabinet",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1346
+ },
+ {
+  "key": "appointment-done",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1459
+ },
+ {
+  "key": "admin-login",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1249
+ },
+ {
+  "key": "medical-show",
+  "label": "390-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1186
+ },
+ {
+  "key": "review",
+  "label": "mbp16-light-chromium",
+  "status": 404,
+  "overflow": 0,
+  "ms": 1194
+ },
+ {
+  "key": "admin-billing",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1215
+ },
+ {
+  "key": "photo",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1185
+ },
+ {
+  "key": "admin-setup",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1162
+ },
+ {
+  "key": "cabinet-missing",
+  "label": "390-dark-chromium",
+  "status": 404,
+  "overflow": 0,
+  "ms": 1383
+ },
+ {
+  "key": "missing",
+  "label": "mbp16-light-chromium",
+  "status": 404,
+  "overflow": 0,
+  "ms": 1768
+ },
+ {
+  "key": "admin-invoice",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1940
+ },
+ {
+  "key": "finances",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1840
+ },
+ {
+  "key": "today",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1590
+ },
+ {
+  "key": "home",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1427
+ },
+ {
+  "key": "admin-sales",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1500
+ },
+ {
+  "key": "analytics",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1420
+ },
+ {
+  "key": "clients",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1908
+ },
+ {
+  "key": "login",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1668
+ },
+ {
+  "key": "ui-kit",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 4012
+ },
+ {
+  "key": "admin-lead",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1941
+ },
+ {
+  "key": "growth",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1783
+ },
+ {
+  "key": "register",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1640
+ },
+ {
+  "key": "ui-kit-screens",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1591
+ },
+ {
+  "key": "client",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2075
+ },
+ {
+  "key": "retention",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1564
+ },
+ {
+  "key": "admin-inbox",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1574
+ },
+ {
+  "key": "booking",
+  "label": "mbp16-dark-chromium",
+  "status": 404,
+  "overflow": 0,
+  "ms": 1274
+ },
+ {
+  "key": "ui-kit-admin",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1358
+ },
+ {
+  "key": "client-plan",
+  "label": "mbp16-dark-chromium",
+  "overflow": 0,
+  "ms": 1429
+ },
+ {
+  "key": "stock",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1589
+ },
+ {
+  "key": "admin-log",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1579
+ },
+ {
+  "key": "review",
+  "label": "mbp16-dark-chromium",
+  "status": 404,
+  "overflow": 0,
+  "ms": 1245
+ },
+ {
+  "key": "client-finances",
+  "label": "mbp16-dark-chromium",
+  "overflow": 0,
+  "ms": 1212
+ },
+ {
+  "key": "admin",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1503
+ },
+ {
+  "key": "settings",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1344
+ },
+ {
+  "key": "admin-product",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1393
+ },
+ {
+  "key": "missing",
+  "label": "mbp16-dark-chromium",
+  "status": 404,
+  "overflow": 0,
+  "ms": 1367
+ },
+ {
+  "key": "admin-cabinets",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1378
+ },
+ {
+  "key": "appointment-open",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1589
+ },
+ {
+  "key": "settings-services",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1446
+ },
+ {
+  "key": "admin-search",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1450
+ },
+ {
+  "key": "admin-login",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1229
+ },
+ {
+  "key": "admin-cabinet",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1332
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1332
+ },
+ {
+  "key": "admin-system",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1314
+ },
+ {
+  "key": "pro",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1370
+ },
+ {
+  "key": "admin-setup",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1500
+ },
+ {
+  "key": "appointment-done",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1407
+ },
+ {
+  "key": "admin-billing",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1409
+ },
+ {
+  "key": "medical-passport",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1883
+ },
+ {
+  "key": "admin-invoice",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1484
+ },
+ {
+  "key": "photo",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1486
+ },
+ {
+  "key": "medical-show",
+  "label": "mbp16-light-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1313
+ },
+ {
+  "key": "today",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1760
+ },
+ {
+  "key": "ui-kit",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 4066
+ },
+ {
+  "key": "finances",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1957
+ },
+ {
+  "key": "admin-sales",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1958
+ },
+ {
+  "key": "cabinet-missing",
+  "label": "mbp16-light-chromium",
+  "status": 404,
+  "overflow": 0,
+  "ms": 1765
+ },
+ {
+  "key": "clients",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1428
+ },
+ {
+  "key": "ui-kit-screens",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1426
+ },
+ {
+  "key": "admin-lead",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1432
+ },
+ {
+  "key": "analytics",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1524
+ },
+ {
+  "key": "home",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1044
+ },
+ {
+  "key": "client",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1444
+ },
+ {
+  "key": "login",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 977
+ },
+ {
+  "key": "growth",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1446
+ },
+ {
+  "key": "admin-inbox",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1538
+ },
+ {
+  "key": "ui-kit-admin",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1544
+ },
+ {
+  "key": "client-plan",
+  "label": "390-light-webkit",
+  "overflow": 0,
+  "ms": 943
+ },
+ {
+  "key": "register",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 998
+ },
+ {
+  "key": "client-finances",
+  "label": "390-light-webkit",
+  "overflow": 0,
+  "ms": 978
+ },
+ {
+  "key": "admin-log",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1293
+ },
+ {
+  "key": "retention",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1382
+ },
+ {
+  "key": "admin",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1212
+ },
+ {
+  "key": "booking",
+  "label": "390-light-webkit",
+  "status": 404,
+  "overflow": 0,
+  "ms": 974
+ },
+ {
+  "key": "admin-product",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1236
+ },
+ {
+  "key": "appointment-open",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1292
+ },
+ {
+  "key": "admin-cabinets",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1196
+ },
+ {
+  "key": "review",
+  "label": "390-light-webkit",
+  "status": 404,
+  "overflow": 0,
+  "ms": 995
+ },
+ {
+  "key": "stock",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1398
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1070
+ },
+ {
+  "key": "admin-search",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1193
+ },
+ {
+  "key": "missing",
+  "label": "390-light-webkit",
+  "status": 404,
+  "overflow": 0,
+  "ms": 1020
+ },
+ {
+  "key": "admin-cabinet",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1181
+ },
+ {
+  "key": "settings",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1263
+ },
+ {
+  "key": "appointment-done",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1157
+ },
+ {
+  "key": "admin-system",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1145
+ },
+ {
+  "key": "admin-billing",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1110
+ },
+ {
+  "key": "admin-login",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1004
+ },
+ {
+  "key": "settings-services",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1128
+ },
+ {
+  "key": "photo",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1014
+ },
+ {
+  "key": "admin-setup",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 947
+ },
+ {
+  "key": "admin-invoice",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1094
+ },
+ {
+  "key": "pro",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1208
+ },
+ {
+  "key": "finances",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1152
+ },
+ {
+  "key": "admin-sales",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1062
+ },
+ {
+  "key": "today",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1418
+ },
+ {
+  "key": "medical-passport",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1326
+ },
+ {
+  "key": "analytics",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 972
+ },
+ {
+  "key": "ui-kit",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2962
+ },
+ {
+  "key": "admin-lead",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1010
+ },
+ {
+  "key": "medical-show",
+  "label": "mbp16-dark-chromium",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1096
+ },
+ {
+  "key": "growth",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 941
+ },
+ {
+  "key": "ui-kit-screens",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1036
+ },
+ {
+  "key": "admin-inbox",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 957
+ },
+ {
+  "key": "clients",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1507
+ },
+ {
+  "key": "retention",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 977
+ },
+ {
+  "key": "cabinet-missing",
+  "label": "mbp16-dark-chromium",
+  "status": 404,
+  "overflow": 0,
+  "ms": 1094
+ },
+ {
+  "key": "admin-log",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 954
+ },
+ {
+  "key": "ui-kit-admin",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1041
+ },
+ {
+  "key": "client",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1243
+ },
+ {
+  "key": "stock",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1010
+ },
+ {
+  "key": "admin-product",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1009
+ },
+ {
+  "key": "home",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1047
+ },
+ {
+  "key": "client-plan",
+  "label": "390-dark-webkit",
+  "overflow": 0,
+  "ms": 933
+ },
+ {
+  "key": "admin",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1177
+ },
+ {
+  "key": "settings",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 950
+ },
+ {
+  "key": "admin-search",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 948
+ },
+ {
+  "key": "login",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 954
+ },
+ {
+  "key": "client-finances",
+  "label": "390-dark-webkit",
+  "overflow": 0,
+  "ms": 956
+ },
+ {
+  "key": "admin-cabinets",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1039
+ },
+ {
+  "key": "settings-services",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 940
+ },
+ {
+  "key": "admin-system",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 949
+ },
+ {
+  "key": "register",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 971
+ },
+ {
+  "key": "appointment-open",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1070
+ },
+ {
+  "key": "admin-cabinet",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1033
+ },
+ {
+  "key": "pro",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 971
+ },
+ {
+  "key": "booking",
+  "label": "390-dark-webkit",
+  "status": 404,
+  "overflow": 0,
+  "ms": 946
+ },
+ {
+  "key": "admin-login",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 947
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 984
+ },
+ {
+  "key": "admin-billing",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1040
+ },
+ {
+  "key": "medical-passport",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1002
+ },
+ {
+  "key": "review",
+  "label": "390-dark-webkit",
+  "status": 404,
+  "overflow": 0,
+  "ms": 950
+ },
+ {
+  "key": "admin-setup",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 924
+ },
+ {
+  "key": "appointment-done",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1008
+ },
+ {
+  "key": "admin-invoice",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 985
+ },
+ {
+  "key": "medical-show",
+  "label": "390-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 962
+ },
+ {
+  "key": "missing",
+  "label": "390-dark-webkit",
+  "status": 404,
+  "overflow": 0,
+  "ms": 957
+ },
+ {
+  "key": "photo",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 989
+ },
+ {
+  "key": "cabinet-missing",
+  "label": "390-light-webkit",
+  "status": 404,
+  "overflow": 0,
+  "ms": 1005
+ },
+ {
+  "key": "admin-sales",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1083
+ },
+ {
+  "key": "finances",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1248
+ },
+ {
+  "key": "today",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1668
+ },
+ {
+  "key": "admin-lead",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1154
+ },
+ {
+  "key": "home",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1121
+ },
+ {
+  "key": "analytics",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1049
+ },
+ {
+  "key": "admin-inbox",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1036
+ },
+ {
+  "key": "login",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1048
+ },
+ {
+  "key": "clients",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1463
+ },
+ {
+  "key": "growth",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 961
+ },
+ {
+  "key": "admin-log",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 960
+ },
+ {
+  "key": "register",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1049
+ },
+ {
+  "key": "ui-kit",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 5327
+ },
+ {
+  "key": "retention",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1032
+ },
+ {
+  "key": "admin-product",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 972
+ },
+ {
+  "key": "client",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1567
+ },
+ {
+  "key": "booking",
+  "label": "mbp16-light-webkit",
+  "status": 404,
+  "overflow": 0,
+  "ms": 1000
+ },
+ {
+  "key": "stock",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 996
+ },
+ {
+  "key": "ui-kit-screens",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1056
+ },
+ {
+  "key": "admin-search",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 958
+ },
+ {
+  "key": "client-plan",
+  "label": "mbp16-light-webkit",
+  "overflow": 0,
+  "ms": 989
+ },
+ {
+  "key": "review",
+  "label": "mbp16-light-webkit",
+  "status": 404,
+  "overflow": 0,
+  "ms": 991
+ },
+ {
+  "key": "settings",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 953
+ },
+ {
+  "key": "ui-kit-admin",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1048
+ },
+ {
+  "key": "admin-system",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 951
+ },
+ {
+  "key": "client-finances",
+  "label": "mbp16-light-webkit",
+  "overflow": 0,
+  "ms": 1056
+ },
+ {
+  "key": "missing",
+  "label": "mbp16-light-webkit",
+  "status": 404,
+  "overflow": 0,
+  "ms": 1002
+ },
+ {
+  "key": "settings-services",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 927
+ },
+ {
+  "key": "admin-login",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1002
+ },
+ {
+  "key": "appointment-open",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1210
+ },
+ {
+  "key": "admin",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1243
+ },
+ {
+  "key": "pro",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 970
+ },
+ {
+  "key": "admin-setup",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 972
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1116
+ },
+ {
+  "key": "admin-cabinets",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1230
+ },
+ {
+  "key": "medical-passport",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1011
+ },
+ {
+  "key": "appointment-done",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1086
+ },
+ {
+  "key": "ui-kit",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 3005
+ },
+ {
+  "key": "medical-show",
+  "label": "390-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 988
+ },
+ {
+  "key": "admin-cabinet",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1147
+ },
+ {
+  "key": "today",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1462
+ },
+ {
+  "key": "photo",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1068
+ },
+ {
+  "key": "cabinet-missing",
+  "label": "390-dark-webkit",
+  "status": 404,
+  "overflow": 0,
+  "ms": 962
+ },
+ {
+  "key": "ui-kit-screens",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1098
+ },
+ {
+  "key": "admin-billing",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1112
+ },
+ {
+  "key": "clients",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1551
+ },
+ {
+  "key": "finances",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1113
+ },
+ {
+  "key": "ui-kit-admin",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1132
+ },
+ {
+  "key": "admin-invoice",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1058
+ },
+ {
+  "key": "home",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1054
+ },
+ {
+  "key": "client",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1381
+ },
+ {
+  "key": "analytics",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1027
+ },
+ {
+  "key": "login",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1011
+ },
+ {
+  "key": "admin-sales",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1070
+ },
+ {
+  "key": "admin",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1159
+ },
+ {
+  "key": "client-plan",
+  "label": "mbp16-dark-webkit",
+  "overflow": 0,
+  "ms": 989
+ },
+ {
+  "key": "growth",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 964
+ },
+ {
+  "key": "register",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1000
+ },
+ {
+  "key": "admin-lead",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1056
+ },
+ {
+  "key": "admin-cabinets",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1141
+ },
+ {
+  "key": "retention",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1025
+ },
+ {
+  "key": "client-finances",
+  "label": "mbp16-dark-webkit",
+  "overflow": 0,
+  "ms": 1078
+ },
+ {
+  "key": "booking",
+  "label": "mbp16-dark-webkit",
+  "status": 404,
+  "overflow": 0,
+  "ms": 995
+ },
+ {
+  "key": "admin-inbox",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1017
+ },
+ {
+  "key": "admin-cabinet",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1147
+ },
+ {
+  "key": "stock",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1052
+ },
+ {
+  "key": "review",
+  "label": "mbp16-dark-webkit",
+  "status": 404,
+  "overflow": 0,
+  "ms": 1009
+ },
+ {
+  "key": "appointment-open",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1157
+ },
+ {
+  "key": "admin-log",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 992
+ },
+ {
+  "key": "admin-billing",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1102
+ },
+ {
+  "key": "settings",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1023
+ },
+ {
+  "key": "missing",
+  "label": "mbp16-dark-webkit",
+  "status": 404,
+  "overflow": 0,
+  "ms": 991
+ },
+ {
+  "key": "appointment-upcoming",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1090
+ },
+ {
+  "key": "admin-product",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1090
+ },
+ {
+  "key": "admin-invoice",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1019
+ },
+ {
+  "key": "settings-services",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 989
+ },
+ {
+  "key": "admin-search",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1051
+ },
+ {
+  "key": "admin-login",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1027
+ },
+ {
+  "key": "appointment-done",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1148
+ },
+ {
+  "key": "admin-sales",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1068
+ },
+ {
+  "key": "pro",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1003
+ },
+ {
+  "key": "admin-setup",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 979
+ },
+ {
+  "key": "admin-system",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1017
+ },
+ {
+  "key": "photo",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1034
+ },
+ {
+  "key": "admin-lead",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1054
+ },
+ {
+  "key": "medical-passport",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1161
+ },
+ {
+  "key": "finances",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1060
+ },
+ {
+  "key": "admin-inbox",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1038
+ },
+ {
+  "key": "medical-show",
+  "label": "mbp16-light-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1008
+ },
+ {
+  "key": "analytics",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1018
+ },
+ {
+  "key": "admin-log",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1010
+ },
+ {
+  "key": "cabinet-missing",
+  "label": "mbp16-light-webkit",
+  "status": 404,
+  "overflow": 0,
+  "ms": 969
+ },
+ {
+  "key": "ui-kit",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 2904
+ },
+ {
+  "key": "growth",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 980
+ },
+ {
+  "key": "admin-product",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1090
+ },
+ {
+  "key": "ui-kit-screens",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1080
+ },
+ {
+  "key": "retention",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1067
+ },
+ {
+  "key": "admin-search",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 997
+ },
+ {
+  "key": "stock",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1049
+ },
+ {
+  "key": "ui-kit-admin",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1073
+ },
+ {
+  "key": "admin-system",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1012
+ },
+ {
+  "key": "settings",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1013
+ },
+ {
+  "key": "settings-services",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1016
+ },
+ {
+  "key": "pro",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1045
+ },
+ {
+  "key": "medical-passport",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1186
+ },
+ {
+  "key": "medical-show",
+  "label": "mbp16-dark-webkit",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1028
+ },
+ {
+  "key": "cabinet-missing",
+  "label": "mbp16-dark-webkit",
+  "status": 404,
+  "overflow": 0,
+  "ms": 982
+ },
+ {
+  "key": "state-empty",
+  "label": "today-390-light",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1243
+ },
+ {
+  "key": "state-empty",
+  "label": "today-390-dark",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1240
+ },
+ {
+  "key": "state-long",
+  "label": "today-390-light",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1280
+ },
+ {
+  "key": "state-long",
+  "label": "today-390-dark",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1286
+ },
+ {
+  "key": "state-empty",
+  "label": "clients-390-dark",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1030
+ },
+ {
+  "key": "state-empty",
+  "label": "clients-390-light",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1040
+ },
+ {
+  "key": "state-long",
+  "label": "clients-390-light",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1038
+ },
+ {
+  "key": "state-long",
+  "label": "clients-390-dark",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1041
+ },
+ {
+  "key": "state-empty",
+  "label": "finances-390-dark",
+  "status": 200,
+  "overflow": 0,
+  "ms": 983
+ },
+ {
+  "key": "state-empty",
+  "label": "finances-390-light",
+  "status": 200,
+  "overflow": 0,
+  "ms": 983
+ },
+ {
+  "key": "state-long",
+  "label": "client-390-dark",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1071
+ },
+ {
+  "key": "state-long",
+  "label": "client-390-light",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1091
+ },
+ {
+  "key": "state-empty",
+  "label": "analytics-390-dark",
+  "status": 200,
+  "overflow": 0,
+  "ms": 966
+ },
+ {
+  "key": "state-empty",
+  "label": "analytics-390-light",
+  "status": 200,
+  "overflow": 0,
+  "ms": 967
+ },
+ {
+  "key": "state-long",
+  "label": "stock-390-dark",
+  "status": 200,
+  "overflow": 0,
+  "ms": 982
+ },
+ {
+  "key": "state-long",
+  "label": "stock-390-light",
+  "status": 200,
+  "overflow": 0,
+  "ms": 989
+ },
+ {
+  "key": "state-empty",
+  "label": "stock-390-dark",
+  "status": 200,
+  "overflow": 0,
+  "ms": 998
+ },
+ {
+  "key": "state-empty",
+  "label": "stock-390-light",
+  "status": 200,
+  "overflow": 0,
+  "ms": 987
+ },
+ {
+  "key": "state-long",
+  "label": "settings-services-390-dark",
+  "status": 200,
+  "overflow": 0,
+  "ms": 996
+ },
+ {
+  "key": "state-long",
+  "label": "settings-services-390-light",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1020
+ },
+ {
+  "key": "state-empty",
+  "label": "retention-390-light",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1011
+ },
+ {
+  "key": "state-empty",
+  "label": "retention-390-dark",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1023
+ },
+ {
+  "key": "state-empty",
+  "label": "today-mbp16-light",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1127
+ },
+ {
+  "key": "state-empty",
+  "label": "growth-390-dark",
+  "status": 200,
+  "overflow": 0,
+  "ms": 964
+ },
+ {
+  "key": "state-empty",
+  "label": "growth-390-light",
+  "status": 200,
+  "overflow": 0,
+  "ms": 987
+ },
+ {
+  "key": "state-empty",
+  "label": "clients-mbp16-light",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1039
+ },
+ {
+  "key": "state-empty",
+  "label": "settings-services-390-light",
+  "status": 200,
+  "overflow": 0,
+  "ms": 998
+ },
+ {
+  "key": "state-empty",
+  "label": "settings-services-390-dark",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1019
+ },
+ {
+  "key": "state-empty",
+  "label": "finances-mbp16-light",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1078
+ },
+ {
+  "key": "state-long",
+  "label": "today-mbp16-light",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1193
+ },
+ {
+  "key": "state-empty",
+  "label": "analytics-mbp16-light",
+  "status": 200,
+  "overflow": 0,
+  "ms": 989
+ },
+ {
+  "key": "state-long",
+  "label": "clients-mbp16-light",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1102
+ },
+ {
+  "key": "state-empty",
+  "label": "stock-mbp16-light",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1019
+ },
+ {
+  "key": "state-long",
+  "label": "client-mbp16-light",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1172
+ },
+ {
+  "key": "state-empty",
+  "label": "retention-mbp16-light",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1039
+ },
+ {
+  "key": "state-long",
+  "label": "stock-mbp16-light",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1016
+ },
+ {
+  "key": "state-empty",
+  "label": "growth-mbp16-light",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1010
+ },
+ {
+  "key": "state-long",
+  "label": "settings-services-mbp16-light",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1042
+ },
+ {
+  "key": "state-empty",
+  "label": "settings-services-mbp16-light",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1120
+ },
+ {
+  "key": "state-empty",
+  "label": "today-mbp16-dark",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1210
+ },
+ {
+  "key": "state-long",
+  "label": "today-mbp16-dark",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1196
+ },
+ {
+  "key": "state-empty",
+  "label": "clients-mbp16-dark",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1055
+ },
+ {
+  "key": "state-long",
+  "label": "clients-mbp16-dark",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1029
+ },
+ {
+  "key": "state-empty",
+  "label": "finances-mbp16-dark",
+  "status": 200,
+  "overflow": 0,
+  "ms": 994
+ },
+ {
+  "key": "state-long",
+  "label": "client-mbp16-dark",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1150
+ },
+ {
+  "key": "state-empty",
+  "label": "analytics-mbp16-dark",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1021
+ },
+ {
+  "key": "state-long",
+  "label": "stock-mbp16-dark",
+  "status": 200,
+  "overflow": 0,
+  "ms": 978
+ },
+ {
+  "key": "state-empty",
+  "label": "stock-mbp16-dark",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1002
+ },
+ {
+  "key": "state-long",
+  "label": "settings-services-mbp16-dark",
+  "status": 200,
+  "overflow": 0,
+  "ms": 996
+ },
+ {
+  "key": "state-empty",
+  "label": "retention-mbp16-dark",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1047
+ },
+ {
+  "key": "state-empty",
+  "label": "growth-mbp16-dark",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1024
+ },
+ {
+  "key": "state-empty",
+  "label": "settings-services-mbp16-dark",
+  "status": 200,
+  "overflow": 0,
+  "ms": 1128
+ }
+]

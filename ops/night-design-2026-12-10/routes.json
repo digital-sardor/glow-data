@@ -1,11 +1,11 @@
 {
-  "cabinetId": "0d38888f-3512-49af-bef1-5e40c56466ce",
-  "client": "149573a3-d829-4112-acef-b15297dff682",
-  "upcoming": "0bf0c73c-e06b-48ab-bed3-d003b99798ab",
-  "open": "b94705c2-36e1-4f95-b46c-357f05470c6b",
-  "done": "72438554-6934-4af2-9ae1-327cd22391c4",
-  "photo": "b6349bfc-a4c4-4c24-9972-8bbd4d83f3eb",
-  "course": "e81966ec-af83-4901-a021-d5e2f8e9c464",
+  "cabinetId": "29b6679e-301a-4d11-8594-ba1a0e8fea48",
+  "client": "0eab0f26-2fb9-490e-814c-38e8cd85c0fa",
+  "upcoming": "ba8b21a3-ff59-42c4-8940-07b8ed3868cb",
+  "open": "dbe785f1-3fd4-4caa-a6cb-f036e4e30fe4",
+  "done": "882ac2e3-1362-4b66-8549-7dae2ae895f2",
+  "photo": "3ac9f846-8d62-4333-81c0-ba5a6aa853f4",
+  "course": "4af28590-7b88-42ac-98fd-71f2fd0f8673",
   "cabinet": [
     [
       "today",
@@ -17,31 +17,31 @@
     ],
     [
       "client",
-      "/cabinet/clients/149573a3-d829-4112-acef-b15297dff682"
+      "/cabinet/clients/0eab0f26-2fb9-490e-814c-38e8cd85c0fa"
     ],
     [
       "client-plan",
-      "/cabinet/clients/149573a3-d829-4112-acef-b15297dff682#plans"
+      "/cabinet/clients/0eab0f26-2fb9-490e-814c-38e8cd85c0fa#plans"
     ],
     [
       "client-finances",
-      "/cabinet/clients/149573a3-d829-4112-acef-b15297dff682#finances"
+      "/cabinet/clients/0eab0f26-2fb9-490e-814c-38e8cd85c0fa#finances"
     ],
     [
       "appointment-open",
-      "/cabinet/appointments/b94705c2-36e1-4f95-b46c-357f05470c6b"
+      "/cabinet/appointments/dbe785f1-3fd4-4caa-a6cb-f036e4e30fe4"
     ],
     [
       "appointment-upcoming",
-      "/cabinet/appointments/0bf0c73c-e06b-48ab-bed3-d003b99798ab"
+      "/cabinet/appointments/ba8b21a3-ff59-42c4-8940-07b8ed3868cb"
     ],
     [
       "appointment-done",
-      "/cabinet/appointments/72438554-6934-4af2-9ae1-327cd22391c4"
+      "/cabinet/appointments/882ac2e3-1362-4b66-8549-7dae2ae895f2"
     ],
     [
       "photo",
-      "/cabinet/photos/b6349bfc-a4c4-4c24-9972-8bbd4d83f3eb"
+      "/cabinet/photos/3ac9f846-8d62-4333-81c0-ba5a6aa853f4"
     ],
     [
       "finances",
@@ -77,11 +77,11 @@
     ],
     [
       "medical-passport",
-      "/medical/passport/149573a3-d829-4112-acef-b15297dff682"
+      "/medical/passport/0eab0f26-2fb9-490e-814c-38e8cd85c0fa"
     ],
     [
       "medical-show",
-      "/medical/show/149573a3-d829-4112-acef-b15297dff682?course=e81966ec-af83-4901-a021-d5e2f8e9c464"
+      "/medical/show/0eab0f26-2fb9-490e-814c-38e8cd85c0fa?course=4af28590-7b88-42ac-98fd-71f2fd0f8673"
     ],
     [
       "cabinet-missing",
