@@ -105,6 +105,10 @@ try {
     assert.ok(Number(new URL(shortLink, base).searchParams.get("expires")) <= Math.ceil(Date.now()/1000)+60);
     assert.equal((await other.context.request.get(shortLink)).status(), 404);
     assert.equal((await anonymous.request.get(shortLink)).status(), 404);
+    const unsignedThumb = `/api/records/photos/${ids.photos}?size=thumb`;
+    const parallel = await Promise.all([context.request.get(unsignedThumb), context.request.get(unsignedThumb)]);
+    assert.deepEqual(parallel.map(r => r.status()), [200, 200]);
+    assert.deepEqual(await parallel[0].body(), await parallel[1].body());
     await page.goto(`/cabinet/clients/${ids.clients}#photos`);
     const listPhoto = page.getByRole("region", { name: "Все фото" }).locator("img[src]");
     await listPhoto.scrollIntoViewIfNeeded();
@@ -134,6 +138,21 @@ try {
       assert.equal(stored.status(), 200, "миниатюра читается отдельно от оригинала");
       assert.deepEqual(await stored.body(), await reduced.body());
     }
+    const bad = randomUUID(), badKey = randomUUID();
+    query(`insert into glow.photos(cabinet_id,client_id,id,object_key)
+      select cabinet_id,client_id,'${bad}','${badKey}' from glow.photos where id='${ids.photos}'`);
+    const badPath = `/api/records/photos/${bad}?size=thumb`;
+    await storage.send(new PutObjectCommand({ Bucket: bucket, Key: badKey,
+      Body: Buffer.from("not a decodable PNG"), ContentType: "image/png" }));
+    assert.equal((await context.request.get(badPath)).status(), 404);
+    await storage.send(new PutObjectCommand({ Bucket: bucket, Key: badKey, Body: image, ContentType: "image/png" }));
+    assert.equal((await context.request.get(badPath)).status(), 404, "битая миниатюра уже помечена");
+    const failedAt = query(`select thumbnail_failed_at from glow.photos where id='${bad}'`);
+    assert.ok(failedAt);
+    assert.equal((await context.request.get(badPath)).status(), 404);
+    assert.equal(query(`select thumbnail_failed_at from glow.photos where id='${bad}'`), failedAt);
+    await page.reload();
+    await page.getByText("Снимок недоступен", { exact: true }).first().waitFor();
     const priorCookies = await context.storageState();
     await logout(page);
     const oldSession = await browser.newContext({ baseURL: base.href, storageState: priorCookies });

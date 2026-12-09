@@ -624,6 +624,7 @@ a.lrow:active::after { background: var(--wash-press); }
 }
 .photo-tile svg { position: absolute; top: 50%; left: 50%; width: 28px; height: 28px; transform: translate(-50%, -62%); color: var(--ink-4); }
 .photo-tile span { position: relative; font-size: 0.6875rem; font-weight: 700; line-height: 1.25; color: var(--ink); background: color-mix(in srgb, var(--surface) 88%, transparent); border-radius: 7px; padding: 3px 6px; justify-self: start; }
+.photo-tile .photo-unavailable { position: absolute; inset: 6px 6px auto; background: var(--surface); }
 .photo-tile[data-kind="after"] svg { color: var(--accent); opacity: 0.55; }
 .photo-tile:active { transform: scale(0.97); }
 @media (hover: hover) and (pointer: fine) { .photo-tile:hover { box-shadow: var(--shadow-2); } }

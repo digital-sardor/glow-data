@@ -51,27 +51,37 @@ export async function photoUploadUrl(key: string, type: string, size: number) {
   });
 }
 
-export async function storeThumbnail(key: string, thumbnail: string, type: string | null, size: number | null) {
+export type ThumbnailSource = {
+  object_key: string; thumbnail_key: string; content_type: string | null; byte_size: number | null;
+  prepared: boolean; failed: boolean;
+};
+
+type ThumbnailResult = { status: "ready"; hash: string | null } | { status: "invalid" } | { status: "missing" };
+
+export async function storeThumbnail(photo: ThumbnailSource): Promise<ThumbnailResult> {
+  if (photo.prepared) return { status: "ready", hash: null };
+  if (photo.failed) return { status: "invalid" };
   const { storage, bucket } = storageConfig();
   try {
-    const object = await storage.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
-    if (!object.Body) return null;
+    const object = await storage.send(new GetObjectCommand({ Bucket: bucket, Key: photo.object_key }));
+    if (!object.Body) return { status: "missing" };
     const actualType = object.ContentType ?? "";
     const length = object.ContentLength ?? 0;
     if (!isSupportedPhotoType(actualType) || length < 16 || length > photoLimit ||
-        (type !== null && actualType !== type) || (size !== null && length !== size)) {
+        (photo.content_type !== null && actualType !== photo.content_type) ||
+        (photo.byte_size !== null && length !== photo.byte_size)) {
       await object.Body.transformToWebStream().cancel();
-      return null;
+      return { status: "invalid" };
     }
     const original = await object.Body.transformToByteArray();
     const reduced = await makeThumbnail(original, actualType).catch(() => null);
-    if (!reduced) return null;
+    if (!reduced) return { status: "invalid" };
     await storage.send(new PutObjectCommand({
-      Bucket: bucket, Key: thumbnail, Body: reduced.thumbnail, ContentType: "image/webp",
+      Bucket: bucket, Key: photo.thumbnail_key, Body: reduced.thumbnail, ContentType: "image/webp",
     }));
-    return reduced.hash;
+    return { status: "ready", hash: reduced.hash };
   } catch (error) {
-    if (missing(error)) return null;
+    if (missing(error)) return { status: "missing" };
     throw error;
   }
 }

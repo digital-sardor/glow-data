@@ -49,7 +49,14 @@ export function usePhotoUpload(appointmentId: string, onSaved: (photo: Photo) =>
       }
 
       const saved = await finishPhoto(appointmentId, photo.id);
-      if (!saved.photo) throw new Error(saved.error);
+      if (!saved.photo) {
+        if (saved.permanent) {
+          draft.current = null;
+          setError(saved.error);
+          return;
+        }
+        throw new Error(saved.error);
+      }
       draft.current = null;
       onSaved(saved.photo);
     } catch (failure) {
