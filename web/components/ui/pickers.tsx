@@ -304,7 +304,7 @@ function Calendar({ value, min, max, onPick, onCancel }: { value: string; min?: 
         return <span role="gridcell" key={key} aria-selected={key === value}>
           <button type="button" tabIndex={key === iso(focus) ? 0 : -1} disabled={!allowed(day)}
             className={cx("cal-day", day.getMonth() !== focus.getMonth() && "is-out", key === today && "is-today")}
-            aria-label={`${day.getDate()} ${months[day.getMonth()].toLowerCase()} ${day.getFullYear()}`}
+            aria-label={`${day.getDate()} ${genitive[day.getMonth()]} ${day.getFullYear()}`}
             onClick={() => onPick(key)} onFocus={() => key !== iso(focus) && setFocus(day)}>{day.getDate()}</button>
         </span>;
       })}</div>)}
@@ -351,7 +351,14 @@ export function DateInput({ className, onMouseDown, onInput, caption: ownCaption
   }, [mode]);
   const calendar = mode && <Calendar value={input.current?.value ?? ""} min={props.min as string | undefined} max={props.max as string | undefined}
     onPick={pick} onCancel={() => { setMode(null); input.current?.focus(); }} />;
-  return <div ref={box} className="date-field" data-empty={empty ? "" : undefined} data-caption={caption && !empty ? "" : undefined}>
+  // Календарь у поля: фокус сразу на выбранный день, Esc закрывает только календарь, а не лист вокруг (G-005).
+  useEffect(() => {
+    if (mode !== "pop") return;
+    const frame = requestAnimationFrame(() => popup.current?.querySelector<HTMLElement>("[role='gridcell'] [tabindex='0']")?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(frame);
+  }, [mode]);
+  return <div ref={box} className="date-field" data-empty={empty ? "" : undefined} data-caption={caption && !empty ? "" : undefined}
+    onKeyDown={event => { if (event.key === "Escape" && mode) { event.preventDefault(); event.stopPropagation(); setMode(null); input.current?.focus(); } }}>
     <input ref={input} type="date" {...props} className={className}
       onInput={event => { onInput?.(event); setEmpty(!event.currentTarget.value); setTyped(event.currentTarget.value); }}
       onMouseDown={event => { onMouseDown?.(event); if (!event.defaultPrevented && touchLike()) { event.preventDefault(); open(); } }}

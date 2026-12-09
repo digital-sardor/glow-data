@@ -107,6 +107,8 @@ export function PhotoViewer({ photos, start, back }: { photos: ViewerPhoto[]; st
     }
     gesture.current = null;
     if (g?.kind === "pinch" && view.scale < 1.05) setView(FIT);
+    // На увеличенном снимке касание без сдвига — тоже «тап»: двойное возвращает весь снимок (G-006).
+    if (g?.kind === "pan" && Math.abs(event.clientX - g.x) < 8 && Math.abs(event.clientY - g.y) < 8) tap(event.clientX, event.clientY);
     if (g?.kind === "swipe") {
       const dx = event.clientX - g.x, dy = event.clientY - g.y;
       setDrag(null);
