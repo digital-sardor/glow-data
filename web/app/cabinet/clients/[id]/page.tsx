@@ -233,20 +233,6 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
       {data.allergies && <div><strong>Аллергии.</strong> {data.allergies}</div>}
     </Banner>}
 
-    {pairs.length > 0 && <Section title="До и после" icon="compare" className="cl-photo-hero" description="Последний визит с парой фото. Тяните шторку или выберите другой визит.">
-            <BeforeAfter pairs={pairs.slice(0, 8)} />
-          </Section>}
-
-    <dl className="cl-numbers" aria-label="Главные числа клиента">
-      {numbers.map(item => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd>{item.note && <small>{item.note}</small>}
-        {item.label === "Визитов" && visitMonths.some(Boolean) && <Sparkline values={visitMonths} color="var(--s1)" label="Визиты за шесть месяцев" />}
-      </div>)}
-      {next && <div><dt>Следующий визит</dt>
-        <dd className="client-next"><span className="client-next-ring" aria-hidden="true" />{nextIn === 0 ? "Сегодня" : `Через ${daysText(nextIn ?? 0)}`}</dd>
-        <small>{dateText(next.day)} · {next.time}</small>
-      </div>}
-    </dl>
-
     <Tabs label="Разделы карточки клиента" footer={tools} collapseFooterOn="plan" tabs={[
       { id: "overview", label: "Обзор", anchors: ["notes", "agreements", "profile", "client-referrals"] },
       { id: "history", label: "История", count: items.length, anchors: ["appointments"] },
@@ -267,20 +253,34 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
 
           {(advance > ZERO || debt > ZERO) && <section className="card client-summary" aria-label="Аванс и долг">
             <div className="client-money">
-              <div className={advance > ZERO ? "is-advance" : "is-zero"}>
+              {advance > ZERO && <div className="is-advance">
                 <span><Term name="advance">Аванс</Term></span><b data-testid="card-advance">{money(data.balance.advance)}</b>
                 {advance > ZERO ? <AdvanceBar cash={data.balance.cash} revenue={data.balance.revenue} advance={data.balance.advance} />
-                  : <small className="client-money-note">{debt > ZERO ? "Аванса нет — услуги оплачены не полностью" : "Свободных денег клиента нет"}</small>}
-              </div>
-              <div className={debt > ZERO ? "is-debt" : "is-zero"}>
+                  : null}
+              </div>}
+              {debt > ZERO && <div className="is-debt">
                 <span>Долг</span><b data-testid="card-debt">{money(data.balance.debt)}</b>
                 {/* Кнопка «Принять оплату» — одна, в «Сейчас важно» (находки T1 № 16, T3-12). */}
-                <small className="client-money-note">{debt > ZERO ? "За оказанные услуги" : "Клиент ничего не должен"}</small>
-              </div>
+                <small className="client-money-note">За оказанные услуги</small>
+              </div>}
             </div>
           </section>}
 
 
+
+          {pairs.length > 0 && <Section title="До и после" icon="compare" className="cl-photo-hero" description="Последний визит с парой фото. Тяните шторку или выберите другой визит.">
+                  <BeforeAfter pairs={pairs.slice(0, 8)} />
+                </Section>}
+
+          <dl className="cl-numbers" aria-label="Главные числа клиента">
+            {numbers.map(item => <div key={item.label}><dt>{item.label}</dt><dd>{item.value}</dd>{item.note && <small>{item.note}</small>}
+              {item.label === "Визитов" && visitMonths.some(Boolean) && <Sparkline values={visitMonths} color="var(--s1)" label="Визиты за шесть месяцев" />}
+            </div>)}
+            {next && <div><dt>Следующий визит</dt>
+              <dd className="client-next"><span className="client-next-ring" aria-hidden="true" />{nextIn === 0 ? "Сегодня" : `Через ${daysText(nextIn ?? 0)}`}</dd>
+              <small>{dateText(next.day)} · {next.time}</small>
+            </div>}
+          </dl>
 
           {/* На телефоне — один последний приём и ссылка на «Историю» (длина «Обзора», замечание оркестратора); на ноутбуке — три. */}
           <Section title="Последние приёмы" icon="sparkle" count={data.history.length || undefined} className={data.history.length > 3 ? "cl-recent cl-recent-many" : "cl-recent"}

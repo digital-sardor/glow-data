@@ -243,7 +243,8 @@ export function StatusPill({ status }: { status: ClientStatus }) {
 function BalanceTag({ value, full }: { value: string; full?: boolean }) {
   const balance = Number(value);
   if (!balance) return null;
-  const text = full ? fullSum(Math.abs(balance)) : compactSum(balance);
+  // D-040: сумма целиком, где помещается; короткая форма — только для сумм от 10 млн (A-025).
+  const text = full || Math.abs(balance) < 10_000_000 ? fullSum(Math.abs(balance)) : compactSum(balance);
   // На узком экране слово прячется визуально (остаётся для диктора), вместо него знак: «−950 тыс», «+1 млн».
   return balance < 0
     ? <span className="tag tag-bad cl-bal"><span className="cl-bal-word">Долг </span><span><span className="cl-bal-sign" aria-hidden="true">−</span>{text}</span></span>

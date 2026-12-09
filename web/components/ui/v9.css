@@ -738,7 +738,7 @@ html body:has([data-testid="compare-empty"]) [data-testid="compare-line"]::after
 /* У расписания нет пустой строки между переключателем и содержимым. */
 @container page (max-width: 899px) {
   #day-plan > .col:empty { display: none; }
-  .cols-flow:has(#day-bookings) > .col > #agreements { order: -1; }
+  /* Чистовик (A-003): записи дня первыми, «Кому написать» — после них. */
 }
 .tab-panel[hidden] { display: none; }
 .change-pill { display: inline-block; color: var(--accent-ink); background: var(--accent-soft); border-radius: var(--r-pill); padding: 2px 7px; }

@@ -1245,7 +1245,8 @@ h1, h2, h3 { text-wrap: balance; }
 .tabs-block { display: grid; gap: 14px; min-width: 0; }
 .tabs { position: relative; display: flex; gap: 22px; padding: 0 3px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none; }
 .tabs::-webkit-scrollbar { display: none; }
-.tabs::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: var(--w, 0); transform: translateX(var(--x, 0)); background: var(--accent); border-radius: 2px 2px 0 0; transition: transform var(--d-base) var(--e-out), width var(--d-base) var(--e-out); }
+/* Подчёркивание едет только transform: ширина — через scaleX от 1 px (B-054). */
+.tabs::after { content: ""; position: absolute; left: 0; bottom: 0; height: 2px; width: 1px; transform-origin: 0 0; transform: translateX(var(--x, 0)) scaleX(var(--ws, 0)); background: var(--accent); transition: transform var(--d-base) var(--e-out); }
 .tabs [role="tab"] { position: relative; display: inline-flex; align-items: center; gap: 6px; height: 42px; flex: none; border: 0; background: none; padding: 0; font: inherit; font-size: var(--t-sm); font-weight: 600; color: var(--ink-3); white-space: nowrap; cursor: pointer; transition: color var(--d-fast) var(--e-out); }
 .tabs [role="tab"][aria-selected="true"] { color: var(--ink); }
 .tabs [role="tab"]:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: 6px; }
@@ -1820,16 +1821,20 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
 .alert-row-text span { font-size: var(--t-sm); font-weight: 500; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 .alert-row-action .btn { white-space: nowrap; }
 .alert-row[data-tone="warn"] .alert-row-action .btn { border-color: var(--warn-line); background: var(--surface); }
-@container page (max-width: 359px) { .alert-row { grid-template-columns: auto minmax(0, 1fr); } .alert-row-action { grid-column: 1 / -1; } .alert-row-action .btn { width: 100%; } }
+@container page (max-width: 300px) { .alert-row { grid-template-columns: auto minmax(0, 1fr); } .alert-row-action { grid-column: 1 / -1; } .alert-row-action .btn { width: 100%; } }
 /* «Сегодня» на телефоне (Чистовик, A-003): сначала срочное и записи дня, потом «План дня».
    #day-plan раскрывается в поток страницы, порядок задаёт order. */
 @container page (max-width: 999px) {
   .page:has(> #day-plan.cols) > #day-plan.cols { display: contents; }
   .page:has(> #day-plan.cols) > #day-plan > .col { order: 1; }
   .page:has(> #day-plan.cols) > #day-plan ~ * { order: 4; }
-  .page:has(> #day-plan.cols) > .cols-flow { order: 2; }
+  .page:has(> #day-plan.cols) > #day-plan ~ .cols-flow { order: 2; }
   .page:has(> #day-plan.cols) > #day-plan > section { order: 3; }
 }
 
 /* Пустое внутри карточки — без второй рамки (карточка в карточке, B-011, B-025). */
 
+.client-money:has(> :only-child) { grid-template-columns: minmax(0, 1fr); }
+.client-money > .is-debt { border-color: var(--bad-line); background: var(--bad-soft); }
+.client-money > .is-debt b { color: var(--bad); }
+.client-money > .is-advance b { color: var(--accent-ink); }

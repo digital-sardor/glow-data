@@ -56,9 +56,9 @@ function letters(email: string, name: string | null) {
   return (parts.length > 1 ? parts[0][0] + parts[1][0] : local.slice(0, 2)).toUpperCase() || "·";
 }
 
-export function ProfileButton({ place }: { place: "nav" | "head" }) {
+export function ProfileButton({ place, search = true }: { place: "nav" | "head"; search?: boolean }) {
   const profile = useContext(ProfileContext);
-  const showSearch = useCan("growthStart");
+  const showSearch = useCan("growthStart") && search;
   const [open, setOpen] = useState(false);
   if (!profile) return null;
   const mark = <span className="avatar avatar-me" aria-hidden="true">{letters(profile.email, profile.name)}</span>;

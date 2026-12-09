@@ -679,7 +679,9 @@
 .cl-card-reliability { display: inline-flex; align-items: center; gap: 4px; }
 .cl-card-reliability svg { width: 14px; height: 14px; flex: none; }
 
-.cl-hero { padding: 16px; border-radius: var(--r-xl); background: var(--accent-soft); }
+.cl-hero { padding: 0; background: none; }
+/* Чистовик (A-030, A-031): вкладки сразу под шапкой клиента и остаются под рукой при прокрутке. */
+.cl-card .tabs-block > .tabs { position: sticky; top: 0; z-index: var(--z-sticky); background: var(--bg); padding-top: env(safe-area-inset-top); margin-inline: -4px; padding-inline: 7px; }
 .cl-photo-hero .cl-ba-stage { border-radius: var(--r-xl); width: min(100%, 400px); margin-inline: auto; }
 .cl-photo-hero .cl-ba-line i { box-shadow: var(--shadow-3); }
 html body .cl-card .cl-numbers {
@@ -729,3 +731,44 @@ html body .cl-hero .cl-card-meta .cl-avatar { display: inline-flex; }
   .cl-photo-hero .cl-ba-stage { margin: 0; }
   .cl-photo-hero .cl-ba-pick { flex-wrap: wrap; }
 }
+
+/* ---------- Чистовик: список на телефоне начинается выше (A-022, A-023, B-015, B-016) ----------
+   Сводка уже есть строкой под заголовком — плитки на телефоне не повторяют её. Сегменты — одной строкой
+   с прокруткой и затуханием края. Виды подписаны словами, а не загадочными значками. */
+@container page (max-width: 699px) {
+  html body .cl-root:not(.st-root) > .cl-pulse { display: none; }
+  html body .cl-root .cl-toolbar .cl-views { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); grid-auto-flow: column; }
+  html body .cl-root .cl-view { min-width: 0; padding: 0 6px; gap: 6px; font-size: var(--t-xs); color: var(--ink-2); }
+  html body .cl-root .cl-view .icon { display: none; }
+  html body .cl-root .cl-view > span { position: static; width: auto; height: auto; overflow: hidden; clip-path: none; text-overflow: ellipsis; white-space: nowrap; }
+  html body .cl-root .cl-toolbar-segments {
+    flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; scroll-padding-inline: 16px;
+    margin-inline: calc(-1 * var(--pad-screen, 16px)); padding-inline: var(--pad-screen, 16px);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 28px), transparent);
+            mask-image: linear-gradient(90deg, transparent 0, #000 16px, #000 calc(100% - 28px), transparent);
+  }
+  html body .cl-root .cl-toolbar-segments::-webkit-scrollbar { display: none; }
+  html body .cl-root .cl-toolbar-segments .chip { flex: none; }
+}
+
+/* Чистовик (A-025): долг и аванс в строке всегда словом, знак не нужен. */
+html body .cl-bal-word { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+html body .cl-bal-sign { display: none; }
+/* Чистовик: на телефоне статус и долг — строкой под именем, имя не сжимается в столбик. */
+@container page (max-width: 699px) {
+  html body .cl-root .cl-row {
+    display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "av main chev" "av end chev";
+    column-gap: 12px; row-gap: 6px; align-items: center;
+  }
+  html body .cl-root .cl-row:has(> .cl-check) { grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: "ck av main chev" "ck av end chev"; }
+  html body .cl-root .cl-row > .cl-check { grid-area: ck; }
+  html body .cl-root .cl-row > .cl-avatar { grid-area: av; }
+  html body .cl-root .cl-row > .lrow-main { grid-area: main; }
+  html body .cl-root .cl-row > .lrow-end { display: contents; }
+  html body .cl-root .cl-row .cl-row-end { grid-area: end; display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 6px; }
+  html body .cl-root .cl-row .cl-row-end:empty { display: none; }
+  html body .cl-root .cl-row:not(:has(.cl-row-end > *)) { grid-template-areas: "av main chev" "av main chev"; }
+  html body .cl-root .cl-row .lrow-chev { grid-area: chev; }
+}
+/* Цвет не говорит один (A-024): статус в строке — словом, точку на аватаре в списке не показываем. */
+html body .cl-rows .cl-dot { display: none; }

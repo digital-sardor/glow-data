@@ -43,6 +43,7 @@ export function Tabs({ tabs, children, label, footer, collapseFooterOn, footerLa
     if (!button || !list.current) return;
     list.current.style.setProperty("--x", `${button.offsetLeft}px`);
     list.current.style.setProperty("--w", `${button.offsetWidth}px`);
+    list.current.style.setProperty("--ws", String(button.offsetWidth));
     const { offsetLeft, offsetWidth } = button;
     const { scrollLeft, clientWidth } = list.current;
     if (offsetLeft < scrollLeft) list.current.scrollLeft = offsetLeft;
