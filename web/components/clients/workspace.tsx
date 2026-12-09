@@ -282,6 +282,7 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [wide, setWide] = useState(false);
   const search = useRef<HTMLInputElement>(null);
+  const [moreSegs, setMoreSegs] = useState(false);
   const query = useDeferredValue(state.q.trim());
   const patch = useCallback((next: Partial<State>) => setState(current => ({ ...current, ...next })), []);
   const patchFilters = (next: Partial<Filters>) => setState(current => ({ ...current, f: { ...current.f, ...next } }));
@@ -333,6 +334,7 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
 
   const filtered = useMemo(() => clients.filter(c => passes(c, state.f) && searches(c, query)), [clients, state.f, query]);
   const counts = useMemo(() => Object.fromEntries(segments.map(s => [s.id, filtered.filter(inSegment[s.id]).length])) as Record<Segment, number>, [filtered]);
+  const shownSegs = segments.filter(s => s.id === "all" || counts[s.id] > 0 || state.seg === s.id);
   const sort: Sort = state.sort || segmentSort[state.seg] || "name";
   const shown = useMemo(() => {
     const rows = filtered.filter(inSegment[state.seg]).sort((a, b) => compare(sort, a, b) || a.name.localeCompare(b.name, "ru"));
@@ -436,11 +438,15 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
           <Icon name={selecting ? "close" : "check"} /><span className="cl-tool-label">{selecting ? "Готово" : "Выбрать"}</span>
         </button>
       </div>
-      <div className="cl-segments cl-toolbar-segments" role="group" aria-label="Сегменты">
-        {segments.map(s => (s.id === "all" || counts[s.id] > 0 || state.seg === s.id) && <button key={s.id} type="button" className="chip"
+      <div className="cl-segments cl-toolbar-segments" role="group" aria-label="Сегменты" data-more={moreSegs || undefined}>
+        {shownSegs.map(s => <button key={s.id} type="button" className="chip"
           aria-pressed={state.seg === s.id} data-seg={s.id} onClick={() => patch({ seg: s.id })}>
           {s.label} <span className="count">{counts[s.id]}</span>
         </button>)}
+        {/* На телефоне — четыре главных сегмента и «Ещё»: чипы видны целиком, а список начинается выше (A-022, Б5). */}
+        {shownSegs.length > 4 && <button type="button" className="chip cl-seg-more" aria-expanded={moreSegs} onClick={() => setMoreSegs(!moreSegs)}>
+          {moreSegs ? "Свернуть" : `Ещё ${shownSegs.length - 4}`}<Icon name={moreSegs ? "chevron-up" : "chevron-down"} />
+        </button>}
       </div>
     </div>
 
