@@ -30,7 +30,7 @@ const ZERO = BigInt(0);
 type Appointment = {
   minutes: number | null; confirmed: boolean; cabinet_id: string; client_id: string; client: string; day: string; time: string; service: string | null; price: string | null;
   contraindications: string; notes: string; visit: string | null; step: number | null; status: "booked" | "cancelled" | "no_show"; today: string;
-  phone: string; channel: string;
+  phone: string; channel: string; may_contact: boolean;
 };
 
 async function AppointmentPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ close?: string }> }) {
@@ -42,9 +42,11 @@ async function AppointmentPage({ params, searchParams }: { params: Promise<{ id:
       select ${scheduleOn ? sql`coalesce(a.duration_minutes, s.minutes, 60)` : sql`null::int`} as minutes,
         ${scheduleOn ? sql`a.confirmed_at is not null` : sql`false`} as confirmed, a.cabinet_id, c.id as client_id,
         c.name as client, c.phone, c.contact_channel as channel, c.contraindications, c.notes, a.scheduled_on::text as day,
+        not coalesce(prefs.do_not_contact, false) and coalesce(prefs.snoozed_until <= glow.business_date(), true) as may_contact,
         to_char(a.scheduled_at, 'HH24:MI') as time, s.name as service, coalesce(p.estimate_sum, ${features.plannedPrices.ready ? sql`glow.service_price_on(s.id, least(a.scheduled_on, glow.business_date()))` : sql`s.price_sum`}) as price,
         v.id as visit, p.position as step, a.status, glow.business_date()::text as today
       from glow.appointments a join glow.clients c on c.id = a.client_id
+      left join glow.retention_preferences prefs on prefs.client_id = c.id
       left join glow.plan_steps p on p.id = a.plan_step_id
       left join glow.services s on s.id = coalesce(a.service_id, p.service_id)
       left join glow.visits v on v.appointment_id = a.id where a.id = ${id}`;
@@ -80,7 +82,7 @@ async function AppointmentPage({ params, searchParams }: { params: Promise<{ id:
   const { appointment, last, current, balance, receipt } = data;
   const future = appointment.day > appointment.today;
   const showFinish = !future || forceClose;
-  const reminder = future && !showFinish && !current && appointment.status === "booked"
+  const reminder = future && !showFinish && !current && appointment.status === "booked" && appointment.may_contact
     ? messageHref({ name: appointment.client, phone: appointment.phone, channel: appointment.channel },
         `${appointment.client}, здравствуйте! Напоминаю о вашей записи ${dateText(appointment.day)} в ${appointment.time}.`)
     : null;
