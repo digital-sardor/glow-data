@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { withTestCabinet } from "./helpers/n2-cabinet.mjs";
 import { authenticate, base, browserForTest, checkMobile, cleanCabinet, credentials, doubleSubmit, mobileContext, query } from "./local.mjs";
-import { demoImage, publicObjectUrl, removeCabinetPhotos, storage } from "./storage.mjs";
+import { demoImage, publicObjectUrl, removeCabinetPhotos, removeObject, storage } from "./storage.mjs";
 
 const user = credentials("visit");
 const browser = await browserForTest();
@@ -56,12 +56,24 @@ try {
   assert.match(preflight.headers.get("access-control-allow-methods") ?? "", /(?:^|,\s*)PUT(?:,|$)/i);
   const allowedHeaders = preflight.headers.get("access-control-allow-headers")?.toLowerCase().split(/,\s*/) ?? [];
   assert.ok(allowedHeaders.includes("*") || ["content-type", "if-none-match"].every(header => allowedHeaders.includes(header)));
-  assert.equal((await context.request.put(signed.href, {
-    data: demoImage, headers: { "Content-Type": "image/png", "If-None-Match": "*" },
-  })).status(), 412, "Повторная запись файла отклонена");
   const path = await page.getByRole("link", { name: "Фото до", exact: true }).getAttribute("href");
   const photoId = path.split("/").at(-1);
   const key = query(`select object_key from glow.photos where id='${photoId}';`);
+  const uploadKey = decodeURIComponent(signed.pathname).match(/incoming\/[a-f0-9-]+$/)?.[0];
+  assert.ok(uploadKey && !uploadKey.endsWith(key), "Браузер пишет только во временный объект");
+  try {
+    const otherBytes = Buffer.from(demoImage);
+    otherBytes[otherBytes.length - 1] ^= 1;
+    const replay = await context.request.put(signed.href, {
+      data: otherBytes, headers: { "Content-Type": "image/png", "If-None-Match": "*" },
+    });
+    assert.ok([200, 412].includes(replay.status()));
+    const original = await context.request.get("/api/records/photos/" + photoId);
+    assert.equal(original.status(), 200);
+    assert.deepEqual(await original.body(), demoImage, "Повторный PUT не меняет сохранённое фото");
+  } finally {
+    await removeObject(uploadKey);
+  }
   assert.ok([403, 404].includes((await fetch(publicObjectUrl(key))).status));
   await page.getByRole("link", { name: "Фото до", exact: true }).click();
   await page.waitForURL(url => url.pathname === path);

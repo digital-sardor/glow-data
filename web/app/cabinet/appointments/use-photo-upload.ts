@@ -55,6 +55,7 @@ export function usePhotoUpload(appointmentId: string, onSaved: (photo: Photo) =>
           setError(saved.error);
           return;
         }
+        if (saved.reupload) photo.stored = false;
         throw new Error(saved.error);
       }
       draft.current = null;

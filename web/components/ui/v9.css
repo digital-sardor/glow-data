@@ -800,6 +800,8 @@ html body .toast { animation: none; opacity: 1; transform: translateY(0); transi
 .now-person { display: flex; gap: 12px; align-items: center; }
 .now-person .avatar { flex-shrink: 0; }
 .now-who { min-width: 0; }
+.now-client-link { color: inherit; text-decoration: none; text-underline-offset: 3px; }
+.now-client-link:hover, .now-client-link:focus-visible { text-decoration: underline; }
 .now-who small { color: var(--accent-ink); font-weight: 700; }
 .now-clock { display: inline-flex; gap: 6px; align-items: center; color: var(--accent-ink); font-size: var(--t-xs); font-weight: 700; }
 .now-clock svg { width: 27px; height: 27px; transform: rotate(-90deg); fill: none; stroke: var(--accent-ink); stroke-width: 2.7; }

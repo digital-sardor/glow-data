@@ -135,6 +135,11 @@ export async function OverviewScreen() {
     { label: "Сегодня", items: data.todo.filter(task => !task.day || task.day <= now) },
     { label: "На неделе", items: data.todo.filter(task => task.day && task.day > now) },
   ];
+  // Несколько неоплат в группе — одна строка-сводка, поэтому и в счётчике это одно дело (P2: «Дела 50», а строк 20).
+  const rowsIn = (items: Overview["todo"]) => {
+    const owe = items.filter(t => t.kind === "overdue").length;
+    return owe > 1 ? items.length - owe + 1 : items.length;
+  };
   const [year, month, date] = now.split("-").map(Number);
   const pace = date / new Date(Date.UTC(year, month, 0)).getUTCDate();
   const difference = (value: number, past: number, period: string) =>
@@ -150,7 +155,7 @@ export async function OverviewScreen() {
       />
       <div className="adm-overview-summary"><Brief when="Утренняя сводка">
         {m.registered_yesterday ? <>Вчера {plural(m.registered_yesterday, "зарегистрировался", "зарегистрировались", "зарегистрировались")} <b>{m.registered_yesterday} {plural(m.registered_yesterday, "кабинет", "кабинета", "кабинетов")}</b>. </> : "Вчера новых регистраций не было. "}
-        {m.overdue ? <>Не оплатили <b>{m.overdue} {plural(m.overdue, "кабинет", "кабинета", "кабинетов")}</b> — это <b>{money(m.overdue_period_sum)}</b> за один период. </> : "Просроченных оплат нет. "}
+        {m.overdue ? <>Просрочили оплату <b>{m.overdue} {plural(m.overdue, "кабинет", "кабинета", "кабинетов")}</b> — это <b>{money(m.overdue_period_sum)}</b> за один период. </> : "Просроченных оплат нет. "}
         {data.unread ? <>Ждут ответа <b>{data.unread} {plural(data.unread, "сообщение", "сообщения", "сообщений")}</b>.</> : "Новых сообщений нет."}
       </Brief>
       </div>
@@ -159,15 +164,15 @@ export async function OverviewScreen() {
         { label: "Кабинеты", value: m.cabinets, note: "+" + m.new_30d + " за 30 дней", href: "/admin/cabinets" },
         { label: "Активны за 7 дней", value: m.active_7d, note: difference(m.active_7d, m.previous_active_7d, "к прошлым 7 дням") },
         { label: "Новые за 30 дней", value: m.new_30d, note: difference(m.new_30d, m.previous_new_30d, "к прошлым 30 дням") },
-        { label: "На Pro", value: m.pro, note: m.cabinets ? m.new_pro_30d + " новых на Pro за 30 дней" : undefined, href: "/admin/cabinets?set=pro" },
+        { label: "На Pro", value: m.pro, note: m.cabinets ? "из них зарегистрировались за 30 дней · " + m.new_pro_30d : undefined, href: "/admin/cabinets?set=pro" },
       ]} />
       </div>
       {!m.cabinets && <div className="adm-overview-numbers"><OwnerStart billing={billing} sales={sales} inbox={inbox} /></div>}
       <div className="adm-cols adm-overview-columns">
-        <Section className="adm-overview-tasks" title="Дела" icon="plan" count={data.todo.length}>
+        <Section className="adm-overview-tasks" title="Дела" icon="plan" count={groups.reduce((sum, group) => sum + rowsIn(group.items), 0)}>
           {!data.todo.length && <Empty title="На ближайшую неделю дел нет" />}
           {groups.map(group => group.items.length > 0 && <div className="todo-group" key={group.label}>
-            <h3 className="todo-head"><span>{group.label}</span><span className="count">{group.items.length}</span></h3>
+            <h3 className="todo-head"><span>{group.label}</span><span className="count">{rowsIn(group.items)}</span></h3>
             {(() => {
               // Несколько неоплат — одна строка-сводка с переходом в «Оплаты», а не три одинаковые (круг Q2-2).
               const owe = group.items.filter(t => t.kind === "overdue");
@@ -177,7 +182,7 @@ export async function OverviewScreen() {
               return <>
                 <ActionList label={group.label}>
                   {owe.length > 1 && <ActionItem key="owe" icon="debt" tone="bad"
-                    title={"Не оплатили " + owe.length + " " + plural(owe.length, "кабинет", "кабинета", "кабинетов")}
+                    title={"Просрочили оплату · " + owe.length + " " + plural(owe.length, "кабинет", "кабинета", "кабинетов")}
                     amount={oweSum || undefined} amountLabel="за просроченный период"
                     reason={(() => { // Три названия и «и ещё N» вместо абзаца из всех кабинетов (A-089, B-076).
                       const names = owe.map(t => { const c = directory.get(t.target); return c ? ownerLabel(c) : "Кабинет"; });

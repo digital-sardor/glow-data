@@ -154,7 +154,9 @@ export async function BillingScreen({ params }: { params: Record<string, string 
       )}
       <div className="adm-cols">
         <div className="stack">
-        <Section title="Ждут оплаты" icon="debt" count={overdue.length + renew.length}>
+        {/* Состав числа виден сразу: «Ждут оплаты» = просрочили + продлить на неделе (A-091, P2: 31 / 37 / 38). */}
+        <Section title="Ждут оплаты" icon="debt" count={overdue.length + renew.length}
+          description={overdue.length + renew.length ? `Просрочили ${overdue.length} · продлить за 7 дней ${renew.length}` : undefined}>
           {overdue.length + renew.length === 0 && <Empty title="Ближайших продлений и долгов нет" />}
           <ul className="list">{waiting.slice(0, 7).map(waitingRow)}</ul>
           {waiting.length > 7 && (

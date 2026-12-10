@@ -75,7 +75,7 @@ try {
   await checkAmounts(page, { cash: 4000000, revenue: 3000000, costs: 1300000, "after-costs": 1700000, "client-advance": 1000000 });
   await checkMobile(page, "05-client-plan-440");
   await page.getByRole("link", { name: "Сегодня", exact: true }).tap();
-  const followup = page.getByRole("region", { name: "Кому написать" }).locator("li.agree")
+  const followup = page.getByRole("region", { name: "Договорённости" }).locator("li.agree")
     .filter({ hasText: "Дилноза" }).filter({ hasText: "Процедура курса" });
   await followup.waitFor();
   assert.match(await followup.locator(".agree-window").innerText(), /\d+\D*–\D*\d+/);

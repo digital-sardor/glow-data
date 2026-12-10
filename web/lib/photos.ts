@@ -1,5 +1,5 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
-import { GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
+import { createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { DeleteObjectCommand, GetObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3";
 import { makeThumbnail } from "./photo-thumbnail";
 import { isSupportedPhotoType, photoLimit } from "./photo-metadata";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
@@ -51,6 +51,14 @@ export async function photoUploadUrl(key: string, type: string, size: number) {
   });
 }
 
+export const incomingPhotoKey = (key: string) => `incoming/${key}`;
+
+export async function discardPhotoObjects(...keys: string[]) {
+  const { storage, bucket } = storageConfig();
+  // A cleanup failure must never turn a saved photo into a failed confirmation.
+  await Promise.allSettled(keys.map(Key => storage.send(new DeleteObjectCommand({ Bucket: bucket, Key }))));
+}
+
 export type ThumbnailSource = {
   object_key: string; thumbnail_key: string; content_type: string | null; byte_size: number | null;
   prepared: boolean; failed: boolean;
@@ -58,32 +66,60 @@ export type ThumbnailSource = {
 
 type ThumbnailResult = { status: "ready"; hash: string | null } | { status: "invalid" } | { status: "missing" };
 
-export async function storeThumbnail(photo: ThumbnailSource): Promise<ThumbnailResult> {
-  if (photo.prepared) return { status: "ready", hash: null };
-  if (photo.failed) return { status: "invalid" };
+async function preparePhotoFile(key: string, photo: ThumbnailSource) {
   const { storage, bucket } = storageConfig();
   try {
-    const object = await storage.send(new GetObjectCommand({ Bucket: bucket, Key: photo.object_key }));
-    if (!object.Body) return { status: "missing" };
+    const object = await storage.send(new GetObjectCommand({ Bucket: bucket, Key: key }));
+    if (!object.Body) return { status: "missing" } as const;
     const actualType = object.ContentType ?? "";
     const length = object.ContentLength ?? 0;
     if (!isSupportedPhotoType(actualType) || length < 16 || length > photoLimit ||
         (photo.content_type !== null && actualType !== photo.content_type) ||
         (photo.byte_size !== null && length !== photo.byte_size)) {
       await object.Body.transformToWebStream().cancel();
-      return { status: "invalid" };
+      return { status: "invalid" } as const;
     }
     const original = await object.Body.transformToByteArray();
     const reduced = await makeThumbnail(original, actualType).catch(() => null);
-    if (!reduced) return { status: "invalid" };
-    await storage.send(new PutObjectCommand({
-      Bucket: bucket, Key: photo.thumbnail_key, Body: reduced.thumbnail, ContentType: "image/webp",
-    }));
-    return { status: "ready", hash: reduced.hash };
+    if (!reduced) return { status: "invalid" } as const;
+    return { status: "ready", original, actualType, ...reduced } as const;
   } catch (error) {
-    if (missing(error)) return { status: "missing" };
+    if (missing(error)) return { status: "missing" } as const;
     throw error;
   }
+}
+
+export async function storeThumbnail(photo: ThumbnailSource): Promise<ThumbnailResult> {
+  if (photo.prepared) return { status: "ready", hash: null };
+  if (photo.failed) return { status: "invalid" };
+  const file = await preparePhotoFile(photo.object_key, photo);
+  if (file.status !== "ready") return file;
+  const { storage, bucket } = storageConfig();
+  await storage.send(new PutObjectCommand({
+    Bucket: bucket, Key: photo.thumbnail_key, Body: file.thumbnail, ContentType: "image/webp",
+  }));
+  return { status: "ready", hash: file.hash };
+}
+
+export async function sealPhotoUpload(photo: ThumbnailSource) {
+  const stagedKey = incomingPhotoKey(photo.object_key);
+  const staged = await preparePhotoFile(stagedKey, photo);
+  // An upload that started on the previous release used the old reservation key.
+  const file = staged.status === "missing" ? await preparePhotoFile(photo.object_key, photo) : staged;
+  if (file.status !== "ready") return file;
+  const { storage, bucket } = storageConfig();
+  const originalKey = randomUUID();
+  const thumbnailKey = randomUUID();
+  const results = await Promise.allSettled([
+    storage.send(new PutObjectCommand({ Bucket: bucket, Key: originalKey, Body: file.original, ContentType: file.actualType })),
+    storage.send(new PutObjectCommand({ Bucket: bucket, Key: thumbnailKey, Body: file.thumbnail, ContentType: "image/webp" })),
+  ]);
+  const failed = results.find(result => result.status === "rejected");
+  if (failed) {
+    await discardPhotoObjects(originalKey, thumbnailKey);
+    throw failed.reason;
+  }
+  return { status: "ready", originalKey, thumbnailKey, hash: file.hash } as const;
 }
 
 export async function readPhoto(key: string) {

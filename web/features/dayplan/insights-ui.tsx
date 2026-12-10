@@ -1,49 +1,9 @@
 import { ActionLink, Empty, Section } from "../../components/ui";
 import { AdviceCard, KpiTile } from "../../components/ui/cards";
-import { Meter } from "../../components/ui/meters";
 import { dateText, money } from "../../lib/practice";
 import { dayActions } from "./index";
 import { cabinetPulse } from "./insights";
 import { can } from "../../lib/features";
-
-export function DayCounter({ earned, pending, unknown }: { earned: number; pending: number; unknown: number }) {
-  const total = earned + pending;
-  // Пока ничего не начислено, карточка только повторяла цены записей из плана и читалась как противоречие
-  // («500 000 — пока ничего не начислено», круг 8): показываем её после первого завершённого приёма.
-  if (earned === 0) return null;
-  return (
-    <Section id="day-counter" title="Выручка дня" icon="cash">
-      {/* До первого начисления полоса — сплошная штриховка «0 из плана»: вместо неё одна строка (круг 7, K). */}
-      {earned === 0 && pending > 0 ? (
-        <p className="dayplan-counter-wait">
-          <b>{money(pending)}</b> <span className="muted">— по записям на сегодня, пока ничего не начислено</span>
-          {unknown > 0 && <span className="muted">. Записей без цены: {unknown}</span>}
-        </p>
-      ) : total > 0 && earned >= 0 ? (
-        <Meter
-          label="Выручка дня"
-          total={total}
-          head={
-            <>
-              <b>{money(earned)}</b>
-              <span>из {money(total)} по плану</span>
-            </>
-          }
-          parts={[
-            { value: earned, label: "Начислено", tone: "good" },
-            { value: pending, label: "Открытые записи", tone: "hatch" },
-          ]}
-          foot={unknown ? `Записей без цены: ${unknown}. В сумму плана они пока не входят.` : undefined}
-        />
-      ) : (
-        <p>
-          Начислено {money(earned)}. Открытые записи с ценой — {money(pending)}.
-          {unknown > 0 && ` Записей без цены: ${unknown}.`}
-        </p>
-      )}
-    </Section>
-  );
-}
 
 function delta(now: number | null, before: number | null, cash = false) {
   if (now === null || before === null) return undefined;

@@ -80,13 +80,14 @@ export function Section({ title, children, id, count, description, action, icon,
   </section>;
 }
 
-export function PageHeader({ title, subtitle, back, backLabel = "Назад", actions, children }: {
-  title: string; subtitle?: ReactNode; back?: string; backLabel?: string; actions?: ReactNode; children?: ReactNode;
+export function PageHeader({ title, subtitle, portrait, back, backLabel = "Назад", actions, children }: {
+  title: string; subtitle?: ReactNode; portrait?: ReactNode; back?: string; backLabel?: string; actions?: ReactNode; children?: ReactNode;
 }) {
   return <header className="page-head enter">
     <div className="page-head-row">
       <div className="page-head-title">
         {back && <Link className="back-link" prefetch={back.startsWith("/cabinet") ? false : undefined} href={back} aria-label={backLabel}><Icon name="chevron-left" /></Link>}
+        {portrait}
         <div><h1>{title}</h1>{subtitle && <p className="page-sub">{subtitle}</p>}</div>
       </div>
       {actions && <div className="page-actions">{actions}</div>}

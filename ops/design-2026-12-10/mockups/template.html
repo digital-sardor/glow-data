@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Glow Data · макеты трёх экранов</title>
+<style>
+@font-face { font-family: "Manrope"; src: url(data:font/ttf;base64,{{font}}) format("truetype"); font-weight: 200 800; font-display: block; }
+:root {
+  --bg: #FBFBFA; --surface: #FFFFFF; --surface-2: #F6F7F9; --surface-3: #ECEEF2;
+  --line: #E3E6EB; --line-soft: #EEF0F3; --line-strong: #C6CCD6; --field-line: #8A93A3;
+  --ink: #121826; --ink-2: #465163; --ink-3: #5B6677; --ink-4: #828B9A;
+  --accent: #2347A8; --accent-hover: #1C3C93; --accent-soft: #EEF2FC; --accent-ink: #2347A8;
+  --good: #1D6A50; --good-soft: #E5F2EC; --warn: #85560F; --warn-soft: #FAF0DB; --bad: #A23248; --bad-soft: #FBE9EC;
+  --shadow-1: 0 1px 2px rgba(18,24,38,.06);
+  --shadow-up: 0 -1px 0 var(--line), 0 -8px 24px -12px rgba(18,24,38,.10);
+  --e-out: cubic-bezier(.23,1,.32,1);
+}
+[data-theme="dark"] {
+  --bg: #0F0F10; --surface: #1B1B1E; --surface-2: #232326; --surface-3: #2A2A2D;
+  --line: #37373C; --line-soft: #2C2C30; --line-strong: #46464C; --field-line: #6E6E74;
+  --ink: #F2F1ED; --ink-2: #BFBEBA; --ink-3: #9F9E9A; --ink-4: #7C7C79;
+  --accent: #3D62D0; --accent-hover: #4A6FDB; --accent-soft: #1D2540; --accent-ink: #A9BEFF;
+  --good: #8FD0B4; --good-soft: #1B2B25; --warn: #E5B867; --warn-soft: #2E2616; --bad: #F09AAB; --bad-soft: #33191F;
+  --shadow-1: 0 0 0 1px var(--line);
+  --shadow-up: 0 -1px 0 var(--line);
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font-family: "Manrope", system-ui, sans-serif; font-feature-settings: "tnum"; color: var(--ink); background: var(--bg); -webkit-font-smoothing: antialiased; letter-spacing: -0.006em; }
+::selection { background: var(--accent-soft); color: var(--ink); }
+button { font: inherit; color: inherit; }
+svg.i { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+svg.i.sm { width: 16px; height: 16px; }
+
+/* ---------- Страница с макетами ---------- */
+.board { max-width: 1320px; margin: 0 auto; padding: 40px 32px 80px; }
+.board-head { display: flex; align-items: end; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin-bottom: 36px; }
+.board-head h1 { margin: 0; font-size: clamp(1.75rem, 1.2rem + 1.6vw, 2.5rem); font-weight: 700; letter-spacing: -0.04em; line-height: 1.05; text-wrap: balance; }
+.board-head p { margin: 10px 0 0; max-width: 62ch; color: var(--ink-2); font-size: 15px; line-height: 1.55; text-wrap: pretty; }
+.theme { display: inline-flex; padding: 3px; border-radius: 10px; background: color-mix(in oklab, var(--ink) 5%, transparent); box-shadow: inset 0 0 0 1px var(--line); }
+.theme button { border: 0; background: none; height: 34px; padding: 0 14px; border-radius: 8px; font-size: 13px; font-weight: 650; color: var(--ink-2); cursor: pointer; }
+.theme button[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-1), inset 0 0 0 1px var(--line); }
+.screens { display: grid; grid-template-columns: repeat(3, 390px); gap: 40px; justify-content: center; }
+.screen-col { display: grid; gap: 20px; align-content: start; }
+.screen-col > h2 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -0.02em; }
+.notes { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; font-size: 13.5px; line-height: 1.5; color: var(--ink-2); }
+.notes li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; text-wrap: pretty; }
+.notes li::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin: 7px 0 0 4px; }
+.notes b { color: var(--ink); font-weight: 650; }
+@media (max-width: 1340px) { .screens { grid-template-columns: repeat(auto-fit, 390px); } }
+@media (max-width: 520px) {
+  .board { padding: 24px 0 48px; }
+  .board-head { padding: 0 16px; }
+  .screens { grid-template-columns: 100%; gap: 48px; }
+  .screen-col > h2, .notes { padding: 0 16px; }
+  .phone { width: 100% !important; border-radius: 0 !important; border-left: 0 !important; border-right: 0 !important; }
+}
+
+/* ---------- Телефон ---------- */
+.phone { position: relative; width: 390px; height: 844px; border-radius: 48px; overflow: hidden; background: var(--bg); border: 1px solid var(--line-strong); box-shadow: 0 2px 6px rgba(18,24,38,.06), 0 28px 64px -12px rgba(18,24,38,.18); display: flex; flex-direction: column; isolation: isolate; }
+.status { height: 47px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 6px 30px 0 34px; font-size: 15px; font-weight: 650; background: var(--bg); }
+.status .sig { display: flex; gap: 6px; align-items: center; }
+.status .sig i { display: block; width: 24px; height: 11px; border-radius: 3px; border: 1px solid var(--ink-3); position: relative; }
+.status .sig i::after { content: ""; position: absolute; inset: 1.5px 5px 1.5px 1.5px; border-radius: 1.5px; background: var(--ink); }
+.scroll { flex: 1; overflow-y: auto; overflow-x: hidden; scrollbar-width: none; overscroll-behavior: contain; }
+.scroll::-webkit-scrollbar { display: none; }
+.page { padding: 4px 16px 32px; display: grid; gap: 12px; }
+
+.tabbar { flex: none; display: grid; grid-template-columns: repeat(5, 1fr); padding: 8px 4px 26px; background: var(--surface); box-shadow: var(--shadow-up); z-index: 30; }
+.tabbar a { display: grid; justify-items: center; gap: 3px; font-size: 10.5px; font-weight: 600; color: var(--ink-3); text-decoration: none; }
+.tabbar a[aria-current] { color: var(--accent-ink); }
+.tabbar a[aria-current] svg { fill: color-mix(in oklab, currentColor 18%, transparent); }
+
+/* Шапка */
+.hdr { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px; padding-top: 6px; }
+.hdr h1 { margin: 0; font-size: 28px; font-weight: 700; letter-spacing: -0.04em; line-height: 1.1; }
+.hdr-acts { display: flex; gap: 2px; align-items: center; }
+.ibtn { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 12px; border: 0; background: none; color: var(--ink-2); position: relative; cursor: pointer; }
+.ibtn .badge { position: absolute; top: 8px; right: 8px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--accent); color: #fff; font-size: 10px; font-weight: 700; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--bg); }
+.me { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; background: var(--surface-3); color: var(--ink-2); margin-left: 4px; }
+.sub-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: -4px; }
+.sub { margin: 0; font-size: 14px; color: var(--ink-3); font-weight: 550; }
+
+.seg { display: inline-flex; padding: 2px; border-radius: 10px; background: color-mix(in oklab, var(--ink) 5%, transparent); box-shadow: inset 0 0 0 1px var(--line); }
+.seg span { height: 30px; padding: 0 10px; display: grid; place-items: center; font-size: 12.5px; font-weight: 650; color: var(--ink-2); border-radius: 8px; }
+.seg span[aria-current] { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-1), inset 0 0 0 1px var(--line); }
+
+.week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.week a { display: grid; justify-items: center; gap: 2px; padding: 6px 0 7px; border-radius: 12px; text-decoration: none; color: var(--ink); }
+.week small { font-size: 11px; font-weight: 600; color: var(--ink-3); }
+.week b { font-size: 17px; font-weight: 650; letter-spacing: -0.02em; }
+.week i { display: flex; gap: 2px; height: 4px; }
+.week i::before { content: ""; width: calc(var(--n, 0) * 4px); max-width: 22px; height: 4px; border-radius: 2px; background: var(--line-strong); }
+.week a[aria-current] { background: var(--accent-soft); }
+.week a[aria-current] b, .week a[aria-current] small { color: var(--accent-ink); }
+.week a[aria-current] i::before { background: var(--accent); }
+.week a.off b { color: var(--ink-3); font-weight: 550; }
+
+/* Карточки */
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 16px; }
+.card.flush { padding: 0; overflow: hidden; }
+.card-h { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 10px; }
+.card-h h2 { margin: 0; font-size: 17px; font-weight: 650; letter-spacing: -0.02em; }
+.card-h .count { font-size: 13px; color: var(--ink-3); font-weight: 600; }
+.card-h a { font-size: 13px; font-weight: 650; color: var(--accent-ink); text-decoration: none; white-space: nowrap; }
+.sec-label { margin: 6px 2px -4px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-3); }
+
+.btn { height: 48px; border-radius: 14px; border: 0; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15px; font-weight: 650; letter-spacing: -0.01em; text-decoration: none; cursor: pointer; width: 100%; }
+.btn.primary { background: var(--accent); color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.14), 0 1px 2px rgba(18,24,38,.18); }
+.btn.secondary { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.btn.md { height: 44px; border-radius: 12px; font-size: 14px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+.money { font-weight: 700; letter-spacing: -0.035em; white-space: nowrap; }
+.money small { font-size: max(.72em, 11px); font-weight: 550; letter-spacing: 0; color: var(--ink-3); margin-left: .2em; }
+
+/* «Сейчас» */
+.now { display: grid; gap: 14px; }
+.now-top { display: grid; grid-template-columns: 56px 1fr 20px; gap: 12px; align-items: center; text-decoration: none; color: inherit; }
+.ph { width: 56px; height: 56px; border-radius: 50%; object-fit: cover; object-position: 50% 30%; background: var(--surface-3); display: block; }
+.ph.sm { width: 40px; height: 40px; }
+.ph.lg { width: 72px; height: 72px; }
+.now-when { font-size: 13px; font-weight: 650; color: var(--accent-ink); display: flex; gap: 6px; align-items: center; }
+.pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px color-mix(in oklab, var(--accent) 18%, transparent); }
+.now-name { font-size: 20px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.2; margin-top: 2px; }
+.now-svc { font-size: 14px; color: var(--ink-2); margin-top: 1px; }
+.chev { color: var(--ink-4); }
+.facts { display: grid; gap: 0; border-top: 1px solid var(--line-soft); }
+.fact { display: grid; grid-template-columns: 20px 1fr auto; gap: 10px; align-items: center; min-height: 40px; font-size: 14px; color: var(--ink-2); border-bottom: 1px solid var(--line-soft); }
+.fact:last-child { border-bottom: 0; }
+.fact svg { color: var(--ink-3); }
+.fact.warn { color: var(--warn); font-weight: 600; }
+.fact.warn svg { color: var(--warn); }
+.fact .val { font-weight: 650; color: var(--ink); }
+.fact .val.adv { color: var(--accent-ink); }
+
+/* Деньги дня */
+.day-money { display: grid; gap: 10px; }
+.day-money-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.day-money .big { font-size: 28px; }
+.day-money .label { font-size: 12px; font-weight: 650; color: var(--ink-3); margin-bottom: 2px; }
+.day-money .of { font-size: 13px; color: var(--ink-3); text-align: right; line-height: 1.4; }
+.day-money .of b { color: var(--ink-2); font-weight: 650; }
+.bar { height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; display: flex; }
+.bar span { background: var(--good); border-radius: 3px; }
+
+/* Записи */
+.rows { list-style: none; margin: 0; padding: 0; }
+.row { display: grid; grid-template-columns: 52px 1fr auto; gap: 12px; align-items: center; min-height: 60px; padding: 10px 16px; border-top: 1px solid var(--line-soft); position: relative; }
+.row:first-child { border-top: 0; }
+.row .t { font-size: 15px; font-weight: 650; letter-spacing: -0.02em; line-height: 1.2; }
+.row .t small { display: block; font-size: 12px; font-weight: 550; color: var(--ink-3); letter-spacing: 0; }
+.row .n { font-size: 15px; font-weight: 650; letter-spacing: -0.015em; line-height: 1.25; }
+.row .s { font-size: 13px; color: var(--ink-3); line-height: 1.35; }
+.row .e { text-align: right; font-size: 14px; }
+.row .e .money { font-size: 14px; font-weight: 650; letter-spacing: -0.02em; }
+.row.done .t, .row.done .n { color: var(--ink-3); }
+.paid { font-size: 12px; font-weight: 650; color: var(--good); display: inline-flex; gap: 4px; align-items: center; }
+.row.next { background: color-mix(in oklab, var(--accent-soft) 70%, transparent); }
+.row.next::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 0 2px 2px 0; background: var(--accent); }
+.row.next .t { color: var(--accent-ink); }
+.tag-next { font-size: 12px; font-weight: 650; color: var(--accent-ink); }
+.now-line { height: 18px; position: relative; display: grid; align-items: center; padding: 0 16px 0 64px; border-top: 1px solid var(--line-soft); }
+.now-line::before { content: ""; height: 1.5px; background: var(--accent); border-radius: 1px; }
+.now-line::after { content: "11:25"; position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font-size: 11px; font-weight: 700; color: #fff; background: var(--accent); padding: 1px 6px; border-radius: 6px; }
+.now-line + .row { border-top: 0; }
+
+/* Строки-сводки */
+.lines { list-style: none; margin: 0; padding: 0; }
+.line { display: grid; grid-template-columns: 36px 1fr auto 16px; gap: 12px; align-items: center; min-height: 64px; padding: 10px 16px; border-top: 1px solid var(--line-soft); }
+.line:first-child { border-top: 0; }
+.ico { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; background: var(--surface-2); color: var(--ink-2); box-shadow: inset 0 0 0 1px var(--line-soft); }
+.ico.warn { background: var(--warn-soft); color: var(--warn); box-shadow: none; }
+.ico.accent { background: var(--accent-soft); color: var(--accent-ink); box-shadow: none; }
+.ico.good { background: var(--good-soft); color: var(--good); box-shadow: none; }
+.line .n { font-size: 15px; font-weight: 650; letter-spacing: -0.015em; }
+.line .s { font-size: 13px; color: var(--ink-3); line-height: 1.35; margin-top: 1px; }
+.line .k { font-size: 14px; font-weight: 650; color: var(--ink-2); white-space: nowrap; }
+.line .k.warn { color: var(--warn); }
+
+/* ---------- Карточка клиента ---------- */
+.back { display: inline-flex; align-items: center; gap: 2px; height: 44px; margin-left: -10px; padding: 0 8px; color: var(--ink-2); font-size: 15px; font-weight: 600; text-decoration: none; }
+.who { display: grid; grid-template-columns: 72px 1fr; gap: 14px; align-items: center; }
+.who h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.04em; line-height: 1.1; text-wrap: balance; }
+.who p { margin: 4px 0 0; font-size: 14px; color: var(--ink-3); }
+.who .st { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; font-size: 13px; font-weight: 650; color: var(--good); }
+.who .st::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+.alert { display: grid; grid-template-columns: 20px 1fr; gap: 10px; align-items: center; padding: 10px 14px; border-radius: 12px; background: var(--warn-soft); color: var(--warn); font-size: 14px; font-weight: 600; }
+.tabs { display: flex; gap: 20px; border-bottom: 1px solid var(--line); margin: 4px -16px 0; padding: 0 16px; position: sticky; top: 0; background: var(--bg); z-index: 10; overflow: hidden; }
+.tabs span { height: 44px; display: flex; align-items: center; gap: 5px; font-size: 14px; font-weight: 650; color: var(--ink-3); white-space: nowrap; position: relative; }
+.tabs span em { font-style: normal; font-size: 12px; color: var(--ink-3); font-weight: 600; }
+.tabs span[aria-current] { color: var(--ink); }
+.tabs span[aria-current]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--ink); }
+
+.course { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin-top: 4px; }
+.step { display: grid; justify-items: center; gap: 8px; text-align: center; position: relative; }
+.step::before { content: ""; position: absolute; top: 13px; left: -50%; right: 50%; height: 2px; background: var(--good); z-index: 0; }
+.step:first-child::before { display: none; }
+.step.today::before { background: var(--good); }
+.step.plan::before { background: repeating-linear-gradient(90deg, var(--line-strong) 0 4px, transparent 4px 8px); }
+.dot { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; position: relative; z-index: 1; background: var(--good); color: #fff; }
+.dot svg { width: 15px; height: 15px; stroke-width: 2.2; }
+.step.today .dot { background: var(--surface); box-shadow: inset 0 0 0 2px var(--accent); }
+.step.today .dot::after { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); }
+.step.plan .dot { background: var(--surface); border: 1.5px dashed var(--field-line); }
+.step b { font-size: 13px; font-weight: 650; line-height: 1.25; }
+.step small { font-size: 12px; color: var(--ink-3); line-height: 1.3; display: block; }
+.step.today b { color: var(--accent-ink); }
+
+.kpis { display: grid; grid-template-columns: repeat(3, 1fr); }
+.kpis > div { padding: 14px 14px 16px; border-left: 1px solid var(--line-soft); min-width: 0; }
+.kpis > div:first-child { border-left: 0; }
+.kpis dt { font-size: 12px; font-weight: 650; color: var(--ink-3); }
+.kpis dd { margin: 6px 0 0; font-size: 17px; }
+.kpis dd.adv { color: var(--accent-ink); }
+.kpis dd.adv small { color: inherit; opacity: .8; }
+.kpis .note { display: block; margin-top: 2px; font-size: 12px; color: var(--ink-3); font-weight: 550; letter-spacing: 0; }
+
+.ba { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; border-radius: 12px; overflow: hidden; }
+.ba figure { margin: 0; position: relative; aspect-ratio: 3 / 4; background: var(--surface-3); }
+.ba img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ba figcaption { position: absolute; left: 8px; bottom: 8px; height: 24px; padding: 0 9px; border-radius: 999px; background: rgba(18,24,38,.62); color: #fff; font-size: 12px; font-weight: 650; display: grid; place-items: center; }
+
+.hist { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+.hist li { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; padding: 12px 0; border-top: 1px solid var(--line-soft); }
+.hist li:first-child { border-top: 0; padding-top: 2px; }
+.hist b { font-size: 15px; font-weight: 650; letter-spacing: -0.015em; }
+.hist .money { font-size: 14px; font-weight: 650; }
+.hist p { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--ink-3); line-height: 1.45; }
+.batch { white-space: nowrap; color: var(--ink-2); font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { height: 30px; padding: 0 11px; border-radius: 999px; display: inline-flex; align-items: center; font-size: 13px; font-weight: 600; color: var(--ink-2); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line-strong); }
+.note-text { margin: 0 0 12px; font-size: 14.5px; line-height: 1.55; color: var(--ink); text-wrap: pretty; }
+
+/* ---------- Закрытие приёма ---------- */
+.visit-head h1 { margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -0.04em; line-height: 1.1; }
+.visit-head p { margin: 4px 0 0; font-size: 14px; color: var(--ink-3); }
+.prev { display: grid; grid-template-columns: auto 1fr; gap: 12px; align-items: center; }
+.prev-ph { display: flex; gap: 4px; }
+.prev-ph img { width: 44px; height: 58px; border-radius: 8px; object-fit: cover; display: block; }
+.prev b { font-size: 14px; font-weight: 650; }
+.prev p { margin: 2px 0 0; font-size: 13px; color: var(--ink-3); line-height: 1.4; }
+.form { display: grid; gap: 0; }
+.fsec { padding: 18px 16px; border-top: 1px solid var(--line-soft); display: grid; gap: 12px; }
+.fsec:first-child { border-top: 0; }
+.fsec h3 { margin: 0; font-size: 15px; font-weight: 650; letter-spacing: -0.015em; display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.fsec h3 a { font-size: 13px; font-weight: 650; color: var(--accent-ink); text-decoration: none; }
+.fsec h3 .ok { font-size: 12.5px; font-weight: 650; color: var(--good); display: inline-flex; gap: 4px; align-items: center; }
+.shots { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.shot { aspect-ratio: 4 / 3; border-radius: 12px; display: grid; place-items: center; align-content: center; gap: 6px; font-size: 13px; font-weight: 650; text-align: center; }
+.shot.take { border: 1.5px dashed var(--field-line); color: var(--accent-ink); background: color-mix(in oklab, var(--accent-soft) 45%, transparent); }
+.shot.later { border: 1px solid var(--line); color: var(--ink-3); font-weight: 600; }
+.shot.later small { display: block; font-weight: 550; font-size: 12px; }
+.pick { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; padding: 12px 14px; border-radius: 12px; background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.pick b { font-size: 15px; font-weight: 650; }
+.pick span { font-size: 13px; color: var(--ink-2); grid-column: 1; }
+.pick .money { grid-row: 1 / 3; grid-column: 2; font-size: 15px; font-weight: 700; }
+.alt { font-size: 13px; font-weight: 650; color: var(--accent-ink); text-decoration: none; }
+.bt { display: grid; gap: 10px; padding: 12px 14px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--line); }
+.bt-top { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; align-items: center; }
+.bt-top b { font-size: 15px; font-weight: 650; }
+.bt-top span { font-size: 13px; color: var(--ink-3); }
+.cells { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.cells i { height: 8px; border-radius: 3px; background: var(--ink-2); opacity: .75; }
+.cells i.use { background: var(--accent); opacity: 1; }
+.cells-cap { display: flex; justify-content: space-between; font-size: 12.5px; color: var(--ink-3); }
+.cells-cap b { color: var(--ink-2); font-weight: 650; }
+.stepper { display: inline-grid; grid-template-columns: 40px 36px 40px; align-items: center; height: 40px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--field-line); }
+.stepper span { display: grid; place-items: center; height: 100%; color: var(--ink-2); font-size: 18px; font-weight: 500; }
+.stepper b { text-align: center; font-size: 15px; }
+.sw-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; }
+.sw-row b { font-size: 15px; font-weight: 650; }
+.sw-row p { margin: 2px 0 0; font-size: 13px; color: var(--ink-3); }
+.switch { width: 51px; height: 31px; border-radius: 999px; background: var(--accent); position: relative; flex: none; }
+.switch::after { content: ""; position: absolute; top: 2px; right: 2px; width: 27px; height: 27px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.18); }
+.flow { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); font-size: 13px; color: var(--ink-3); }
+.flow .money { font-size: 15px; color: var(--ink); display: block; }
+.flow .to { text-align: right; }
+.flow .to .money { color: var(--accent-ink); }
+.flow svg { color: var(--ink-4); }
+.rchips { display: flex; flex-wrap: wrap; gap: 8px; }
+.rchip { height: 40px; padding: 0 14px; border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 600; box-shadow: inset 0 0 0 1px var(--line-strong); color: var(--ink); background: var(--surface); }
+.rchip[aria-checked="true"] { background: var(--accent-soft); color: var(--accent-ink); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.rchip svg { width: 15px; height: 15px; stroke-width: 2.2; }
+.window { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 12px; border: 1.5px dashed var(--line-strong); font-size: 13.5px; color: var(--ink-2); }
+.window b { color: var(--ink); font-weight: 650; }
+.dock { flex: none; padding: 12px 16px 30px; background: var(--surface); box-shadow: var(--shadow-up); display: grid; gap: 10px; z-index: 30; }
+.dock-sum { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; color: var(--ink-3); font-weight: 600; }
+.dock-sum .money { font-size: 17px; color: var(--accent-ink); }
+.dock-sum .money small { color: inherit; opacity: .8; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15Z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3.5 5 6v5.5c0 4.3 2.9 7.6 7 9 4.1-1.4 7-4.7 7-9V6Z"/><path d="M12 8.5v4.5M12 16.2v.1"/></symbol>
+  <symbol id="i-wallet" viewBox="0 0 24 24"><path d="M4 7.5A2.5 2.5 0 0 1 6.5 5H18v3"/><rect x="4" y="8" width="16" height="11" rx="2.5"/><path d="M16 13.5h.1"/></symbol>
+  <symbol id="i-syringe" viewBox="0 0 24 24"><path d="m14 4 6 6M17 7l-9.5 9.5-3 .5.5-3L14.5 4.5"/><path d="m10 9 2 2M7.5 11.5l2 2M4.5 19.5 3 21"/></symbol>
+  <symbol id="i-msg" viewBox="0 0 24 24"><path d="M5 18.5V6.5A2.5 2.5 0 0 1 7.5 4h9A2.5 2.5 0 0 1 19 6.5v7a2.5 2.5 0 0 1-2.5 2.5H9Z"/><path d="M9 9h6M9 12h4"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5Z"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 7h10M9 12h10M9 17h10"/><path d="m4 7 .8.8L6.5 6M4 12l.8.8L6.5 11M4.5 17h1"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l2.5 2"/></symbol>
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M6.5 4h2.6l1.4 4-2 1.3a10 10 0 0 0 6.2 6.2l1.3-2 4 1.4v2.6A2.5 2.5 0 0 1 17.5 20 13.5 13.5 0 0 1 4 6.5 2.5 2.5 0 0 1 6.5 4Z"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M20 4 4 10.5l6 2.5 2.5 6Z"/><path d="m10 13 4-4"/></symbol>
+  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.8L10 4h4l1.7 2h1.8A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5Z"/><circle cx="12" cy="12.5" r="3.5"/></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-today" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M8 3.5v3M16 3.5v3M4 10h16"/><path d="M8 14h.1M12 14h.1M16 14h.1M8 17h.1M12 17h.1"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="9" r="3.5"/><path d="M3 19a6 6 0 0 1 12 0"/><path d="M15.5 5.7a3.5 3.5 0 0 1 0 6.6M17.5 14.2A6 6 0 0 1 21 19"/></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9Z"/><path d="m4 7.5 8 4.5 8-4.5M12 12v9"/></symbol>
+  <symbol id="i-fin" viewBox="0 0 24 24"><rect x="3.5" y="6" width="17" height="13" rx="2.5"/><path d="M3.5 10h17M7 15h3"/></symbol>
+  <symbol id="i-chart" viewBox="0 0 24 24"><path d="M5 20V11M10 20V5M15 20v-7M20 20V8"/></symbol>
+</svg>
+
+<main class="board">
+  <header class="board-head">
+    <div>
+      <h1>Три главных экрана, макет перед кодом</h1>
+      <p>Четверг, 19 ноября, 11:25 — день контрольного примера: через пять минут Дилноза приходит на третью процедуру курса. Все имена, суммы, партии и фото — из демо-кабинета. Экраны прокручиваются внутри телефона.</p>
+    </div>
+    <div class="theme" role="group" aria-label="Тема">
+      <button type="button" aria-pressed="true" data-t="light">Светлая</button>
+      <button type="button" aria-pressed="false" data-t="dark">Тёмная</button>
+    </div>
+  </header>
+
+  <div class="screens">
+
+  <!-- ================= Сегодня ================= -->
+  <section class="screen-col">
+    <h2>1 · Сегодня</h2>
+    <div class="phone">
+      <div class="status"><span>11:25</span><span class="sig"><i></i></span></div>
+      <div class="scroll"><div class="page">
+        <div class="hdr">
+          <h1>Сегодня</h1>
+          <div class="hdr-acts">
+            <button class="ibtn" aria-label="Уведомления"><svg class="i"><use href="#i-bell"/></svg><span class="badge">2</span></button>
+            <button class="ibtn" aria-label="Поиск"><svg class="i"><use href="#i-search"/></svg></button>
+            <span class="me">ОР</span>
+          </div>
+        </div>
+        <div class="sub-row">
+          <p class="sub">19 ноября · 7 записей</p>
+          <div class="seg"><span aria-current="true">День</span><span>Неделя</span><span>Месяц</span></div>
+        </div>
+        <nav class="week" aria-label="Неделя">
+          <a href="#" style="--n:2"><small>пн</small><b>16</b><i></i></a>
+          <a href="#" style="--n:2"><small>вт</small><b>17</b><i></i></a>
+          <a href="#" style="--n:1"><small>ср</small><b>18</b><i></i></a>
+          <a href="#" aria-current="date" style="--n:7"><small>чт</small><b>19</b><i></i></a>
+          <a href="#" style="--n:2"><small>пт</small><b>20</b><i></i></a>
+          <a href="#" style="--n:2"><small>сб</small><b>21</b><i></i></a>
+          <a href="#" class="off" style="--n:0"><small>вс</small><b>22</b><i></i></a>
+        </nav>
+
+        <article class="card now">
+          <a class="now-top" href="#">
+            <img class="ph" src="{{face-01-after}}" alt="">
+            <div>
+              <div class="now-when"><span class="pulse"></span>Через 5 мин · 11:30–12:30</div>
+              <div class="now-name">Дилноза Юсупова</div>
+              <div class="now-svc">Биоревитализация · 3 из 4 курса</div>
+            </div>
+            <svg class="i sm chev"><use href="#i-right"/></svg>
+          </a>
+          <div class="facts">
+            <div class="fact warn"><svg class="i sm"><use href="#i-shield"/></svg>Аллергия на лидокаин<span></span></div>
+            <div class="fact"><svg class="i sm"><use href="#i-wallet"/></svg>Аванс<span class="val adv money">2 000 000<small>сум</small></span></div>
+            <div class="fact"><svg class="i sm"><use href="#i-syringe"/></svg>Прошлый раз 8 октября<span class="val" style="font-weight:600;color:var(--ink-2)">партия A</span></div>
+          </div>
+          <a class="btn primary" href="#">Открыть приём</a>
+        </article>
+
+        <article class="card day-money">
+          <div class="day-money-row">
+            <div><div class="label">Получено сегодня</div><div class="money big">800 000<small>сум</small></div></div>
+            <div class="of">оказано на <b>800 000</b><br>план дня <b>5 100 000</b></div>
+          </div>
+          <div class="bar" aria-hidden="true"><span style="width:15.7%"></span></div>
+        </article>
+
+        <article class="card flush">
+          <div class="card-h" style="padding:16px 16px 4px;margin:0"><h2>Записи</h2><span class="count">Завершено 2 из 7</span></div>
+          <ol class="rows">
+            <li class="row done"><span class="t">10:00<small>11:15</small></span><span><span class="n">Севара Рахимова</span><br><span class="s">Чистка лица</span></span><span class="e"><span class="paid"><svg class="i sm"><use href="#i-check"/></svg>Оплачено</span></span></li>
+            <li class="row done"><span class="t">10:30<small>11:10</small></span><span><span class="n">Анора Мирзаева</span><br><span class="s">Пилинг</span></span><span class="e"><span class="paid"><svg class="i sm"><use href="#i-check"/></svg>Оплачено</span></span></li>
+            <li class="now-line" aria-label="Сейчас 11:25"></li>
+            <li class="row next"><span class="t">11:30<small>12:30</small></span><span><span class="n">Дилноза Юсупова</span><br><span class="s">Биоревитализация</span></span><span class="e"><span class="tag-next">Следующая</span></span></li>
+            <li class="row"><span class="t">14:00<small>14:40</small></span><span><span class="n">Малика Исмаилова</span><br><span class="s">Пилинг</span></span><span class="e"><span class="money">450 000</span></span></li>
+            <li class="row"><span class="t">15:00<small>16:15</small></span><span><span class="n">Васила Алиева</span><br><span class="s">Чистка лица</span></span><span class="e"><span class="money">350 000</span></span></li>
+            <li class="row"><span class="t">16:00<small>16:45</small></span><span><span class="n">Мадина Абдуллаева</span><br><span class="s">Ботулинотерапия</span></span><span class="e"><span class="money">1 800 000</span></span></li>
+            <li class="row"><span class="t">18:00<small>18:45</small></span><span><span class="n">Феруза Юсупова</span><br><span class="s">Мезотерапия</span></span><span class="e"><span class="money">700 000</span></span></li>
+          </ol>
+        </article>
+
+        <p class="sec-label">Дела дня</p>
+        <article class="card flush">
+          <ul class="lines">
+            <li class="line"><span class="ico warn"><svg class="i"><use href="#i-msg"/></svg></span><span><span class="n">Договорённости</span><span class="s" style="display:block">Дурдона Саидова · написать до 23 ноября</span></span><span class="k warn">1</span><svg class="i sm chev"><use href="#i-right"/></svg></li>
+            <li class="line"><span class="ico"><svg class="i"><use href="#i-list"/></svg></span><span><span class="n">Закрыть день</span><span class="s" style="display:block">Приёмы · касса · напоминания на завтра</span></span><span class="k">0 из 3</span><svg class="i sm chev"><use href="#i-right"/></svg></li>
+          </ul>
+        </article>
+      </div></div>
+      <nav class="tabbar">
+        <a href="#" aria-current="page"><svg class="i"><use href="#i-today"/></svg>Сегодня</a>
+        <a href="#"><svg class="i"><use href="#i-users"/></svg>Клиенты</a>
+        <a href="#"><svg class="i"><use href="#i-box"/></svg>Препараты</a>
+        <a href="#"><svg class="i"><use href="#i-fin"/></svg>Финансы</a>
+        <a href="#"><svg class="i"><use href="#i-chart"/></svg>Аналитика</a>
+      </nav>
+    </div>
+    <ul class="notes">
+      <li><span><b>Меньше рамок до дела.</b> «День / Неделя / Месяц» встали в строку с датой, колокольчик — в шапку. Карточка «Сейчас» поднялась на треть экрана выше.</span></li>
+      <li><span><b>Одна кнопка в «Сейчас».</b> «Карта клиента» — касание по имени, а не вторая большая кнопка. Под именем три факта, которые нужны у кушетки: аллергия, аванс, прошлая партия.</span></li>
+      <li><span><b>Деньги дня честно.</b> Крупно — сколько получено, рядом — на сколько оказано и план. Блок «День в цифрах» убран: он повторял записи.</span></li>
+      <li><span><b>Записи — список, а не стопка карточек.</b> Линия «11:25» показывает, где вы в дне; прошедшие тише, оплата словом.</span></li>
+      <li><span><b>Дела дня двумя строками</b> сразу под записями: «Договорённости» и «Закрыть день · 0 из 3» — не нужно листать три экрана.</span></li>
+    </ul>
+  </section>
+
+  <!-- ================= Карточка клиента ================= -->
+  <section class="screen-col">
+    <h2>2 · Карточка клиента</h2>
+    <div class="phone">
+      <div class="status"><span>11:25</span><span class="sig"><i></i></span></div>
+      <div class="scroll"><div class="page">
+        <a class="back" href="#"><svg class="i"><use href="#i-left"/></svg>Клиенты</a>
+        <div class="who">
+          <img class="ph lg" src="{{face-01-after}}" alt="">
+          <div>
+            <h1>Дилноза Юсупова</h1>
+            <p>+998 90 555-01-01 · Telegram</p>
+            <span class="st">Курс идёт · с 1 сентября</span>
+          </div>
+        </div>
+        <div class="alert"><svg class="i sm"><use href="#i-shield"/></svg>Аллергия на лидокаин</div>
+        <a class="btn primary" href="#">Открыть приём · 11:30</a>
+        <div class="pair">
+          <a class="btn secondary md" href="#"><svg class="i sm"><use href="#i-phone"/></svg>Позвонить</a>
+          <a class="btn secondary md" href="#"><svg class="i sm"><use href="#i-send"/></svg>Написать</a>
+        </div>
+        <nav class="tabs"><span aria-current="true">Обзор</span><span>История <em>2</em></span><span>План <em>2/4</em></span><span>Фото <em>4</em></span><span>Расчёты</span></nav>
+
+        <article class="card">
+          <div class="card-h"><h2>Курс биоревитализации</h2><span class="count">2 из 4</span></div>
+          <div class="course">
+            <div class="step"><span class="dot"><svg class="i"><use href="#i-check"/></svg></span><b>10 сент.</b><small>партия A</small></div>
+            <div class="step"><span class="dot"><svg class="i"><use href="#i-check"/></svg></span><b>8 окт.</b><small>партия A</small></div>
+            <div class="step today"><span class="dot"></span><b>Сегодня</b><small>перенос с 5 ноября</small></div>
+            <div class="step plan"><span class="dot"></span><b>10–17 дек.</b><small>примерно</small></div>
+          </div>
+        </article>
+
+        <article class="card flush">
+          <dl class="kpis" style="margin:0">
+            <div><dt>Аванс</dt><dd class="money adv">2 000 000<small>сум</small></dd></div>
+            <div><dt>Оплатила</dt><dd class="money">4 000 000<small>сум</small></dd></div>
+            <div><dt>Визитов</dt><dd class="money">2</dd><span class="note">раз в 4 недели</span></div>
+          </dl>
+        </article>
+
+        <article class="card">
+          <div class="card-h"><h2>До и после</h2><a href="#">Все фото</a></div>
+          <div class="ba">
+            <figure><img src="{{face-01-before}}" alt="До, 8 октября"><figcaption>До</figcaption></figure>
+            <figure><img src="{{face-01-after}}" alt="После, 8 октября"><figcaption>После</figcaption></figure>
+          </div>
+          <p class="sub" style="margin-top:10px;font-size:13px">8 октября · анфас · процедура 2</p>
+        </article>
+
+        <article class="card">
+          <div class="card-h"><h2>Приёмы</h2><a href="#">Вся история</a></div>
+          <ul class="hist">
+            <li><b>8 октября</b><span class="money">1 000 000<small>сум</small></span><p>Биоревитализация · из аванса · <span class="batch">Партия A · HA-2608-101</span> · 1 шприц</p></li>
+            <li><b>10 сентября</b><span class="money">1 000 000<small>сум</small></span><p>Биоревитализация · из аванса · <span class="batch">Партия A · HA-2608-101</span> · 1 шприц</p></li>
+          </ul>
+        </article>
+
+        <article class="card">
+          <div class="card-h"><h2>Заметки</h2><a href="#">Изменить</a></div>
+          <p class="note-text">Курс из 4 процедур. Чувствительная кожа, после процедуры — без солнца 3 дня.</p>
+          <div class="chips"><span class="chip">Чувствительная кожа</span><span class="chip">Приводит подруг</span><span class="chip">Рекомендация</span></div>
+        </article>
+      </div></div>
+      <nav class="tabbar">
+        <a href="#"><svg class="i"><use href="#i-today"/></svg>Сегодня</a>
+        <a href="#" aria-current="page"><svg class="i"><use href="#i-users"/></svg>Клиенты</a>
+        <a href="#"><svg class="i"><use href="#i-box"/></svg>Препараты</a>
+        <a href="#"><svg class="i"><use href="#i-fin"/></svg>Финансы</a>
+        <a href="#"><svg class="i"><use href="#i-chart"/></svg>Аналитика</a>
+      </nav>
+    </div>
+    <ul class="notes">
+      <li><span><b>Лицо и имя вместе.</b> Фото стоит рядом с именем, под ним — связь и статус словом. Аллергия — сразу под шапкой, её не нужно искать.</span></li>
+      <li><span><b>Главная кнопка по ситуации.</b> Сегодня есть приём — navy «Открыть приём». При долге это будет «Принять оплату», без записи — «Записать».</span></li>
+      <li><span><b>Курс одной линией.</b> Сделано, сегодня и следующий шаг; примерное окно 10–17 декабря — пунктиром, как в брендбуке.</span></li>
+      <li><span><b>Цифры одной полосой</b> вместо четырёх отдельных плиток. Аванс синий — это обязательство, а не доход.</span></li>
+      <li><span><b>Приёмы с партией.</b> Код партии не разрывается, сумма справа, без вложенных карточек.</span></li>
+    </ul>
+  </section>
+
+  <!-- ================= Закрытие приёма ================= -->
+  <section class="screen-col">
+    <h2>3 · Закрытие приёма</h2>
+    <div class="phone">
+      <div class="status"><span>11:31</span><span class="sig"><i></i></span></div>
+      <div class="scroll"><div class="page">
+        <a class="back" href="#"><svg class="i"><use href="#i-left"/></svg>Сегодня</a>
+        <div class="visit-head">
+          <h1>Дилноза Юсупова</h1>
+          <p>Сегодня · 11:30–12:30 · процедура 3 из 4</p>
+        </div>
+        <div class="alert"><svg class="i sm"><use href="#i-shield"/></svg>Аллергия на лидокаин</div>
+        <article class="card prev">
+          <div class="prev-ph"><img src="{{face-01-before}}" alt="До, 8 октября"><img src="{{face-01-after}}" alt="После, 8 октября"></div>
+          <div><b>Прошлый раз · 8 октября</b><p>Биоревитализация · партия A · 1 шприц. Кожа без реакции.</p></div>
+        </article>
+
+        <article class="card flush form">
+          <div class="fsec">
+            <h3>Фото</h3>
+            <div class="shots">
+              <div class="shot take"><svg class="i"><use href="#i-camera"/></svg>Снять «до»</div>
+              <div class="shot later">«После»<small>в конце приёма</small></div>
+            </div>
+          </div>
+          <div class="fsec">
+            <h3>Что сделали <a href="#">Другая услуга</a></h3>
+            <div class="pick"><b>Биоревитализация</b><span>Курс · процедура 3 из 4</span><span class="money">1 000 000<small>сум</small></span></div>
+          </div>
+          <div class="fsec">
+            <h3>Препарат <a href="#">Другая партия</a></h3>
+            <div class="bt">
+              <div class="bt-top"><b>Ревиталь HA 2 мл</b><div class="stepper" aria-label="Количество"><span>−</span><b>1</b><span>+</span></div><span>Партия B · <span class="batch">HA-2611-102</span> · до 3 февраля 2028</span></div>
+              <div class="cells" aria-hidden="true"><i class="use"></i><i></i><i></i><i></i><i></i></div>
+              <div class="cells-cap"><span>Сейчас 5 шприцев</span><span>останется <b>4</b></span></div>
+            </div>
+          </div>
+          <div class="fsec">
+            <h3>Оплата</h3>
+            <div class="sw-row"><div><b>Списать из аванса</b><p>Курс оплачен вперёд 1 сентября</p></div><span class="switch" role="switch" aria-checked="true"></span></div>
+            <div class="flow"><span>Аванс сейчас<span class="money">2 000 000<small>сум</small></span></span><svg class="i sm"><use href="#i-arrow"/></svg><span class="to">останется<span class="money">1 000 000<small>сум</small></span></span></div>
+          </div>
+          <div class="fsec">
+            <h3>Что дальше</h3>
+            <div class="rchips">
+              <span class="rchip">Через 2 недели</span>
+              <span class="rchip" aria-checked="true"><svg class="i"><use href="#i-check"/></svg>Через 3–4 недели</span>
+              <span class="rchip">Без договорённости</span>
+            </div>
+            <div class="window"><svg class="i sm"><use href="#i-clock"/></svg><span>Процедура 4: <b>10–17 декабря</b>. Напомнит «Договорённости».</span></div>
+          </div>
+        </article>
+      </div></div>
+      <div class="dock">
+        <div class="dock-sum"><span>Останется аванса</span><span class="money">1 000 000<small>сум</small></span></div>
+        <a class="btn primary" href="#"><svg class="i"><use href="#i-check"/></svg>Завершить приём</a>
+      </div>
+    </div>
+    <ul class="notes">
+      <li><span><b>Прошлый визит одной строкой</b> с двумя фото — без второго заголовка «Закрытие приёма / Прошлый визит» подряд.</span></li>
+      <li><span><b>Услуга — выбранная карточка</b> с ценой курса. Убраны дубли: три большие плитки и список «Выбрать услугу» говорили одно и то же.</span></li>
+      <li><span><b>Партия видна клетками:</b> пять шприцев, один уйдёт, останется 4. Срок годности рядом с кодом партии.</span></li>
+      <li><span><b>Аванс — переключатель и стрелка</b> «2 000 000 → 1 000 000». Это та же сумма, что внизу у кнопки.</span></li>
+      <li><span><b>Внизу одно число и одна кнопка.</b> «Останется аванса 1 000 000 сум» — главный итог, его видно до нажатия.</span></li>
+    </ul>
+  </section>
+
+  </div>
+</main>
+<script>
+  document.querySelectorAll('.theme button').forEach(b => b.addEventListener('click', () => {
+    document.documentElement.dataset.theme = b.dataset.t;
+    document.querySelectorAll('.theme button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  }));
+</script>
+</body>
+</html>

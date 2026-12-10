@@ -703,6 +703,13 @@ html body .cl-card .cl-numbers :is(dt, dd, small) { white-space: normal; overflo
 
 html body .cl-hero .cl-card-meta .cl-avatar { display: inline-flex; }
 .cl-hero .cl-card-meta .avatar { width: 52px; height: 52px; }
+.cl-header-portrait { display: inline-flex; flex: none; align-self: center; }
+@media (max-width: 560px) {
+  .cl-card .cl-hero .page-head-row { flex-wrap: wrap; }
+  .cl-card .cl-hero .page-head-title { flex: 1 1 100%; }
+  .cl-card .cl-hero .page-actions { flex-wrap: wrap; }
+  .cl-header-portrait .avatar { width: 42px; height: 42px; }
+}
 @container page (max-width: 699px) {
   html body .cl-root .cl-toolbar:not(.st-toolbar) {
     grid-template-areas: "search tools" "views views" "segments segments";

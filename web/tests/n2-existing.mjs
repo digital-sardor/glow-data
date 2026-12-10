@@ -1,7 +1,7 @@
 // Поток E (ночь 23→24.11): существующие экраны после сведения с книгой v8 и уровни «Базовая / Pro».
 // Свой временный кабинет: два вымышленных клиента и одна партия препарата. Проверяем:
 //  — «Клиенты» на ноутбуке: список слева, карточка справа, первый клиент открыт сразу; на телефоне колонки нет;
-//  — «Сегодня» на ноутбуке: «Кому написать» во второй колонке, без прокрутки вбок;
+//  — «Сегодня» на ноутбуке: «Договорённости» во второй колонке, без прокрутки вбок;
 //  — базовая версия прячет «Таблицу» и «Доску» клиентов и «Движения» склада, Pro — показывает; сохранённый вид не ломает экран.
 import assert from "node:assert/strict";
 import { withTestCabinet } from "./helpers/n2-cabinet.mjs";
@@ -43,18 +43,18 @@ await withTestCabinet("existing", async user => {
     await page.locator(".st-toolbar .cl-views .cl-view").first().waitFor();
     assert.equal(await page.locator(".st-toolbar .cl-views .cl-view").count(), 4, "Pro: четыре вида склада");
 
-    // «Сегодня» на ноутбуке: «Кому написать» правее записей.
+    // «Сегодня» на ноутбуке: «Договорённости» правее записей.
     await page.goto("/cabinet");
     const records = page.locator(".cols-flow > .col:first-child > section").first();
     const agreements = page.locator("#agreements");
     await agreements.waitFor();
     const [r, a] = await Promise.all([records.boundingBox(), agreements.boundingBox()]);
     if (await page.locator("#day-plan").count()) {
-      // С «Планом дня» (K, круг 8) раскладка другая: записи, «Кому написать» и план — своя сетка. Проверяем, что блоки не наезжают.
+      // С «Планом дня» (K, круг 8) раскладка другая: записи, «Договорённости» и план — своя сетка. Проверяем, что блоки не наезжают.
       const apart = r && a && (a.x >= r.x + r.width - 1 || a.y >= r.y + r.height - 1 || r.x >= a.x + a.width - 1);
-      assert.ok(apart && a.x + a.width <= 1440, `«Кому написать» не наезжает на записи: ${JSON.stringify({ r, a })}`);
+      assert.ok(apart && a.x + a.width <= 1440, `«Договорённости» не наезжает на записи: ${JSON.stringify({ r, a })}`);
     } else {
-      assert.ok(r && a && a.x >= r.x + r.width && Math.abs(a.y - r.y) < 2, `«Кому написать» во второй колонке на одном уровне с записями: ${JSON.stringify({ r, a })}`);
+      assert.ok(r && a && a.x >= r.x + r.width && Math.abs(a.y - r.y) < 2, `«Договорённости» во второй колонке на одном уровне с записями: ${JSON.stringify({ r, a })}`);
     }
     await noSideScroll();
 

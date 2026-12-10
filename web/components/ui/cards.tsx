@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { AppointmentCountdown } from "./appointment-countdown";
 import { Avatar, FitMoney, Icon, type IconName } from ".";
 import "./v9.css";
@@ -49,19 +50,22 @@ export function AdviceCard({ icon = "sparkle", tone = "accent", title, children,
 }
 
 /** «Сейчас»: текущая или следующая клиентка крупно, главное о ней и одна кнопка. */
-export function NowCard({ when, status, name, service, facts, action, aside, wait, photoId, thumbHash }: {
+export function NowCard({ when, status, name, service, facts, action, aside, wait, photoId, thumbHash, clientHref }: {
   /** «11:30–12:30» */ when: string;
   /** «Через 5 минут», «Идёт · 20 из 60 мин» */ status: string;
   name: string; service: ReactNode;
   facts: { icon: IconName; text: ReactNode; tone?: "warn" | "accent" | "good" | "bad" }[];
-  action: ReactNode; aside?: ReactNode; wait?: number; photoId?: string | null; thumbHash?: string | null;
+  action: ReactNode; aside?: ReactNode; wait?: number; photoId?: string | null; thumbHash?: string | null; clientHref?: string;
 }) {
   return <section className="now-card" aria-label={`Сейчас: ${name}`}>
     <div className="now-top"><span className="now-when"><Icon name="clock" />{when}</span>
       {wait && wait > 0 ? <AppointmentCountdown minutes={wait} initial={status} /> : <span className="now-status">{status}</span>}
     </div>
     <div className="now-person"><Avatar name={name} size="lg" photoId={photoId} thumbHash={thumbHash} />
-      <div className="now-who">{wait && wait > 0 ? <small>Следующий приём</small> : null}<h2>{name}</h2><p>{service}</p></div>
+      <div className="now-who">
+        <h2>{clientHref ? <Link href={clientHref} prefetch={false} className="now-client-link">{name}</Link> : name}</h2>
+        <p>{service}</p>
+      </div>
     </div>
     <ul className="now-facts">{facts.map((fact, index) => <li key={index} data-tone={fact.tone}><Icon name={fact.icon} /><span>{fact.text}</span></li>)}</ul>
     <div className="now-do">{action}{aside}</div>

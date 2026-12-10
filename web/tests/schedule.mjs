@@ -41,7 +41,7 @@ try {
   await checkMobile(page, "client-440");
   await page.getByRole("link", { name: "Сегодня", exact: true }).click();
   await page.waitForURL(url => url.pathname === "/cabinet");
-  const followups = page.getByRole("region", { name: "Кому написать" });
+  const followups = page.getByRole("region", { name: "Договорённости" });
   await followups.waitFor();
   const closed = followups.locator(":scope > details:not([open]) > summary");
   if (await closed.count()) await closed.click();

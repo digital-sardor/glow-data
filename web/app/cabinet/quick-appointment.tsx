@@ -185,6 +185,10 @@ function QuickForm({ save, clients, services, day: initialDay, time: initialTime
       В это время уже {clash.length === 1 ? "записан клиент" : `записано ${clash.length}`}: {clash.map(item => `${item.name} ${item.time}–${endTime(item.time, item.minutes)}`).join(", ")}. Записать можно и так.</p>}
     <Input label="Услуга" name="service" value={service} onChange={e => setService(e.target.value)} list="services" maxLength={160} autoComplete="off"
       placeholder={services.length ? `Например, ${services[0].name.toLowerCase()}` : "Например, консультация"} />
+    {services.length > 0 && <div className="chips" role="group" aria-label="Быстрый выбор услуги">
+      {services.slice(0, 3).map(item => <button key={item.name} type="button" className="chip"
+        aria-pressed={service === item.name} onClick={() => setService(item.name)}>{item.name}</button>)}
+    </div>}
     <datalist id="services">{services.map(item => <option key={item.name} value={item.name} />)}</datalist>
   </MutationForm>;
 }

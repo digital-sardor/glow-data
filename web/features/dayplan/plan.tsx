@@ -1,5 +1,4 @@
 import "./dayplan.css";
-import { DayCounter } from "./insights-ui";
 import { DayLink } from "./jump";
 import { ActionLink, AlertRow, Disclosure, Empty, Icon, Section, Stack } from "../../components/ui";
 import { ActionItem, ActionList, NowCard } from "../../components/ui/cards";
@@ -61,6 +60,7 @@ export async function TodayPlan({ date, view }: { date: string; view?: string })
             when={`${current.time}–${endTime(current.time, current.minutes)}`}
             status={wait > 0 ? (wait < 60 ? `Через ${wait} мин` : `Через ${Math.floor(wait / 60)} ч${wait % 60 ? ` ${wait % 60} мин` : ""}`) : "Идёт приём"}
             name={current.name}
+            clientHref={`/cabinet/clients/${current.clientId}`}
             wait={wait}
             photoId={current.avatarPhoto}
             thumbHash={current.avatarHash}
@@ -86,7 +86,6 @@ export async function TodayPlan({ date, view }: { date: string; view?: string })
                 Открыть приём
               </ActionLink>
             }
-            aside={<ActionLink href={`/cabinet/clients/${current.clientId}`}>Карта клиента</ActionLink>}
           />
         ) : overdue ? <AlertRow tone="warn" icon="clock" title="Есть незакрытые приёмы"
             action={<ActionLink href={appointmentUrl(overdue.id)} variant="primary" size="sm">Закрыть приём</ActionLink>}>
@@ -94,7 +93,6 @@ export async function TodayPlan({ date, view }: { date: string; view?: string })
           </AlertRow>
           : <AlertRow icon="today" title={plan.hasVisits ? "Новых приёмов сегодня больше нет" : "Свободный день"}
             action={<ActionLink aria-label="Новая запись на свободный день" href="#quick-appointment" size="sm" icon="plus">Записать</ActionLink>} />}
-        <DayCounter {...plan.counter} />
       </div>
       <Section title="План дня" icon="plan">
         {actions.length ? (

@@ -6,6 +6,7 @@ import { can, features } from "../../../../lib/features";
 import { BookingDateFields } from "../../booking-date-fields";
 import { workHours } from "../../../../features/schedule";
 import { endTime } from "../../../../features/schedule/time";
+import { messageHref } from "../../../../features/retention/messages";
 import { passportChoices } from "../../../../features/services/presets";
 import { bookingCatalog } from "../../../../features/services";
 import { loadSlot } from "../../../../features/tier/outlet";
@@ -29,15 +30,18 @@ const ZERO = BigInt(0);
 type Appointment = {
   minutes: number | null; confirmed: boolean; cabinet_id: string; client_id: string; client: string; day: string; time: string; service: string | null; price: string | null;
   contraindications: string; notes: string; visit: string | null; step: number | null; status: "booked" | "cancelled" | "no_show"; today: string;
+  phone: string; channel: string;
 };
 
-async function AppointmentPage({ params }: { params: Promise<{ id: string }> }) {
+async function AppointmentPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ close?: string }> }) {
   const id = requireId((await params).id);
+  const forceClose = (await searchParams).close === "1";
   const data = await cabinet(async sql => {
     const scheduleOn = await can("schedule", sql);
     const [appointment] = await sql<Appointment[]>`
       select ${scheduleOn ? sql`coalesce(a.duration_minutes, s.minutes, 60)` : sql`null::int`} as minutes,
-        ${scheduleOn ? sql`a.confirmed_at is not null` : sql`false`} as confirmed, a.cabinet_id, c.id as client_id, c.name as client, c.contraindications, c.notes, a.scheduled_on::text as day,
+        ${scheduleOn ? sql`a.confirmed_at is not null` : sql`false`} as confirmed, a.cabinet_id, c.id as client_id,
+        c.name as client, c.phone, c.contact_channel as channel, c.contraindications, c.notes, a.scheduled_on::text as day,
         to_char(a.scheduled_at, 'HH24:MI') as time, s.name as service, coalesce(p.estimate_sum, ${features.plannedPrices.ready ? sql`glow.service_price_on(s.id, least(a.scheduled_on, glow.business_date()))` : sql`s.price_sum`}) as price,
         v.id as visit, p.position as step, a.status, glow.business_date()::text as today
       from glow.appointments a join glow.clients c on c.id = a.client_id
@@ -74,6 +78,12 @@ async function AppointmentPage({ params }: { params: Promise<{ id: string }> }) 
     return { appointment, last, current, photos, balance, batches, agreement, receipt, preset, norms, rules, busy, pricedServices };
   });
   const { appointment, last, current, balance, receipt } = data;
+  const future = appointment.day > appointment.today;
+  const showFinish = !future || forceClose;
+  const reminder = future && !showFinish && !current && appointment.status === "booked"
+    ? messageHref({ name: appointment.client, phone: appointment.phone, channel: appointment.channel },
+        `${appointment.client}, здравствуйте! Напоминаю о вашей записи ${dateText(appointment.day)} в ${appointment.time}.`)
+    : null;
   const slotContext = { date: appointment.day, appointmentId: id, clientId: appointment.client_id,
     visitId: appointment.visit, status: appointment.status };
   const advancedCamera = await can("coursePhotos");
@@ -146,8 +156,16 @@ async function AppointmentPage({ params }: { params: Promise<{ id: string }> }) 
         <ActionLink href={`/cabinet?day=${appointment.day}`} size="sm" variant="quiet" icon="today">К расписанию</ActionLink>
       </div>
     </Section> : <>
+      {!showFinish && <Section title="Будущая запись" icon="today">
+        <p className="small muted">{appointment.confirmed ? "Клиент подтвердил запись." : "Запись пока не подтверждена."}</p>
+        <div className="links-row">
+          <ActionLink href="#move-booking" icon="clock" variant="secondary">Перенести</ActionLink>
+          {reminder && <ActionLink href={reminder} icon="send" target="_blank" rel="noreferrer" variant="secondary">Напомнить</ActionLink>}
+          <ActionLink href={`/cabinet/appointments/${id}?close=1#finish`} variant="primary" icon="clipboard">Открыть приём</ActionLink>
+        </div>
+      </Section>}
       {/* Открытый приём: форма на всю ширину; на ноутбуке итог с кнопкой — карточкой справа, под ним прошлый визит. */}
-      <FinishForm key={appointment.cabinet_id + ":" + id} cabinetId={appointment.cabinet_id} initialPreset={data.preset} norms={data.norms} pricedServices={data.pricedServices} photoTools={photoTools}
+      {showFinish && <FinishForm key={appointment.cabinet_id + ":" + id} cabinetId={appointment.cabinet_id} initialPreset={data.preset} norms={data.norms} pricedServices={data.pricedServices} photoTools={photoTools}
         sideTools={await loadSlot({ name: "appointmentFields", where: key => key === "repeatVisit" || key === "timers", context: slotContext })}
         discountField={await loadSlot({ name: "appointmentFields", where: key => key === "discounts", context: slotContext })}
         fields={await loadSlot({ name: "appointmentFields", where: key => !["coursePhotos", "repeatVisit", "timers", "discounts"].includes(key), context: slotContext })} appointmentId={id} requestKey={randomUUID()} save={closeVisit.bind(null, id)}
@@ -157,8 +175,8 @@ async function AppointmentPage({ params }: { params: Promise<{ id: string }> }) 
         aside={(previous || appointment.notes) ? <>
           {previous}
           {appointment.notes && <Section title="Заметки о клиенте" icon="edit"><p className="small">{appointment.notes}</p></Section>}
-        </> : undefined} />
-      <Disclosure summary="Перенести запись" icon="clock">
+        </> : undefined} />}
+      <Disclosure id="move-booking" summary="Перенести запись" icon="clock">
         <BookingDateFields date={appointment.day} start={appointment.time} rules={data.rules}
           minutes={appointment.minutes ?? undefined} move={{ id, today: appointment.today, busy: data.busy }} />
       </Disclosure>

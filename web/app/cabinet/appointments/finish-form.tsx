@@ -248,7 +248,7 @@ export function FinishForm({ save, cabinetId, appointmentId, requestKey, service
               <span className="batch-letter" aria-hidden="true">{chosen ? chosen.series.slice(0, 2) : <Icon name="syringe" />}</span>
               <span className="batch-pick-text" aria-hidden="true">
                 <b>{chosen ? `${chosen.name} · партия ${chosen.series}` : unavailableBatch ? "Партия недоступна" : batches.length ? "Без препарата" : "Партий с остатком нет"}</b>
-                <small>{chosen ? `Осталось ${formatQty(Math.round(Number(chosen.quantity) * 1000), chosen.unit)}` : batches.length || unavailableBatch ? "Выбрать партию" : "Приход — в разделе «Препараты»"}</small>
+                <small>{chosen ? `В наличии ${formatQty(Math.round(Number(chosen.quantity) * 1000), chosen.unit)} · после списания ${formatQty(Math.max(0, Math.round((Number(chosen.quantity) - used) * 1000)), chosen.unit)}` : batches.length || unavailableBatch ? "Выбрать партию" : "Приход — в разделе «Препараты»"}</small>
               </span>
               {chosen && !fractional && <span className="cells" aria-hidden="true">
                 {Array.from({ length: Math.min(left, 10) }, (_, index) => <i key={index} className={index < used ? "used" : undefined} />)}
@@ -285,7 +285,7 @@ export function FinishForm({ save, cabinetId, appointmentId, requestKey, service
         <div className="form-group">
           <h3>Оплата</h3>
           {available > 0 ? <p className="advance-line"><Icon name="advance" />
-            <span>{fromAdvance > 0 ? <>Из аванса спишется <b>{sum(fromAdvance)}</b> · в авансе {advance}</> : <>В авансе {advance} — списывать нечего, всё оплачено</>}</span></p>
+            <span>{fromAdvance > 0 ? <>Из аванса спишется <b>{sum(fromAdvance)}</b> · {advance} → {sum(available - fromAdvance)}</> : <>Аванс {advance}. Для этой процедуры он не используется.</>}</span></p>
             : <p className="field-hint">Аванса у клиента нет.</p>}
           <input type="hidden" name="advance" value={fromAdvance ? String(fromAdvance) : ""} />
           <Row>

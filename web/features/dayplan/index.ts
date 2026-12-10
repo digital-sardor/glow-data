@@ -140,16 +140,9 @@ export const dayPlan = cache((date: string) =>
         });
     }
     const [ledger] = await sql<
-      { earned: string; hasVisits: boolean }[]
-    >`select coalesce(sum(amount_sum),0)::text as earned,
-      exists(select from glow.visits where visited_on=${date} and appointment_id is not null) as "hasVisits"
-      from glow.charges where recorded_on=${date}`;
-    const counter = {
-      earned: Number(ledger.earned),
-      pending: today.reduce((sum, row) => sum + (row.price ?? 0), 0),
-      unknown: today.filter((row) => row.price === null).length,
-    };
-    return { actions, counter, current, overdue, hasVisits: ledger.hasVisits, balance, last, clock, passport, visitNotes: await can("visitNotes", sql) };
+      { hasVisits: boolean }[]
+    >`select exists(select from glow.visits where visited_on=${date} and appointment_id is not null) as "hasVisits"`;
+    return { actions, current, overdue, hasVisits: ledger.hasVisits, balance, last, clock, passport, visitNotes: await can("visitNotes", sql) };
   }),
 );
 

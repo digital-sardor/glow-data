@@ -76,7 +76,8 @@ export function Directory({
       test: (c) =>
         c.status === "trial" && !!c.trial_until && c.trial_until >= date && c.trial_until <= addDays(date, 7),
     },
-    { key: "overdue", label: "Без оплаты", test: (c) => c.status === "overdue" || c.status === "none" },
+    // «Просрочили» — то же правило, что в «Обзоре» и «Оплатах»; кабинеты без подписки — отдельным набором (P2: 31 / 38).
+    { key: "overdue", label: "Просрочили оплату", test: (c) => c.status === "overdue" },
     // Первые шесть наборов видны сразу (частые вопросы: кто не платит, у кого кончается пробный, кто под риском); остальные — под «Ещё».
     { key: "risk", label: "Риск", test: (c) => cabinetHealth(c, date).level === "risk" },
     { key: "watch", label: "Нужно внимание", test: (c) => cabinetHealth(c, date).level === "watch" },
@@ -89,6 +90,7 @@ export function Directory({
     },
     { key: "healthy", label: "Работают", test: (c) => cabinetHealth(c, date).level === "good" },
     { key: "grant", label: "Можно выдать Pro", test: (c) => c.tier !== "pro" && !c.blocked },
+    { key: "none", label: "Без подписки", test: (c) => c.status === "none" },
   ];
   const sets = [
     ...base,

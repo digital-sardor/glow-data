@@ -263,6 +263,7 @@ alter table glow.photos add column if not exists thumbnail_prepared_at timestamp
 alter table glow.photos add column if not exists thumbnail_failed_at timestamptz;
 alter table glow.photos add column if not exists thumb_hash text check (length(thumb_hash) <= 64);
 grant update (thumbnail_prepared_at, thumbnail_failed_at, thumb_hash) on glow.photos to glow_app;
+grant update (object_key, thumbnail_key) on glow.photos to glow_app;
 grant update (visit_id, uploaded_at) on glow.photos to glow_app;
 
 create or replace function glow.reject_ledger_edit() returns trigger

@@ -106,6 +106,7 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
   const photos = [...data.history.flatMap(visit => visit.photos), ...data.unlinkedPhotos];
   const upcoming = data.appointments.filter(appointment => !appointment.visit && appointment.status === "booked" && appointment.day >= today).reverse();
   const next = upcoming[0];
+  const appointmentToday = upcoming.find(appointment => appointment.day === today);
   const activePlan = data.plans.find(plan => plan.status === "active");
   const nextStep = activePlan?.steps.find(step => ["proposed", "agreed", "booked", "postponed"].includes(step.status));
   const pinned = data.notes.filter(note => note.pinned);
@@ -124,7 +125,7 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
   /* ---------- «Сейчас важно»: подсказки по данным, самое срочное сверху ---------- */
   const focus: Focus[] = [];
   if (debt > ZERO) focus.push({ tone: "bad", icon: "debt", text: <>Долг <b>{money(debt)}</b>. Клиент заплатил меньше стоимости услуг.</>,
-    action: <ActionLink href={`${back}?pay=1#payment`} size="sm" variant="primary" icon="cash">Принять оплату</ActionLink> });
+    action: !appointmentToday && <ActionLink href={`${back}?pay=1#payment`} size="sm" variant="primary" icon="cash">Принять оплату</ActionLink> });
   if (next) focus.push({ tone: "accent", icon: "today", text: <>Запись <b>{dateText(next.day)}, {next.time}</b>{next.service ? ` · ${next.service}` : ""} — {inText(Math.round((Date.parse(next.day) - Date.parse(today)) / 86_400_000))}.{c.lastService ? ` Прошлый раз: ${c.lastService}.` : ""}</>,
     action: <ActionLink href={`/cabinet/appointments/${next.id}`} size="sm" variant="quiet" icon="arrow-right">Открыть запись</ActionLink> });
   if (c.status === "due" || c.status === "lost") focus.push({ tone: "warn", icon: "bell",
@@ -213,14 +214,14 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
   const nextIn = next ? Math.max(0, Math.round((Date.parse(next.day) - Date.parse(today)) / 86400000)) : null;
   return <div className="page cl-card">
     <div className="cl-hero"><PageHeader title={c.name} back="/cabinet/clients" backLabel="К списку клиентов"
+      portrait={<span className="cl-header-portrait"><Avatar name={c.name} size="lg" photoId={c.avatarPhoto} thumbHash={c.avatarHash} /></span>}
       subtitle={[c.phone, c.source].filter(Boolean).join(" · ") || undefined}
       actions={<>
         {c.phone && <ActionLink href={telHref(c.phone)} size="sm" variant="quiet" icon="phone" className="act-compact" aria-label="Позвонить"><span className="act-label">Позвонить</span></ActionLink>}
-        {/* Одна navy на экран (V-004): при долге главное — «Принять оплату» в «Сейчас важно», «Записать» тише. */}
-        <ActionLink href={`/cabinet?client=${id}#quick-appointment`} size="sm" variant={debt > ZERO ? "secondary" : "primary"} icon="plus">Записать</ActionLink>
+        {appointmentToday && <ActionLink href={`/cabinet/appointments/${appointmentToday.id}`} size="sm" variant="primary" icon="arrow-right">Открыть приём</ActionLink>}
+        <ActionLink href={`/cabinet?client=${id}#quick-appointment`} size="sm" variant={appointmentToday || debt > ZERO ? "secondary" : "primary"} icon="plus">Записать</ActionLink>
       </>}>
       <div className="cl-card-meta">
-        <span className="cl-avatar"><Avatar name={c.name} size="lg" photoId={c.avatarPhoto} thumbHash={c.avatarHash} /><i className="cl-dot" data-status={c.status} /></span>
         <StatusPill status={c.status} />
         {advance === ZERO && debt === ZERO && <span className="cl-muted">Аванса и долга нет</span>}
         <span className="cl-muted cl-card-rhythm" title={statusHints[c.status]}>{rhythmText(c.interval, c.daysSince)}</span>
