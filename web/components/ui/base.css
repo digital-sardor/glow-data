@@ -1773,9 +1773,11 @@ html.theme-switching *, html.theme-switching *::before, html.theme-switching *::
 @container page (max-width: 999px) {
   .page:has(> #day-plan.cols) > #day-plan.cols { display: contents; }
   .page:has(> #day-plan.cols) > #day-plan > .col { order: 1; }
-  .page:has(> #day-plan.cols) > #day-plan ~ * { order: 4; }
-  .page:has(> #day-plan.cols) > #day-plan ~ .cols-flow { order: 2; }
-  .page:has(> #day-plan.cols) > #day-plan > section { order: 3; }
+  .page:has(> #day-plan.cols) > #day-plan ~ * { order: 6; }
+  .page:has(> #day-plan.cols) > #day-counter { order: 2; }
+  .page:has(> #day-plan.cols) > #day-plan ~ .cols-flow { order: 3; }
+  .page:has(> #day-plan.cols) > #day-close { order: 4; }
+  .page:has(> #day-plan.cols) > #day-plan > section { order: 5; }
 }
 
 /* Пустое внутри карточки — без второй рамки (карточка в карточке, B-011, B-025). */
