@@ -16,7 +16,7 @@ try {
   await page.getByLabel("Клиент", { exact: true }).fill(name);
   await page.getByLabel("Время записи").fill("10:00");
   await page.getByRole("button", { name: "Записать", exact: true }).click();
-  const appointment = page.getByRole("link", { name: new RegExp(name) });
+  const appointment = page.locator("#day-bookings").getByRole("link", { name: new RegExp(name) });
   await appointment.waitFor();
   const elapsed = (performance.now() - started) / 1000;
   assert.ok(elapsed < 10, `Быстрая запись за ${elapsed.toFixed(2)} с`);

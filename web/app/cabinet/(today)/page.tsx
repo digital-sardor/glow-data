@@ -112,16 +112,20 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
         select a.id, a.client_id, a.client_name as name, to_char(a.scheduled_at, 'HH24:MI') as time,
           -- У завершённой записи — услуга визита (находка T1 № 15), иначе — записанная.
           coalesce((select s2.name from glow.charges ch2 join glow.services s2 on s2.id = ch2.service_id
-            where ch2.visit_id = a.visit_id and ch2.reversal_of is null order by ch2.id limit 1), a.service_name) as service,
+            where ch2.visit_id = a.visit_id and ch2.reversal_of is null order by ch2.id limit 1), a.service_name, plan_service.name) as service,
           ${duration} as minutes, ${scheduleOn ? sql`a.confirmed_at is not null` : sql`false`} as confirmed,
-          ${features.plannedPrices.ready ? sql`case when a.visit_id is null then glow.service_price_on(a.service_id,a.scheduled_on)
+          ${features.plannedPrices.ready ? sql`case when a.visit_id is null then coalesce(step.estimate_sum, glow.service_price_on(coalesce(a.service_id,step.service_id),a.scheduled_on))
             else (select sum(actual.amount_sum) from glow.charges actual where actual.visit_id = a.visit_id) end`
-            : sql`a.price_sum`}::text as price, a.status,
+            : sql`coalesce(step.estimate_sum,a.price_sum,plan_service.price_sum)`}::text as price, a.status,
           a.visit_id as visit_id,
           (select coalesce(sum(case when p.kind = 'receipt' then p.amount_sum else -p.amount_sum end), 0)
              from glow.payments p where p.client_id = a.client_id)
           - (select coalesce(sum(ch.amount_sum), 0) from glow.charges ch where ch.client_id = a.client_id) as balance
-        from glow.scheduled_rows(${day},${day}) a order by a.scheduled_at,a.created_at`,
+        from glow.scheduled_rows(${day},${day}) a
+        join glow.appointments booking on booking.id=a.id
+        left join glow.plan_steps step on step.id=booking.plan_step_id
+        left join glow.services plan_service on plan_service.id=step.service_id
+        order by a.scheduled_at,a.created_at`,
       agreements: sql<Agreement[]>`
         select a.id, a.client_id, c.name, case when a.note in ('Написать о следующей процедуре', 'Написать о следующей процедуре через 2 недели',
             'Написать о следующей процедуре через 3–4 недели') then coalesce(
@@ -147,6 +151,8 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
   const pending = openBookings.reduce((sum, item) => sum + BigInt(item.price ?? 0), ZERO);
   const unknown = openBookings.filter(item => item.price === null).length;
   const planned = BigInt(data.money.revenue) + pending;
+  const balances = new Map(data.appointments.map(item => [item.client_id, BigInt(item.balance)]));
+  const dayDebt = [...balances.values()].reduce((sum, balance) => balance < ZERO ? sum - balance : sum, ZERO);
   const now = minutesOf(clock.time);
   const dueAgreements = data.agreements.filter(item => !item.from || item.from <= clock.day);
   const lateAgreements = dueAgreements.filter(item => item.to !== null && item.to < clock.day);
@@ -259,6 +265,7 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
           <div><dt>{BigInt(data.money.refunds) !== ZERO ? "Получено за вычетом возвратов" : "Получено"}</dt><dd><Money value={data.money.cash} /></dd></div>
           <div><dt>Оказано услуг</dt><dd><Money value={data.money.revenue} /></dd></div>
           <div><dt>План дня</dt><dd><Money value={planned} /></dd></div>
+          {dayDebt > ZERO && <div><dt>Долги клиентов дня</dt><dd><Money value={dayDebt} /></dd></div>}
         </dl>
       </Section>}
 

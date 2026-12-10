@@ -31,7 +31,7 @@ try {
   await page.getByLabel("Услуга", { exact: true }).fill("Процедура курса");
   await page.getByLabel("Время записи", { exact: true }).fill("10:00");
   await page.getByRole("button", { name: "Записать", exact: true }).click();
-  await page.getByRole("link", { name: /Вымышленная клиентка/ }).click();
+  await page.locator("#day-bookings").getByRole("link", { name: /Вымышленная клиентка/ }).click();
 
   const file = { name: "demo.png", mimeType: "image/png", buffer: demoImage };
   let upload;

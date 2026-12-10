@@ -24,10 +24,11 @@ a > .sidebarCount:global(.count) { display: none; }
   margin: 0;
 }
 .dayMoney dt { color: var(--ink-2); font-size: var(--t-caption); }
+.dayMoney dl:has(> :nth-child(4)) { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .dayMoney dd { margin: 4px 0 0; font-weight: 650; font-variant-numeric: tabular-nums; }
 .dayMoney dl > :first-child dd { color: var(--accent-ink); }
 @media (max-width: 560px) {
-  .dayMoney dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .dayMoney dl, .dayMoney dl:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .dayMoney dl > :first-child { grid-column: 1 / -1; padding-bottom: 9px; border-bottom: 1px solid var(--line); }
   .dayMoney dl > :first-child dd { font-size: var(--t-h2); }
 }
