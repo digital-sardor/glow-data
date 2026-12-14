@@ -24,13 +24,28 @@ try {
   await page.getByRole("heading", { name: "Вымышленная клиентка возврата" }).waitFor();
   const clientUrl = page.url();
 
-  // Потолок: 18 девяток не помещаются, поле держит не больше 1 000 000 000 и объясняет почему.
+  // Неверное число можно исправить, но оно не должно стать другим числом в платеже.
   await page.getByRole("tab", { name: "Расчёты" }).click();
   await page.getByText("Платёж или возврат", { exact: true }).click();
   const amount = page.getByLabel("Сумма, сум", { exact: true });
   await amount.pressSequentially("999999999999999999");
-  assert.ok(Number((await amount.inputValue()).replace(/\s/g, "")) <= 1_000_000_000, "поле не принимает больше потолка");
+  assert.equal((await amount.inputValue()).replace(/\s/g, ""), "999999999999999999");
+  assert.equal(await amount.evaluate(el => el.validity.valid), false);
+  assert.equal(await page.locator('#payment input[name="amount"]').inputValue(), "");
   await page.getByRole("alert").filter({ hasText: "Одна операция — не больше 1 000 000 000 сум" }).waitFor();
+  await amount.fill("10000000000");
+  await amount.blur();
+  assert.equal(await amount.evaluate(el => el.validity.valid), false, "11 цифр нельзя обрезать до миллиарда");
+  assert.equal(await page.locator('#payment input[name="amount"]').inputValue(), "");
+  for (const broken of ["1..500", "1.000,000", "1,2", "2.50", "сум", "1,000.00", "5.000000"]) {
+    await amount.fill(broken);
+    assert.equal(await amount.evaluate(el => el.validity.valid), false, broken);
+    assert.equal(await page.locator('#payment input[name="amount"]').inputValue(), "");
+  }
+  for (const correct of ["1 500 000 сум", "1.500.000", "1,500,000"]) {
+    await amount.fill(correct);
+    assert.equal(await page.locator('#payment input[name="amount"]').inputValue(), "1500000");
+  }
   await amount.fill("1000000000");
   assert.equal((await amount.inputValue()).replace(/\s/g, ""), "1000000000");
 
@@ -58,6 +73,7 @@ try {
   });
   await page.getByRole("button", { name: "Сохранить платёж" }).click();
   await page.locator("#payment .form-actions").getByText(/Можно вернуть до 200\s000 сум/).waitFor();
+  assert.equal(await page.locator("#payment").getByText(/Можно вернуть до/).count(), 1);
   await page.locator("#payment input[type=hidden][name=confirmOver]").evaluate(node => node.remove());
   await page.getByLabel("Сумма, сум", { exact: true }).fill("150000");
   await page.getByRole("alert").filter({ hasText: "Возврат больше аванса на 50 000 сум" }).waitFor();
@@ -66,6 +82,10 @@ try {
   assert.equal(await box.evaluate(node => node.validity.valueMissing), true, "без флажка форма не уходит");
   assert.equal(query(`select count(*) from glow.payments p join glow.clients c on c.id = p.client_id
     where c.cabinet_id = '${cabinetId}' and c.name = 'Вымышленная клиентка возврата' and p.kind = 'refund';`), "0");
+  await box.check();
+  await page.getByLabel("Сумма, сум", { exact: true }).fill("170000");
+  assert.equal(await box.isChecked(), false, "другая сумма требует нового согласия");
+  await page.getByLabel("Сумма, сум", { exact: true }).fill("150000");
   await box.check();
   await page.getByRole("button", { name: "Сохранить платёж" }).click();
   await checkAmounts(page, { "client-debt": 50000 });
@@ -78,14 +98,20 @@ try {
   await sheet.getByText("Выбран существующий клиент").waitFor();
   await sheet.getByLabel("Время записи").fill("10:00");
   await sheet.getByRole("button", { name: "Записать", exact: true }).click();
-  await page.getByRole("link", { name: /Вымышленная клиентка возврата/ }).first().waitFor();
+  // До начала приёма карточка «Сейчас» тоже содержит это имя и ведёт к клиенту.
+  // Проверяем именно строку созданной записи, независимо от времени запуска.
+  await page.waitForURL(url => url.searchParams.has("booked"));
+  const bookedId = new URL(page.url()).searchParams.get("booked");
+  const booking = page.locator("#day-bookings").getByRole("link", { name: /Вымышленная клиентка возврата/ });
+  await booking.waitFor();
+  assert.equal(await booking.getAttribute("href"), "/cabinet/appointments/" + bookedId);
   assert.equal(query(`select count(*) from glow.clients
     where cabinet_id = '${cabinetId}' and name = 'Вымышленная клиентка возврата';`), "1", "дубля нет");
   await page.locator("[data-sonner-toast]").getByText(/Записана: Вымышленная клиентка возврата.*10:00/).waitFor();
 
   // Закрытие приёма: черновик переживает перезагрузку (U № 8), цена 0 — только с подтверждением (U № 3).
-  await page.getByRole("link", { name: /Вымышленная клиентка возврата/ }).first().click();
-  await page.waitForURL(/\/cabinet\/appointments\//);
+  await booking.click();
+  await page.waitForURL(url => url.pathname === "/cabinet/appointments/" + bookedId);
   const appointmentId = new URL(page.url()).pathname.split("/").at(-1);
   assert.match(appointmentId, /^[a-f0-9-]{36}$/);
   if (!(await page.getByLabel("Цена, сум", { exact: true }).isVisible())) await page.getByText("Изменить услугу или цену", { exact: true }).click();

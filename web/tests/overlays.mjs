@@ -1,3 +1,4 @@
+import { compactHeights } from "./helpers/layout-heights.mjs";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { authenticate, base, browserForTest, query } from "./local.mjs";
@@ -72,7 +73,7 @@ async function checkOverlays(user, cabinetId) {
     ["quick", "/cabinet#quick-appointment"],
     ["appointment", `/cabinet/appointments/${booked}`],
     ["client", `/cabinet/clients/${client}`],
-    ["client-money", `/cabinet/clients/${client}?tab=money`],
+    ["client-money", `/cabinet/clients/${client}#money`],
     ["clients", "/cabinet/clients"],
     ["stock", "/cabinet/stock"],
     ["stock-receive", "/cabinet/stock?receive"],
@@ -84,11 +85,11 @@ async function checkOverlays(user, cabinetId) {
   const failures = [];
   let checked = 0;
   const widths = process.env.OVERLAY_WIDTHS ? process.env.OVERLAY_WIDTHS.split(",").map(Number) : [1440, 768, 440, 375];
-  assert.ok(widths.length && widths.every(width => [1440, 768, 440, 375].includes(width)));
+  assert.ok(widths.length && widths.every(width => [1440, 768, 440, 375].includes(width) || Object.hasOwn(compactHeights, width)));
   try {
     for (const width of widths) {
       for (const scheme of width === 1440 ? ["light", "dark"] : ["light"]) {
-        const context = await browser.newContext({ baseURL: base.href, viewport: { width, height: width < 768 ? 812 : 900 },
+        const context = await browser.newContext({ baseURL: base.href, viewport: { width, height: compactHeights[width] ?? (width < 768 ? 812 : 900) },
           isMobile: width < 768, hasTouch: width < 768, locale: "ru-RU", timezoneId: "Asia/Tashkent", colorScheme: scheme });
         const page = await context.newPage();
         page.setDefaultTimeout(20000);

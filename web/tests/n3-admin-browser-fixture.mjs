@@ -27,7 +27,8 @@ export async function withAdminBrowser(work, fixture) {
     async function context(width, theme = "light") {
       const ctx = await browser.newContext({
         baseURL: base.href,
-        viewport: { width, height: width < 800 ? 812 : 900 },
+        viewport: { width, height: ({1093:540, 1720:926, 390:750})[width] ?? (width < 800 ? 812 : 900) },
+        deviceScaleFactor: width === 1093 ? 1.25 : 1,
         hasTouch: width < 1024,
         isMobile: width < 1024,
         locale: "ru-RU",

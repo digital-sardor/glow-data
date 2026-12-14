@@ -27,6 +27,7 @@ export type WeekDay = {
   /** «24 ноября» */
   date: string;
   today?: boolean;
+  outsideHours?: boolean;
   /** Причина нерабочего дня: «Выходной», «Отпуск». */
   off?: string;
   /** Рабочие часы дня, «10:00»–«19:00». */
@@ -94,7 +95,7 @@ export function WeekGrid({ days, from, to, caption }: { days: WeekDay[]; from: n
   const hours = Array.from({ length: to - from + 1 }, (_, index) => from + index);
   return <div className="wk-wrap"><div className="wk" role="group" aria-label={caption} style={{ ["--rows" as string]: to - from } as CSSProperties}>
     <div className="wk-hours" aria-hidden="true">{hours.map(hour => <span key={hour} style={{ ["--top" as string]: `${((hour - from) / (to - from)) * 100}%` } as CSSProperties}>{hour}:00</span>)}</div>
-    {days.map(day => <section key={day.key} className="wk-day" data-off={day.off ? "" : undefined} data-today={day.today ? "" : undefined} aria-label={`${day.weekday}, ${day.date}`}>
+    {days.map(day => <section key={day.key} className="wk-day" data-off={day.off ? "" : undefined} data-outside-hours={day.outsideHours || undefined} data-today={day.today ? "" : undefined} aria-label={`${day.weekday}, ${day.date}`}>
       <header className="wk-day-head">
         {day.href
           ? <Link prefetch={false} href={day.href} className="wk-day-name wk-day-link"><b>{day.weekday}</b><span>{day.date}</span>{day.today && <span className="wk-today">сегодня</span>}</Link>
@@ -130,7 +131,7 @@ export function DayTimeline({ items, now, label, emptyAction }: { items: TimeIte
   </ol>;
 }
 
-export type MonthDay = { date: string; day: number; off?: boolean; today?: boolean; load: number; outside?: boolean; title?: string;
+export type MonthDay = { bookings?: number; outsideHours?: boolean; selected?: boolean; date: string; day: number; off?: boolean; today?: boolean; load: number; outside?: boolean; title?: string;
   /** Переход на день: вся клетка становится ссылкой. */ href?: string };
 
 /** Месяц загрузки: клетка дня с полосой загрузки; нерабочие — штриховкой. */
@@ -139,9 +140,14 @@ export function MonthLoad({ days, caption, weekdays = ["пн", "вт", "ср", "
     <div className="ml-head" aria-hidden="true">{weekdays.map(day => <span key={day}>{day}</span>)}</div>
     <ol className="ml-grid">
       {days.map(day => <li key={day.date} className="ml-day" data-off={day.off ? "" : undefined} data-today={day.today ? "" : undefined} data-outside={day.outside ? "" : undefined}
+        data-selected={day.selected || undefined} data-outside-hours={day.outsideHours || undefined}
         title={day.title} style={{ ["--load" as string]: Math.min(1, day.load) } as CSSProperties}>
         {day.href && !day.outside
-          ? <Link prefetch={false} href={day.href} className="ml-link"><b>{day.day}</b>{!day.off && <span className="ml-bar" aria-hidden="true"><i /></span>}<span className="visually-hidden">{day.title}</span></Link>
+          ? <Link prefetch={false} href={day.href} className="ml-link" aria-current={day.today ? "date" : undefined} aria-label={day.title}>
+            <b>{day.day}</b>
+            {!!day.bookings && <span className="ml-count" aria-hidden="true">{day.bookings}</span>}
+            {!day.off && <span className="ml-bar" aria-hidden="true"><i /></span>}
+          </Link>
           : <><b>{day.day}</b>{!day.off && !day.outside && <span className="ml-bar" aria-hidden="true"><i /></span>}<span className="visually-hidden">{day.title}</span></>}
       </li>)}
     </ol>

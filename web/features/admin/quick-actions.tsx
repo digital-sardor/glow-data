@@ -35,17 +35,20 @@ export function QuickActions() {
   const list = useRef<HTMLUListElement>(null);
   const router = useRouter();
   const [query, setQuery] = useState("");
-  const [active, setActive] = useState(0);
-
-  const [hits, setHits] = useState<PaletteHit[]>([]);
-  // Живые результаты по мере ввода: запрос через 200 мс после последней буквы, устаревшие ответы отбрасываются.
+  const [selected, setSelected] = useState("");
+  const [reply, setReply] = useState<{ query: string; hits: PaletteHit[]; failed?: boolean } | null>(null);
+  const term = query.trim();
+  const current = reply?.query === term ? reply : null;
+  const searching = term.length >= 2 && !current;
   useEffect(() => {
-    const q = query.trim();
-    if (q.length < 2) { setHits([]); return; }
+    if (term.length < 2) return;
     let live = true;
-    const timer = window.setTimeout(() => { paletteSearch(q).then(found => { if (live) setHits(found); }).catch(() => { if (live) setHits([]); }); }, 200);
+    const timer = window.setTimeout(() => {
+      paletteSearch(term).then(hits => { if (live) setReply({ query: term, hits }); })
+        .catch(() => { if (live) setReply({ query: term, hits: [], failed: true }); });
+    }, 200);
     return () => { live = false; window.clearTimeout(timer); };
-  }, [query]);
+  }, [term]);
 
   const items = useMemo(() => {
     const q = norm(query.trim());
@@ -53,13 +56,14 @@ export function QuickActions() {
     const found: Item[] = q.length >= 2
       ? [{ id: "search", label: `Найти «${query.trim()}»`, hint: "кабинеты, лиды, оплаты", href: "/admin/search?q=" + encodeURIComponent(query.trim()), icon: "search", group: "Найти" }]
       : [];
-    const live: Item[] = hits.map(hit => ({ ...hit, icon: hit.group === "Кабинеты" ? "laptop" : "tag" }));
+    const live: Item[] = (current?.hits ?? []).map(hit => ({ ...hit, icon: hit.group === "Кабинеты" ? "laptop" : "tag" }));
     return [...found, ...live, ...sections.filter(match), ...actions.filter(match)];
-  }, [query, hits]);
+  }, [query, current]);
+  const active = Math.max(0, items.findIndex(item => item.id === selected));
 
   function open() {
     if (!dialog.current || dialog.current.open) return;
-    setQuery(""); setActive(0);
+    setQuery(""); setSelected(""); setReply(null);
     dialog.current.showModal();
     input.current?.focus();
   }
@@ -72,7 +76,9 @@ export function QuickActions() {
 
   useEffect(() => {
     function shortcut(event: KeyboardEvent) {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      if ((event.metaKey || event.ctrlKey) && !event.altKey && !event.shiftKey && !event.isComposing &&
+          (event.key.toLowerCase() === "k" || event.code === "KeyK")) {
+        if (!dialog.current?.open && document.querySelector('[aria-modal="true"], dialog[open]')) return;
         event.preventDefault();
         if (dialog.current?.open) close(); else open();
       }
@@ -86,31 +92,35 @@ export function QuickActions() {
     return () => { document.removeEventListener("keydown", shortcut); document.removeEventListener("click", trigger); };
   }, []);
 
-  useEffect(() => { setActive(0); }, [query]);
   useEffect(() => {
     list.current?.querySelector<HTMLElement>(`[data-index="${active}"]`)?.scrollIntoView({ block: "nearest" });
-  }, [active]);
+  }, [active, query]);
 
   function keys(event: React.KeyboardEvent) {
-    if (event.key === "ArrowDown") { event.preventDefault(); setActive(i => Math.min(items.length - 1, i + 1)); }
-    else if (event.key === "ArrowUp") { event.preventDefault(); setActive(i => Math.max(0, i - 1)); }
-    else if (event.key === "Home") { event.preventDefault(); setActive(0); }
-    else if (event.key === "End") { event.preventDefault(); setActive(items.length - 1); }
-    else if (event.key === "Enter") { event.preventDefault(); go(items[active]); }
+    if (!items.length || event.nativeEvent.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const direction = event.key === "ArrowDown" ? 1 : -1;
+      setSelected(items[(active + direction + items.length) % items.length].id);
+    } else if (event.key === "Enter") { event.preventDefault(); go(items[active]); }
   }
 
   let lastGroup = "";
-  return <dialog className="adm-search adm-palette" ref={dialog} aria-label="Поиск и действия" onClick={event => {
+  return <dialog onClose={() => { setQuery(""); setReply(null); }} className="adm-search adm-palette" ref={dialog} aria-label="Поиск и действия" onClick={event => {
     if (event.target === event.currentTarget) close();
   }}>
     <div className="palette-field">
       <Icon name="search" />
-      <input ref={input} type="search" value={query} onChange={event => setQuery(event.target.value)} onKeyDown={keys}
+      <input ref={input} type="search" value={query} onChange={event => { if (term !== event.target.value.trim()) setReply(null); setQuery(event.target.value); setSelected(""); }} onKeyDown={keys}
         placeholder="Кабинет, лид, оплата или раздел" aria-label="Кабинет, лид, оплата или раздел" maxLength={120}
         role="combobox" aria-expanded="true" aria-controls="palette-list" aria-activedescendant={items[active] ? "palette-" + items[active].id : undefined}
         autoComplete="off" spellCheck={false} />
-      <kbd className="kbd">Esc</kbd>
+      <button type="button" className="icon-btn palette-close" aria-label="Закрыть поиск" onClick={close}><Icon name="close" /></button>
     </div>
+    {term.length >= 2 && <div role="status" className="palette-status">
+      {searching ? "Идёт поиск…" : current?.failed ? "Нет ответа от сервера. Попробуйте открыть полный поиск." :
+        current?.hits.length ? `Быстрые совпадения · ${current.hits.length}` : "Нет совпадений в кабинетах и лидах"}
+    </div>}
     <ul className="palette-list" id="palette-list" role="listbox" ref={list} aria-label="Результаты">
       {items.length === 0 && <li className="palette-empty">Ничего не нашлось. Введите хотя бы две буквы, чтобы искать по кабинетам и лидам.</li>}
       {items.map((item, index) => {
@@ -119,7 +129,7 @@ export function QuickActions() {
         return <li key={item.id} role="presentation">
           {head && <div className="palette-group" role="presentation">{head}</div>}
           <a id={"palette-" + item.id} role="option" aria-selected={index === active} data-index={index} href={item.href}
-            className="palette-item" onMouseMove={() => setActive(index)}
+            className="palette-item" onMouseMove={() => setSelected(item.id)}
             onClick={event => { event.preventDefault(); go(item); }}>
             <Icon name={item.icon} />
             <span className="palette-label">{item.label}{item.hint && <small>{item.hint}</small>}</span>

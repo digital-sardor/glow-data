@@ -10,11 +10,11 @@ export default async function Home() {
   return <main className="auth landing">
     <div className="landing-copy">
       <div className="auth-brand"><span className="brand-mark" aria-hidden="true">GD</span>Glow Data</div>
-      <h1>Кабинет косметолога, который помнит всё за&nbsp;вас</h1>
-      <p className="landing-lead">Клиенты, фото до и после, план курса, препараты по партиям и деньги — в телефоне у кушетки. Приём закрывается за полминуты.</p>
+      <h1>Рабочий кабинет косметолога</h1>
+      <p className="landing-lead">Откройте запись, сравните фото и продолжите курс. При завершении приёма Glow Data обновит остатки препаратов и расчёты с клиентом.</p>
       <div className="landing-actions">
-        <Link className="btn btn-primary btn-lg" href="/cabinet">Открыть кабинет</Link>
-        <Link className="btn btn-lg" href="/register">Создать кабинет</Link>
+        <Link prefetch={false} className="btn btn-primary btn-lg" href="/cabinet">Открыть кабинет</Link>
+        <Link prefetch={false} className="btn btn-lg" href="/register">Создать кабинет</Link>
       </div>
       <p className="landing-note">Тестовая версия на вымышленных данных.</p>
     </div>
@@ -36,7 +36,7 @@ export default async function Home() {
         </div>
         <span className="lg-button" aria-hidden="true">Завершить</span>
       </div>
-      <figcaption>Так выглядит закрытие приёма: один экран, точные суммы.</figcaption>
+      <figcaption>Пример расчёта при оплате из аванса.</figcaption>
     </figure>
   </main>;
 }

@@ -1,0 +1,38 @@
+/* Сумма дня включает также операции с других страниц. */
+.ledger-period { display: grid; text-align: end; gap: 2px; font-variant-numeric: tabular-nums; }
+.ledger-period span { font-size: var(--t-xs); color: var(--ink-3); }
+.ledger-period b { font-size: var(--t-h3); font-weight: 650; }
+.payment-ledger { border-collapse: collapse; width: 100%; table-layout: fixed; font-size: var(--t-ui); }
+.payment-ledger th, .payment-ledger td { padding: 9px 12px; text-align: left; }
+.payment-ledger thead th { color: var(--ink-3); font-size: var(--t-xs); font-weight: 550; }
+.payment-ledger thead th:first-child { width: 38%; }
+.payment-ledger thead th:last-child, .payment-ledger .payment-value { width: 25%; text-align: end; }
+.payment-entry + .payment-entry { border-top: 1px solid var(--line-soft); }
+.payment-entry a { display: inline-flex; align-items: center; min-height: 34px; color: var(--ink); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
+.payment-entry a:hover { color: var(--accent-ink); text-decoration: underline; }
+.payment-label, .payment-method { font-size: var(--t-sm); color: var(--ink-2); }
+.payment-label svg { width: 16px; height: 16px; vertical-align: -.2em; margin-inline-end: 6px; color: var(--ink-3); }
+.payment-method { color: var(--ink-3); }
+.payment-value, .payment-day b { font-variant-numeric: tabular-nums; font-weight: 630; color: var(--ink); }
+.payment-day th { background: var(--surface-2); border-radius: 9px; font-size: var(--t-sm); font-weight: 600; }
+.payment-day th div { display: flex; justify-content: space-between; gap: 4px 14px; flex-wrap: wrap; }
+.payment-day small, .payment-day span + span { font-size: var(--t-xs); color: var(--ink-3); font-weight: 500; }
+.payment-day small { margin-inline-start: 5px; }
+.payment-day th > small { display: block; margin: 3px 0 0; }
+.payment-day b { padding-inline-start: 4px; font-size: var(--t-sm); }
+.payment-ledger tfoot { border-top: 1px solid var(--line-strong); font-weight: 600; }
+.payment-ledger + nav { padding-top: 10px; }
+@media (pointer: coarse) { .payment-entry a { min-height: 44px; } }
+@container page (max-width: 680px) {
+  .payment-ledger thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .payment-ledger, .payment-ledger :is(tbody, tfoot, td, th, .payment-day) { display: block; }
+  .payment-ledger .payment-day th { padding: 9px 10px; }
+  .payment-day small { display: none; }
+  .payment-ledger td { padding: 0; min-width: 0; }
+  .payment-entry { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; padding: 3px 4px 10px; column-gap: 8px; }
+  .payment-entry td:nth-child(2) { grid-column: 1 / -1; grid-row: 2; }
+  .payment-entry .payment-value { grid-column: 2; grid-row: 1; }
+  .payment-ledger .payment-value { width: auto; }
+  .payment-ledger tfoot tr { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px; padding: 14px 4px; }
+  .payment-ledger tfoot td:first-child { font-size: var(--t-sm); color: var(--ink-2); }
+}

@@ -1,5 +1,7 @@
 "use client";
 
+import { choiceKeys } from "./choice-keys";
+
 import { useState } from "react";
 import { Icon } from ".";
 import "./v9.css";
@@ -32,8 +34,8 @@ export function MessageComposer({ to, phone, channel, templates, defaultKey, onO
   const href = hrefFor ? hrefFor(text) : messageHref(channel, phone, text);
   return <div className="msg">
     <div className="msg-to"><span className="msg-to-label">Кому</span><b>{to}</b><span className="msg-channel" data-channel={channel}>{channelName[channel]} · {phone}</span></div>
-    {templates.length > 1 && <div className="chips chips-row msg-templates" role="radiogroup" aria-label="Шаблон">
-      {templates.map(item => <button key={item.key} type="button" role="radio" className="chip" aria-checked={item.key === key} aria-pressed={item.key === key} onClick={() => setKey(item.key)}>{item.label}</button>)}
+    {templates.length > 1 && <div className="chips chips-row msg-templates" role="radiogroup" aria-label="Шаблон" onKeyDown={choiceKeys}>
+      {templates.map(item => <button key={item.key} type="button" role="radio" tabIndex={item.key === key ? 0 : -1} className="chip" aria-checked={item.key === key} aria-pressed={item.key === key} onClick={() => setKey(item.key)}>{item.label}</button>)}
     </div>}
     <div className="msg-thread">
       <label className="msg-bubble">

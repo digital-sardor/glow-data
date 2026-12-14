@@ -269,7 +269,8 @@ html .period-client-filter .select-native { min-height: 44px; }
 html .period-client-filter .select-native { font-size: 1rem; font-weight: 600; }
 
 /* 11. Суммы в плитках (слово владельца 23.11): целиком, если помещается; иначе коротко по D-037. */
-html .kpi, html .cl-pulse-tile, html .an-answer { container: fit-box / inline-size; }
+/* Контейнер суммы не должен изолировать высоту заголовка от общей сетки. */
+html .kpi > dd, html .cl-pulse-tile, html .an-answer { container: fit-box / inline-size; }
 .fit-money { display: inline; white-space: nowrap; }
 .fit-short { display: none; }
 /* Сначала сумма чуть мельче, но целиком; короткая форма — только если не помещается и так. */
@@ -303,16 +304,14 @@ html .an-answer .an-big .fit-money .unit { font-size: var(--t-sm); font-weight: 
 /* 12. Шрифт и счётчики в кнопках (замечание владельца 23.11: «кнопки не в нашем шрифте, циферка мелкая»).
    Кнопки браузер рисует системным шрифтом, если не сказать иначе: всё управление — шрифтом приложения. */
 button, input, select, textarea, optgroup { font-family: inherit; letter-spacing: inherit; }
-html .chip { font-family: inherit; letter-spacing: -0.006em; }
+html .chip { font-family: inherit; letter-spacing: normal; }
 html .chip .count {
-  min-width: 22px; height: 20px; padding: 0 6px; margin-right: -4px;
+  min-width: 22px; min-height: 20px; height: auto; padding: 2px 6px; margin: 0;
   border-radius: var(--r-pill); background: var(--surface-2); color: var(--ink-2);
-  font-size: 0.75rem; font-weight: 700; line-height: 1; overflow: visible;
+  font-size: 0.75rem; font-weight: var(--fw-tag); line-height: 16px; font-variant-numeric: tabular-nums; overflow: visible;
 }
 html .chip[aria-pressed="true"] .count, html .chip[aria-current] .count { background: var(--surface); color: var(--accent-ink); }
-/* --font из книги называет «Manrope» по имени, а Next подключает шрифт под своим именем (--font-manrope).
-   Без этой строки всё, что берёт var(--font) (виды списка, подсказка «/»), рисовалось запасным системным шрифтом. */
-html:root, html[data-theme] { --font: var(--font-manrope), Manrope, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+
 
 /* 13. Пустое поле даты: своя подсказка «дд.мм.гггг» вместо английской браузерной; при вводе — обычное поле. */
 html .date-ph { display: none; }
@@ -327,8 +326,8 @@ html .date-ph { display: none; }
 html .field-money .money-box { position: relative; display: grid; }
 html .field-money .money-box .unit-in { top: 0; bottom: 0; height: auto; }
 /* T1 № 1: строка «Из аванса спишется …» вместо переключателя. */
-html .advance-line { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--accent-soft); color: var(--ink); font-size: var(--t-sm); font-weight: 500; }
-html .advance-line svg { width: 18px; height: 18px; flex: none; color: var(--accent-ink); margin-top: 1px; }
+html .advance-line { display: flex; gap: 10px; align-items: flex-start; margin: 0; padding: 10px 12px; border-radius: var(--r-md); background: var(--advance-soft); color: var(--ink); font-size: var(--t-sm); font-weight: 500; }
+html .advance-line svg { width: 18px; height: 18px; flex: none; color: var(--advance); margin-top: 1px; }
 html .advance-line b { font-weight: 700; white-space: nowrap; }
 /* T2-01: деньги в чеке приёма не обрезаются — длинная сумма переносит плитки в строки. */
 html .ledger-sum dd { overflow: visible; text-overflow: clip; white-space: nowrap; }
@@ -506,7 +505,7 @@ html .cl-lane-head small { -webkit-line-clamp: unset; line-clamp: none; display:
   html .cols-flow:has(#agreements) > .col-sticky > #agreements { grid-column: 2; grid-row: 1 / span 3; }
 }
 /* Неделя и выбор дня на ноутбуке — одним рядом: справа от семи дней не остаётся пустого поля. */
-@container page (min-width: 1000px) {
+@container page (min-width: 860px) {
   /* Чистовик (B-019, V-023): неделя тянется на всю свободную ширину, выбор дня — сразу справа, без пустого поля. */
   html .page-head:has(> .week) { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: center; }
   html .page-head:has(> .week) > .week { min-width: 0; }

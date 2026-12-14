@@ -1,7 +1,9 @@
 "use client";
 
+import { choiceKeys } from "./choice-keys";
+
 import Link from "next/link";
-import { createContext, useActionState, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useActionState, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { clearCloseDrafts, removeExpiredCloseDrafts } from "../../app/cabinet/appointments/close-draft";
 import { saveProfile } from "../../app/cabinet/profile-actions";
 import { Icon, Notice } from ".";
@@ -35,7 +37,7 @@ export function readTheme(): ThemeChoice {
   try { const value = localStorage.getItem(STORE); if (value === "dark" || value === "system") return value; } catch { /* закрытый режим */ }
   return "light";
 }
-const PAPER = { light: "#FBFBFA", dark: "#0E0E10" } as const;
+const PAPER = { light: "#FFFFFF", dark: "#101114" } as const;
 /** Тема меняется одним кадром: переходы цвета на время смены выключены, полоса Safari берёт цвет бумаги выбранной темы. */
 export function applyTheme(choice: ThemeChoice) {
   const root = document.documentElement;
@@ -60,16 +62,27 @@ export function ProfileButton({ place, search = true }: { place: "nav" | "head";
   const profile = useContext(ProfileContext);
   const showSearch = useCan("growthStart") && search;
   const [open, setOpen] = useState(false);
+  // Аватар виден ещё до подключения React. Не теряем это нажатие.
+  const waitId = useId();
+  const wait = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    const node = wait.current;
+    if (node?.hidePopover && node.matches(":popover-open")) {
+      node.hidePopover();
+      setOpen(true);
+    }
+  }, []);
   if (!profile) return null;
   const mark = <span className="avatar avatar-me" aria-hidden="true">{letters(profile.email, profile.name)}</span>;
   return <>
     {place === "head" && showSearch && <span className="only-narrow"><GrowthSearchButton /></span>}
+    <span id={waitId} ref={wait} popover="auto" className="dialog-wait" role="status">Открываем профиль…</span>
     {place === "nav"
-      ? <button type="button" className="profile-trigger" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label="Профиль и настройки">
+      ? <button type="button" className="profile-trigger" popoverTarget={waitId} onClick={event => { event.preventDefault(); setOpen(true); }} aria-haspopup="dialog" aria-label="Профиль и настройки">
           {mark}<span className="profile-trigger-text"><b>{profile.name ?? profile.email}</b><small>{profile.title ?? "Профиль и настройки"}</small></span>
           <Icon name="chevron-up" className="profile-trigger-chev" />
         </button>
-      : <button type="button" className="profile-head only-narrow" onClick={() => setOpen(true)} aria-haspopup="dialog" aria-label="Профиль и настройки">{mark}</button>}
+      : <button type="button" className="profile-head only-narrow" popoverTarget={waitId} onClick={event => { event.preventDefault(); setOpen(true); }} aria-haspopup="dialog" aria-label="Профиль и настройки">{mark}</button>}
     <ProfileSheet open={open} onClose={() => setOpen(false)} profile={profile} mark={mark} />
   </>;
 }
@@ -135,9 +148,9 @@ function ProfileSheet({ open, onClose, profile, mark }: { open: boolean; onClose
       </button>
       <div className="profile-group" role="radiogroup" aria-label="Тема">
         <span className="profile-label">Тема</span>
-        <div className="seg profile-theme">
+        <div className="seg profile-theme" onKeyDown={choiceKeys}>
           {([["light", "sun", "Светлая"], ["dark", "moon", "Тёмная"], ["system", "laptop", "Авто"]] as const).map(([value, icon, label]) =>
-            <button key={value} type="button" role="radio" aria-checked={theme === value} aria-pressed={theme === value}
+            <button key={value} type="button" role="radio" tabIndex={theme === value ? 0 : -1} aria-checked={theme === value} aria-pressed={theme === value}
               onClick={() => choose(value)} data-autofocus={theme === value ? "" : undefined}>
               <Icon name={icon} /><span>{label}</span>
             </button>)}

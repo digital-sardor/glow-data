@@ -1,5 +1,6 @@
 "use client";
 
+import { visitSummary } from "../../../lib/visit-summary";
 import { useEffect, useRef, useState } from "react";
 import { ActionLink, Disclosure, Field, Icon, Input, MoneyInput, Row, Section, Select } from "../../../components/ui";
 import { MutationForm } from "../../../components/ui/mutation-form";
@@ -37,12 +38,12 @@ export function ClearCloseDraft({ cabinetId, appointmentId }: { cabinetId: strin
   return null;
 }
 
-export function FinishForm({ save, cabinetId, appointmentId, requestKey, service, price, pricedServices, batches, photos, advance, advanceValue, aside, fields, discountField, sideTools, photoTools, initialPreset, norms, back, early }: {
+export function FinishForm({ save, cabinetId, appointmentId, requestKey, service, price, pricedServices, batches, photos, advance, advanceValue, debtValue, aside, fields, discountField, sideTools, photoTools, initialPreset, norms, back, early }: {
   save: (state: FormState, data: FormData) => Promise<FormState>;
   norms: Record<string, { product: string; milli: number }>;
   pricedServices: string[];
   cabinetId: string; appointmentId: string; requestKey: string; service: string; price: string; batches: BatchChoice[];
-  photos: Photo[]; advance: string; advanceValue: string;
+  photos: Photo[]; advance: string; advanceValue: string; debtValue: string;
   /** Справа на ноутбуке под итогом (прошлый визит, заметки); на телефоне — после формы. */
   aside?: React.ReactNode;
   fields?: React.ReactNode;
@@ -77,6 +78,12 @@ export function FinishForm({ save, cabinetId, appointmentId, requestKey, service
   const [freeOk, setFreeOk] = useState(false);
   const [restored, setRestored] = useState(false);
   const [draftReady, setDraftReady] = useState(false);
+  const [conflict, setConflict] = useState<"edited" | "removed" | null>(null);
+  const [alternate, setAlternate] = useState<CloseDraft | null>(null);
+  const [noStorage, setNoStorage] = useState(false);
+  const [inputVersion, setInputVersion] = useState(0);
+  const [revision, setRevision] = useState(0);
+  const rawDraft = useRef<string | null>(null);
   const generation = useRef<string | null>(null);
   const storageKey = draftKey(cabinetId, appointmentId);
 
@@ -94,6 +101,7 @@ export function FinishForm({ save, cabinetId, appointmentId, requestKey, service
     try {
       generation.current = draftGeneration(localStorage);
       const d = restoreCloseDraft(localStorage, storageKey);
+      rawDraft.current = localStorage.getItem(storageKey);
       if (d) {
         setEditOpen(!number(d.amounts.price) || !d.serviceName);
         setServiceName(d.serviceName);
@@ -106,16 +114,60 @@ export function FinishForm({ save, cabinetId, appointmentId, requestKey, service
         setAgreement(d.agreement);
         setNotes(d.notes);
         setRange({ from: d.from, to: d.to });
-        setFreeOk(d.freeOk);
+        setFreeOk(false);
         setRestored(true);
       }
-    } catch { /* повреждённый черновик — начинаем с чистой формы */ }
+    } catch { setNoStorage(true); }
     setDraftReady(true);
     // Только при открытии экрана.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storageKey]);
+  // Менялась только одна вкладка — ничего в открытой форме не подменяем.
+  // Сравниваем версию при записи и перед отправкой, даже если событие storage ещё не пришло.
+  function currentVersion() {
+    try {
+      if (generation.current !== draftGeneration(localStorage)) {
+        setConflict("removed"); return false;
+      }
+      const raw = localStorage.getItem(storageKey);
+      if (raw !== rawDraft.current) {
+        const other = raw ? restoreCloseDraft(localStorage, storageKey) : null;
+        setAlternate(other);
+        setConflict(other ? "edited" : "removed");
+        return false;
+      }
+    } catch { setNoStorage(true); }
+    return true;
+  }
   useEffect(() => {
-    if (!draftReady) return;
+    const sync = (event: StorageEvent) => {
+      if (event.key === null || event.key === storageKey || event.key === "glow-draft-generation") currentVersion();
+    };
+    window.addEventListener("storage", sync);
+    window.addEventListener("pageshow", currentVersion);
+    return () => {
+      window.removeEventListener("storage", sync);
+      window.removeEventListener("pageshow", currentVersion);
+    };
+  }, [storageKey]);
+  function keepLocal() {
+    try {
+      const raw = localStorage.getItem(storageKey);
+      if (!raw || generation.current !== draftGeneration(localStorage)) {
+        setConflict("removed"); return;
+      }
+      rawDraft.current = raw;
+      if (JSON.stringify(restoreCloseDraft(localStorage, storageKey)) !== JSON.stringify(alternate)) {
+        setAlternate(restoreCloseDraft(localStorage, storageKey));
+        return;
+      }
+      setAlternate(null);
+      setConflict(null);
+      setRevision(value => value + 1);
+    } catch { setNoStorage(true); }
+  }
+  useEffect(() => {
+    if (!draftReady || conflict || !currentVersion()) return;
     const d: CloseDraft = { quantityVersion: 2, serviceName, amounts, batch, quantity, method, nextWindow, useAdvance, agreement, notes, from: range.from, to: range.to, freeOk };
     const touched = serviceName !== initialService || amounts.price !== initialPrice || amounts.discount || amounts.received
       || batch !== initialBatch || quantity !== initialQuantity || nextWindow
@@ -123,10 +175,14 @@ export function FinishForm({ save, cabinetId, appointmentId, requestKey, service
     try {
       if (touched) saveCloseDraft(localStorage, storageKey, d, generation.current);
       else if (generation.current === draftGeneration(localStorage)) localStorage.removeItem(storageKey);
-    } catch { /* закрытый режим */ }
-  }, [draftReady, storageKey, serviceName, amounts, batch, quantity, method, nextWindow, useAdvance, agreement, notes, range, freeOk, initialService, initialPrice, initialBatch, initialQuantity]);
+      rawDraft.current = localStorage.getItem(storageKey);
+      setNoStorage(false);
+    } catch { setNoStorage(true); }
+  }, [draftReady, storageKey, conflict, revision, serviceName, amounts, batch, quantity, method, nextWindow, useAdvance, agreement, notes, range, freeOk, initialService, initialPrice, initialBatch, initialQuantity]);
   function resetDraft() {
-    try { if (generation.current === draftGeneration(localStorage)) localStorage.removeItem(storageKey); } catch { /* закрытый режим */ }
+    if (conflict || !currentVersion()) return;
+    try { localStorage.removeItem(storageKey); rawDraft.current = null; } catch { setNoStorage(true); }
+    setInputVersion(v => v + 1);
     setServiceName(initialService); setAmounts({ price: initialPrice, discount: "", received: "" });
     setBatch(initialBatch); setQuantity(initialQuantity); setNextWindow("");
     setUseAdvance(false); setAgreement(""); setNotes(""); setRange({ from: "", to: "" }); setFreeOk(false); setRestored(false);
@@ -135,6 +191,7 @@ export function FinishForm({ save, cabinetId, appointmentId, requestKey, service
   }
   function applyPreset(preset: VisitPreset) {
     if (preset.service !== undefined) setServiceName(preset.service);
+    if (preset.service !== undefined || preset.price !== undefined) { setOverOk(false); setFreeOk(false); }
     const price = preset.price;
     if (price !== undefined) setAmounts(current => ({ ...current, price }));
     if (preset.batch !== undefined) setBatch(preset.batch);
@@ -150,11 +207,14 @@ export function FinishForm({ save, cabinetId, appointmentId, requestKey, service
   const received = number(amounts.received);
   // Учёт всегда гасит долг авансом (баланс клиента — платежи минус начисления), поэтому форма показывает то же самое:
   // из аванса уходит остаток к оплате в пределах аванса (находка T1 № 1 — переключатель обещал другой долг).
-  const suggested = Math.min(available, Math.max(due - received, 0));
-  const fromAdvance = suggested;
-  const rest = due - fromAdvance - received;
-  const update = (key: keyof typeof amounts) => (event: React.ChangeEvent<HTMLInputElement>) =>
-    setAmounts(current => ({ ...current, [key]: event.target.value }));
+  const debt = number(debtValue);
+  const { fromAdvance, debtAfter, advanceAfter } = visitSummary(available, debt, due, received);
+  const update = (key: keyof typeof amounts) => (event: React.ChangeEvent<HTMLInputElement>) => {
+    const value = event.target.value;
+    setOverOk(false);
+    if (key === "price") setFreeOk(false);
+    setAmounts(current => ({ ...current, [key]: value }));
+  };
   const chosen = batches.find(item => item.id === batch);
   const unavailableBatch = Boolean(batch && !chosen);
   const left = chosen ? Math.max(0, Math.floor(Number(chosen.quantity))) : 0;
@@ -171,29 +231,49 @@ export function FinishForm({ save, cabinetId, appointmentId, requestKey, service
   const free = amounts.price.trim() !== "" && amounts.price.replace(/\s/g, "") !== "" && Number(amounts.price.replace(/\s/g, "")) === 0;
   const editor = { service: serviceName, discount: amounts.discount, batch, quantity, apply: applyPreset };
   return <Section title="Закрытие приёма" id="finish" icon="clipboard" className={`close-card ${layout.editor}`}>
-      <MutationForm save={save} submit="Завершить" feedback="visit" disabled={photoPhase !== "idle" || unavailableBatch} variant="primary" icon="check" dock
-        before={<div className="close-total" aria-live="polite">
+      <MutationForm save={save} submit="Завершить" feedback="visit" canSubmit={currentVersion} disabled={!draftReady || !!conflict || photoPhase !== "idle" || unavailableBatch} variant="primary" icon="check" dock
+        before={<div className="close-total" data-prior-debt={debt > 0 || undefined} aria-live="polite">
           <div className="close-total-main">
-            <span>{rest > 0 ? (hasPayment ? "Останется долг" : "К оплате") : rest < 0 ? "Переплата уйдёт в аванс" : "Останется аванса"}</span>
-            <b className={rest > 0 ? (hasPayment ? "is-debt" : undefined) : "is-advance"}>
-              {rest === 0 ? sum(Math.max(available - fromAdvance, 0)) : sum(Math.abs(rest))}
+            <span>{!amounts.price.trim() ? "Укажите цену" : discountWrong ? "Проверьте скидку"
+              : debtAfter ? (debt || hasPayment ? "Останется долг" : "К оплате")
+              : advanceAfter ? "Останется аванса" : "Долг после приёма"}</span>
+            <b className={debtAfter && (debt || hasPayment) ? "is-debt" : advanceAfter ? "is-advance" : undefined}>
+              {!amounts.price.trim() || discountWrong ? "—" : sum(debtAfter || advanceAfter)}
             </b>
           </div>
           {/* Строка поясняет итог только когда в нём есть аванс или оплата; иначе «К оплате» повторяло бы ту же сумму (критик F). */}
-          {(fromAdvance > 0 || received > 0) && <small className="close-total-line">К оплате {sum(due)}{fromAdvance > 0 && ` · из аванса ${sum(fromAdvance)}`}{received > 0 && ` · получено ${sum(received)}`}</small>}
+          {(debt > 0 || fromAdvance > 0 || received > 0) && <small className="close-total-line">{debt > 0 && `Долг ${sum(debt)} · `}Услуга {sum(due)}{fromAdvance > 0 && ` · из аванса ${sum(fromAdvance)}`}{received > 0 && ` · получено ${sum(received)}`}</small>}
           {/* Разбивка, как в книге: видна на ноутбуке в правой колонке. */}
           <dl className="close-ledger">
-            <div><dt><Term name="advance">Аванс</Term> до приёма</dt><dd>{sum(available)}</dd></div>
+            {debt > 0 ? <div><dt>Долг до приёма</dt><dd>{sum(debt)}</dd></div>
+              : <div><dt><Term name="advance">Аванс</Term> до приёма</dt><dd>{sum(available)}</dd></div>}
             <div><dt>К оплате за процедуру</dt><dd>{sum(due)}</dd></div>
-            <div><dt>Списать из аванса</dt><dd>{fromAdvance ? "−" + sum(fromAdvance) : sum(0)}</dd></div>
+            {fromAdvance > 0 && <div><dt>Из аванса</dt><dd>−{sum(fromAdvance)}</dd></div>}
+            <div><dt>Получено сейчас</dt><dd>{sum(received)}</dd></div>
           </dl>
+          {conflict && <div className="draft-conflict" role="alert">
+            {conflict === "edited" ? <>
+              <b>В другой вкладке изменили приём</b>
+              {alternate?.amounts.received !== amounts.received
+                ? <span>Получено в другой вкладке — {sum(number(alternate?.amounts.received ?? ""))}, здесь — {sum(received)}.</span>
+                : <span>Выберите, какие данные оставить в черновике.</span>}
+              <div>
+                <button className="btn btn-sm" type="button" disabled={photoPhase !== "idle"} onClick={() => window.location.reload()}>Загрузить изменения</button>
+                <button className="btn btn-sm btn-ghost" type="button" onClick={keepLocal}>Оставить мои</button>
+              </div>
+            </> : <>
+              <b>Черновик удалён или приём уже завершён</b>
+              <button className="btn btn-sm" type="button" disabled={photoPhase !== "idle"} onClick={() => window.location.reload()}>Проверить приём</button>
+            </>}
+          </div>}
+          {noStorage && !conflict && <p className="note" role="status">Не удалось записать черновик на устройстве. Оставьте вкладку открытой до завершения приёма.</p>}
           {unavailableBatch && <ActionLink href="#visit-batch" size="sm" variant="quiet">Проверить партию</ActionLink>}
           {photoPhase === "uploading" && <p className="note">Фото ещё загружается — кнопка станет доступна после загрузки.</p>}
           {photoPhase === "retry" && <ActionLink href="#photo-upload-recovery" size="sm" variant="quiet">Завершить загрузку фото</ActionLink>}
         </div>}>
         <div className={layout.tools}><VisitEditorContext.Provider value={editor}>{sideTools}</VisitEditorContext.Provider></div>
         <input type="hidden" name="key" value={requestKey} />
-        {restored && <p className="draft-note" role="status"><Icon name="refresh" />Вернули несохранённые данные этого приёма.
+        {restored && !conflict && <p className="draft-note" role="status"><Icon name="refresh" />Вернули несохранённые данные этого приёма.
           <button type="button" className="link-btn" onClick={resetDraft}>Начать заново</button></p>}
 
         <div className="close-main">
@@ -218,10 +298,10 @@ export function FinishForm({ save, cabinetId, appointmentId, requestKey, service
           {needsCustomPrice && <p className="field-hint field-warn" role="status"><Icon name="warn" />Услуга не из прайса — укажите цену</p>}
           <Disclosure summary="Изменить услугу или цену" icon="edit" quiet open={editOpen}>
             <div className="svc-card">
-              <Input label="Услуга" name="service" value={serviceName} onChange={event => { setServiceName(event.target.value); setQuantity(defaultQuantity(event.target.value, batch)); }} maxLength={160} required />
+              <Input label="Услуга" name="service" value={serviceName} onChange={event => { setOverOk(false); setFreeOk(false); setServiceName(event.target.value); setQuantity(defaultQuantity(event.target.value, batch)); }} maxLength={160} required />
               <Row>
-                <MoneyInput label="Цена, сум" name="price" required value={amounts.price} onChange={update("price")} />
-                <MoneyInput label="Скидка, сум" name="discount" value={amounts.discount} onChange={update("discount")} placeholder="0"
+                <MoneyInput key={`price-${inputVersion}`} label="Цена, сум" name="price" required value={amounts.price} onChange={update("price")} />
+                <MoneyInput key={`discount-${inputVersion}`} label="Скидка, сум" name="discount" value={amounts.discount} onChange={update("discount")} placeholder="0"
                   aria-invalid={discountWrong || undefined} />
               </Row>
               <VisitEditorContext.Provider value={editor}>{discountField}</VisitEditorContext.Provider>
@@ -284,19 +364,20 @@ export function FinishForm({ save, cabinetId, appointmentId, requestKey, service
 
         <div className="form-group">
           <h3>Оплата</h3>
-          {available > 0 ? <p className="advance-line"><Icon name="advance" />
+          {debt > 0 ? <p className="advance-line" data-debt=""><Icon name="debt" /><span>Долг до приёма <b>{sum(debt)}</b>. Учтён в итоге.</span>
+          </p> : available > 0 ? <p className="advance-line"><Icon name="advance" />
             <span>{fromAdvance > 0 ? <>Из аванса спишется <b>{sum(fromAdvance)}</b> · {advance} → {sum(available - fromAdvance)}</> : <>Аванс {advance}. Для этой процедуры он не используется.</>}</span></p>
             : <p className="field-hint">Аванса у клиента нет.</p>}
           <input type="hidden" name="advance" value={fromAdvance ? String(fromAdvance) : ""} />
           <Row>
-            <MoneyInput label="Получено сейчас, сум" name="received" value={amounts.received} onChange={update("received")} placeholder="0" />
+            <MoneyInput key={inputVersion} label="Получено сейчас, сум" name="received" value={amounts.received} onChange={update("received")} placeholder="0" />
             <PaymentMethod value={method} onChange={setMethod} />
           </Row>
           {/* Переплата крупнее цены и больше миллиона — частая опечатка (лишний ноль, T3-04): просим подтвердить. */}
           {received - due >= 1_000_000 && received > 2 * due && <div className="refund-warn" role="alert">
-            <p><Icon name="info" /><span><b>Получено на {sum(received - due)} больше цены.</b> Излишек уйдёт клиенту в аванс. Проверьте, нет ли лишнего нуля.</span></p>
+            <p><Icon name="info" /><span><b>Получено на {sum(received - due)} больше цены.</b> {debt ? "Сначала погасится долг, остаток перейдёт в аванс." : "Излишек уйдёт клиенту в аванс."} Проверьте сумму.</span></p>
             <label className="check-row"><input type="checkbox" name="confirmOver" required checked={overOk} onChange={event => setOverOk(event.target.checked)} />
-              Да, излишек — в аванс</label>
+              {debt ? "Да, сумма верна" : "Да, излишек — в аванс"}</label>
           </div>}
           {due - fromAdvance > 0 && received === 0 && <div className="quick">
             <button type="button" className="chip" onClick={() => setAmounts(current => ({ ...current, received: String(due - fromAdvance) }))}>

@@ -136,7 +136,10 @@ export function StockWorkspace({ data: source, initial, form }: { data: StockOve
   const history = useStockDetail<StockMove[]>(source, view === "moves" && source.moves === null, "/api/stock/movements");
   const movements = source.moves ?? history.value;
   const shownViews = canMoves ? views : views.filter(item => item.id !== "moves");
-  const [seg, setSeg] = useState<Segment>(() => segments.find(s => s.id === initial.seg)?.id ?? "all");
+  const [selection, setSeg] = useState<Segment>(() => segments.find(s => s.id === initial.seg)?.id ?? "all");
+  // «Сроки» показывает только партии с остатком. Предыдущий фильтр не должен
+  // давать пустую выдачу или два равнозначных переключателя.
+  const seg = view === "expiry" && (selection === "used" || selection === "stock") ? "all" : selection;
   const [q, setQ] = useState(initial.q ?? "");
   const [open, setOpen] = useState<string | null>(initial.open ?? null);
   const [wide, setWide] = useState(false);
@@ -216,8 +219,18 @@ export function StockWorkspace({ data: source, initial, form }: { data: StockOve
     return () => { media.removeEventListener("change", sync); window.removeEventListener("hashchange", hash); document.removeEventListener("click", click); window.removeEventListener("keydown", keys); };
   }, []);
 
+  const batchIndex = useMemo(() => {
+    const grouped = new Map<string, StockBatch[]>();
+    const bySeries = new Map<string, StockBatch>();
+    for (const b of data.batches) {
+      const list = grouped.get(b.productId);
+      if (list) list.push(b); else grouped.set(b.productId, [b]);
+      bySeries.set(b.productId + ":" + b.series, b);
+    }
+    return { grouped, bySeries };
+  }, [data.batches]);
   const products = useMemo<ProductView[]>(() => data.products.map(p => {
-    const batches = data.batches.filter(b => b.productId === p.id);
+    const batches = batchIndex.grouped.get(p.id) ?? [];
     const live = batches.filter(b => b.quantity > 0).sort((a, b) => a.expiry.localeCompare(b.expiry));
     // Прогноз — только при истории: не меньше трёх приёмов за 90 дней и первый расход не позже, чем 14 дней назад (T3-11).
     const history = p.uses90 >= 3 && p.firstUsed !== null && p.firstUsed <= addDays(today, -14);
@@ -227,23 +240,31 @@ export function StockWorkspace({ data: source, initial, form }: { data: StockOve
     const soonLive = live.filter(b => { const left = until(today, b); return left >= 0 && left <= SOON_DAYS; }).length;
     const status: ProductView["status"] = p.quantity <= 0 ? "out" : expiredLive ? "expired" : daysLeft !== null && daysLeft < LOW_DAYS ? "low" : soonLive ? "soon" : "ok";
     return { ...p, batches, live, daysLeft, nearest: live[0] ?? null, expiredLive, soonLive, status };
-  }).sort((a, b) => (a.quantity <= 0 ? 1 : 0) - (b.quantity <= 0 ? 1 : 0) || a.name.localeCompare(b.name, "ru")), [data, today]);
+  }).sort((a, b) => (a.quantity <= 0 ? 1 : 0) - (b.quantity <= 0 ? 1 : 0) || a.name.localeCompare(b.name, "ru")), [data, today, batchIndex]);
   const productOf = useMemo(() => new Map(products.map(p => [p.id, p])), [products]);
 
   const matches = (text: string) => !query || nameMatches(text, query) || text.toLowerCase().includes(query.toLowerCase());
   const batchMatches = (b: StockBatch) => matches(b.name) || matches(b.series) || b.trace.some(t => matches(t.client));
   const foundProducts = products.filter(p => matches(p.name) || p.batches.some(batchMatches));
-  const foundBatches = data.batches.filter(batchMatches);
-  const counts = Object.fromEntries(segments.map(s => [s.id, view === "products"
+  const foundBatches = data.batches.filter(b => (view !== "expiry" || b.quantity > 0) && batchMatches(b));
+  const foundMoves = view === "moves" ? (movements ?? []).filter(m =>
+    matches(m.name) || matches(m.series) || (m.client && matches(m.client))) : [];
+  const moveMatches = (m: StockMove, id: Segment) => {
+    if (id === "all") return true;
+    const batch = batchIndex.bySeries.get(m.productId + ":" + m.series);
+    return !!batch && batchSegment(today, productOf.get(m.productId), batch, id);
+  };
+  const visibleSegments = view === "expiry" ? segments.filter(s => s.id !== "stock" && s.id !== "used") : segments;
+  const counts = Object.fromEntries(visibleSegments.map(s => [s.id, view === "products"
     ? foundProducts.filter(p => productSegment(p, s.id)).length
+    : view === "moves" ? foundMoves.filter(m => moveMatches(m, s.id)).length
     : foundBatches.filter(b => batchSegment(today, productOf.get(b.productId), b, s.id)).length])) as Record<Segment, number>;
   const shownProducts = foundProducts.filter(p => productSegment(p, seg));
   const shownBatches = foundBatches.filter(b => batchSegment(today, productOf.get(b.productId), b, seg));
-  const shownIds = new Set(shownBatches.map(b => b.id));
-  const shownMoves = (movements ?? []).filter(m => (matches(m.name) || matches(m.series) || (m.client && matches(m.client)))
-    && (seg === "all" || data.batches.some(b => shownIds.has(b.id) && b.productId === m.productId && b.series === m.series)));
+  const shownMoves = foundMoves.filter(m => moveMatches(m, seg));
+  const loadingCounts = (view === "moves" && !movements) || !!(query && hasLongTrace && !trace.value && view !== "moves");
 
-  // Просроченные партии — не запас: в «Остатке на складе» их нет, они названы отдельно (T3-06).
+  // Просроченные партии показываем отдельно, не включая в стоимость доступного запаса.
   const expiredValue = data.batches.filter(b => b.quantity > 0 && until(today, b) < 0).reduce((all, b) => all + b.value, 0);
   const total = products.reduce((all, p) => all + p.value, 0) - expiredValue;
   const liveBatches = data.batches.filter(b => b.quantity > 0);
@@ -252,15 +273,16 @@ export function StockWorkspace({ data: source, initial, form }: { data: StockOve
   const expired = liveBatches.filter(b => until(today, b) < 0);
   const tiles: { id: string; label: string; value: string; money?: number; note: string; seg?: Segment; tone?: "warn" | "bad" }[] = [
     { id: "value", label: "Остаток на складе", value: "", money: total, note: `${productsText(products.filter(p => p.quantity > 0).length)} · ${batchesText(liveBatches.length)}${expiredValue ? ` · без просрочки на ${sum(expiredValue)}` : ""}` },
-    { id: "low", label: "Заканчивается", value: String(low), note: low ? "хватит меньше чем на 30 дней" : "запаса хватает", seg: "low", tone: low ? "warn" : undefined },
-    { id: "soon", label: "Срок скоро", value: String(soon.length), note: expired.length ? `и ${expired.length} просрочено` : soon.length ? `на ${sum(soon.reduce((a, b) => a + b.value, 0))}` : "до 90 дней — нет",
+    { id: "low", label: "Заканчивается", value: String(low), note: low ? "хватит меньше чем на 30 дней" : "по расходу за 90 дней", seg: "low", tone: low ? "warn" : undefined },
+    { id: "soon", label: "Срок скоро", value: String(soon.length), note: expired.length ? `и ${expired.length} просрочено` : soon.length ? `на ${sum(soon.reduce((a, b) => a + b.value, 0))}` : "нет партий до 90 дней",
       seg: expired.length && !soon.length ? "expired" : "soon", tone: expired.length ? "bad" : soon.length ? "warn" : undefined },
     { id: "spent", label: "Расход за 30 дней", value: "", money: data.spent30, note: data.spentBefore30 ? `до этого ${sum(data.spentBefore30)}` : "по себестоимости" },
   ];
 
   const openProduct = open ? productOf.get(open) ?? null : null;
   const side = wide && view !== "moves";
-  const reset = () => { setQ(""); setSeg("all"); };
+  const resultCount = view === "products" ? shownProducts.length : view === "moves" ? shownMoves.length : shownBatches.length;
+  const reset = () => { setOpen(null); setQ(""); setSeg("all"); };
   const peek = openProduct && <ProductPeek p={openProduct} today={today} onClose={() => setOpen(null)} bare={!wide} requestTrace={() => setTraceRequested(true)} traceFailed={trace.value === null} retryTrace={trace.retry} />;
 
   if (!data.batches.length) return <div className="cl-root st-root">
@@ -271,10 +293,7 @@ export function StockWorkspace({ data: source, initial, form }: { data: StockOve
   </div>;
 
   const receiveSheet = <Sheet open={receiving} onClose={closeReceive} title="Поступление препарата">
-    <div className="st-receive">
-      <p className="muted small">Новая партия или докупка той же серии. Приход не правится — ошибку исправляет обратная запись.</p>
-      {form}
-    </div>
+    {form}
   </Sheet>;
 
   return <div className="cl-root st-root">
@@ -287,7 +306,7 @@ export function StockWorkspace({ data: source, initial, form }: { data: StockOve
         </>;
         return <div role="listitem" key={tile.id} className="cl-pulse-cell" data-testid={`stock-tile-${tile.id}`}>
           {tile.seg ? <button type="button" className="cl-pulse-tile is-action" aria-pressed={seg === tile.seg}
-            onClick={() => setSeg(seg === tile.seg ? "all" : tile.seg!)}>{body}</button>
+            onClick={() => { setOpen(null); setSeg(seg === tile.seg ? "all" : tile.seg!); }}>{body}</button>
             : <div className="cl-pulse-tile">{body}</div>}
         </div>;
       })}
@@ -296,29 +315,37 @@ export function StockWorkspace({ data: source, initial, form }: { data: StockOve
     <div className="cl-toolbar st-toolbar">
       <div className="search cl-search">
         <Icon name="search" />
-        <input ref={search} type="search" value={q} onChange={event => setQ(event.target.value)}
+        <input ref={search} type="search" value={q} onChange={event => { setOpen(null); setQ(event.target.value); }}
           placeholder="Препарат, серия или клиент" aria-label="Поиск по препаратам" autoComplete="off" enterKeyHint="search" />
         <kbd className="cl-kbd" aria-hidden="true">/</kbd>
       </div>
-      <div className="cl-views" role="group" aria-label="Вид склада">
-        {shownViews.map(item => <button key={item.id} type="button" className="cl-view" aria-pressed={view === item.id}
-          onClick={() => setView(item.id)} title={item.label}><Icon name={item.icon} /><span>{item.label}</span></button>)}
-      </div>
+      <form method="get" action="/cabinet/stock" className="cl-views" role="group" aria-label="Вид склада">
+        {shownViews.map(item => <button key={item.id} type="submit" name="view" value={item.id} className="cl-view" aria-pressed={view === item.id}
+          onClick={event => {
+            event.preventDefault();
+            if (item.id === "expiry" && (selection === "stock" || selection === "used")) setSeg("all");
+            if (item.id !== view) setOpen(null);
+            setView(item.id);
+          }} title={item.label}><Icon name={item.icon} /><span>{item.label}</span></button>)}
+        {seg !== "all" && <input type="hidden" name="seg" value={seg} />}
+        {q && <input type="hidden" name="q" value={q} />}
+        {open && <input type="hidden" name="open" value={open} />}
+      </form>
     </div>
 
     <div className="cl-segments" role="group" aria-label="Сегменты склада">
-      {segments.map(s => (s.id === "all" || counts[s.id] > 0 || seg === s.id) && <button key={s.id} type="button" className="chip"
-        aria-pressed={seg === s.id} data-seg={s.id} onClick={() => setSeg(s.id)}>
-        {s.label} <span className="count">{counts[s.id]}</span>
+      {visibleSegments.map(s => (s.id === "all" || counts[s.id] > 0 || seg === s.id) && <button key={s.id} type="button" className="chip"
+        aria-pressed={seg === s.id} data-seg={s.id} onClick={() => { setOpen(null); setSeg(s.id); }}>
+        {s.id === "all" && view === "expiry" ? "С остатком" : s.id === "all" && view === "moves" ? "Операции" : s.label} <span className="count">{loadingCounts ? "…" : counts[s.id]}</span>
       </button>)}
     </div>
 
     {(segmentHints[seg] || query) && <div className="cl-context">
       {segmentHints[seg] && <p className="cl-hint"><Icon name="info" />{segmentHints[seg]}</p>}
       {query && <div className="cl-active">
-        <span>{view === "products" ? productsText(shownProducts.length) : view === "moves" ? operationsText(shownMoves.length) : batchesText(shownBatches.length)}</span>
-        <button type="button" className="cl-pill" onClick={() => setQ("")}>«{query}»<Icon name="close" /></button>
-        <button type="button" className="cl-reset" onClick={reset}>Сбросить всё</button>
+        <span>{loadingCounts ? "…" : view === "products" ? productsText(shownProducts.length) : view === "moves" ? operationsText(shownMoves.length) : batchesText(shownBatches.length)}</span>
+        <button type="button" className="cl-pill" aria-label="Очистить поиск" onClick={() => { setOpen(null); setQ(""); }}><span>«{query}»</span><Icon name="close" /></button>
+        {(resultCount > 0 || loadingCounts) && seg !== "all" && <button type="button" className="cl-reset" onClick={reset}>Сбросить всё</button>}
       </div>}
     </div>}
 
@@ -327,10 +354,10 @@ export function StockWorkspace({ data: source, initial, form }: { data: StockOve
         {view === "moves" && !movements
           ? history.value === null ? <p role="alert">Не удалось загрузить движения. <button className="btn btn-sm" onClick={history.retry}>Повторить</button></p>
             : <p role="status">Загружаем движения…</p>
-          : query && hasLongTrace && !trace.value ? trace.value === null
+          : view !== "moves" && query && hasLongTrace && !trace.value ? trace.value === null
             ? <p role="alert">Не удалось загрузить историю партий. <button className="btn btn-sm" onClick={trace.retry}>Повторить</button></p>
             : <p role="status">Ищем по истории партий…</p>
-          : (view === "products" ? shownProducts.length : view === "moves" ? shownMoves.length : shownBatches.length) === 0
+          : resultCount === 0
           ? <Empty icon="search" title="Ничего не нашли." action={<button type="button" className="btn btn-sm" onClick={reset}>Сбросить отбор</button>}>
               Проверьте написание или выберите другой сегмент.</Empty>
           : view === "products" ? <ProductCards products={shownProducts} today={today} open={open} onOpen={setOpen} />
@@ -402,7 +429,7 @@ function BatchTable({ batches, today, open, onOpen }: { batches: StockBatch[]; t
     return sort.desc ? -by : by;
   });
   const head = (key: SortKey, label: string, num?: boolean) => <th data-num={num || undefined} aria-sort={sort.key === key ? (sort.desc ? "descending" : "ascending") : undefined}>
-    <button type="button" onClick={() => setSort(s => ({ key, desc: s.key === key ? !s.desc : false }))}>{label}{sort.key === key && <Icon name={sort.desc ? "sort-up" : "sort-down"} />}</button>
+    <button type="button" onClick={() => setSort(s => ({ key, desc: s.key === key ? !s.desc : false }))}>{label}{sort.key === key && <Icon name={sort.desc ? "sort-down" : "sort-up"} />}</button>
   </th>;
   return <>
     <div className="cl-table-wrap st-table-wrap">
@@ -414,7 +441,7 @@ function BatchTable({ batches, today, open, onOpen }: { batches: StockBatch[]; t
             <th scope="row" className="cl-td-name"><button type="button" className="st-row-link" onClick={() => onOpen(b.productId)}>
               <span className="cl-name">{b.name}</span><small>Партия {series(b.series)}</small></button></th>
             <td><span className={left < 0 && b.quantity > 0 ? "st-bad" : left <= SOON_DAYS && b.quantity > 0 ? "st-warn" : undefined}>{dateShort(b.expiry)}</span>
-              {b.quantity > 0 && <small>{left < 0 ? "срок истёк" : `через ${daysText(left)}`}</small>}</td>
+              {b.quantity > 0 && <small>{left < 0 ? "срок истёк" : left === 0 ? "сегодня" : `через ${daysText(left)}`}</small>}</td>
             <td data-num=""><b>{qty(b.quantity)}</b> <span className="cl-muted">из {qty(b.received)}</span><Meter value={b.quantity} max={b.received} /></td>
             <td data-num="">{b.value ? sum(b.value) : <span className="cl-muted">—</span>}<small>по {sum(b.cost)}</small></td>
             <td data-num="">{b.traceCount ? visitsText(b.traceCount) : <span className="cl-muted">—</span>}</td>
@@ -441,7 +468,7 @@ function BatchRow({ b, today, onOpen }: { b: StockBatch; today: string; onOpen: 
     </span>
     <span className="lrow-end st-batch-end">
       <b className="num">{qty(b.quantity)} <small>из {qty(b.received)}</small></b>
-      {b.quantity > 0 && (left < 0 ? <Tag tone="bad">Срок истёк</Tag> : left <= SOON_DAYS ? <Tag tone="warn">{daysText(left)}</Tag> : <small className="cl-muted">{b.value ? sum(b.value) : ""}</small>)}
+      {b.quantity > 0 && (left < 0 ? <Tag tone="bad">Срок истёк</Tag> : left <= SOON_DAYS ? <Tag tone="warn">{left === 0 ? "сегодня" : daysText(left)}</Tag> : <small className="cl-muted">{b.value ? sum(b.value) : ""}</small>)}
     </span>
   </button>;
 }

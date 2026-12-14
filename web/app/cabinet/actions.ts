@@ -10,6 +10,14 @@ import { bookingTimes, insertAppointment } from "../../lib/book-appointment";
 
 import { cabinet, validDay, dateWindow, dayField, field, formId, InputError, mutate, serviceByName, timeField, type FormState } from "../../lib/practice";
 
+function clientPhone(data: FormData) {
+  const phone = field(data, "phone", 64);
+  if (phone && (!/^[+\d\s()\-]+$/.test(phone) || !/^\d{5,15}$/.test(phone.replace(/\D/g, "")))) {
+    throw new InputError("Проверьте телефон. Нужно от 5 до 15 цифр. Допустимы «+», пробелы, скобки и дефисы.");
+  }
+  return phone;
+}
+
 export async function quickAppointment(_: FormState, data: FormData) {
   return mutate(async sql => {
     const existingId = formId(data, "clientId", false);
@@ -24,7 +32,10 @@ export async function quickAppointment(_: FormState, data: FormData) {
     const key = formId(data, "bookingKey", false);
     if (!key) throw new InputError("Форма записи устарела. Откройте её ещё раз.");
     const duration = field(data, "durationMinutes", 16);
-    const hash = createHash("sha256").update(JSON.stringify([existingId, name, serviceName, day, time, duration])).digest("hex");
+    const phone = existingId ? "" : clientPhone(data);
+    const request = [existingId, name, serviceName, day, time, duration];
+    if (phone) request.push(phone.replace(/\D/g, ""));
+    const hash = createHash("sha256").update(JSON.stringify(request)).digest("hex");
     const receipt = (id: string) => `/cabinet?day=${day}&booked=${id}`;
     const [previous] = await sql<{ id: string; booking_request_hash: string }[]>`
       select id, booking_request_hash from glow.appointments where booking_request_key = ${key}`;
@@ -39,13 +50,11 @@ export async function quickAppointment(_: FormState, data: FormData) {
     // Тот же человек дважды — частая ошибка (находка T3-09): новый клиент с таким же именем — только с подтверждением.
     if (!clientId && data.get("confirmNew") !== "on") {
       const archive = await can("growthTools", sql);
-      const [same] = await sql`select 1 from glow.clients where lower(btrim(name)) = lower(btrim(${name}))
+      const [same] = await sql`select 1 from glow.clients where lower(btrim(regexp_replace(name, '[[:space:]]+', ' ', 'g'))) = lower(${name.replace(/\s+/g, " ")})
         ${archive ? sql`and archived_at is null` : sql``} limit 1`;
       if (same) throw new InputError("Клиент с таким именем уже есть. Выберите его из списка или отметьте, что это другой человек.");
     }
     if (!clientId) {
-      const phone = field(data, "phone", 32);
-      if (phone && !/^[+0-9\s()\-]{5,}$/.test(phone)) throw new InputError("Телефон — только цифры, «+», пробелы, скобки и дефисы.");
       const [created] = await sql<{ id: string }[]>`insert into glow.clients (name, phone) values (${name}, ${phone}) returning id`;
       clientId = created.id;
     }
@@ -61,11 +70,7 @@ export async function quickAppointment(_: FormState, data: FormData) {
 export async function saveClient(clientId: string | null, _: FormState, data: FormData) {
   return mutate(async sql => {
     const name = field(data, "name", 160, true);
-    const phone = field(data, "phone", 64);
-    // Телефон — цифры, «+», пробелы, скобки и дефисы, от 5 до 15 цифр (находка T3-15: «abc 12» принимался).
-    if (phone && (!/^[+\d\s()\-]+$/.test(phone) || phone.replace(/\D/g, "").length < 5 || phone.replace(/\D/g, "").length > 15)) {
-      throw new InputError("Телефон — только цифры, «+», пробелы и дефисы, например +998 90 123-45-67.");
-    }
+    const phone = clientPhone(data);
     const source = field(data, "source", 160);
     const contraindications = field(data, "contraindications");
     const notes = field(data, "notes");
@@ -83,18 +88,22 @@ export async function saveClient(clientId: string | null, _: FormState, data: Fo
   });
 }
 
-export async function reschedule(id: string, _: FormState, data: FormData) {
+export async function reschedule(id: string, originalDay: string, originalTime: string, _: FormState, data: FormData) {
   return mutate(async sql => {
     const day = dayField(data, "day");
     const time = timeField(data, "time");
     const [before] = await sql<{ client_id: string; service_id: string | null; day: string; time: string }[]>`
       select client_id, service_id, scheduled_on::text as day, to_char(scheduled_at, 'HH24:MI') as time from glow.appointments where id = ${id}`;
     if (!before) throw new InputError("Запись не найдена.");
+    if (originalDay !== before.day || originalTime !== before.time) {
+      if (before.day === day && before.time === time) return `/cabinet?day=${day}`;
+      throw new InputError(`Запись уже перенесли на ${before.day.split("-").reverse().join(".")} в ${before.time}. Обновите страницу перед новым переносом.`);
+    }
     const details = data.get("durationMinutes") ? await readBookingDetails(sql, data, { day: day!, time, serviceId: before.service_id }) : null;
     const duration = details?.durationMinutes;
     const [updated] = await sql`update glow.appointments a set scheduled_on = ${day}, scheduled_at = ${time}
       ${duration ? sql`, duration_minutes = ${duration}` : sql``}
-      where a.id = ${id} and not exists (select from glow.visits where appointment_id = a.id) returning id`;
+      where a.id = ${id} and a.status = 'booked' and not exists (select from glow.visits where appointment_id = a.id) returning id`;
     if (!updated) throw new InputError("Можно перенести только незавершённую запись.");
     // След переноса в истории клиента (находка T1 № 7): заметка «было → стало».
     if (before.day !== day || before.time !== time) {

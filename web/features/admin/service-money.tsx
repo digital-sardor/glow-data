@@ -16,6 +16,7 @@ export function ServiceMoney({ billing, overview }: { billing: Billing; overview
   }
   const expenses = totals.get(month) || 0;
   const { mrr_sum: recurring, income_sum: income } = overview.metrics;
+  const result = income - expenses;
   const active = billing.subscriptions.filter(row => row.status === "active" && row.price_sum && row.period_months).length;
   const average = active ? recurring / active : 0;
   const breakEven = expenses === 0 ? 0 : average ? Math.ceil(expenses / average) : null;
@@ -31,7 +32,8 @@ export function ServiceMoney({ billing, overview }: { billing: Billing; overview
   return <>
     <Section title="Деньги сервиса" icon="finance" description="За текущий месяц, по дате поступления или расхода">
       <KpiStrip label="Финансовый результат" items={[
-        { label: "Кассовая прибыль", value: money(income - expenses) },
+        { label: result < 0 ? "Кассовый убыток" : "Кассовая прибыль",
+          value: <span data-result={result > 0 ? "gain" : result < 0 ? "loss" : "flat"}>{money(result)}</span> },
         { label: "Расходы", value: money(expenses) },
         { label: "Отток за месяц", value: churn.base ? Math.round(100 * churn.cancelled / churn.base) + "%" : "—",
           note: churn.cancelled + " отмен из " + churn.base + " ранее оплативших" },
@@ -42,11 +44,11 @@ export function ServiceMoney({ billing, overview }: { billing: Billing; overview
         <LineChart labels={months.map(row => monthName(row.month))} unit="млн сум" partialLast height={200}
           caption="Прибыль и расходы за полгода"
           series={[
-            { label: "Прибыль", color: "var(--s1)", values: months.map(row => row.income_sum - row.expenses) },
-            { label: "Расходы", color: "var(--s3)", values: months.map(row => row.expenses) },
+            { label: "Прибыль", color: "var(--income)", values: months.map(row => row.income_sum - row.expenses) },
+            { label: "Расходы", color: "var(--s2)", values: months.map(row => row.expenses) },
           ]} /> :
         <ul className="list">{months.map(row => <ListRow key={row.month} title={monthName(row.month)}
-          sub={"Расходы " + money(row.expenses)} end={money(row.income_sum - row.expenses)} />)}</ul>}
+          sub={"Расходы " + money(row.expenses)} end={<span data-result={row.income_sum > row.expenses ? "gain" : row.income_sum < row.expenses ? "loss" : "flat"}>{money(row.income_sum - row.expenses)}</span>} />)}</ul>}
       <div className="adm-cols adm-cols-even">
         <div className="stack-sm">
           <h3>Окупаемость</h3>

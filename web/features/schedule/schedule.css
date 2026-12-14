@@ -24,9 +24,14 @@
 
 /* Узкий календарь использует поля карточки; семь ячеек сохраняют ширину касания. */
 @container page (max-width: 440px) {
-  /* F: было −20 px при полях карточки 18 px — сетка вылезала за рамку; −16 px и зазор 1,5 px держат ячейку от 44 px внутри карточки. */
-  .schedule-views .ml { margin-inline: -16px; }
-  .schedule-views .ml-head, .schedule-views .ml-grid { gap: 1.5px; }
+  html body .schedule-views .card.schedule-month {
+    padding-inline: 0;
+    padding-block: 0;
+    border: none;
+    box-shadow: none;
+  }
+  .schedule-month .ml-day { border: none; box-shadow: inset 0 0 0 1px var(--line); }
+  .schedule-month .ml-day:is([data-selected], [data-today]) { box-shadow: inset 0 0 0 1.5px var(--accent); }
 }
 
 /* Недельные интервалы остаются пропорциональными времени с запасом на перенос имени. */
@@ -53,4 +58,79 @@
 @container slot (max-width: 96px) or (max-height: 84px) {
   /* На тесной карточке подпись доступна чтению с экрана и в самой записи. */
   .schedule-views .wk-slot .wk-item-main small { position: absolute; clip-path: inset(50%); opacity: 0; }
+}
+
+/* В месяце число записей и занятость по рабочим часам могут отличаться. */
+.schedule-key, .schedule-key span, .schedule-note {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+  font-weight: 500;
+}
+.schedule-key { flex-wrap: wrap; gap: 7px 18px; }
+.schedule-key i, .schedule-month .ml-count::before {
+  content: "";
+  display: inline-block;
+  height: 6px;
+  width: 6px;
+  border-radius: 50%;
+  background: var(--s1);
+}
+.schedule-key .schedule-extra i, .schedule-month [data-outside-hours] .ml-count::before { background: var(--warn); }
+.schedule-key .schedule-load i { width: 16px; height: 4px; border-radius: 3px; background: var(--s1); }
+.schedule-note { margin: 0; }
+.schedule-note svg { width: 16px; height: 16px; flex: none; color: var(--warn); }
+.schedule-month .ml-day { align-content: stretch; border-radius: var(--r-sm); }
+.schedule-month .ml-day[data-off] { background: var(--surface-2); }
+.schedule-month .ml-day[data-selected] { border-color: var(--accent); background: var(--accent-soft); }
+.schedule-month .ml-day > .ml-link {
+  display: grid;
+  grid-template: auto 1fr auto / minmax(0,1fr) auto;
+  gap: 5px;
+  align-items: center;
+  min-block-size: 68px;
+  transition: background-color var(--d-fast) var(--e-out);
+}
+.schedule-month .ml-day b { font-weight: 580; justify-self: start; }
+.schedule-month .ml-day[data-today] b { color: var(--accent-ink); font-weight: 700; }
+.schedule-month .ml-bar { grid-column: 1 / -1; grid-row: 3; }
+.schedule-month .ml-bar i { background: var(--s1); }
+.schedule-month .ml-count {
+  display: inline-flex;
+  align-items: center;
+  justify-self: end;
+  gap: 5px;
+  font-weight: 580;
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+  line-height: 1.25;
+}
+.schedule-month [data-outside-hours] .ml-count,
+.schedule-week .wk-day[data-outside-hours] .wk-day-sum { color: var(--warn); }
+@container page (max-width: 620px) {
+  .schedule-month .ml-day > .ml-link { grid-template-columns: minmax(0, 1fr); gap: 3px; padding: 6px 5px; min-block-size: 62px; }
+  .schedule-month .ml-day b, .schedule-month .ml-count { justify-self: center; }
+  .schedule-month .ml-count { font-size: var(--t-xs); gap: 3px; }
+  .schedule-month .ml-count::before { width: 5px; height: 5px; }
+  .schedule-month .ml-day { border-radius: 7px; }
+  .schedule-month .ml-bar { height: 3px; }
+  .schedule-key { font-size: var(--t-xs); gap: 6px 14px; }
+  .schedule-views .schedule-month .ml { margin-inline: 0; }
+  .schedule-month .ml-grid, .schedule-month .ml-head { gap: 3px; }
+}
+@container page (max-width: 340px) {
+  .schedule-month .ml-grid, .schedule-month .ml-head { gap: 2px; }
+}
+@container wk (min-width: 760px) {
+  .schedule-week .wk-col, .schedule-week .wk-day[data-off]::after { background: var(--surface-2); }
+  .schedule-week .wk-slot .wk-item[data-state="done"] { background: var(--surface-3); }
+  .schedule-week .wk-slot .wk-item-time b, .schedule-week .wk-slot .wk-item-time small { font-size: var(--t-xs); font-weight: 520; }
+  .schedule-week .wk-slot .wk-item-main b { font-weight: 620; }
+  .schedule-week .wk-day-head { padding: 6px 8px; }
+  .schedule-week .wk-day-sum { font-weight: 500; }
+}
+@container slot (max-width: 96px) {
+  .schedule-week .wk-item-time small { display: none; }
 }

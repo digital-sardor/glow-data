@@ -11,6 +11,7 @@ try {
   const context = await mobileContext(browser);
   const page = await context.newPage();
   page.setDefaultTimeout(12000);
+  const activate = locator => page.viewportSize().width < 768 ? locator.tap() : locator.click();
   const failures = [];
   page.on("pageerror", error => failures.push(error.message));
   const secondContext = await mobileContext(browser);
@@ -24,17 +25,17 @@ try {
   await checkMobile(page, "01-today-440");
 
   const started = performance.now();
-  await booking.tap();
+  await activate(booking);
   const appointmentUrl = `/cabinet/appointments/${ids.appointment}`;
   const previous = page.getByRole("region", { name: "Прошлый визит" });
   await previous.getByText(/Препарат курса · Партия A · 1\s?шприц/).waitFor();
-  await previous.getByRole("link", { name: "Фото после · Учебный кадр", exact: true }).tap();
+  await activate(previous.getByRole("link", { name: "Фото после · Учебный кадр", exact: true }));
   // На экране приёма теперь есть миниатюры фото, поэтому сначала ждём сам переход.
   await page.waitForURL(url => url.pathname.endsWith(ids.previousPhoto)).catch(() => {});
   await page.waitForFunction(() => document.querySelector("img")?.naturalWidth === 360);
   assert.ok(new URL(page.url()).pathname.endsWith(ids.previousPhoto), "Прошлое фото открывается вторым касанием");
   await checkMobile(page, "02-previous-photo-440");
-  await page.getByRole("button", { name: "Закрыть просмотр" }).tap();
+  await activate(page.getByRole("button", { name: "Закрыть просмотр" }));
   await page.waitForURL("**" + appointmentUrl);
 
   const capturing = page.getByRole("region", { name: "Фото текущего приёма" });
@@ -67,14 +68,14 @@ try {
   await receipt.getByTestId("finished-step").filter({ hasText: "Шаг 3 · Сделано" }).waitFor();
   await receipt.getByRole("link", { name: "Фото до", exact: true }).waitFor();
   await checkMobile(page, "04-closed-440");
-  await receipt.getByRole("link", { name: "План клиента", exact: true }).tap();
+  await activate(receipt.getByRole("link", { name: "План клиента", exact: true }));
   const plan = page.getByRole("region", { name: "План процедур" });
   await plan.getByText(/Процедура курса · Согласовано/).waitFor();
   assert.equal(await plan.getByText(/Процедура курса · Сделано/).count(), 3);
-  await page.getByRole("tab", { name: "Расчёты" }).tap();
+  await activate(page.getByRole("tab", { name: "Расчёты" }));
   await checkAmounts(page, { cash: 4000000, revenue: 3000000, costs: 1300000, "after-costs": 1700000, "client-advance": 1000000 });
   await checkMobile(page, "05-client-plan-440");
-  await page.getByRole("link", { name: "Сегодня", exact: true }).tap();
+  await activate(page.getByRole("link", { name: "Сегодня", exact: true }));
   const followup = page.getByRole("region", { name: "Договорённости" }).locator("li.agree")
     .filter({ hasText: "Дилноза" }).filter({ hasText: "Процедура курса" });
   await followup.waitFor();
@@ -108,9 +109,9 @@ try {
   await logout(page);
   await authenticate(page, stranger, false);
 
-  await page.getByRole("link", { name: "Клиенты", exact: true }).tap();
+  await activate(page.getByRole("link", { name: "Клиенты", exact: true }));
   await page.getByText("Пока никого.", { exact: true }).waitFor();
-  await page.getByRole("link", { name: "Финансы", exact: true }).tap();
+  await activate(page.getByRole("link", { name: "Финансы", exact: true }));
   // Пустой кабинет (Чистовик, V-012): одно пустое состояние вместо нулевых плиток — и ни одной суммы первого кабинета.
   await page.getByText("Цифры появятся после первого приёма", { exact: true }).waitFor();
   for (const id of ["receipts", "refunds", "cash", "revenue", "costs", "period-advance", "period-debt"])
@@ -125,7 +126,7 @@ try {
     `/cabinet/finances?client=${ids.client}`,
   ]) assert.equal((await context.request.get(path, { maxRedirects: 0 })).status(), 404, "Чужая запись недоступна");
   assert.deepEqual(failures, []);
-  console.log(`PASS: Дилноза, шаги 1–5 за ${seconds.toFixed(2)} с на 440 px, закрытие ${closeSeconds.toFixed(2)} с. Второй кабинет изолирован. Двойное завершение не задвоило строки.`);
+  console.log(`PASS: Дилноза, шаги 1–5 за ${seconds.toFixed(2)} с на ${page.viewportSize().width} px, закрытие ${closeSeconds.toFixed(2)} с. Второй кабинет изолирован. Двойное завершение не задвоило строки.`);
 } finally {
   await browser.close();
   await removeCabinetPhotos(owner.email);

@@ -70,25 +70,63 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
   /** Шире на ноутбуке: окно выбора периода с двумя месяцами. */ wide?: boolean }) {
   const panel = useRef<HTMLDivElement>(null);
   const opener = useRef<Element | null>(null);
-  const drag = useRef<{ y: number; t: number; dy: number } | null>(null);
+  const drag = useRef<{ id: number; y: number; t: number; dy: number } | null>(null);
+  const closeTimer = useRef<number | null>(null);
   const [leaving, setLeaving] = useState(false);
   const headingId = useId();
 
   const close = useCallback(() => {
+    if (closeTimer.current !== null) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { onClose(); return; }
     setLeaving(true);
-    window.setTimeout(() => { setLeaving(false); onClose(); }, 200);
+    closeTimer.current = window.setTimeout(() => {
+      closeTimer.current = null;
+      setLeaving(false);
+      onClose();
+    }, 200);
   }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
+    setLeaving(false);
     opener.current = document.activeElement;
     // Фокус — на выбранный пункт списка или на сам лист: поле ввода не открывает клавиатуру само.
     // Т3-18: в листе «Новое…» курсор сразу в первом поле, как в листах iOS. A-017 (без автофокуса на касании) отклонено.
     (panel.current?.querySelector<HTMLElement>("[data-autofocus], [role='option'][aria-selected='true'], [role='gridcell'] [tabindex='0']") ?? panel.current)?.focus({ preventScroll: true });
+    // На телефоне клавиатура может уменьшить только видимую часть окна.
+    // Не меняем масштаб и не вмешиваемся в увеличение жестом.
+    const viewport = window.visualViewport;
+    const layer = panel.current?.parentElement;
+    let frame = 0;
+    function fitViewport() {
+      if (!viewport || !layer) return;
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        if (Math.abs(viewport.scale - 1) > 0.01 || viewport.height >= window.innerHeight - 1) {
+          layer.style.removeProperty("--visible-height");
+          layer.style.removeProperty("--visible-top");
+          return;
+        }
+        layer.style.setProperty("--visible-height", viewport.height + "px");
+        layer.style.setProperty("--visible-top", viewport.offsetTop + "px");
+        const input = document.activeElement;
+        if (input instanceof HTMLElement && layer.contains(input) && input.matches("input,textarea,select")) {
+          input.scrollIntoView({ block: "nearest", inline: "nearest" });
+        }
+      });
+    }
+    fitViewport();
+    viewport?.addEventListener("resize", fitViewport);
+    viewport?.addEventListener("scroll", fitViewport);
     const scroll = document.documentElement.style.overflow;
     document.documentElement.style.overflow = "hidden";
     return () => {
+      if (closeTimer.current !== null) window.clearTimeout(closeTimer.current);
+      closeTimer.current = null;
+      drag.current = null;
+      viewport?.removeEventListener("resize", fitViewport);
+      viewport?.removeEventListener("scroll", fitViewport);
+      cancelAnimationFrame(frame);
       document.documentElement.style.overflow = scroll;
       (opener.current as HTMLElement | null)?.focus?.({ preventScroll: true });
     };
@@ -97,42 +135,50 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
   if (!open || typeof document === "undefined") return null;
 
   function keys(event: KeyboardEvent) {
-    if (event.key === "Escape") { event.stopPropagation(); close(); }
+    if (event.defaultPrevented || event.nativeEvent.isComposing) return;
+    if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); close(); }
     if (event.key === "Tab" && panel.current) {
       // Фокус не уходит из листа, пока он открыт.
-      const items = [...panel.current.querySelectorAll<HTMLElement>("button:not(:disabled), input:not(:disabled), select:not(:disabled), [tabindex='0']")];
-      const [first, last] = [items[0], items.at(-1)];
-      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
-      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
+      const items = [...panel.current.querySelectorAll<HTMLElement>(
+        "a[href],button,input:not([type=hidden]),select,textarea,summary,[contenteditable=true],[tabindex]"
+      )].filter(item => item.tabIndex >= 0 && !item.matches(":disabled") && !item.closest("[inert]") &&
+        item.getClientRects().length && getComputedStyle(item).visibility === "visible");
+      const first = items[0], last = items.at(-1);
+      if (!first || !last) { event.preventDefault(); panel.current.focus(); return; }
+      if (document.activeElement === panel.current || (event.shiftKey ? document.activeElement === first : document.activeElement === last)) {
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+      }
     }
   }
   // Тянется пальцем за шапку: вниз — свободно, вверх — с сопротивлением; закрытие после 35 % высоты или быстрого рывка.
   function down(event: PointerEvent) {
-    if (event.pointerType === "mouse") return;
-    drag.current = { y: event.clientY, t: performance.now(), dy: 0 };
+    if (event.pointerType === "mouse" || !event.isPrimary || drag.current || leaving ||
+        (event.target as Element).closest("button,a,input")) return;
+    drag.current = { id: event.pointerId, y: event.clientY, t: performance.now(), dy: 0 };
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
   }
   function move(event: PointerEvent) {
-    if (!drag.current || !panel.current) return;
+    if (drag.current?.id !== event.pointerId || !panel.current) return;
     const dy = event.clientY - drag.current.y;
     drag.current.dy = dy;
     panel.current.style.transition = "none";
     panel.current.style.transform = `translateY(${dy > 0 ? dy : dy * 0.2}px)`;
   }
-  function up() {
-    if (!drag.current || !panel.current) return;
+  function up(event: PointerEvent) {
+    if (drag.current?.id !== event.pointerId || !panel.current) return;
     const { dy, t } = drag.current;
     drag.current = null;
     const speed = dy / Math.max(1, performance.now() - t);
     panel.current.style.transition = "";
     panel.current.style.transform = "";
-    if (dy > panel.current.offsetHeight * 0.35 || speed > 0.5) close();
+    if (event.type === "pointerup" && (dy > panel.current.offsetHeight * 0.35 || (dy > 16 && speed > 0.5))) close();
   }
 
   return createPortal(<div className={cx("sheet-layer", leaving && "is-leaving")} onKeyDown={keys}>
     <button type="button" className="sheet-backdrop" aria-label="Закрыть" tabIndex={-1} onClick={close} data-close />
     <div ref={panel} className={cx("sheet", wide && "sheet-wide")} role="dialog" aria-modal="true" aria-labelledby={headingId} tabIndex={-1}>
-      <div className="sheet-head" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+      <div className="sheet-head" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onLostPointerCapture={up}>
         <span className="sheet-grip" aria-hidden="true" />
         <h2 id={headingId}>{title}</h2>
         <button type="button" className="icon-btn" aria-label="Закрыть" onClick={close} data-close><Icon name="close" /></button>
@@ -205,7 +251,7 @@ export function Select({ children, face, wrap, className, onChange, onKeyDown, o
       if ([" ", "Enter", "ArrowDown", "ArrowUp", "F4"].includes(key)) { event.preventDefault(); open(); }
       return;
     }
-    if (key === "Escape" || key === "Tab") { if (key === "Escape") event.preventDefault(); setMode(null); return; }
+    if (key === "Escape" || key === "Tab") { if (key === "Escape") { event.preventDefault(); event.stopPropagation(); } setMode(null); return; }
     event.preventDefault();
     if (key === "ArrowDown") setActive(index => step(index, 1));
     else if (key === "ArrowUp") setActive(index => step(index, -1));
@@ -221,7 +267,10 @@ export function Select({ children, face, wrap, className, onChange, onKeyDown, o
     }
   }
 
-  const label = select.current?.labels?.[0]?.textContent || props["aria-label"] || "Выбор";
+  const caption = select.current?.labels?.[0];
+  // Вложенный select содержит все варианты, они не должны попадать в заголовок листа.
+  const label = props["aria-label"] || (caption && Array.from(caption.childNodes)
+    .filter(node => !node.contains(select.current)).map(node => node.textContent).join(" ").trim()) || "Выбор";
   const list = (sheet: boolean) => <ul className={sheet ? "select-list" : "select-menu-list"} role="listbox" id={listId} aria-label={label}>
     {choices.map((item, index) => <li key={item.value} role="option" data-index={index} aria-selected={item.value === current}
       aria-disabled={item.disabled || undefined} className={cx(index === active && "is-active")}

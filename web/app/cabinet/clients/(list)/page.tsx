@@ -33,7 +33,7 @@ async function ClientsPage({ searchParams }: { searchParams: Promise<Record<stri
     : "База пока пустая";
   return <div className="page">
     <Reveal />
-    <PageHeader title="Клиенты" subtitle={subtitle}
+    <PageHeader title="Клиенты" subtitle={data.clients.length ? <span className="clients-summary">{subtitle}</span> : subtitle}
       actions={<>{data.archive && <ActionLink href="/cabinet/growth/archive" size="sm" variant="quiet">Архив</ActionLink>}
         <ActionLink href="#new-client" className={styles.create} variant="primary" size="sm" icon="plus" aria-label="Новый клиент" title="Новый клиент"><span>Новый клиент</span></ActionLink><ProfileButton place="head" search={false} /></>} />
     {await loadSlot({ name: "clients", context: { date: data.clock.day } })}

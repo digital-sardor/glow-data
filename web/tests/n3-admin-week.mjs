@@ -7,7 +7,7 @@ await isolatedPanel(async (fixture) => {
   const base = new URL(await fixture.start());
   await withAdminBrowser(
     async ({ context, report }) => {
-      const ctx = await context(1440);
+      const ctx = await context(Number(process.env.TEST_DESKTOP_WIDTH || 1440));
       let p = await ctx.newPage();
       async function visit(path) {
         // Обычный переход идёт через меню. Прямую ссылку открываем отдельно,
@@ -32,7 +32,9 @@ await isolatedPanel(async (fixture) => {
       }
       let confirmed = 0;
       let cancelNext = false;
+      let confirmation = "";
       ctx.on("dialog", async (dialog) => {
+        confirmation = dialog.message();
         if (cancelNext) {
           cancelNext = false;
           await dialog.dismiss();
@@ -45,7 +47,11 @@ await isolatedPanel(async (fixture) => {
       await p.getByLabel("Имя лида").fill("Учебный специалист");
       await p.getByLabel("Контакт", { exact: true }).fill("@example_training");
       await p.getByLabel("Источник", { exact: true }).fill("Рекомендация");
+      await p.getByLabel("Дата действия").fill("2031-05-14");
       await save("Добавить лида");
+      const nextLead = form("Добавить лида");
+      assert.equal(await nextLead.getByLabel("Дата действия").inputValue(), "");
+      assert.equal(await nextLead.locator(".date-caption:visible").count(), 0, "после создания старой даты на новой форме нет");
       const [lead] = (await report("sales")).leads;
       await visit("/admin/sales?lead=" + lead.id);
       await p.getByLabel("Стадия", { exact: true }).selectOption("demo");
@@ -73,7 +79,7 @@ await isolatedPanel(async (fixture) => {
       await p.getByRole("dialog").waitFor({ state: "hidden" });
       await p.reload();
       const sets = p.getByRole("group", { name: "Наборы", exact: true });
-      await sets.locator("summary").filter({ hasText: /^Ещё · / }).click();
+      await sets.locator("summary").filter({ hasText: /^Ещё \d+/ }).click();
       await sets.getByRole("button", { name: /Наш показ/ }).click();
       assert.equal(await sets.getByRole("button", { name: /Наш показ/, pressed: true }).count(), 1);
       assert.equal(await p.locator(".dt-table tbody tr").count(), 1);
@@ -88,9 +94,27 @@ await isolatedPanel(async (fixture) => {
       await p.getByLabel("Сумма, сум").fill("180000");
       cancelNext = true;
       await click(form("Записать оплату"), "Записать оплату");
+      assert.ok(confirmation.includes(address), "При подтверждении оплаты виден нужный кабинет");
+      assert.match(confirmation, /180\s*000 сум/);
       assert.equal((await report("payments")).payments.length, 0);
       await save("Записать оплату");
       assert.equal((await report("payments")).payments.length, 1);
+      await form("Записать оплату").getByRole("button", { name: "Внести ещё одну оплату" }).waitFor();
+      await visit("/admin/billing?cabinet=" + cab + "&renew=1");
+      const renewal = form("Оплачено и продлить");
+      assert.ok((await renewal.innerText()).includes(address), "Виден адрес кабинета перед продлением");
+      assert.equal(await renewal.locator('[name="cabinet_id"]').inputValue(), cab);
+      await renewal.getByRole("combobox", { name: "Версия", exact: true }).selectOption("pro");
+      await renewal.getByRole("combobox", { name: "Период продления", exact: true }).selectOption("standard");
+      await renewal.getByLabel("Разовая скидка, %").fill("25");
+      assert.equal(await renewal.getByLabel("Сумма, сум").inputValue(), "135000");
+      assert.ok(await renewal.getByLabel("Промокод").isDisabled());
+      await renewal.locator(".renewal-preview").getByText(/135\s*000 сум/).waitFor();
+      await renewal.locator(".renewal-preview").getByText(/Доступ до/).waitFor();
+      if (process.env.EDGE_SHOTS) await p.locator("#payment").screenshot({ path: process.env.EDGE_SHOTS + "/renewal.png", animations:"disabled" });
+      await renewal.getByRole("combobox", { name: "Версия", exact: true }).selectOption("basic");
+      assert.equal(await renewal.getByRole("combobox", { name: "Период продления", exact: true }).inputValue(), "");
+      await renewal.getByLabel("Оплачено до").waitFor();
       await visit("/admin/cabinets/" + cab);
       await p.getByText("Изменить подписку", { exact: true }).click();
       await p.getByLabel("Версия", { exact: true }).selectOption("pro");
@@ -109,13 +133,13 @@ await isolatedPanel(async (fixture) => {
         await tx`insert into glow.developer_feedback(cabinet_id,id,body) values(${cab},${randomUUID()},'Учебный вопрос об оплате')`;
       });
       await visit("/admin/inbox?cabinet=" + cab);
-      await p.getByText("Ответить и разобрать", { exact: true }).click();
+      assert.equal(await p.locator(".inbox-detail .inbox-content").innerText(), "Учебный вопрос об оплате");
       const reply = form("Сохранить разбор");
       await reply.getByLabel("Статус сообщения").selectOption("resolved");
       await reply.getByLabel("Внутренняя заметка").fill("Ответили");
       await click(reply, "Сохранить разбор");
       await p.getByText("Решённые · 1", { exact: true }).click();
-      await p.getByText("Учебный вопрос об оплате", { exact: true }).filter({ visible: true }).waitFor();
+      await p.locator(".inbox-detail:visible").getByText("Учебный вопрос об оплате", { exact: true }).waitFor();
       const [resolved] = (await report("messages")).inbox;
       assert.equal(resolved.status, "resolved");
       assert.equal(resolved.note, "Ответили");

@@ -11,7 +11,7 @@ import {
   stages,
   inboxStates,
   type Cabinet,
-  cabinetName,
+  cabinetLabels,
   type Journal,
   type Tier,
 } from "./model";
@@ -141,7 +141,8 @@ export async function JournalScreen({ params }: { params: Record<string, string 
   const pageUrl = (page: number) => "/admin/log?" + new URLSearchParams(
     Object.entries({ ...params, kind, page: String(page) }).filter((field): field is [string, string] => typeof field[1] === "string"),
   );
-  const names = new Map(cabs.map((c) => [c.cabinet_id, cabinetName(c)]));
+  const labels = cabinetLabels(cabs);
+  const names = new Map(cabs.map((c) => [c.cabinet_id, labels.label(c)]));
   const size = 40,
     pages = Math.max(1, Math.ceil(events.length / size)),
     page = Math.min(pages, Math.max(1, Number.parseInt(params.page || "1", 10) || 1));

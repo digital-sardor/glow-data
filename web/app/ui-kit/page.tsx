@@ -65,7 +65,7 @@ function Kit({ summary }: { summary: Summary }) {
         <Icon name="vial" label="Флакон" weight="duotone" /><Icon name="tube" label="Туба" weight="duotone" />
       </div>
     </Section>
-    <Section title="Типографика" icon="tag" description="Manrope, цифры табличные.">
+    <Section title="Типографика" icon="tag" description="Manrope во всём интерфейсе. Табличные цифры для сумм и дат.">
       <div className="stack-sm">
         <p style={{ fontSize: "var(--t-h1)", fontWeight: 700, letterSpacing: "-0.04em", lineHeight: 1.1 }}>Закрытие приёма</p>
         <p style={{ fontSize: "var(--t-h3)", fontWeight: 650 }}>Заголовок блока · 17 px</p>

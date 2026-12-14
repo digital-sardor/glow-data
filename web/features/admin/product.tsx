@@ -5,7 +5,7 @@ import { readAdmin } from "./data";
 import { AdminForm } from "./form";
 import { Frame, Hidden, ListRow, Pick, TextBox, Views } from "./parts";
 import { Activation } from "./overview";
-import { cabinetName, cabinetUrl, day, ideaStates, type Cabinet, type Product, type Overview } from "./model";
+import { cabinetLabels, cabinetUrl, day, ideaStates, type Cabinet, type Product, type Overview } from "./model";
 const title = (key: string) => features[key as FeatureKey]?.title || key;
 function Cohorts({ cells }: { cells: Product["cohorts"] }) {
   const weeks = new Map<string, Map<number, Product["cohorts"][number]>>();
@@ -63,6 +63,7 @@ function Cohorts({ cells }: { cells: Product["cohorts"] }) {
 }
 export async function ProductScreen({ params }: { params: { feature?: string; idea?: string; view?: string } }) {
   const [p, ov, cabinets] = await Promise.all([readAdmin<Product>("product"), readAdmin<Overview>("overview"), readAdmin<Cabinet[]>("cabinets")]);
+  const labels = cabinetLabels(cabinets);
   const byId = new Map(cabinets.map(c => [c.cabinet_id, c]));
   const usage = p.usage.filter(row => !params.feature || row.features.includes(params.feature));
   const idea = p.ideas.find(row => row.id === params.idea);
@@ -98,13 +99,13 @@ export async function ProductScreen({ params }: { params: { feature?: string; id
           {!usage.length && <Empty title="Действий за 30 дней нет" />}
           <ul className="list">{usage.slice(0, 8).map(row => {
             const cabinet = byId.get(row.cabinet_id);
-            return <ListRow key={row.cabinet_id} title={cabinet ? cabinetName(cabinet) : "Кабинет"}
+            return <ListRow key={row.cabinet_id} title={cabinet ? labels.label(cabinet) : "Кабинет"}
               href={cabinetUrl(row.cabinet_id)} sub={row.features.map(title).join(" · ")} />;
           })}</ul>
           {usage.length > 8 && <Disclosure quiet summary={"Ещё " + (usage.length - 8)}><ul className="list">
             {usage.slice(8).map(row => {
               const cabinet = byId.get(row.cabinet_id);
-              return <ListRow key={row.cabinet_id} title={cabinet ? cabinetName(cabinet) : "Кабинет"}
+              return <ListRow key={row.cabinet_id} title={cabinet ? labels.label(cabinet) : "Кабинет"}
                 href={cabinetUrl(row.cabinet_id)} sub={row.features.map(title).join(" · ")} />;
             })}
           </ul></Disclosure>}

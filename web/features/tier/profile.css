@@ -18,3 +18,18 @@ button.profile-who {
   cursor: pointer;
 }
 button.profile-who > svg { flex: none; margin-inline-start: auto; color: var(--ink-3); }
+
+/* Короткое рабочее окно. Профиль и кнопки закрытия остаются в поле зрения. */
+@media (min-width: 760px) and (max-height: 760px) {
+  .sheet-layer .sheet:has(.profile-menu) { width: min(740px, 94vw); }
+  .sheet .profile-menu {
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-items: start; gap: 8px 20px;
+  }
+  .profile-menu :is(.profile-who,.profile-rule,.profile-exit) { grid-column: 1 / -1; }
+  .profile-menu .profile-group { min-width: 0; gap: 6px; padding: 4px 4px 10px; }
+  .profile-menu .profile-who { margin: 0; border-bottom: 1px solid var(--line); }
+  .profile-menu .profile-item { min-height: 44px; font-weight: var(--fw-control); }
+  .profile-menu .profile-theme button { padding-inline: 4px; }
+  .profile-menu .profile-group .tier-option { min-height: calc(var(--h-touch) + 6px); }
+}

@@ -1,9 +1,10 @@
-import { ActionLink, Disclosure, Empty, Icon, Input, PageHeader, Section, Tag } from "../../components/ui";
+import { InboxDesk } from "./inbox-desk";
+import { ActionLink, Disclosure, Empty, Icon, Input, PageHeader, Section } from "../../components/ui";
 import { CopyText } from "./copy-text";
 import { AdminForm } from "./form";
 import { Frame, Hidden, Pick, TextBox, Views } from "./parts";
 import { readAdmin } from "./data";
-import { day, inboxStates, cabinetUrl, cabinetName, type Inbox, type Cabinet, type Message } from "./model";
+import { day, inboxStates, cabinetUrl, cabinetLabels, type Inbox, type Cabinet, type Message } from "./model";
 const replies = [
   { label: "Скопировать подтверждение", text: "Спасибо, что написали. Я посмотрю и вернусь с ответом." },
   { label: "Скопировать ответ об исправлении", text: "Исправление готово. Проверьте, пожалуйста, в своём кабинете." },
@@ -11,8 +12,9 @@ const replies = [
 
 export async function InboxScreen({ params }: { params: Record<string, string | undefined> }) {
   const [data, rows] = await Promise.all([readAdmin<Inbox>("messages"), readAdmin<Cabinet[]>("cabinets")]);
-  const names = new Map(rows.map((c) => [c.cabinet_id, cabinetName(c)])),
-    view = params.view || "inbox";
+  const labels = cabinetLabels(rows);
+  const names = new Map(rows.map((c) => [c.cabinet_id, labels.label(c)])),
+    view = params.view === "news" || params.view === "announcement" ? params.view : "inbox";
   const messages = data.inbox.filter((m) => (!params.cabinet || m.cabinet_id === params.cabinet) && (!params.tag || m.tag === params.tag));
   const news = data.news.find((n) => n.id === params.edit);
   const rank = { new: 0, working: 1, resolved: 2 } as Record<string, number>;
@@ -22,7 +24,9 @@ export async function InboxScreen({ params }: { params: Record<string, string | 
     <Frame section="inbox">
       <PageHeader
         title="Сообщения"
-        subtitle={"Новых от косметологов · " + data.inbox.filter((m) => m.status === "new").length}
+        subtitle={view === "inbox"
+          ? `Новых ${messages.filter(m => m.status === "new").length} · В работе ${messages.filter(m => m.status === "working").length}`
+          : view === "news" ? "Новости для кабинетов" : "Сообщение для всех кабинетов"}
         actions={
           view === "news" && (
             <ActionLink href="/admin/inbox?view=news&edit=new" variant="primary" icon="plus">
@@ -105,7 +109,8 @@ export async function InboxScreen({ params }: { params: Record<string, string | 
         <Section
           title="Входящие"
           icon="send"
-          count={messages.length}
+          count={open.length}
+          description={params.cabinet || params.tag ? [params.cabinet && (names.get(params.cabinet) ?? "Кабинет"), params.tag].filter(Boolean).join(" · ") : undefined}
           action={
             (params.cabinet || params.tag) && (
               <ActionLink href="/admin/inbox" size="sm" variant="ghost">
@@ -115,13 +120,13 @@ export async function InboxScreen({ params }: { params: Record<string, string | 
           }
         >
           {messages.length ? (<>
-            <MessageList rows={open} names={names} />
+            {open.length ? <MessageList rows={open} names={names} /> : <p className="small muted">Все обращения разобраны.</p>}
             {done.length > 0 && <Disclosure quiet summary={"Решённые · " + done.length}>
               <MessageList rows={done} names={names} />
             </Disclosure>}
           </>
           ) : (
-            <Empty title="Сообщений пока нет" />
+            <Empty title={params.cabinet || params.tag ? "Нет сообщений по этому фильтру" : "Сообщений пока нет"} />
           )}
         </Section>
       )}
@@ -140,19 +145,9 @@ function MessageList({ rows, names }: { rows: Message[]; names: Map<string, stri
     else groups.set(key, [message]);
   }
   return <>
-    <div className="adm-desktop adm-inbox-desktop">
-      <ul className="list">{rows.map(message => <li key={message.id} className="stack-sm">
-        <div className="lrow">
-          <div className="lrow-main">
-            <b className="lrow-title">{names.get(message.cabinet_id)}</b>
-            <span className="lrow-sub">{day(message.submitted_at)}</span>
-          </div>
-          <Tag tone={message.status === "new" ? "accent" : "neutral"}>{inboxStates[message.status]}</Tag>
-        </div>
-        <p className="admin-text">{message.body}</p>
-        <Disclosure quiet summary="Ответить и разобрать"><MessageReply message={message} /></Disclosure>
-      </li>)}</ul>
-    </div>
+    <InboxDesk items={rows.map(message => ({
+      name: names.get(message.cabinet_id) ?? "Кабинет", message, reply: <MessageReply message={message} />,
+    }))} />
     <ul className="adm-mobile list adm-inbox-mobile">
       {[...groups.values()].map(group => <li key={group[0].id}>
         {group.length === 1 ? <CompactMessage message={group[0]} name={names.get(group[0].cabinet_id)} /> :
@@ -161,8 +156,9 @@ function MessageList({ rows, names }: { rows: Message[]; names: Map<string, stri
               <span className="adm-inbox-preview">
                 <b data-layout-ok="">{group[0].body}</b>
                 <span>Повторов · {group.length}</span>
+                <MessageStatus items={group} />
               </span>
-              <span className="btn btn-secondary">Ответить<Icon name="chevron-down" /></span>
+              <span className="btn btn-secondary">Открыть<Icon name="chevron-down" /></span>
             </summary>
             <div className="disclosure-body">
               {group.map(message => <CompactMessage key={message.id} message={message} name={names.get(message.cabinet_id)} />)}
@@ -173,12 +169,20 @@ function MessageList({ rows, names }: { rows: Message[]; names: Map<string, stri
   </>;
 }
 
+function MessageStatus({ items }: { items: Message[] }) {
+  const counts = new Map<Message["status"], number>();
+  for (const item of items) counts.set(item.status, (counts.get(item.status) ?? 0) + 1);
+  return <span className="adm-inbox-status">{Array.from(counts, ([status, count]) =>
+    <span key={status} data-state={status}>{inboxStates[status]}{counts.size > 1 && ` · ${count}`}</span>)}</span>;
+}
+
 function CompactMessage({ message, name }: { message: Message; name?: string }) {
   return <details className="disclosure disclosure-quiet adm-inbox-item">
     <summary>
       <span className="adm-inbox-preview">
         <b>{name || "Кабинет"}</b>
         <span data-layout-ok="">{message.body}</span>
+        <MessageStatus items={[message]} />
       </span>
       <span className="btn btn-secondary">Ответить</span>
     </summary>
@@ -198,6 +202,7 @@ function MessageReply({ message }: { message: Message }) {
       <Hidden name="cabinet_id" value={message.cabinet_id} />
       <Pick name="status" label="Статус сообщения" value={message.status} values={inboxStates} />
       <Disclosure quiet summary="Шаблоны ответа">
+        <p className="small muted">Скопируйте текст и отправьте его в чате с косметологом. Заметка видна только в панели сервиса.</p>
         {replies.map(reply => <div className="stack-sm" key={reply.label}>
           <p>{reply.text}</p>
           <div><CopyText text={reply.text} label={reply.label} /></div>

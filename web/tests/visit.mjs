@@ -184,11 +184,16 @@ async function checkCloseRecovery(browser) {
       await stale.getByLabel("Получено сейчас, сум").fill("700000");
       await stale.getByLabel("Способ оплаты").selectOption("card");
 
+      const keep = page.getByRole("button", { name: "Оставить мои" });
+      await keep.waitFor();
+      assert.equal(await submit(page).isDisabled(), true);
+      await keep.click();
       await submit(page).click();
       await page.locator("[data-sonner-toast]").getByText(/Получено 500\s*000 сум/).waitFor();
       await page.getByRole("heading", { name: "Приём завершён" }).waitFor();
-      await submit(stale).click();
-      await stale.locator("[data-sonner-toast]").getByText(/Приём уже завершён/).waitFor();
+      await stale.getByRole("button", { name: "Проверить приём" }).waitFor();
+      assert.equal(await submit(stale).isDisabled(), true);
+      await stale.getByRole("button", { name: "Проверить приём" }).click();
       await stale.getByRole("heading", { name: "Приём завершён" }).waitFor();
       const receipt = await stale.getByTestId("received-now").innerText();
       assert.match(receipt, /500\s*000 сум.*перевод/i);

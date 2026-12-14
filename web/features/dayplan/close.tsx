@@ -56,7 +56,7 @@ export async function DayClose({ date }: { date: string }) {
             <li className="close-step">
               {mark(steps[1])}
               <div className="close-step-body">
-                <Disclosure id="day-cash" summary={cash.last ? cashStatus + " · Сверить кассу" : cashStatus}>
+                <Disclosure id="day-cash" summary={cashStatus}>
                   <Stack>
                     <CashMovement cash={cash} />
                     {cash.last && <p>По учёту на момент сверки {money(cash.last.expected)}, при последнем пересчёте {money(cash.last.counted)}.

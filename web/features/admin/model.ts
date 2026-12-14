@@ -195,10 +195,9 @@ export type Journal = {
 };
 
 const zone = "Asia/Tashkent";
-export const today = () =>
-  new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(
-    new Date(),
-  );
+const businessDate = new Intl.DateTimeFormat("sv-SE", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" });
+export const tashkentDay = (iso: string) => iso.length === 10 ? iso : businessDate.format(new Date(iso));
+export const today = () => businessDate.format(new Date());
 export const day = (value?: string | null, short = false) =>
   value
     ? new Date(value).toLocaleDateString("ru-RU", {
@@ -209,7 +208,7 @@ export const day = (value?: string | null, short = false) =>
       })
     : "—";
 export const addDays = (iso: string, count: number) =>
-  new Date(Date.parse(iso.slice(0, 10)) + count * 86400000).toISOString().slice(0, 10);
+  new Date(Date.parse(tashkentDay(iso)) + count * 86400000).toISOString().slice(0, 10);
 export const money = (n: number | null) => (n == null ? "Цена не задана" : (n < 0 ? "−" : "") + Math.abs(n).toLocaleString("ru-RU") + " сум");
 export const bytes = (n: number) =>
   n < 1024
@@ -222,5 +221,25 @@ export const cabinetName = (c: Pick<Cabinet, "cabinet_title"> & Partial<Pick<Cab
   c.cabinet_title || c.owner_name || "Кабинет без названия";
 export const ownerLabel = (c: Pick<Cabinet, "cabinet_title" | "owner_name" | "email">) =>
   cabinetName(c);
+/** Названия повторяются, особенно у новых кабинетов. Подпись строим по
+ * всему справочнику до фильтрации, чтобы она не изменялась при поиске. */
+export function cabinetLabels(rows: Cabinet[]) {
+  const key = (c: Cabinet) => cabinetName(c).trim().replace(/\s+/g, " ").toLowerCase();
+  const frequency = new Map<string, number>();
+  for (const row of rows) frequency.set(key(row), (frequency.get(key(row)) ?? 0) + 1);
+  const duplicate = (c: Cabinet) => (frequency.get(key(c)) ?? 0) > 1;
+  const withEmail = (c: Cabinet) => [...new Set([cabinetName(c), c.email])].filter(Boolean).join(" · ");
+  const label = (c: Cabinet) => duplicate(c) ? withEmail(c) : cabinetName(c);
+  const detail = (c: Cabinet) => duplicate(c) || !c.owner_name || c.owner_name === cabinetName(c) ? c.email : c.owner_name;
+  return { duplicate, withEmail, label, detail };
+}
+
+/** Как в SQL продления — одно прибавление интервала с ограничением последним числом. */
+export function subscriptionEnd(date: string, paidUntil: string | null, months: number) {
+  const [y, m, d] = (paidUntil && paidUntil > date ? paidUntil : date).split("-").map(Number);
+  const last = new Date(Date.UTC(y, m + months, 0)).getUTCDate();
+  return new Date(Date.UTC(y, m - 1 + months, Math.min(d, last))).toISOString().slice(0, 10);
+}
+
 export const expiry = (c: Pick<Cabinet, "status" | "paid_until" | "trial_until">) =>
   c.status === "trial" ? c.trial_until : c.paid_until || c.trial_until;

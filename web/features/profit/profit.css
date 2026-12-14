@@ -48,3 +48,25 @@
 .margin-rows small { color: var(--ink-3); font-size: var(--t-xs, 0.75rem); }
 .margin-rows-name { flex: 1 1 auto; }
 .margin-rows-sum { flex: none; min-width: auto; }
+
+/* Знак результата отделён от состава затрат и от выбора раздела. */
+.profit-breakdown {
+  display: grid; align-items: center; gap: 14px 24px; margin-bottom: 14px;
+  grid-template-columns: minmax(0, 1fr); container: result / inline-size;
+}
+.profit-net { display: grid; gap: 5px; align-content: center; min-width: 0; }
+html .profit-net h3 { font-size: var(--t-ui); font-weight: var(--fw-control); color: var(--ink-2); letter-spacing: normal; }
+.profit-net strong { font-size: clamp(1.375rem, 6cqw, 1.875rem); line-height: 1.25; font-weight: 660; letter-spacing: -.025em; }
+.profit-net p { color: var(--ink-3); font-size: var(--t-xs); max-width: 42ch; }
+.profit-parts { display: grid; gap: 0; margin: 0; }
+.profit-parts div { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 8px; padding: 7px 0; }
+.profit-parts div + div { border-top: 1px solid var(--line-soft); }
+.profit-parts dt { font-size: var(--t-sm); color: var(--ink-3); }
+.profit-parts dd { margin: 0 0 0 auto; text-align: right; font-size: var(--t-ui); font-weight: 590; }
+.profit-parts dd, .profit-net strong { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+#profit { container: profit-card / inline-size; }
+@container profit-card (min-width: 640px) {
+  .profit-breakdown { grid-template-columns: minmax(0,.9fr) minmax(0,1.2fr); }
+  .profit-parts { border-inline-start: 1px solid var(--line); padding-inline-start: 18px; }
+  .profit-net strong { font-size: clamp(1.25rem, 4cqw, 1.725rem); }
+}

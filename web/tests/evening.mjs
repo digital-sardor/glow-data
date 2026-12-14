@@ -49,7 +49,7 @@ try {
   assert.deepEqual(overlap, [], "сообщение не лежит на панели и закреплённой кнопке");
 
   // 1. «Через 2 недели»: окно 14–17 дней в договорённости и в плане.
-  await page.getByRole("link", { name: /Вечерняя вымышленная клиентка/ }).click();
+  await page.locator("#day-bookings").getByRole("link", { name: /Вечерняя вымышленная клиентка/ }).click();
   await page.getByRole("heading", { name: "Закрытие приёма" }).waitFor();
   const hintShown = await page.locator(".once-hint").count();
   assert.ok(hintShown >= 1, "одноразовая подсказка показана в первый раз");
@@ -94,7 +94,7 @@ try {
   const caption = await other.getByTestId("compare-line").innerText();
   assert.match(caption, /отрезки разной длины.*в среднем за день/);
   const deltas = await other.locator(".an-delta").allInnerTexts();
-  assert.ok(deltas.every(text => text.includes("в день") || text.startsWith("нет базы")), `проценты «в день»: ${deltas.join(" | ")}`);
+  assert.ok(deltas.every(text => text.includes("в день") || (/^Было [\d\s]+/.test(text) && !text.includes("%") && !text.includes("раз"))), `проценты «в день»: ${deltas.join(" | ")}`);
   await other.goto("/cabinet/clients");
   await other.getByText("Новые за 30 дней").waitFor();
 

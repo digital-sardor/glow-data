@@ -24,6 +24,12 @@ async function book(page, name, day, time) {
   const closed = appointments.locator(":scope > details:not([open]) > summary");
   if (await closed.count()) await closed.click();
   await row.click();
+  if (day > today) {
+    const future = page.getByRole("region", { name: "Будущая запись" });
+    await future.waitFor();
+    assert.equal(await page.locator("#finish").count(), 0, "у будущей записи форма закрыта до явного действия");
+    await future.getByRole("link", { name: "Открыть приём" }).click();
+  }
   await page.getByRole("region", { name: "Закрытие приёма" }).waitFor();
 }
 
@@ -81,7 +87,12 @@ try {
   // Переплата в 1 000 раз — с подтверждением (T3-04).
   await finish.getByLabel("Получено сейчас, сум").fill("300000000");
   await finish.getByText(/больше цены/).waitFor();
-  await finish.getByLabel("Да, излишек — в аванс").check();
+  const confirmOver = finish.getByLabel("Да, излишек — в аванс");
+  await confirmOver.check();
+  await finish.getByLabel("Получено сейчас, сум").fill("301000000");
+  assert.equal(await confirmOver.isChecked(), false, "после правки переплату подтверждают заново");
+  await finish.getByLabel("Получено сейчас, сум").fill("300000000");
+  await confirmOver.check();
   await page.getByRole("button", { name: "Завершить", exact: true }).click();
   await page.getByRole("region", { name: "Приём завершён" }).waitFor();
   assert.equal(query(`select v.visited_on from glow.visits v join glow.clients c on c.id = v.client_id

@@ -15,9 +15,9 @@ export const daysText = (n: number) => `${n} ${plural(n, "день", "дня", "
 export const clientsText = (n: number) => `${n} ${plural(n, "клиент", "клиента", "клиентов")}`;
 
 /** «950 тыс», «1,2 млн», «2,350 млн» — для строк списка; точная сумма — в карточке. Правило D-037. */
-export const compactSum = (value: number) => compactMoney(Math.abs(value));
+export const compactSum = (value: number) => compactMoney(value);
 /** Средние (чек и т. п.) — сначала до тысяч, чтобы не было «882,039 тыс». */
-export const compactAvg = (value: number) => compactMoney(Math.round(Math.abs(value) / 1_000) * 1_000);
+export const compactAvg = (value: number) => compactMoney(Math.abs(value) < 1000 ? value : Math.sign(value) * Math.round(Math.abs(value) / 1_000) * 1_000);
 export const fullSum = (value: number) => `${fullNumber(value)} сум`;
 
 /** «сегодня», «вчера», «12 дней назад», «3 мес. назад». */

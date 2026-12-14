@@ -44,7 +44,7 @@ export function AuthForm({ creating = false, expired = false, invite = "" }: { c
           {pending && <span className="spinner" aria-hidden="true" />}{creating ? "Создать кабинет" : "Войти"}
         </button>
       </form>
-      <p className="auth-foot"><Link href={creating ? "/login" : "/register"}>{creating ? "Уже есть кабинет? Войти" : "Создать кабинет"}</Link></p>
+      <p className="auth-foot"><Link prefetch={false} href={creating ? "/login" : "/register"}>{creating ? "Уже есть кабинет? Войти" : "Создать кабинет"}</Link></p>
     </div>
   </main>;
 }

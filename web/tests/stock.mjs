@@ -96,7 +96,9 @@ try {
   assert.equal(firstTier("pro"), "pro");
   // Просмотр на телефоне — лист; «Приход этого препарата» подставляет название в форму.
   await product.click();
-  const sheet = page.getByRole("dialog", { name: "Тестовый филлер 1 мл" });
+  const sheet = page.viewportSize().width >= 1100
+    ? page.getByRole("complementary", { name: "Препарат: Тестовый филлер 1 мл" })
+    : page.getByRole("dialog", { name: "Тестовый филлер 1 мл" });
   await sheet.getByText("Ещё никому не вводилась.").waitFor();
   await sheet.getByRole("link", { name: "Приход этого препарата" }).click();
   await page.waitForURL(url => url.searchParams.get("receive") === "Тестовый филлер 1 мл");

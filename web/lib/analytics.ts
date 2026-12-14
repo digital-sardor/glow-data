@@ -4,7 +4,7 @@ import { addDays, length, monthEnd, monthStart, type Range } from "./periods";
 /* «Аналитика» (D-035). Только чтение: все запросы идут внутри cabinet() — общее ограничение кабинетом.
    Определения (их же пересчитывает tests/analytics.mjs по демо-данным):
    - визит — закрытый приём (glow.visits), дата — visited_on, час — время записи, по которой он закрыт;
-   - цена визита — сумма начислений визита (glow.charges с этим visit_id, обратные записи вычитаются);
+   - цена визита — сумма начислений визита (glow.charges с этим visit_id, исправления до конца выбранного отрезка вычитаются);
    - выручка месяца — начисления по дате записи, как в «Финансах»; касса — поступления минус возвраты;
    - новый клиент месяца — его первый визит в кабинете пришёлся на этот месяц;
    - ступени цен — трети цен визитов периода: дешёвые ≤ нижней границы, дорогие > верхней, остальное — средние. */
@@ -89,10 +89,10 @@ async function visitsIn(sql: TransactionSql, range: Range) {
     ), prices as (
       select visit_id, sum(amount_sum) as price,
         (array_agg(service_id order by amount_sum desc) filter (where reversal_of is null))[1] as service
-      from glow.charges k join selected v on v.id=k.visit_id group by visit_id
+      from glow.charges k join selected v on v.id=k.visit_id where k.recorded_on<=${range.to} group by visit_id
     ), costs as (
       select visit_id, sum(-amount_delta_sum) as cost
-      from glow.stock2_movements m join selected v on v.id=m.visit_id group by visit_id
+      from glow.stock2_movements m join selected v on v.id=m.visit_id where m.recorded_on<=${range.to} group by visit_id
     )
     select v.id, v.client_id as client, v.visited_on::text as day, extract(hour from a.scheduled_at)::int as hour,
       coalesce(p.price, 0)::text as price, coalesce(c.cost, 0)::text as cost, coalesce(p.service, a.service_id) as service
@@ -106,26 +106,32 @@ async function visitsIn(sql: TransactionSql, range: Range) {
 
 /** Короткие итоги отрезка — для плиток «Главного» и сравнения. */
 export async function periodTotals(sql: TransactionSql, range: Range) {
-  const [row] = await sql<{ visits: number; clients: number; revenue: string; price: string }[]>`
-    select (select count(*) from glow.visits where visited_on between ${range.from} and ${range.to})::int as visits,
-      (select count(distinct client_id) from glow.visits where visited_on between ${range.from} and ${range.to})::int as clients,
+  const [row] = await sql<{ visits: number; clients: number; client_days: number; revenue: string; price: string }[]>`
+    with selected as materialized (
+      select id,client_id,visited_on from glow.visits where visited_on between ${range.from} and ${range.to}
+    )
+    select count(*)::int as visits, count(distinct client_id)::int as clients,
+      count(distinct (client_id, visited_on))::int as client_days,
       (select coalesce(sum(amount_sum), 0) from glow.charges where recorded_on between ${range.from} and ${range.to})::text as revenue,
-      (select coalesce(sum(c.amount_sum), 0) from glow.charges c join glow.visits v on v.id = c.visit_id
-        where v.visited_on between ${range.from} and ${range.to})::text as price`;
+      (select coalesce(sum(c.amount_sum), 0) from glow.charges c join selected v on v.id = c.visit_id
+        where c.recorded_on<=${range.to})::text as price
+    from selected`;
   const revenue = Number(row.revenue);
-  return { visits: row.visits, clients: row.clients, revenue, check: row.visits ? Math.round(Number(row.price) / row.visits) : null };
+  return { visits: row.visits, clients: row.clients, clientDays: row.client_days, revenue, check: row.visits ? Math.round(Number(row.price) / row.visits) : null };
 }
 
 export async function analyticsFor(sql: TransactionSql, range: Range, today: string) {
+  const byDay = length(range) <= 31;
   const [visits, firsts, money, clients, services, history, upcoming] = await Promise.all([
     visitsIn(sql, range),
     sql<{ client: string; first: string }[]>`select client_id as client, min(visited_on)::text as first from glow.visits group by client_id`,
-    sql<{ month: string; revenue: string; cash: string }[]>`
+    sql<{ period: string; revenue: string; cash: string; entries: number }[]>`
       with r as (
         select recorded_on, amount_sum as revenue, 0::bigint as cash from glow.charges where recorded_on between ${range.from} and ${range.to}
         union all
         select recorded_on, 0, case kind when 'receipt' then amount_sum else -amount_sum end from glow.payments where recorded_on between ${range.from} and ${range.to})
-      select to_char(recorded_on, 'YYYY-MM') as month, sum(revenue)::text as revenue, sum(cash)::text as cash from r group by 1`,
+      select to_char(recorded_on, ${byDay ? "YYYY-MM-DD" : "YYYY-MM"}::text) as period,
+        sum(revenue)::text as revenue, sum(cash)::text as cash, count(*)::int as entries from r group by 1`,
     sql<{ id: string; name: string; source: string }[]>`select id, name, source from glow.clients`,
     sql<{ id: string; name: string }[]>`select id, name from glow.services`,
     sql<{ client: string; days: string[]; visits: number; total: string }[]>`
@@ -152,12 +158,28 @@ export async function analyticsFor(sql: TransactionSql, range: Range, today: str
   // 1. Месяцы.
   const months: string[] = [];
   for (let month = monthStart(range.from); month <= range.to; month = monthStart(month, 1)) months.push(month);
-  const moneyOf = new Map(money.map(row => [row.month, { revenue: Number(row.revenue), cash: Number(row.cash) }]));
+  const moneyOf = new Map<string, { revenue: number; cash: number }>();
+  for (const row of money) {
+    const key = row.period.slice(0,7);
+    const item = moneyOf.get(key) ?? { revenue: 0, cash: 0 };
+    item.revenue += Number(row.revenue);
+    item.cash += Number(row.cash);
+    moneyOf.set(key, item);
+  }
+  const daily = byDay ? dayList(range).map(date => {
+    const own = visits.filter(v => v.day === date);
+    const amounts = money.find(row => row.period === date);
+    const people = new Set(own.map(v => v.client));
+    return { date, clients: people.size, visits: own.length, cash: Number(amounts?.cash ?? 0), revenue: Number(amounts?.revenue ?? 0) };
+  }) : [];
   const monthRows: MonthRow[] = months.map(month => {
     const key = month.slice(0, 7);
     const own = visits.filter(visit => visit.day.startsWith(key));
     const people = new Set(own.map(visit => visit.client));
-    const fresh = [...people].filter(client => firstOf.get(client)?.startsWith(key)).length;
+    const fresh = [...people].filter(client => {
+      const first = firstOf.get(client);
+      return first && first >= range.from && first.startsWith(key);
+    }).length;
     const price = own.reduce((all, visit) => all + visit.price, 0);
     const counts: [number, number, number] = [0, 0, 0];
     if (tiers) for (const visit of own) if (visit.price > 0) counts[tiers.tierOf(visit.price)]++;
@@ -280,6 +302,7 @@ export async function analyticsFor(sql: TransactionSql, range: Range, today: str
 
   return {
     visits: visits.length, clientsSeen: revenueByClient.size,
+    daily, movements: money.reduce((n, row) => n + row.entries, 0),
     months: monthRows, tiers: tierList, bounds: tiers ? { low: tiers.low, high: tiers.high } : null,
     dearest: byCheck[0] ? { ...byCheck[0], services: topServices(byCheck[0].month) } : null,
     cheapest: byCheck.length > 1 ? byCheck[byCheck.length - 1] : null, pricedMonths: priced.length,

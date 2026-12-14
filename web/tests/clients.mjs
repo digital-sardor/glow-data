@@ -209,7 +209,7 @@ try {
   await page.getByRole("button", { name: "Выбрать несколько" }).click();
   await region.getByRole("link", { name: "Севара Вымышленная", exact: true }).click();
   await region.getByRole("link", { name: "Мадина Вымышленная", exact: true }).click();
-  await page.getByRole("region", { name: "Действия с выбранными" }).getByText("2 выбрано").waitFor();
+  await page.getByRole("region", { name: "Действия с выбранными" }).getByText(/^Выбрано 2 из /).waitFor();
   await page.getByRole("region", { name: "Действия с выбранными" }).getByRole("button", { name: "Метка" }).click();
   const tagSheet = page.getByRole("dialog", { name: /Метка для 2 клиентов/ });
   await tagSheet.getByLabel("Метка", { exact: true }).fill("Курс весной");

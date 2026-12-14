@@ -31,7 +31,7 @@ await isolatedPanel(async (fixture) => {
       const note = page.getByRole("form", { name: "Сохранить заметку" });
       await note.getByLabel("Заметка", { exact: true }).fill("Показ в четверг");
       await note.getByLabel("Контакт косметолога").fill("+998 00 000 00 01");
-      await note.getByRole("button").click();
+      await note.getByRole("button", { name: "Сохранить заметку", exact: true }).click();
       await note.getByText("Сохранено", { exact: true }).waitFor();
       const stored = await report("cabinet", user.cabinet_id);
       assert.equal(stored.note, "Показ в четверг");

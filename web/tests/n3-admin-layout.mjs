@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { pathToFileURL } from "node:url";
 import { withAdminBrowser } from "./n3-admin-browser-fixture.mjs";
+import { compactHeights } from "./helpers/layout-heights.mjs";
 import { withTestCabinet } from "./helpers/n2-cabinet.mjs";
 
 export async function checkAdminLayout(check, pathsToCheck) {
@@ -43,6 +44,7 @@ export async function checkAdminLayout(check, pathsToCheck) {
         for (const width of widths) {
           const ctx = await context(width, theme),
             page = await ctx.newPage();
+          if (compactHeights[width]) await page.setViewportSize({width, height: compactHeights[width]});
           for (const path of paths) {
             const res = await page.goto(path, { timeout: 90000, waitUntil: "domcontentloaded" });
             assert.ok(res?.ok(), path);

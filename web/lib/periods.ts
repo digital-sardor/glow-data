@@ -35,7 +35,8 @@ export const MAX_DAYS = 1100;
 const day = (value: string) => new Date(value + "T00:00:00Z");
 const iso = (date: Date) => date.toISOString().slice(0, 10);
 export const validDate = (value: unknown): value is string =>
-  typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value) && iso(day(value)) === value;
+  typeof value === "string" && /^[1-9]\d{3}-\d{2}-\d{2}$/.test(value) &&
+  Number.isFinite(day(value).getTime()) && iso(day(value)) === value;
 export const addDays = (value: string, days: number) => { const date = day(value); date.setUTCDate(date.getUTCDate() + days); return iso(date); };
 export const monthStart = (value: string, offset = 0) => { const date = day(value.slice(0, 7) + "-01"); date.setUTCMonth(date.getUTCMonth() + offset); return iso(date); };
 export const monthEnd = (value: string) => addDays(monthStart(value, 1), -1);
@@ -50,7 +51,9 @@ export function shiftMonths(range: Range, months: number): Range {
     const wanted = start.slice(0, 8) + value.slice(8);
     return validDate(wanted) ? wanted : monthEnd(start);
   };
-  return { from: move(range.from, false), to: move(range.to, true) };
+  // Конец полного месяца сохраняется, но один день не превращается в интервал.
+  const from = move(range.from, false);
+  return { from, to: range.from === range.to ? from : move(range.to, true) };
 }
 
 export function presetRange(key: PresetKey, today: string, first: string): Range {
@@ -70,10 +73,11 @@ export function presetRange(key: PresetKey, today: string, first: string): Range
 
 /** Отрезок сравнения. «Предыдущий период» у календарных периодов — те же дни прошлого месяца, квартала, года, как в Shopify. */
 export function compareRange(state: Pick<PeriodState, "preset" | "from" | "to" | "compare" | "cfrom" | "cto">): Range | null {
+  if (!validDate(state.from) || !validDate(state.to) || state.from > state.to || state.preset === "all") return null;
   const range = { from: state.from, to: state.to };
   switch (state.compare) {
     case null: return null;
-    case "custom": return state.cfrom && state.cto ? { from: state.cfrom, to: state.cto } : null;
+    case "custom": return validDate(state.cfrom) && validDate(state.cto) ? { from: state.cfrom, to: state.cto } : null;
     case "month": return shiftMonths(range, -1);
     case "year": return shiftMonths(range, -12);
     case "prev": {

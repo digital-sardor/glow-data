@@ -13,7 +13,7 @@ import {
   methods,
   money,
   expiry,
-  ownerLabel,
+  cabinetLabels,
   type Cabinet,
   type Billing,
   type Overview,
@@ -30,10 +30,9 @@ export async function BillingScreen({ params }: { params: Record<string, string 
   const date = today(),
     m = ov.metrics,
     week = addDays(date, 7);
-  const names = Object.fromEntries(cabs.map((c) => [c.cabinet_id, ownerLabel(c)]));
-  const choices = Object.fromEntries(
-    cabs.map((c) => [c.cabinet_id, [ownerLabel(c), c.email].filter((s, i, a) => a.indexOf(s) === i).join(" · ")]),
-  );
+  const labels = cabinetLabels(cabs);
+  const choices = Object.fromEntries(cabs.map(c => [c.cabinet_id, labels.withEmail(c)]));
+  const names = Object.fromEntries(cabs.map(c => [c.cabinet_id, labels.label(c)]));
   const renew = b.subscriptions.filter(
     (c) => ["active", "trial"].includes(c.status) && expiry(c) && expiry(c)! >= date && expiry(c)! <= week,
   );
@@ -60,7 +59,7 @@ export async function BillingScreen({ params }: { params: Record<string, string 
         }
         title={names[c.cabinet_id] || c.email}
         sub={c.status === "overdue" && expiry(c)
-          ? "Просрочено " + late(expiry(c)!) + " дн. · с " + day(expiry(c))
+          ? "Просрочено " + late(expiry(c)!) + " дн. · с " + day(addDays(expiry(c)!, 1))
           : "Продлить до " + day(expiry(c))}
         // Вся строка — ссылка на «Оплачено и продлить»; видимая метка-кнопка говорит, что нажатие сделает (круг Q2-1).
         end={<span className="row row-center nb">{money(c.price_sum)}<span className="btn btn-sm" aria-hidden="true">Отметить оплату</span></span>}
@@ -128,9 +127,13 @@ export async function BillingScreen({ params }: { params: Record<string, string 
       {m.unpriced > 0 && (
         <p className="small muted">Без цены в расчёте регулярного дохода и просрочки · {m.unpriced}</p>
       )}
-      {(params.new || params.cabinet) && (
+      {params.cabinet && !renewCabinet ? <Section title="Кабинет недоступен" id="payment" icon="warn">
+        <p>Обновите список и выберите кабинет заново. Оплата не внесена.</p>
+        <ActionLink href="/admin/cabinets">К кабинетам</ActionLink>
+      </Section> : (params.new || params.cabinet) && (
         <Section title="Новая оплата" id="payment" icon="cash">
           <AdminForm
+            key={`${params.cabinet ?? "new"}-${params.renew ?? ""}`}
             op={params.renew && renewCabinet ? "payment_renew" : "payment"}
             label={params.renew && renewCabinet ? "Оплачено и продлить" : "Записать оплату"}
             confirmation="Записать оплату? Исправление возможно обратной записью."
@@ -139,8 +142,8 @@ export async function BillingScreen({ params }: { params: Record<string, string 
             <div className="adm-cols adm-cols-even">
               {params.renew && renewCabinet ? <>
                 <Hidden name="cabinet_id" value={renewCabinet.cabinet_id} />
-                <p>Кабинет · <b>{ownerLabel(renewCabinet)}</b></p>
-                <RenewalFields tier={renewCabinet.assigned_tier} amount={renewCabinet.price_sum} date={date} tariffs={b.tariffs} />
+                <p>Кабинет · <b data-payment-cabinet="" style={{ overflowWrap: "anywhere" }}>{choices[renewCabinet.cabinet_id]}</b></p>
+                <RenewalFields tier={renewCabinet.assigned_tier} paidUntil={renewCabinet.paid_until} amount={renewCabinet.price_sum} date={date} tariffs={b.tariffs} promotions={b.promotions} />
               </> : <>
                 <Pick label="Кабинет" name="cabinet_id" values={{ "": "Выберите кабинет", ...choices }}
                   value={params.cabinet} required />

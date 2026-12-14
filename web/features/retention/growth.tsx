@@ -54,11 +54,15 @@ export async function CareSettings() {
 export async function RetentionResults() {
   const totals = await inCabinet(touchTotals);
   if (!totals?.sent) return null;
-  return <Section title="Что вернули напоминания" icon="bars">
-    <Stack small>
-      <p>Написали {totals.sent} · Ответили {totals.answered} · Записались {totals.booked} · Пришли {totals.attended}</p>
-      <p>Выручка связанных визитов <Money value={totals.revenue} /></p>
-    </Stack>
+  return <Section title="Напоминания" icon="send" className="touch-summary"
+    action={<span className="small muted">За всё время</span>}>
+    <dl>
+      <div><dt>Отправлено</dt><dd>{totals.sent}</dd></div>
+      <div><dt>Ответы</dt><dd>{totals.answered}</dd></div>
+      <div><dt>Записи</dt><dd>{totals.booked}</dd></div>
+      <div><dt>Визиты</dt><dd>{totals.attended}</dd></div>
+      <div><dt>Выручка по этим визитам</dt><dd><Money value={totals.revenue} /></dd></div>
+    </dl>
   </Section>;
 }
 

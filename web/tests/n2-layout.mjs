@@ -16,13 +16,14 @@ import { pathToFileURL } from "node:url";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { authenticate, base, browserForTest } from "./local.mjs";
+import { compactHeights } from "./helpers/layout-heights.mjs";
 import { hasTestCabinetMarker } from "./helpers/test-fixtures.mjs";
 import { withDemoCabinet } from "./helpers/n2-layout-fixture.mjs";
 
 const list = (value, fallback) => (value ? value.split(",").map(item => item.trim()).filter(Boolean) : fallback);
 const WIDTHS = list(process.env.N2_LAYOUT_WIDTHS, ["375", "440", "768", "1440"]).map(Number);
 const THEMES = list(process.env.N2_LAYOUT_THEMES, ["light", "dark"]);
-const HEIGHT = { 375: 812, 390: 844, 440: 956, 768: 1024, 1440: 900 };
+const HEIGHT = { 375: 812, 390: 844, 440: 956, 768: 1024, 1440: 900, ...compactHeights };
 const CABINET_ROUTES = ["/cabinet", "/cabinet/clients", "/cabinet/stock", "/cabinet/finances", "/cabinet/analytics",
   "/cabinet/settings", "/cabinet/settings/services",
   "/cabinet/retention"];

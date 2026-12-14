@@ -26,7 +26,7 @@
 
 /* Ноутбук (круг 3 критиков: «правый блок версии выше списка, низ пустой»): одна колонка. Группы — две колонки строк,
    под ними «Версия кабинета» с вариантами в ряд — по весу ниже групп. Подстраница — во всю ширину страницы. */
-@container page (min-width: 1000px) {
+@container page (min-width: 820px) {
   .menu ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .menu li + li { border-top: 0; }
   .menu li:nth-child(n + 3) { border-top: 1px solid var(--line); }

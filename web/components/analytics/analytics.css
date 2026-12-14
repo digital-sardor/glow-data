@@ -28,7 +28,7 @@
 .an-finding small { display: block; font-weight: 500; color: var(--ink-2); }
 .an-finding[data-few] { background: transparent; border: 1px solid var(--line); color: var(--ink-2); }
 
-.an-switch { display: grid; gap: 10px; min-width: 0; }
+.an-switch { display: grid; gap: var(--s-4); min-width: 0; }
 .an-seg { justify-self: start; }
 .an-table-wrap { overflow-x: auto; }
 .an-table-wrap .tbl { min-width: 100%; }
@@ -80,3 +80,82 @@
 .heat-scale i { width: 56px; height: 8px; border-radius: 4px; background: linear-gradient(90deg, color-mix(in oklab, var(--s1) 4%, var(--surface-3)), var(--s1)); }
 
 @media (prefers-reduced-motion: reduce) { .an-track i { animation: none; } }
+
+/* На широком экране заголовок и выбор представления занимают одну строку. */
+html body .an-block { gap: var(--gap-card); }
+html body .an-block > .card-head { margin-bottom: 0; }
+.an-block .an-seg { display: inline-grid; grid-template-columns: repeat(2,minmax(86px,1fr)); }
+.an-block .an-seg button { min-height: 34px; line-height: 18px; }
+@media (pointer: coarse) {
+  .an-block .an-seg button { min-height: 44px; }
+}
+@container page (min-width: 660px) {
+  .an-block:has(> .card-head + .an-switch) {
+    grid-template-columns: minmax(0,1fr) auto;
+    align-items: start;
+  }
+  .an-block > .card-head:has(+ .an-switch) { grid-column: 1; grid-row: 1; align-self: center; }
+  .an-block > .card-head + .an-switch { display: contents; }
+  .an-block > .card-head + .an-switch > .an-seg { grid-column: 2; grid-row: 1; align-self: center; }
+  .an-block > .an-switch > :not(.an-seg),
+  .an-block > .an-switch ~ * { grid-column: 1 / -1; }
+  .an-pair { gap: var(--s-8); }
+}
+html body .an-finding:not([data-few]) { background: var(--surface-2); color: var(--ink-2); font-weight: 540; }
+html body .an-finding svg { color: var(--accent-ink); }
+html body .an-finding small { color: var(--ink-3); margin-top: 6px; font-size: var(--t-xs); }
+
+
+html body .an-answers { gap: var(--gap-tiles); }
+html body .an-answers .an-answer { padding: 16px; gap: 8px; }
+.an-block:has(> .an-switch .an-table-wrap:not([hidden])) .month-key { display: none; }
+.an-toolbar { display: grid; gap: 12px; min-width: 0; }
+html body .an-answer .an-big { font-weight: 640; letter-spacing: -.025em; line-height: 1.2; }
+html body .an-answer .an-big .fit-money .unit { font-weight: 500; letter-spacing: normal; }
+html body .an-answer .an-delta {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 10px;
+  line-height: 1.4; margin-top: 3px; font-weight: 500; letter-spacing: normal;
+}
+.an-diff { font-weight: 560; color: inherit; }
+.an-answer .an-best-bars { align-self: end; gap: 5px; }
+@container page (min-width: 900px) {
+  .an-toolbar { grid-template-columns: auto minmax(0,1fr); gap: 24px; align-items: center; }
+  html .an-toolbar > .period-bar { justify-content: end; flex-wrap: wrap; gap: 6px 18px; }
+  html .an-toolbar .period-caption { flex: 0 1 auto; text-align: right; }
+  html .an-toolbar .period-trigger-row { order: 2; }
+  html body .an-answers {
+    gap: 0; padding: 24px 0; border: 1px solid var(--line); border-radius: 15px;
+    background: var(--surface); align-items: stretch;
+  }
+  html body .an-answers .an-answer {
+    border: 0; border-radius: 0; padding: 0 24px; gap: 10px; background: transparent;
+  }
+  html body .an-answers .an-answer + .an-answer { border-inline-start: 1px solid var(--line); }
+  html body .an-answer dt { font-size: var(--t-sm); font-weight: 520; color: var(--ink-2); }
+  html body .an-answer dd { gap: 7px; }
+  html body .an-answer .an-big { font-size: 1.5rem; margin: 0; }
+  html body .an-answer p { font-size: var(--t-sm); color: var(--ink-3); }
+  html body .an-answer .an-best-bars { height: 32px; gap: 4px; }
+  html body .an-block { padding: 22px 24px; gap: var(--s-6); }
+  html body .an-block .report-title { font-size: var(--t-ui); font-weight: 570; }
+  html body .an-block .chart-axis text { font-size: 12px; }
+}
+@container page (min-width: 1080px) {
+  html body .an-answers:has(> :nth-child(3):last-child) .an-best dd {
+    grid-template-columns: minmax(0, 1fr) 30%;
+    align-items: center;
+    column-gap: 12px;
+  }
+  html body .an-answers:has(> :nth-child(3):last-child) .an-best .an-best-bars {
+    grid-row: 1 / span 2; grid-column: 2; align-self: center; gap: 3px;
+  }
+}
+
+/* Общие строки названия, легенды и осей. */
+@container page (min-width: 980px) {
+  .an-pair:has(> .chart + .chart) { align-items: stretch; grid-template-rows: auto auto auto; row-gap: 0; }
+  .an-pair > .chart { grid-row: 1 / 4; grid-template-rows: subgrid; row-gap: 0; }
+  .an-pair > .chart > .report-title { grid-row: 1; }
+  .an-pair > .chart > .chart-legend { grid-row: 2; margin-top: 10px; }
+  .an-pair > .chart > .chart-stage { grid-row: 3; margin-top: 10px; }
+}

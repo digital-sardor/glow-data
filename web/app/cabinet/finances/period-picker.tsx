@@ -1,13 +1,14 @@
 "use client";
 
 import { useCan } from "../../../features/tier/client";
+import { PREF } from "../../../lib/prefs";
 import { rememberPref } from "../../../lib/remember-pref";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Icon, Select, Sheet } from "../../../components/ui";
 import {
-  addDays, compareList, compareRange, daysText, length, MAX_DAYS, monthStart, periodHref, presetLabel, presetList, presetRange,
+  addDays, compareList, compareRange, daysText, length, MAX_DAYS, monthStart, shiftMonths, periodHref, presetLabel, presetList, presetRange,
   rangeText, validDate, defaultStep, stepAllowed, type CompareMode, type PeriodState, type PresetKey, type Range,
 } from "../../../lib/periods";
 
@@ -37,11 +38,14 @@ function DayField({ label, aria, value, onValue }: { label: string; aria: string
   useEffect(() => { if (parseDay(text) !== (value ?? "")) setText(toText(value)); }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
   return <label className="pp-field"><span aria-hidden="true">{label}</span>
     <span className="pp-input"><input className="input" inputMode="numeric" autoComplete="off" placeholder="ДД.ММ.ГГГГ" maxLength={10}
-      aria-label={`${aria}, ДД.ММ.ГГГГ`} value={text}
+      aria-label={`${aria}, ДД.ММ.ГГГГ`} aria-invalid={text.length === 10 && !parseDay(text) || undefined} value={text}
       onChange={event => {
         let next = event.target.value.replace(/[^\d.\-/ ]/g, "");
         // Точки ставятся сами: «23112026» → «23.11.2026».
-        if (/^\d{3,8}$/.test(next)) next = [next.slice(0, 2), next.slice(2, 4), next.slice(4)].filter(Boolean).join(".");
+        if (/^(?:\d{3,8}|\d{2}\.\d{3,6})$/.test(next)) {
+          const digits = next.replace(/\./g, "");
+          next = [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join(".");
+        }
         setText(next); onValue(parseDay(next));
       }} /><Icon name="today" className="pp-input-ico" /></span></label>;
 }
@@ -55,12 +59,31 @@ function monthGrid(month: string) {
   return cells;
 }
 
+// Сохраняем только вкладку отчёта. Якоря вроде #profit относятся к её содержимому.
+function reportSection(byClient = false) {
+  const id = document.querySelector('[role="tablist"] [role="tab"][aria-selected="true"]')?.id;
+  if (!id?.startsWith("tab-") || (byClient && id === "tab-planning")) return "";
+  return "#" + id.slice(4);
+}
+
 export function PeriodPicker({ today, first, state, compare, client, prev, next, base }: {
   today: string; first: string; state: PeriodState | null; compare: Range | null;
   client: string | null; prev: string | null; next: string | null; /** Страница отчёта; по умолчанию «Финансы». */ base?: string;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [applying, setApplying] = useState(false);
+  const waitId = useId();
+  const wait = useRef<HTMLDivElement>(null);
+  // До загрузки React браузер сам показывает короткое подтверждение нажатия.
+  // При подключении обработчиков заменяем его настоящим календарём.
+  useLayoutEffect(() => {
+    const pending = wait.current;
+    if (pending?.hidePopover && pending.matches(":popover-open")) {
+      pending.hidePopover();
+      openPicker();
+    }
+  }, []);
   const canFlex = useCan("flexibleComparison");
   const modes = canFlex ? compareList : compareList.filter(item => item.key === "prev");
   const initial = (): Draft => ({
@@ -76,31 +99,51 @@ export function PeriodPicker({ today, first, state, compare, client, prev, next,
   const [view, setView] = useState(monthStart(today, -1));
   const grid = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
+  function openPicker() {
     const fresh = initial();
     setDraft(fresh); setTarget("main"); setAnchor(null); setHover(null); setFocus(fresh.to);
-    setView(monthStart(fresh.to, fresh.from.slice(0, 7) === fresh.to.slice(0, 7) ? -1 : -1));
-  }, [open]);
+    setView(monthStart(fresh.to, -1));
+    setOpen(true);
+  }
+
+  function stepTo(event: { preventDefault(): void }, href: string) {
+    if (!location.hash) return;
+    event.preventDefault();
+    router.push(href + reportSection(), { scroll: false });
+  }
 
   const main: Range = { from: draft.from, to: draft.to };
   const cmp: Range | null = draft.compareOn ? compareRange({ ...draft, compare: draft.mode }) : null;
   const error = !validDate(draft.from) || !validDate(draft.to) ? "Укажите обе даты периода полностью."
     : draft.from > draft.to ? "Дата «по» раньше даты «с». Поменяйте их местами."
     : draft.to > today ? "Будущие дни ещё не наступили — выберите дату не позже сегодняшней."
-    : length(main) > MAX_DAYS ? "Период длиннее трёх лет. Выберите короче."
+    : draft.preset !== "all" && length(main) > MAX_DAYS ? "Период длиннее трёх лет. Выберите короче."
     : draft.compareOn && draft.mode === "custom" && (!draft.cfrom || !draft.cto) ? "Выберите отрезок сравнения на календаре или введите даты."
     : draft.compareOn && draft.mode === "custom" && draft.cfrom! > draft.cto! ? "В отрезке сравнения дата «по» раньше даты «с»."
+    : draft.compareOn && draft.mode === "custom" && draft.cto! > today ? "Сравнение доступно только по сегодняшний день."
+    : draft.compareOn && draft.mode === "custom" && cmp && length(cmp) > MAX_DAYS ? "Отрезок сравнения длиннее трёх лет."
     : null;
   const unequal = cmp !== null && !error && length(cmp) !== length(main);
 
   function setPreset(key: PresetKey) {
     const range = presetRange(key, today, first);
-    setDraft(d => ({ ...d, preset: key, ...range }));
+    setDraft(d => ({ ...d, preset: key, ...range, compareOn: key === "all" ? false : d.preset === "all" ? state?.compare !== null : d.compareOn }));
     setTarget("main"); setAnchor(null); setFocus(range.to); setView(monthStart(range.to, -1));
+  }
+  function editDates(target: "main" | "compare", range: Range) {
+    setAnchor(null); setHover(null); setTarget(target);
+    if (target === "main") setMain(range);
+    else setCompare(range);
   }
   function setMain(range: Range) { setDraft(d => ({ ...d, preset: "custom", ...range })); }
   function setCompare(range: Range) { setDraft(d => ({ ...d, compareOn: true, mode: "custom", cfrom: range.from, cto: range.to })); }
+  function moveMonth(offset: number) {
+    const next = monthStart(view, offset);
+    const moved = shiftMonths({ from: focus, to: focus }, offset).from;
+    setView(next);
+    setFocus(moved > today ? today : moved);
+    setHover(null);
+  }
   function pick(dateValue: string) {
     if (dateValue > today) return;
     if (!anchor) {
@@ -122,21 +165,23 @@ export function PeriodPicker({ today, first, state, compare, client, prev, next,
     const moves: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
     let nextDay: string | null = null;
     if (event.key in moves) nextDay = addDays(focus, moves[event.key]);
-    else if (event.key === "PageUp") nextDay = addDays(monthStart(focus, -1), Number(focus.slice(8)) - 1);
-    else if (event.key === "PageDown") nextDay = addDays(monthStart(focus, 1), Number(focus.slice(8)) - 1);
+    else if (event.key === "PageUp" || event.key === "PageDown")
+      nextDay = shiftMonths({ from: focus, to: focus }, event.key === "PageUp" ? -1 : 1).from;
     else if (event.key === "Enter" || event.key === " ") { event.preventDefault(); pick(focus); return; }
     else if (event.key === "Escape" && anchor) { event.stopPropagation(); setAnchor(null); setHover(null); return; }
     if (!nextDay) return;
     event.preventDefault();
-    if (nextDay.slice(0, 7) > monthStart(view, 1).slice(0, 7)) setView(monthStart(nextDay, -1));
-    if (nextDay < view) setView(monthStart(nextDay));
+    if (nextDay > today || !validDate(nextDay)) return;
+    const single = grid.current?.querySelector<HTMLElement>(".pp-cal-first")?.offsetWidth === 0;
+    if (single || nextDay.slice(0, 7) > monthStart(view, 1).slice(0, 7)) setView(monthStart(nextDay, -1));
+    else if (nextDay < view) setView(monthStart(nextDay));
     setFocus(nextDay);
     if (anchor) setHover(nextDay);
     requestAnimationFrame(() => grid.current?.querySelector<HTMLElement>(`[data-day="${nextDay}"]`)?.focus());
   }
 
-  function apply() {
-    if (error) return;
+  async function apply() {
+    if (error || applying) return;
     const days = length(main);
     const nextState: PeriodState = {
       preset: draft.preset, from: draft.from, to: draft.to,
@@ -145,8 +190,19 @@ export function PeriodPicker({ today, first, state, compare, client, prev, next,
       step: state && stepAllowed(state.step, days) && length(state) === days ? state.step : defaultStep(days),
       cumulative: state?.cumulative ?? true, metric: state?.metric ?? "revenue", client: draft.client,
     };
+    // При явном выборе записываем период до перехода. Если настройка недоступна,
+    // всё равно открываем отчёт, фоновая запись повторится при монтировании.
+    const preference = periodHref({ ...nextState, client: null }, {}, base).split("?")[1];
+    const key = base === "/cabinet/analytics" ? PREF.analyticsPeriod : PREF.financesPeriod;
+    const origin = location.href;
+    setApplying(true);
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 1800);
+    try { await rememberPref(key, preference, controller.signal); }
+    finally { window.clearTimeout(timeout); setApplying(false); }
+    if (location.href !== origin || !grid.current?.isConnected) return;
     setOpen(false);
-    router.push(periodHref(nextState, {}, base));
+    router.push(periodHref(nextState, {}, base) + reportSection(), { scroll: false });
   }
 
   const label = state ? (state.preset === "custom" ? rangeText(state, today, true) : presetLabel(state.preset)) : "Период";
@@ -157,10 +213,11 @@ export function PeriodPicker({ today, first, state, compare, client, prev, next,
   const inRange = (value: string, range: Range | null) => Boolean(range && value >= range.from && value <= range.to);
 
   return <>
+    <div ref={wait} popover="auto" id={waitId} className="period-wait" role="status">Открываем календарь…</div>
     <div className="period-trigger-row">
-      {prev ? <Link prefetch={false} className="icon-btn period-step" href={prev} aria-label="Предыдущий период" scroll={false}><Icon name="chevron-left" /></Link>
+      {prev ? <Link prefetch={false} className="icon-btn period-step" href={prev} onNavigate={event => stepTo(event, prev)} aria-label="Предыдущий период" scroll={false}><Icon name="chevron-left" /></Link>
         : <span className="icon-btn period-step is-off" aria-hidden="true" title="Раньше данных нет"><Icon name="chevron-left" /></span>}
-      <button type="button" className="period-trigger" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}
+      <button type="button" className="period-trigger" aria-haspopup="dialog" aria-expanded={open} popoverTarget={waitId} onClick={event => { event.preventDefault(); openPicker(); }}
         aria-label={`Период: ${label}. ${sub}. Изменить период и сравнение`}>
         <Icon name="today" />
         {/* Название и даты: на ноутбуке одной строкой («Этот месяц · 1–23 ноя»), на телефоне двумя (D-036, D-038).
@@ -170,12 +227,12 @@ export function PeriodPicker({ today, first, state, compare, client, prev, next,
         </span>
         <Icon name="chevron-down" className="period-trigger-chev" />
       </button>
-      {next ? <Link prefetch={false} className="icon-btn period-step" href={next} aria-label="Следующий период" scroll={false}><Icon name="chevron-right" /></Link>
+      {next ? <Link prefetch={false} className="icon-btn period-step" href={next} onNavigate={event => stepTo(event, next)} aria-label="Следующий период" scroll={false}><Icon name="chevron-right" /></Link>
         : <span className="icon-btn period-step is-off" aria-hidden="true" title="Будущее ещё не наступило"><Icon name="chevron-right" /></span>}
     </div>
 
     <Sheet open={open} onClose={() => setOpen(false)} title="Период и сравнение" wide>
-      <div className="pp">
+      <div className="pp" aria-busy={applying} inert={applying || undefined}>
         <nav className="pp-presets" aria-label="Готовые периоды">
           {presetList.map(item => <button key={item.key} type="button" className="chip" aria-pressed={draft.preset === item.key}
             onClick={() => setPreset(item.key)}>{item.label}</button>)}
@@ -185,9 +242,9 @@ export function PeriodPicker({ today, first, state, compare, client, prev, next,
         <div className="pp-body">
         <div className="pp-main">
           <div className="pp-fields">
-            <DayField label="С" aria="Период с" value={draft.from} onValue={iso => setMain({ from: iso, to: draft.to })} />
+            <DayField label="С" aria="Период с" value={draft.from} onValue={iso => editDates("main", { from: iso, to: draft.to })} />
             <span className="pp-dash" aria-hidden="true">—</span>
-            <DayField label="По" aria="Период по" value={draft.to} onValue={iso => setMain({ from: draft.from, to: iso })} />
+            <DayField label="По" aria="Период по" value={draft.to} onValue={iso => editDates("main", { from: draft.from, to: iso })} />
           </div>
           <div className="pp-cal-head">
             {draft.compareOn && draft.mode === "custom" ? <div className="seg pp-target" role="group" aria-label="Что выбираем на календаре">
@@ -195,8 +252,8 @@ export function PeriodPicker({ today, first, state, compare, client, prev, next,
               <button type="button" aria-pressed={target === "compare"} onClick={() => { setTarget("compare"); setAnchor(null); }}><i className="pp-key pp-key-cmp" />Сравнение</button>
             </div> : <span className="pp-hint">{anchor ? "Выберите второй край" : "Нажмите на первый и последний день"}</span>}
             <div className="pp-nav">
-              <button type="button" className="icon-btn" aria-label="Месяц назад" onClick={() => setView(v => monthStart(v, -1))}><Icon name="chevron-left" /></button>
-              <button type="button" className="icon-btn" aria-label="Месяц вперёд" disabled={monthStart(view, 1) >= monthStart(today)} onClick={() => setView(v => monthStart(v, 1))}><Icon name="chevron-right" /></button>
+              <button type="button" className="icon-btn" aria-label="Месяц назад" onClick={() => moveMonth(-1)}><Icon name="chevron-left" /></button>
+              <button type="button" className="icon-btn" aria-label="Месяц вперёд" disabled={monthStart(view, 1) >= monthStart(today)} onClick={() => moveMonth(1)}><Icon name="chevron-right" /></button>
             </div>
           </div>
           <div className="pp-cals" ref={grid} onKeyDown={keys} onPointerLeave={() => setHover(null)}>
@@ -217,7 +274,7 @@ export function PeriodPicker({ today, first, state, compare, client, prev, next,
                       <button type="button" className={value === today ? "pp-day is-today" : "pp-day"} data-day={value} disabled={future}
                         tabIndex={value === focus ? 0 : -1}
                         aria-label={`${Number(value.slice(8))} ${months[Number(value.slice(5, 7)) - 1].toLowerCase()}${future ? ", будущее" : ""}${isCmp ? ", сравнение" : ""}`}
-                        onClick={() => { setFocus(value); pick(value); }} onPointerEnter={() => anchor && setHover(value)}>
+                        onFocus={() => setFocus(value)} onClick={() => { setFocus(value); pick(value); }} onPointerEnter={() => anchor && setHover(value)}>
                         {Number(value.slice(8))}
                       </button>
                     </span>;
@@ -229,23 +286,27 @@ export function PeriodPicker({ today, first, state, compare, client, prev, next,
         </div>
 
         <div className="pp-compare">
-          <button type="button" role="switch" aria-checked={draft.compareOn} className="switch-row"
-            onClick={() => setDraft(d => ({ ...d, compareOn: !d.compareOn }))}>
-            <span className="switch-text"><b>Сравнить</b><small>{draft.compareOn ? "Плитки покажут проценты, на графике — пунктир" : "Плитки без процентов"}</small></span>
+          <button type="button" role="switch" aria-checked={draft.compareOn} className="switch-row" disabled={draft.preset === "all"}
+            onClick={() => { setTarget("main"); setAnchor(null); setHover(null); setDraft(d => ({ ...d, compareOn: !d.compareOn })); }}>
+            <span className="switch-text"><b>Сравнить</b><small>{draft.preset === "all" ? "Выберите другой период для сравнения" : draft.compareOn ? "Покажем изменение относительно выбранных дат" : "Показатели без сравнения"}</small></span>
             <span className="switch" aria-hidden="true"><i /></span>
           </button>
           {draft.compareOn && <>
             <div className="pp-modes" role="radiogroup" aria-label="С чем сравнить">
               {modes.map(item => <button key={item.key} type="button" role="radio" aria-checked={draft.mode === item.key} className="chip" title={item.hint}
                 onClick={() => {
-                  setDraft(d => ({ ...d, mode: item.key, ...(item.key === "custom" && !d.cfrom ? (() => { const r = compareRange({ ...d, compare: "prev" })!; return { cfrom: r.from, cto: r.to }; })() : {}) }));
+                  setDraft(d => {
+                    const previous = compareRange({ ...d, compare: "prev" });
+                    return { ...d, mode: item.key, ...(item.key === "custom" && !d.cfrom && previous
+                      ? { cfrom: previous.from, cto: previous.to } : {}) };
+                  });
                   setTarget(item.key === "custom" ? "compare" : "main"); setAnchor(null);
                 }}>{item.label}</button>)}
             </div>
             {draft.mode === "custom" && <div className="pp-fields">
-              <DayField label="Сравнить с" aria="Сравнить с" value={draft.cfrom} onValue={iso => setCompare({ from: iso, to: draft.cto ?? iso })} />
+              <DayField label="Сравнить с" aria="Сравнить с" value={draft.cfrom} onValue={iso => editDates("compare", { from: iso, to: draft.cto ?? iso })} />
               <span className="pp-dash" aria-hidden="true">—</span>
-              <DayField label="по" aria="Сравнить по" value={draft.cto} onValue={iso => setCompare({ from: draft.cfrom ?? iso, to: iso })} />
+              <DayField label="по" aria="Сравнить по" value={draft.cto} onValue={iso => editDates("compare", { from: draft.cfrom ?? iso, to: iso })} />
             </div>}
             {unequal && <p className="pp-note"><Icon name="info" />Отрезки разной длины: {daysText(length(main))} и {daysText(length(cmp!))}. Проценты покажем в среднем за день, итог в сумме — справкой.</p>}
           </>}
@@ -255,7 +316,7 @@ export function PeriodPicker({ today, first, state, compare, client, prev, next,
           <p className={error ? "pp-summary is-error" : "pp-summary"} role={error ? "alert" : undefined} aria-live="polite">{error && <Icon name="error" />}{summary}</p>
           <div className="pp-actions">
             <button type="button" className="btn" onClick={() => setOpen(false)}>Отмена</button>
-            <button type="button" className="btn btn-primary" onClick={apply} disabled={Boolean(error)}>Применить</button>
+            <button type="button" className="btn btn-primary" onClick={apply} disabled={applying || Boolean(error)}>{applying ? "Применяем…" : "Применить"}</button>
           </div>
         </div>
         </div>
@@ -270,7 +331,7 @@ export function ClientFilter({ state, clients, client }: { state: PeriodState; c
   if (!clients.length) return null;
   return <label className="ui-field period-client-filter">
     <span className="visually-hidden">По клиенту</span>
-    <Select value={client ?? ""} onChange={event => router.push(periodHref({ ...state, client: event.target.value || null }), { scroll: false })}>
+    <Select value={client ?? ""} onChange={event => router.push(periodHref({ ...state, client: event.target.value || null }) + reportSection(!!event.target.value), { scroll: false })}>
       <option value="">Весь кабинет</option>
       {clients.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
     </Select>

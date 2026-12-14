@@ -531,7 +531,7 @@ await withTestCabinet("profit", async (user) => {
     await navigate(selected);
     const loss = page.getByTestId("stock-losses");
     assert.match(await loss.innerText(), /100\s000 сум/);
-    assert.match(await page.locator("#profit").innerText(), /потери препаратов: 100\s000 сум/i);
+    assert.match(await page.locator("#profit .profit-parts > div").filter({hasText:"Потери препаратов"}).innerText(), /[−-]100\s000 сум/);
     await checkCashText(page.locator("#cash-check"));
     await page.goto("/cabinet?day=" + checkDay + "#day-cash");
     await checkCashText(page.locator("#day-cash"));

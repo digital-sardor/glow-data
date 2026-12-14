@@ -1,5 +1,7 @@
 "use client";
 
+import { choiceKeys } from "./choice-keys";
+
 import { useState } from "react";
 import { Icon } from ".";
 import "./v9.css";
@@ -34,7 +36,7 @@ export function WorkdayPicker({ name, defaultValue, presets = true, onChange }: 
       {SHORT.map((label, weekday) => {
         const on = days.some(day => day.weekday === weekday);
         return <button key={label} type="button" className="wdp-day" aria-pressed={on} aria-label={NAMES[weekday]} onClick={() => toggle(weekday)}>
-          <span>{label}</span>{on && <Icon name="check" />}
+          <span>{label}</span>{on ? <Icon name="check" /> : <span aria-hidden="true" className="wdp-off" />}
         </button>;
       })}
     </div>
@@ -60,16 +62,16 @@ export function SlotPicker({ name, days, defaultValue }: { name: string; days: S
   const current = days.find(item => item.date === day);
   return <div className="slp">
     <input type="hidden" name={name} value={value} />
-    <div className="slp-days" role="tablist" aria-label="День">
+    <div className="slp-days" role="tablist" onKeyDown={choiceKeys} aria-label="День">
       {days.map(item => <button key={item.date} type="button" role="tab" className="slp-day" aria-selected={item.date === day} disabled={!item.slots.length}
-        onClick={() => setDay(item.date)}>
+        tabIndex={day === item.date ? 0 : -1} onClick={() => { if (day !== item.date) { setValue(""); setDay(item.date); } }}>
         <b>{item.label}</b><small>{item.slots.length ? `${item.slots.length} ${item.slots.length === 1 ? "окно" : item.slots.length < 5 ? "окна" : "окон"}` : "нет окон"}</small>
       </button>)}
     </div>
-    <div className="slp-times" role="radiogroup" aria-label={current ? `Время, ${current.label}` : "Время"}>
-      {current?.slots.map(slot => {
+    <div className="slp-times" role="radiogroup" onKeyDown={choiceKeys} aria-label={current ? `Время, ${current.label}` : "Время"}>
+      {current?.slots.map((slot, index) => {
         const key = `${current.date}T${slot.time}`;
-        return <button key={key} type="button" role="radio" aria-checked={value === key} className="slp-time" onClick={() => setValue(key)}>
+        return <button key={key} type="button" role="radio" tabIndex={value === key || (!value && !index) ? 0 : -1} aria-checked={value === key} className="slp-time" onClick={() => setValue(key)}>
           <b>{slot.time}</b>{slot.note && <small>{slot.note}</small>}
         </button>;
       })}

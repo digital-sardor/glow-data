@@ -25,6 +25,8 @@ import { VisitDetails } from "../../visit-details";
 import { ClearCloseDraft, FinishForm, type BatchChoice } from "../finish-form";
 import { PhotoOptions } from "../photo-options";
 
+import { relatedDetails } from "../../../../lib/client-choice";
+
 const ZERO = BigInt(0);
 
 type Appointment = {
@@ -51,7 +53,8 @@ async function AppointmentPage({ params, searchParams }: { params: Promise<{ id:
       left join glow.services s on s.id = coalesce(a.service_id, p.service_id)
       left join glow.visits v on v.appointment_id = a.id where a.id = ${id}`;
     if (!appointment) notFound();
-    const [history, currentVisits, photos, balance] = await Promise.all([
+    const [details, history, currentVisits, photos, balance] = await Promise.all([
+      relatedDetails(sql, [appointment.client]),
       visitHistory(sql, appointment.client_id, null, appointment.day, 2),
       appointment.visit ? visitHistory(sql, appointment.client_id, appointment.visit) : [],
       sql<Photo[]>`select id, kind, angle, thumb_hash as "thumbHash" from glow.photos
@@ -77,7 +80,7 @@ async function AppointmentPage({ params, searchParams }: { params: Promise<{ id:
       ? [[item.preset.service, { product: item.product, milli: item.norm }]] : []));
     const rules = !current && scheduleOn ? await workHours(undefined, undefined, sql) : null;
     const busy = !current && appointment.status === "booked" ? await bookingTimes(sql, appointment.day) : [];
-    return { appointment, last, current, photos, balance, batches, agreement, receipt, preset, norms, rules, busy, pricedServices };
+    return { detail: details.get(appointment.client_id), appointment, last, current, photos, balance, batches, agreement, receipt, preset, norms, rules, busy, pricedServices };
   });
   const { appointment, last, current, balance, receipt } = data;
   const future = appointment.day > appointment.today;
@@ -98,7 +101,7 @@ async function AppointmentPage({ params, searchParams }: { params: Promise<{ id:
   return <div className={`page ${styles.appointment}`}>
     <PageHeader title={appointment.client} back={`/cabinet?day=${appointment.day}`} backLabel="К расписанию"
       subtitle={<>
-        {dateText(appointment.day)} · {appointment.time}
+        {data.detail && data.detail + " · "}{dateText(appointment.day)} · {appointment.time}
         {appointment.minutes && `–${endTime(appointment.time, appointment.minutes)} · ${appointment.minutes} мин`}
         {appointment.confirmed && !current && " · подтвердила"}
         {(appointment.service || appointment.step) && <span className={styles.details}>
@@ -170,9 +173,9 @@ async function AppointmentPage({ params, searchParams }: { params: Promise<{ id:
       {showFinish && <FinishForm key={appointment.cabinet_id + ":" + id} cabinetId={appointment.cabinet_id} initialPreset={data.preset} norms={data.norms} pricedServices={data.pricedServices} photoTools={photoTools}
         sideTools={await loadSlot({ name: "appointmentFields", where: key => key === "repeatVisit" || key === "timers", context: slotContext })}
         discountField={await loadSlot({ name: "appointmentFields", where: key => key === "discounts", context: slotContext })}
-        fields={await loadSlot({ name: "appointmentFields", where: key => !["coursePhotos", "repeatVisit", "timers", "discounts"].includes(key), context: slotContext })} appointmentId={id} requestKey={randomUUID()} save={closeVisit.bind(null, id)}
+        fields={await loadSlot({ name: "appointmentFields", where: key => !["coursePhotos", "repeatVisit", "timers", "discounts"].includes(key), context: slotContext })} appointmentId={id} requestKey={randomUUID()} save={closeVisit.bind(null, id, appointment.day, appointment.time, balance.advance, balance.debt)}
         service={appointment.service ?? ""} price={appointment.price ?? ""} batches={[...data.batches]}
-        photos={[...data.photos]} advance={money(balance.advance)} advanceValue={balance.advance} back={`/cabinet?day=${appointment.day}`}
+        photos={[...data.photos]} advance={money(balance.advance)} advanceValue={balance.advance} debtValue={balance.debt} back={`/cabinet?day=${appointment.day}`}
         early={appointment.day > appointment.today ? dateText(appointment.day) : undefined}
         aside={(previous || appointment.notes) ? <>
           {previous}

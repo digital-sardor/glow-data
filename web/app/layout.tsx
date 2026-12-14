@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import "../components/ui/tokens.css";
 import "../components/ui/base.css";
 import "../components/ui/layout-pass.css";
+import "../components/ui/edition12.css";
 
 const manrope = localFont({
   src: "./fonts/Manrope-Variable.ttf",
@@ -24,13 +25,13 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#FBFBFA" },
-    { media: "(prefers-color-scheme: dark)", color: "#0E0E10" },
+    { media: "(prefers-color-scheme: light)", color: "#FFFFFF" },
+    { media: "(prefers-color-scheme: dark)", color: "#101114" },
   ],
 };
 
 // Тема выбирается до первой отрисовки, чтобы не было вспышки. Светлая — по умолчанию (D-013).
-const themeScript = `try{var t=localStorage.getItem("glow-theme");if(t==="system")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";if(t==="dark"||t==="light"){document.documentElement.dataset.theme=t;document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.content=t==="dark"?"#0E0E10":"#FBFBFA";m.removeAttribute("media")})}}catch(e){}`;
+const themeScript = `try{var t=localStorage.getItem("glow-theme");if(t==="system")t=matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";if(t==="dark"||t==="light"){document.documentElement.dataset.theme=t;document.querySelectorAll('meta[name="theme-color"]').forEach(function(m){m.content=t==="dark"?"#101114":"#FFFFFF";m.removeAttribute("media")})}}catch(e){}`;
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const nonce = (await headers()).get("x-glow-nonce") ?? undefined;

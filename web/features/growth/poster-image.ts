@@ -39,7 +39,7 @@ export function paintPosters(poster: Poster) {
     ink: get("--ink"), secondary: get("--ink-2"), accent: get("--accent-ink"),
     tint: get("--accent-soft"),
   };
-  const font = [get("--font-manrope"), get("--font")].filter(Boolean).join(", ");
+  const font = get("--font");
 
   function drawPage() {
     const canvas = document.createElement("canvas");

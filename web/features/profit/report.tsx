@@ -1,5 +1,5 @@
 import { MoneyInput, Section } from "../../components/ui";
-import { KpiTile } from "../../components/ui/cards";
+
 import { Meter } from "../../components/ui/meters";
 import { ValueBars } from "../../components/ui/charts";
 import { MutationForm } from "../../components/ui/mutation-form";
@@ -19,18 +19,20 @@ export async function Profit({ to, clientId }: Period) {
   if (clientId) return null;
   const r = await monthProfit(to.slice(0, 7));
   return (
-    <Section title="Чистая прибыль" description={monthName(r.month)} icon="finance" id="profit">
-      {/* Расходы с нулём и без плана — блок без данных, не рисуем (перестройка 23.11). */}
-      {r.expenses === 0 && r.losses === 0 && r.plannedExpenses === 0 ?
-        <p className="small">Расходов кабинета за месяц нет. Прибыль равна выручке за вычетом стоимости препаратов.</p> : <dl className={r.expenses || r.plannedExpenses ? "kpis kpis-2" : "kpis kpis-1"}>
-        <KpiTile label="Чистая прибыль" money={r.net} note="После препаратов и расходов" />
-        {(r.expenses !== 0 || r.plannedExpenses > 0) && <KpiTile
-          label="Расходы кабинета"
-          money={r.expenses}
-          note={r.plannedExpenses > 0 ? `Запланировано ${money(r.plannedExpenses)}` : undefined}
-        />}
-      </dl>}
-      {r.losses !== 0 && <p>В прибыли также учтены потери препаратов: {money(r.losses)}.</p>}
+    <Section title="Результат за месяц" description={monthName(r.month) + (r.asOf < r.last ? ` · по ${dateText(r.asOf)}` : "")} icon="finance" id="profit">
+      <div className="profit-breakdown">
+        <div className="profit-net">
+          <h3>{r.net < 0 ? "Чистый убыток" : r.net > 0 ? "Чистая прибыль" : "Доходы равны затратам"}</h3>
+          <strong data-result={r.net > 0 ? "gain" : r.net < 0 ? "loss" : "flat"}>{money(r.net)}</strong>
+          {r.plannedExpenses > 0 && <p>В планах ещё {money(r.plannedExpenses)} расходов. В итог они пока не входят.</p>}
+        </div>
+        <dl className="profit-parts">
+          <div><dt>Выручка</dt><dd>{money(r.revenue)}</dd></div>
+          <div><dt>Препараты на приёмах</dt><dd>{money(-r.costs)}</dd></div>
+          {r.losses !== 0 && <div><dt>Потери препаратов</dt><dd>{money(-r.losses)}</dd></div>}
+          <div><dt>Расходы кабинета</dt><dd>{money(-r.expenses)}</dd></div>
+        </dl>
+      </div>
       {/* Пустые раскрытия не рисуем: без графика и без выручки «Цена рабочего дня» — одна подсказка (перестройка 23.11). */}
       {(r.dayCost !== null || r.breakEven !== null) && <details className="profit-fold" open={r.dayCost !== null}>
         <summary>Цена рабочего дня</summary>

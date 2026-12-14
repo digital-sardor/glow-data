@@ -1,6 +1,7 @@
 import { ActionLink, Button, Disclosure, Empty, Input, PageHeader, Section } from "../../components/ui";
 import { EventFeed, KpiStrip, Meter } from "../../components/ui/insight";
 import { features, type FeatureKey } from "../../lib/features";
+import { RuleTarget } from "./rule-target";
 import { AdminForm } from "./form";
 import { readAdmin } from "./data";
 import { DateField, Frame, Hidden, ListRow, Pick, TextBox, Views }
@@ -8,7 +9,7 @@ from "./parts";
 import { OtpSettings } from "./otp-settings";
 import { storageHealth } from "../../lib/admin-health";
 
-import { day, tiers, type System, type Cabinet, type OwnerSecurity, cabinetName, today } from "./model";
+import { day, tiers, type System, type Cabinet, type OwnerSecurity, cabinetLabels, today } from "./model";
 export async function SystemScreen({ params }: { params: Record<string, string | undefined> }) {
   const [sys, cabs, security] = await Promise.all([
     readAdmin<System>("system"), readAdmin<Cabinet[]>("cabinets"), readAdmin<OwnerSecurity>("security"),
@@ -22,8 +23,9 @@ export async function SystemScreen({ params }: { params: Record<string, string |
   const dateTime = (value: string | null) => value ? new Intl.DateTimeFormat("sv-SE", {
     timeZone: "Asia/Tashkent", dateStyle: "short", timeStyle: "short",
   }).format(new Date(value)).replace(" ", "T") : "";
+  const labels = cabinetLabels(cabs);
   const cabinet = cabs.find((c) => c.cabinet_id === params.cabinet),
-    names = Object.fromEntries(cabs.map((c) => [c.cabinet_id, cabinetName(c)]));
+    names = Object.fromEntries(cabs.map((c) => [c.cabinet_id, labels.label(c)]));
   const selected = Object.hasOwn(features, params.feature || "") ? (params.feature as FeatureKey) : null;
   const flag = sys.flags.find((f) => f.feature === selected && f.cabinet_id === (cabinet?.cabinet_id || null));
   const registry = Object.fromEntries(
@@ -126,7 +128,12 @@ export async function SystemScreen({ params }: { params: Record<string, string |
       {view === "modes" && <div className="adm-cols adm-cols-even">
         <div className="stack">
         <Section title="Функции" icon="settings">
-          <form className="stack-sm admin-form" method="get" action="/admin/system">
+          {params.cabinet && !cabinet ? <div className="stack-sm" role="alert">
+            <b>Кабинет недоступен</b>
+            <p className="small muted">Выберите кабинет заново. Правила доступа не изменились.</p>
+            <div><ActionLink href="/admin/system?view=modes" size="sm">К выбору кабинета</ActionLink></div>
+          </div> : <RuleTarget key={`${cabinet?.cabinet_id ?? "all"}/${selected ?? ""}`}
+            cabinetId={cabinet?.cabinet_id ?? ""} feature={selected ?? ""} controls={<>
             <Pick
               label="Область действия"
               name="cabinet"
@@ -143,12 +150,12 @@ export async function SystemScreen({ params }: { params: Record<string, string |
             <div>
               <Button>Открыть правило</Button>
             </div>
-          </form>
+          </>}>
           {selected && (
             <div className="stack-sm">
               <h3>{registry[selected]}</h3>
               <p className="small muted">
-                {cabinet ? cabinetName(cabinet) : "Все кабинеты"} · в реестре{" "}
+                <span style={{ overflowWrap: "anywhere" }}>{cabinet ? labels.withEmail(cabinet) : "Все кабинеты"}</span> · в реестре{" "}
                 {features[selected].ready ? "включена" : "выключена"} · {tiers[features[selected].tier]}
               </p>
               <AdminForm
@@ -159,7 +166,7 @@ export async function SystemScreen({ params }: { params: Record<string, string |
                   "Изменить доступ к функции «" +
                   registry[selected] +
                   "» для " +
-                  (cabinet ? cabinetName(cabinet) : "всех кабинетов") +
+                  (cabinet ? labels.withEmail(cabinet) : "всех кабинетов") +
                   "?"
                 }
               >
@@ -175,6 +182,7 @@ export async function SystemScreen({ params }: { params: Record<string, string |
               </AdminForm>
             </div>
           )}
+          </RuleTarget>}
           <Disclosure summary={"Заданные правила · " + sys.flags.length}>
             {sys.flags.length ? (
               <ul className="list">

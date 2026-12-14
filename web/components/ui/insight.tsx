@@ -104,14 +104,14 @@ export function StatusBoard({ columns, label, limit = 6 }: { columns: { key: str
       <h3 className="board-col-head"><span>{column.label}</span><span className="count">{column.items.length}</span></h3>
       {column.items.slice(0, limit)}
       {column.items.length > limit && (column.more
-        ? <Link className="board-more" href={column.more} prefetch={false}>Ещё {column.items.length - limit}</Link>
+        ? <Link className="board-more" href={column.more} prefetch={false} aria-label={`Ещё ${column.items.length - limit} · ${column.label}`}>Ещё {column.items.length - limit}</Link>
         : <p className="board-more">Ещё {column.items.length - limit} — в таблице</p>)}
     </section>)}
   </div>;
 }
 
 /** Карточка на доске: имя, откуда, следующее действие с датой. */
-export function BoardCard({ title, sub, next, due, href }: { title: string; sub: ReactNode; /** Нет шага — строки нет (не «Следующий шаг не задан» в каждой карточке). */ next?: string; due?: "today" | "late"; href?: string }) {
+export function BoardCard({ title, sub, next, due, href }: { title: string; sub: ReactNode; /** Нет шага — строки нет (не «Следующий шаг не задан» в каждой карточке). */ next?: ReactNode; due?: "today" | "late"; href?: string }) {
   const body = <><h3>{title}</h3><p>{sub}</p>{next && <span className="board-next" data-due={due}><Icon name="clock" />{next}</span>}</>;
   return href ? <Link className="board-card" href={href} prefetch={false}>{body}</Link> : <article className="board-card">{body}</article>;
 }

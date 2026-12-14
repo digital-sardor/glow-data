@@ -23,7 +23,7 @@ await isolatedPanel(async fixture => {
       (gen_random_uuid(),'${cabinetId}', 'Другой вопрос о тарифе');
   `);
   await withAdminBrowser(async ({ context, report }) => {
-    const phone = await context(375);
+    const phone = await context(Number(process.env.TEST_PHONE_WIDTH || 375));
     const page = await phone.newPage();
     const visit = async path => {
       const response = await page.goto(path);

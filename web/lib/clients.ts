@@ -1,3 +1,4 @@
+import { nameDetails, relatedDetails } from "./client-choice";
 import type { TransactionSql } from "postgres";
 
 /* Блок «Клиенты» (чат K, D-034). Только выборки для чтения: деньги и склад здесь не меняются.
@@ -37,6 +38,7 @@ export type ClientRecord = {
 };
 
 export type ClientSummary = ClientRecord & {
+  detail?: string;
   status: ClientStatus;
   /** Сколько дней прошло с первого визита (null — визитов не было). */
   daysFirst: number | null;
@@ -98,7 +100,13 @@ export function summarize(record: ClientRecord, today: string): ClientSummary {
 }
 
 export async function clientSummaries(sql: TransactionSql, today: string, clientId: string | null = null, activeOnly = false) {
-  return (await clientRecords(sql, clientId, activeOnly)).map(record => summarize(record, today));
+  const records = await clientRecords(sql, clientId, activeOnly);
+  const details = clientId ? await relatedDetails(sql, records.map(row => row.name)) : nameDetails(records.map(({ id, name, phone }) => ({ id, name, tail: phone.replace(/\D/g, "").slice(-4) })));
+  return records.map(record => {
+    const summary = summarize(record, today);
+    const detail = details.get(record.id);
+    return detail ? { ...summary, detail } : summary;
+  });
 }
 
 export type ClientPulse = {

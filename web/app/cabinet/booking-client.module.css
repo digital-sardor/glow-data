@@ -1,5 +1,40 @@
 .suggestions:global(.combo-list) {
   position: static;
+  box-shadow: none;
+  max-block-size: min(272px, 35dvh);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 3px;
+}
+
+.suggestions:global(.combo-list) li {
+  gap: 8px;
+  padding: 6px 8px;
+  font-weight: 500;
+}
+.suggestions:global(.combo-list) li + li {
+  position: relative;
+}
+.suggestions:global(.combo-list) li + li::before {
+  content: "";
+  position: absolute;
+  inset: 0 8px auto;
+  border-block-start: 1px solid var(--line-soft);
+}
+.suggestions:global(.combo-list) li small {
+  color: var(--ink-2);
+  font-size: var(--t-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  text-align: end;
+}
+.suggestions:global(.combo-list) li span {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.suggestions:global(.combo-list) li svg:last-child {
+  width: 15px;
+  height: 15px;
 }
 
 .duplicate {
@@ -7,7 +42,11 @@
   justify-items: start;
   gap: var(--s-2);
 }
-
+.duplicate > label {
+  min-block-size: var(--h-touch);
+  align-items: center;
+  font-weight: 500;
+}
 .duplicate > button {
   min-block-size: var(--h-touch);
 }

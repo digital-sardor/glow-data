@@ -1,4 +1,4 @@
-import { addDays, day, type Cabinet } from "./model";
+import { addDays, day, tashkentDay, type Cabinet } from "./model";
 
 export const templates = {
   welcome: "Приветствие",
@@ -24,7 +24,7 @@ export function cabinetHealth(cabinet: Cabinet, date: string) {
   if (cabinet.blocked) reasons.unshift({ text: "Вход заблокирован", tone: "bad" });
   const level = cabinet.blocked || cabinet.health === "silent" || (silent && !cabinet.visits_30d && !!cabinet.clients)
     ? "risk" : reasons.length ? "watch" : "good";
-  const registered = cabinet.registered_at?.slice(0, 10);
+  const registered = cabinet.registered_at ? tashkentDay(cabinet.registered_at) : null;
   const template: TemplateKey = cabinet.status === "overdue" ? "payment" : trialEnding ? "trial" :
     registered && registered >= addDays(date, -2) ? "welcome" : silent && cabinet.last_active ? "silent" :
     registered && registered >= addDays(date, -6) ? "day3" : "day7";

@@ -10,6 +10,6 @@ export default async function RegisterPage({ searchParams }: { searchParams: Pro
   return <main className="auth"><div className="auth-card stack">
     <h1>Регистрация по приглашению</h1>
     <p className="small muted">Попросите владельца Glow Data прислать ссылку для создания кабинета.</p>
-    <Link className="btn btn-block" href="/login">Войти в кабинет</Link>
+    <Link prefetch={false} className="btn btn-block" href="/login">Войти в кабинет</Link>
   </div></main>;
 }

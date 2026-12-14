@@ -1,5 +1,6 @@
 "use server";
 
+import { clientBalance } from "../../lib/balances";
 import { recordProcedurePassport } from "../../features/medical/passport-write";
 import { assertRequiredAngles } from "../../features/medical/angle-data";
 import { can } from "../../lib/features";
@@ -11,14 +12,17 @@ import {
 } from "../../lib/practice";
 import { agreeNextStep, nextWindow } from "../../lib/plans";
 
-export async function closeVisit(id: string, _: FormState, data: FormData) {
+export async function closeVisit(id: string, originalDay: string, originalTime: string, priorAdvance: string, priorDebt: string, _: FormState, data: FormData) {
   return mutate(async sql => {
-    const [appointment] = await sql<{ client_id: string; visit_id: string | null; status: string; day: string; today: string }[]>`
-      select a.client_id, v.id as visit_id, a.status, a.scheduled_on::text as day, glow.business_date()::text as today
+    const [appointment] = await sql<{ client_id: string; visit_id: string | null; status: string; day: string; time: string; today: string }[]>`
+      select a.client_id, v.id as visit_id, a.status, a.scheduled_on::text as day, to_char(a.scheduled_at, 'HH24:MI') as time, glow.business_date()::text as today
       from glow.appointments a left join glow.visits v on v.appointment_id = a.id where a.id = ${id}`;
     if (!appointment) throw new InputError("Запись не найдена.");
     const alreadyFinished = { notice: "Приём уже завершён. Показываем сохранённый итог." };
     if (appointment.visit_id) return alreadyFinished;
+    if (originalDay !== appointment.day || originalTime !== appointment.time) {
+      throw new InputError(`Запись перенесли на ${appointment.day.split("-").reverse().join(".")} в ${appointment.time}. Обновите страницу и проверьте время перед завершением.`);
+    }
     if (appointment.status !== "booked") throw new InputError("Запись отменена. Верните её, чтобы завершить приём.");
     // Дата визита — день записи, если он уже прошёл (находка T3-01: прошлую неделю можно внести задним числом).
     // Запись в будущем закрывается сегодняшним днём и только с подтверждением (T3-03).
@@ -27,6 +31,11 @@ export async function closeVisit(id: string, _: FormState, data: FormData) {
     }
     const visitDay = appointment.day < appointment.today ? appointment.day : appointment.today;
 
+    // Баланс сверяем в транзакции после блокировки кабинета и обработки повтора.
+    const current = await clientBalance(sql, appointment.client_id);
+    if (current.advance !== priorAdvance || current.debt !== priorDebt) {
+      throw new InputError("Баланс клиента изменился. Обновите страницу и проверьте сумму перед завершением.");
+    }
     const key = formId(data, "key");
     const service = await serviceByName(sql, field(data, "service", 160, true));
     if (!service) throw new InputError("Укажите услугу.");

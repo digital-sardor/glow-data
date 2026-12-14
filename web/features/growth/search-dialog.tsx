@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type KeyboardEvent } from "react";
 import { Icon, Input, Sheet, type IconName } from "../../components/ui";
 import { useCan } from "../tier/client";
 import type { SearchResult } from "./search-data";
@@ -18,6 +18,7 @@ const sections: { name: string; href: string; icon: IconName; services?: boolean
   { name: "Клиенты", href: "/cabinet/clients", icon: "clients" },
   { name: "Препараты", href: "/cabinet/stock", icon: "stock" },
   { name: "Финансы", href: "/cabinet/finances", icon: "finance" },
+  { name: "Аналитика", href: "/cabinet/analytics", icon: "bars" },
   { name: "Услуги", href: "/cabinet/settings/services", icon: "plan", services: true },
   { name: "Настройки", href: "/cabinet/settings", icon: "settings" },
 ];
@@ -49,6 +50,7 @@ export default function SearchDialog({ keyboard, onClose }: { keyboard: boolean;
   const services = useCan("services");
   const [query, setQuery] = useState("");
   const [reply, setReply] = useState<{ term: string; matches: SearchResult[]; failed?: boolean } | null>(null);
+  const [attempt, setAttempt] = useState(0);
   const term = query.trim();
   const current = reply?.term === term ? reply : null;
   const matches = current?.matches ?? [];
@@ -75,19 +77,42 @@ export default function SearchDialog({ keyboard, onClose }: { keyboard: boolean;
       }
     }, 180);
     return () => { active = false; window.clearTimeout(timer); };
-  }, [term]);
+  }, [term, attempt]);
+
+  function keys(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.nativeEvent.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+    const root = event.currentTarget;
+    const target = event.target as HTMLElement;
+    const field = root.querySelector<HTMLInputElement>('input[type="search"]');
+    const links = [...root.querySelectorAll<HTMLAnchorElement>("a.lrow")];
+    if (event.key === "Enter" && field === target && term.length >= 2 && links.length) {
+      event.preventDefault();
+      links[0].click();
+      return;
+    }
+    if (!["ArrowDown","ArrowUp"].includes(event.key) || !links.length) return;
+    const index = links.indexOf(target as HTMLAnchorElement);
+    if (target !== field && index < 0) return;
+    event.preventDefault();
+    if (event.key === "ArrowUp" && index === 0) { field?.focus(); return; }
+    const next = event.key === "ArrowUp" ? (index === -1 ? links.length - 1 : index - 1) : (index + 1) % links.length;
+    links[next].focus({ preventScroll: true });
+    links[next].scrollIntoView({block: "nearest"});
+  }
 
   return <Sheet open onClose={close} title="Поиск по кабинету">
-    <div className="stack growth-search">
+    <div className="stack growth-search" onKeyDown={keys}>
       <Input label="Клиент, запись, услуга или раздел" type="search" data-autofocus="" maxLength={100} autoComplete="off"
         value={query} onChange={event => setQuery(event.target.value)} />
+      {keyboard && <div className="search-keys" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> Выбрать <kbd>Enter</kbd> Открыть <kbd>Esc</kbd> Закрыть</div>}
       <SearchLinks title="Быстрые действия" entries={quick} close={close} />
       <SearchLinks title="Разделы" entries={pages} close={close} />
       {term.length >= 2 && <>
         <p className="small muted" role="status">
-          {!current ? "Идёт поиск…" : current.failed ? "Не удалось найти. Измените запрос и попробуйте ещё раз."
+          {!current ? "Идёт поиск…" : current.failed ? "Не удалось проверить данные кабинета."
             : resultCount ? `Найдено: ${resultCount}` : "Совпадений нет"}
         </p>
+        {current?.failed && <button type="button" className="btn btn-sm" onClick={() => { setReply(null); setAttempt(n => n + 1); }}>Повторить поиск</button>}
         {groups.map(group => {
           const items = matches.filter(match => match.kind === group.kind);
           return items.length ? <section key={group.kind} className="growth-result-group">

@@ -1,8 +1,10 @@
 "use client";
 
 import "./analytics.css";
+import { ColumnStack } from "../ui/column-stack";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Legend, monotonePath } from "../ui/charts";
+import { shareLabels } from "../../lib/report-series";
 import { fullNumber } from "../../lib/money-format";
 
 /* Графики «Аналитики» (D-035, книга v7, глава «Графики»): столбики — обычные, составные и 100 %, линия поверх столбиков
@@ -13,7 +15,7 @@ export type Unit = "count" | "sum" | "pct";
 
 const fmt = (value: number, unit: Unit) => unit === "pct" ? `${Math.round(value)} %`
   : unit === "sum" ? `${fullNumber(value)} сум` : fullNumber(value);
-const axis = (value: number, unit: Unit) => unit === "pct" ? `${Math.round(value)}`
+const axis = (value: number, unit: Unit) => unit === "pct" ? `${Math.round(value)} %`
   : unit === "sum" ? (value >= 1_000_000 ? (value / 1_000_000).toLocaleString("ru-RU", { maximumFractionDigits: 1 }) + " млн"
     : value >= 1_000 ? Math.round(value / 1_000) + " тыс" : String(value)) : value.toLocaleString("ru-RU");
 
@@ -41,16 +43,18 @@ function useWidth(fallback: number) {
 function useHover(stage: React.RefObject<HTMLDivElement | null>) {
   const id = useId();
   const [hover, setHover] = useState<number | null>(null);
+  const visible = hover !== null;
   useEffect(() => {
-    if (hover === null) return;
+    if (!visible) return;
     const outside = (event: Event) => { if (!stage.current?.contains(event.target as Node)) setHover(null); };
     const other = (event: Event) => { if ((event as CustomEvent<string>).detail !== id) setHover(null); };
     document.addEventListener("pointerdown", outside);
     window.addEventListener("glow-tip", other);
     return () => { document.removeEventListener("pointerdown", outside); window.removeEventListener("glow-tip", other); };
-  }, [hover, id, stage]);
+  }, [visible, id, stage]);
   const set = (value: number | null) => {
-    if (value !== null) window.dispatchEvent(new CustomEvent("glow-tip", { detail: id }));
+    if (hover === value) return;
+    if (value !== null && !visible) window.dispatchEvent(new CustomEvent("glow-tip", { detail: id }));
     setHover(value);
   };
   return [hover, set] as const;
@@ -78,10 +82,10 @@ function Tip({ x, y, width, title, rows }: { x: number; y: number; width: number
 }
 
 /** Столбики: stack — составные, percent — 100 %, single — один ряд. Линия (line) — вторая ось справа. */
-export function Columns({ columns, keys, unit, mode = "stack", line, height = 220, caption, mark }: {
-  columns: { label: string; full: string; values: number[]; partial?: boolean }[];
+export function Columns({ columns, keys, unit, mode = "stack", line, height = 220, caption, mark, explainPartial = true }: {
+  columns: { label: string; full: string; values: number[]; partial?: boolean; missing?: boolean }[];
   keys: { label: string; color: string }[];
-  unit: Unit; mode?: "stack" | "percent"; height?: number; caption: string;
+  unit: Unit; mode?: "stack" | "percent"; height?: number; caption: string; explainPartial?: boolean;
   line?: { label: string; color: string; unit: Unit; values: (number | null)[] };
   /** Подписать столбик (лучший месяц и т. п.): индекс и текст. */ mark?: { index: number; text: string } | null;
 }) {
@@ -91,13 +95,22 @@ export function Columns({ columns, keys, unit, mode = "stack", line, height = 22
   const totals = columns.map(column => column.values.reduce((all, value) => all + value, 0));
   const shown = columns.map((column, index) => mode === "percent"
     ? column.values.map(value => totals[index] ? (value / totals[index]) * 100 : 0) : column.values);
-  const max = mode === "percent" ? 100 : niceMax(Math.max(1, ...totals));
+  const positive = shown.map(values => values.reduce((n, value) => n + Math.max(0, value), 0));
+  const negative = shown.map(values => values.reduce((n, value) => n + Math.min(0, value), 0));
+  const min = Math.min(...negative, 0) < 0 ? -niceMax(-Math.min(...negative)) : 0;
+  const max = mode === "percent" ? 100 : niceMax(Math.max(1, ...positive));
+  const partial = columns.some(col => col.partial);
+  const formatTick = (tick: number) => (tick < 0 ? "−" : "") + axis(Math.abs(tick), mode === "percent" ? "pct" : unit);
   const plot = height - pad.t - pad.b;
-  const zero = pad.t + plot;
-  const y = (value: number) => (value / max) * plot;
+  const zero = pad.t + max / (max - min) * plot;
+  const y = (value: number) => (value / (max - min)) * plot;
+  const integralCount = mode !== "percent" && unit === "count" && totals.every(Number.isInteger);
+  const ticks = min < 0 ? [min, 0, max] : integralCount
+    ? [...new Set([0, Math.ceil(max / 2), max])]
+    : [0, max / 2, max];
+  pad.l = Math.max(pad.l, ...ticks.map(tick => formatTick(tick).length * 7 + 10));
   const slot = (width - pad.l - pad.r) / Math.max(1, columns.length);
   const bar = Math.min(30, slot * 0.62);
-  const ticks = [0, 0.5, 1].map(part => part * max);
   const every = Math.max(1, Math.ceil(columns.length / Math.max(3, Math.floor(width / 42))));
   const lineMax = line ? niceMax(Math.max(1, ...line.values.map(value => value ?? 0))) : 1;
   const ly = (value: number) => zero - (value / lineMax) * plot;
@@ -106,6 +119,8 @@ export function Columns({ columns, keys, unit, mode = "stack", line, height = 22
   for (const point of linePoints) { if (!point) { segments.push([]); continue; } if (!segments.length) segments.push([]); segments[segments.length - 1].push(point); }
 
   return <div className="chart">
+    <div className="report-title">{keys.length === 1 && <i style={{ background: keys[0].color }} />}{caption}
+      {partial && explainPartial && <small>Светлее · часть месяца</small>}</div>
     {(keys.length > 1 || line) && <Legend items={[...keys.map(key => ({ label: key.label, color: key.color })),
       ...(line ? [{ label: line.label, color: line.color, kind: "line" as const }] : [])]} />}
     <div className="chart-stage" ref={ref} data-hover={hover !== null ? "" : undefined} {...keysFor(columns.length, hover, setHover)}>
@@ -113,24 +128,21 @@ export function Columns({ columns, keys, unit, mode = "stack", line, height = 22
         onPointerLeave={event => event.pointerType === "mouse" && setHover(null)}>
         <g className="chart-grid">{ticks.map(tick => <line key={tick} x1={pad.l} x2={width - pad.r} y1={zero - y(tick)} y2={zero - y(tick)} />)}</g>
         <g className="chart-axis">
-          {ticks.map(tick => <text key={tick} x={pad.l - 8} y={zero - y(tick) + 4} textAnchor="end">{axis(tick, mode === "percent" ? "pct" : unit)}</text>)}
+          {ticks.map(tick => <text key={tick} x={pad.l - 8} y={zero - y(tick) + 4} textAnchor="end">{formatTick(tick)}</text>)}
           {line && [0, 0.5, 1].map(part => <text key={part} x={width - pad.r + 6} y={zero - part * plot + 4} textAnchor="start">{axis(part * lineMax, line.unit)}</text>)}
           {columns.map((column, index) => (index % every === 0 && columns.length - 1 - index >= every) || index === columns.length - 1 ?
             <text key={index} x={pad.l + slot * index + slot / 2} y={height - 6} textAnchor="middle">{column.label}</text> : null)}
         </g>
         {columns.map((column, index) => {
-          let top = zero;
+          const slices = shown[index].map((value, i) => ({ height: y(value), fill: keys[i]?.color ?? "var(--s1)" }));
           const cx = pad.l + slot * index + (slot - bar) / 2;
           return <g key={index} className={column.partial ? "chart-bar is-partial" : "chart-bar"} data-active={hover === index ? "" : undefined}
             onPointerEnter={() => setHover(index)} onPointerDown={() => setHover(index)}>
             <rect x={pad.l + slot * index} y={pad.t} width={slot} height={plot} fill="transparent" />
-            {shown[index].map((value, part) => {
-              const h = y(value);
-              top -= h;
-              const last = shown[index].slice(part + 1).every(rest => rest === 0);
-              return h > 0 ? <rect key={part} className="draw-bar" style={{ animationDelay: `${index * 18}ms` }} x={cx} y={top} width={bar}
-                height={Math.max(h - (last ? 0 : 1), 0.5)} rx={last ? 4 : 1.5} fill={keys[part]?.color ?? "var(--s1)"} /> : null;
-            })}
+            {column.missing && <text x={cx + bar / 2} y={zero - 6} textAnchor="middle" fill="var(--ink-3)">–</text>}
+            <ColumnStack x={cx} baseline={zero} width={bar} slices={slices} index={index} />
+            {negative[index] < 0 && <ColumnStack x={cx} baseline={zero} width={bar} down index={index}
+              slices={slices.map(item => ({ ...item, height: -item.height }))} />}
             {mark?.index === index && hover === null && <text className="chart-last" x={cx + bar / 2} y={zero - y(mode === "percent" ? 100 : totals[index]) - 6} textAnchor="middle">{mark.text}</text>}
           </g>;
         })}
@@ -140,9 +152,9 @@ export function Columns({ columns, keys, unit, mode = "stack", line, height = 22
           <circle key={index} className="chart-dot" cx={point[0]} cy={point[1]} r={4} fill={line.color} /> : null)}
         <line className="chart-zero" x1={pad.l} x2={width - pad.r} y1={zero} y2={zero} />
       </svg>
-      {hover !== null && <Tip x={pad.l + slot * hover + slot / 2} y={zero - y(mode === "percent" ? 100 : totals[hover])} width={width} title={columns[hover].full}
+      {hover !== null && <Tip x={pad.l + slot * hover + slot / 2} y={zero - y(mode === "percent" ? 100 : totals[hover])} width={width} title={columns[hover].full + (columns[hover].partial ? " · неполный" : "")}
         rows={[...keys.map((key, part) => ({ label: key.label, color: key.color,
-          value: mode === "percent" ? `${Math.round(shown[hover][part])} % · ${fmt(columns[hover].values[part], unit)}` : fmt(columns[hover].values[part], unit) })),
+          value: columns[hover].missing ? "Нет визитов" : mode === "percent" ? `${shareLabels(columns[hover].values)[part]} % · ${fmt(columns[hover].values[part], unit)}` : fmt(columns[hover].values[part], unit) })),
           ...(keys.length > 1 && mode !== "percent" ? [{ label: "Всего", value: fmt(totals[hover], unit) }] : []),
           ...(line && line.values[hover] !== null ? [{ label: line.label, color: line.color, value: fmt(line.values[hover]!, line.unit) }] : [])]} />}
     </div>
@@ -155,25 +167,34 @@ export function Heat({ rows, cols, unit, caption, rowHead }: {
 }) {
   const max = Math.max(1, ...rows.flatMap(row => row.values.map(value => value ?? 0)));
   const [active, setActive] = useState<[number, number] | null>(null);
-  const value = active ? rows[active[0]].values[active[1]] : null;
+  const value = active ? rows[active[0]]?.values[active[1]] ?? null : null;
   return <figure className="heat" aria-label={caption}>
     <div className="heat-scroll">
       <div className="heat-grid" style={{ gridTemplateColumns: `minmax(44px, auto) repeat(${cols.length}, minmax(var(--heat-target, 16px), 1fr))` }}
         onPointerLeave={event => event.pointerType === "mouse" && setActive(null)}>
         <span className="heat-corner" aria-hidden="true">{rowHead}</span>
-        {cols.map((col, index) => <span key={index} className="heat-col" aria-hidden="true">{index % (cols.length > 12 ? 5 : 1) === 0 || index === cols.length - 1 ? col.replace(/:00$/, "") : ""}</span>)}
+        {cols.map((col, index) => <span key={index} className="heat-col" aria-hidden="true">{col.replace(/:00$/, "")}</span>)}
         {rows.map((row, r) => <div key={r} className="heat-row" style={{ display: "contents" }}>
           <span className="heat-label">{row.label}</span>
           {row.values.map((cell, c) => cell === null
             ? <span key={c} className="heat-cell is-none" aria-hidden="true" />
             : <button key={c} type="button" className="heat-cell" data-active={active?.[0] === r && active?.[1] === c ? "" : undefined}
-              style={{ "--heat": cell / max } as React.CSSProperties} aria-label={`${row.full}, ${cols[c]}: ${fmt(cell, unit)}`}
-              onPointerEnter={() => setActive([r, c])} onFocus={() => setActive([r, c])} onClick={() => setActive([r, c])} />)}
+              style={{ "--cell": cell ? `var(--seq-${Math.ceil(cell / max * 6)})` : "var(--surface-2)",
+                "--cell-ink": cell / max > 2 / 3 ? "var(--bg)" : "var(--ink)" } as React.CSSProperties} aria-label={`${row.full}, ${cols[c]}: ${fmt(cell, unit)}`}
+              onPointerEnter={() => setActive([r, c])} onFocus={() => setActive([r, c])} onClick={() => setActive([r, c])}
+              onKeyDown={event => {
+                if (event.key === "Escape") { setActive(null); return; }
+                const move: Record<string, [number, number]> = { ArrowLeft: [0,-1], ArrowRight: [0,1], ArrowDown: [1,0], ArrowUp: [-1,0] };
+                if (!Object.hasOwn(move, event.key)) return;
+                event.preventDefault();
+                const [dy, dx] = move[event.key];
+                event.currentTarget.closest(".heat-grid")?.querySelector<HTMLButtonElement>(`button[data-pos="${r+dy}-${c+dx}"]`)?.focus();
+              }} data-pos={`${r}-${c}`}>{cell || "·"}</button>)}
         </div>)}
       </div>
     </div>
     <figcaption className="heat-readout" aria-live="polite">
-      {active && value !== null ? <><b>{rows[active[0]].full}, {cols[active[1]]}</b> · {fmt(value, unit)}</> : <span>Наведите или нажмите на клетку</span>}
+      {active && value !== null ? <><b>{rows[active[0]].full}, {cols[active[1]]}</b> · {fmt(value, unit)}</> : <span>Точка — 0. Пунктир — вне периода.</span>}
       <span className="heat-scale" aria-hidden="true">меньше <i /> больше</span>
     </figcaption>
   </figure>;

@@ -22,8 +22,7 @@
   color: var(--accent-ink);
   fill: currentColor;
   font:
-    600 var(--t-xs) var(--font-manrope),
-    sans-serif;
+    600 var(--t-xs) var(--font);
 }
 .medical-zone-fields {
   display: grid;
@@ -104,6 +103,8 @@
   font-size: var(--t-h2);
 }
 .medical-pair {
+  inline-size: min(100%, 1200px);
+  align-self: center;
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, calc(var(--s-24) * 4)), 1fr));
   gap: var(--s-4);
@@ -118,7 +119,7 @@
 .medical-pair img {
   display: block;
   width: 100%;
-  height: clamp(calc(var(--s-24) * 2), 56dvh, 75dvh);
+  height: clamp(calc(var(--s-24) * 2), 66dvh, 720px);
   object-fit: contain;
   background: transparent;
   border-radius: var(--r-md);

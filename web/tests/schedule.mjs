@@ -37,7 +37,7 @@ try {
   await page.locator(".client-notes").filter({ hasText: "Вымышленная заметка" }).waitFor();
   await page.getByLabel("О чём договорились").fill("Написать после процедуры");
   await page.getByRole("button", { name: "Добавить договорённость" }).click();
-  await page.getByText(/Написать после процедуры/).waitFor();
+  await page.locator("#agreements").getByText("Написать после процедуры", { exact: true }).waitFor();
   await checkMobile(page, "client-440");
   await page.getByRole("link", { name: "Сегодня", exact: true }).click();
   await page.waitForURL(url => url.pathname === "/cabinet");
@@ -49,7 +49,7 @@ try {
   await followups.getByRole("button", { name: "Отметить выполненным" }).click();
   await page.getByText("Открытых договорённостей пока нет.").waitFor();
   assert.deepEqual(errors, []);
-  console.log(`PASS: запись и новый клиент за ${elapsed.toFixed(2)} с, перенос, карточка и договорённость на 440 px.`);
+  console.log(`PASS: запись и новый клиент за ${elapsed.toFixed(2)} с, перенос, карточка и договорённость на ${page.viewportSize().width} px.`);
   await checkQuickBooking(browser);
 } finally {
   await browser.close();

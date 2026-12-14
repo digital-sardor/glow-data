@@ -167,9 +167,10 @@
 .wdp { display: grid; gap: 14px; min-width: 0; }
 .wdp-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
 .wdp-day {
-  display: grid; place-items: center; gap: 0; min-height: 56px; padding: 6px 0; border-radius: var(--r-md);
+  display: grid; place-items: center; align-content: center; grid-template-rows: 20px 14px;
+  gap: 2px; min-height: 56px; padding: 6px 0; border-radius: var(--r-md);
   border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2);
-  font-size: var(--t-sm); font-weight: 700;
+  font-size: var(--t-sm); font-weight: var(--fw-control); letter-spacing: normal;
 }
 .wdp-day .icon { width: 14px; height: 14px; }
 /* Выбранный день — тоном, не заливкой: заливка остаётся у главной кнопки «Сохранить». */
@@ -191,11 +192,17 @@
 /* Узкий телефон: семь дней не помещаются по 44px с зазором — полоса становится одним сегментным переключателем. */
 @container page (max-width: 440px) {
   .wdp-days { gap: 0; }
+  .wdp-day .wdp-off { width: 4px; height: 4px; border-radius: 50%; background: var(--line-strong); }
   .wdp-day { border-radius: 0; margin-left: -1px; }
   .wdp-day:first-child { margin-left: 0; border-radius: var(--r-md) 0 0 var(--r-md); }
   .wdp-day:last-child { border-radius: 0 var(--r-md) var(--r-md) 0; }
   .wdp-day[aria-pressed="true"] { position: relative; z-index: 1; box-shadow: none; }
   .wdp-day[aria-pressed="true"] + .wdp-day[aria-pressed="true"] { box-shadow: inset 1px 0 0 var(--accent-soft-2); }
+}
+@container page (max-width: 340px) {
+  .wdp-days { margin-inline: -6px; }
+  .wdp > .chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .wdp > .chips .chip { justify-content: center; border-radius: var(--r-btn); }
 }
 @container page (max-width: 380px) { .wdp-time input { width: 76px; padding: 0 6px; } .wdp-hours-name { font-size: var(--t-sm); } }
 
@@ -401,7 +408,7 @@
 .meter-track > i:last-of-type { border-top-right-radius: var(--r-pill); border-bottom-right-radius: var(--r-pill); }
 .meter-track > i + i { box-shadow: -2px 0 0 var(--surface); }
 @keyframes meter-grow { from { transform: scaleX(0.02); } }
-.meter i[data-tone="accent"] { background: var(--accent); }
+.meter i[data-tone="accent"] { background: var(--s1); }
 .meter i[data-tone="good"] { background: var(--good); }
 .meter i[data-tone="warn"] { background: var(--warn); }
 .meter i[data-tone="bad"] { background: var(--bad); }
@@ -601,7 +608,7 @@
   to { mask-image: linear-gradient(to right, transparent, #000 24px); }
 }
 /* Главное число карточки — крупнее соседей (чистая прибыль). */
-.kpi[data-lead] { box-shadow: inset 0 0 0 1px var(--accent-soft-2); background: var(--accent-soft); }
+.kpi[data-lead] { box-shadow: inset 0 0 0 1px var(--line); background: var(--surface-2); }
 .kpi[data-lead] .kpi-value { font-size: calc(var(--t-num-lg) * 1.1); }
 /* Главная плитка на узком экране — во всю ширину, чтобы крупная сумма не упиралась в край. */
 @container page (max-width: 640px) { .kpis > .kpi[data-lead] { grid-column: 1 / -1; order: -1; } }
@@ -696,15 +703,22 @@ html body .pro-open { margin-left: 10px; padding: 2px 8px; border-radius: var(--
 @media (min-width: 1000px) { .health-line a { min-block-size: 32px; margin-block: -6px; } }
 .close-side:empty { display: none; }
 
-/* «Сегодня» (K, круг 8): «Уведомления» — справа в строке переключателя «День · Неделя · Месяц», а не отдельной строкой. */
-/* Только в виде «День»: там в строке один переключатель. В «Неделе» и «Месяце» под ним календарь — колокольчик остаётся своей строкой (находка F). */
-html body .page > .schedule-views:has(> :only-child):has(+ .dayplan-notifications) { min-block-size: 44px; align-content: center; padding-inline-end: 150px; }
-html body .page > .schedule-views:has(> :only-child) + .dayplan-notifications { margin-block-start: -64px; justify-self: end; align-self: start; display: flex; align-items: center; min-block-size: 44px; }
-@media (max-width: 479px) {
-  html body .page > .schedule-views:has(> :only-child):has(+ .dayplan-notifications) { padding-inline-end: 72px; }
-  html body .page > .schedule-views + .dayplan-notifications .dayplan-notifications-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-  html body .page > .schedule-views + .dayplan-notifications .btn { min-inline-size: 44px; min-block-size: 44px; }
+/* Переключатель и уведомления занимают один ряд. Праздник и место
+   приёма, если есть, занимают весь следующий ряд. */
+.agenda-toolbar {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s-3) var(--s-2);
+  align-items: center; min-width: 0;
 }
+.agenda-toolbar:empty { display: none; }
+.agenda-toolbar .schedule-views { display: contents; }
+.agenda-toolbar .schedule-views > .seg { grid-column: 1; grid-row: 1; }
+.agenda-toolbar .schedule-day-context { grid-column: 1 / -1; grid-row: 2; }
+.agenda-toolbar > .dayplan-notifications { grid-column: 2; grid-row: 1; }
+@container page (max-width: 460px) {
+  .agenda-toolbar .dayplan-notifications-label { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .agenda-toolbar .dayplan-notifications .btn { min-inline-size: var(--h-touch); min-block-size: var(--h-touch); }
+}
+
 
 /* Карточка клиента (K, круг 8): при записи плиток четыре — ряд из четырёх без пустой пятой ячейки. */
 @container page (min-width: 900px) {
@@ -724,8 +738,8 @@ html body .close-main:has(.service-visit-field) .service-visit-field { border-bo
 html body:has([data-testid="compare-empty"]) [data-testid="compare-line"]::after { content: " · нет данных"; }
 
 /* K, 24.11: «Свободные окна» — одна строка чипов под датой и временем в листе записи. */
-.gap-chips { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: -4px; }
-.gap-chips-label { font-size: var(--t-xs, 0.75rem); color: var(--ink-3); font-weight: 600; }
+.gap-chips { display: flex; align-items: center; gap: var(--s-2) var(--s-3); flex-wrap: wrap; }
+.gap-chips-label { font-size: var(--t-sm); line-height: 1.4; color: var(--ink-2); font-weight: 580; }
 .gap-chips .chip { font-variant-numeric: tabular-nums; }
 @media (pointer: coarse) { .gap-chips .chip { min-height: 44px; min-width: 64px; justify-content: center; } }
 
@@ -784,18 +798,7 @@ html body .toast { animation: none; opacity: 1; transform: translateY(0); transi
 
 @media (min-width: 1200px) {
   .page-head > .week { padding: 8px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
-  .nav-list { isolation: isolate; position: relative; --nav-index: 0; }
-  .nav-list:has(> :nth-child(2) [aria-current]) { --nav-index: 1; }
-  .nav-list:has(> :nth-child(3) [aria-current]) { --nav-index: 2; }
-  .nav-list:has(> :nth-child(4) [aria-current]) { --nav-index: 3; }
-  .nav-list:has(> :nth-child(5) [aria-current]) { --nav-index: 4; }
-  .nav-list:has([aria-current])::before {
-    content: ""; position: absolute; inset: 0 0 auto; height: 44px; border-radius: var(--r-md);
-    background: var(--accent-soft); transform: translateY(calc(var(--nav-index) * 46px));
-    transition: transform var(--d-base) var(--e-out); z-index: -1;
-  }
-  html body .nav-list .nav-link { min-height: 44px; }
-  html body .nav-list .nav-link[aria-current] { background: transparent; }
+
 }
 .now-person { display: flex; gap: 12px; align-items: center; }
 .now-person .avatar { flex-shrink: 0; }
@@ -876,7 +879,6 @@ html body .photo-add-wide label {
 .kpi-delta[data-good="true"] { background: var(--good-soft); }
 .kpi-delta[data-good="false"] { background: var(--bad-soft); }
 @media (prefers-reduced-motion: reduce) {
-  .nav-list::before { transition: none; }
   html body .nav-link:active { transform: none; }
 }
 
@@ -933,5 +935,5 @@ html body .booking-duration .chip { min-inline-size: 44px; }
 html body [data-sonner-toast].glow-feedback[data-mounted="false"] { transform: translateY(6px); }
 
 /* Update foreground with the theme in the same frame as its background. */
-html body .nav-link { transition-property: transform; }
+html body .nav-link { transition-property: color, background-color, transform; }
 html body .period-trigger { transition-property: none; }

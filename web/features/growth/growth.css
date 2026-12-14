@@ -2,7 +2,14 @@
 .growth-search .lrow { min-block-size: var(--s-12); }
 .growth-result-group { display: grid; gap: var(--gap-stack); }
 .growth-result-group h3 { margin: 0; font-size: var(--t-sm); }
-.growth-import-rows { max-block-size: calc(var(--s-24) * 4); overflow-y: auto; }
+.growth-import-summary {
+  display: grid; gap: 4px; padding: 12px 14px; border-radius: var(--r-md);
+  background: var(--surface-2); color: var(--ink-2); font-size: var(--t-sm);
+}
+.growth-import-summary strong { color: var(--ink); font-weight: 600; }
+.growth-import-rows { max-block-size: min(45dvh, calc(var(--s-24) * 4)); overflow-y: auto; overscroll-behavior: contain; }
+.growth-import-row > .btn { flex: none; }
+.growth-import-row .lrow-main > b { font-weight: 580; }
 .growth-import-row, .growth-import-row .lrow-main { min-inline-size: 0; overflow-wrap: break-word; }
 .growth-import-row .lrow-sub, .growth-search .lrow-sub { white-space: normal; overflow-wrap: break-word; }
 .growth-page .btn, .growth-page .back-link { min-block-size: var(--h-touch); }
@@ -24,7 +31,13 @@
 @media (max-width: 999px) {
   .nav-foot > .growth-search-trigger { display: none; }
 }
-.growth-editor { max-inline-size: calc(var(--w-sheet-max) + var(--s-16)); }
+.growth-editor { max-inline-size: 720px; }
+@container page (min-width: 820px) {
+  .growth-page:has(> .growth-editor) { max-inline-size: 720px; margin-inline: auto; }
+  .growth-page:has(> .growth-export) { max-inline-size: 1000px; margin-inline: auto; }
+  .growth-page:has(.growth-poster:only-child) { max-inline-size: var(--w-sheet-max); }
+  .growth-editor textarea { min-height: clamp(140px, 25dvh, 280px); }
+}
 .growth-page .growth-export:has(.growth-poster:only-child) { max-inline-size: var(--w-sheet-max); }
 
 /* Главная «Инструментов кабинета» — строки как в «Настройках» (перестройка 24.11, поток К). */
@@ -40,7 +53,7 @@
 .growth-menu-chev { width: 18px; height: 18px; color: var(--ink-3); }
 @media (hover: hover) and (pointer: fine) { .growth-menu-row:hover { background: var(--surface-2); } }
 .growth-menu-row:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-@container page (min-width: 1000px) {
+@container page (min-width: 820px) {
   .growth-menu ul { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .growth-menu li + li { border-top: 0; }
   .growth-menu li:nth-child(n + 3) { border-top: 1px solid var(--line); }
@@ -52,3 +65,16 @@
 }
 
 .growth-news-body { white-space: pre-wrap; overflow-wrap: break-word; }
+
+.growth-search { gap: 12px; }
+.growth-search .growth-result-group { gap: 6px; }
+.growth-search .growth-result-group h3 { color: var(--ink-3); font-weight: 550; }
+.growth-search .lrow { min-width: 0; padding-inline: 10px; gap: 12px; border-radius: var(--r-btn); }
+.growth-search .lrow > svg:first-child { color: var(--accent-ink); }
+.growth-search .lrow:focus-visible { background: var(--accent-soft); outline-offset: -2px; }
+.growth-search .lrow-main { font-weight: var(--fw-control); overflow-wrap: anywhere; }
+.growth-search [role=status] { font-size: var(--t-sm); }
+.search-keys { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; color: var(--ink-3); font-size: var(--t-xs); }
+.search-keys kbd { padding: 1px 6px; border: 1px solid var(--line); border-radius: 5px; }
+.search-keys kbd:not(:first-child, :nth-child(2)) { margin-left: 6px; }
+@media (pointer: coarse) { .search-keys { display: none; } }

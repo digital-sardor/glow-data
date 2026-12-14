@@ -2,6 +2,7 @@ import Link from "next/link";
 import { ActionLink, Icon, Section } from "../../components/ui";
 import { Meter } from "../../components/ui/meters";
 import { durationText, MonthLoad, WeekGrid, type WeekDay } from "../../components/ui/week";
+import { plural } from "../../components/clients/format";
 import { can } from "../../lib/features";
 import { cabinet, dateShort, dateText, windowText } from "../../lib/practice";
 import { estimatedMoney } from "../../lib/money-format";
@@ -38,9 +39,18 @@ async function loadDayContext(date: string) {
   </div>;
 }
 
-function PeriodNav({ previous, next, view }: { previous: string; next: string; view: "week" | "month" }) {
+type Day = Awaited<ReturnType<typeof schedulePeriod>>["days"][number];
+const outsideCount = (day: Day) => day.appointments.filter(item => {
+  if (!day.hours) return !!day.off;
+  const start = minutesOf(item.time);
+  return start < minutesOf(day.hours.from) || start + item.minutes > minutesOf(day.hours.to);
+}).length;
+const bookingsText = (count: number) => `${count} ${plural(count, "запись", "записи", "записей")}`;
+
+function PeriodNav({ previous, next, today, view }: { today?: string; previous: string; next: string; view: "week" | "month" }) {
   const name = view === "week" ? "неделя" : "месяц";
   return <div className="schedule-nav">
+    {today && <ActionLink href={viewLink(today, view)} size="sm" variant="quiet">Сегодня</ActionLink>}
     <Link prefetch={false} className="icon-btn" href={viewLink(previous, view)} aria-label={`Назад, ${name}`}><Icon name="chevron-left" /></Link>
     <Link prefetch={false} className="icon-btn" href={viewLink(next, view)} aria-label={`Вперёд, ${name}`}><Icon name="chevron-right" /></Link>
   </div>;
@@ -62,7 +72,7 @@ async function loadWeek(date: string) {
   const list = days.some(day => {
     let active: { end: number; longName: boolean }[] = [];
     for (const item of day.appointments) {
-      if (item.minutes < 30 || item.client.length > 48 || (item.service?.length ?? 0) > 64) return true;
+      if (minutesOf(item.time) + item.minutes > 1440 || item.minutes < 30 || item.client.length > 48 || (item.service?.length ?? 0) > 64) return true;
       const start = minutesOf(item.time);
       active = active.filter(other => other.end > start);
       const longName = item.client.trim().split(/\s+/)[0].length > 8;
@@ -75,7 +85,9 @@ async function loadWeek(date: string) {
     key: day.date, weekday: weekdays[index], date: dateShort(day.date),
     today: day.date === clock.day, href: viewLink(day.date, "day"), off: day.appointments.length ? undefined : day.off,
     hours: day.hours ? [day.hours.from, day.hours.to] : undefined,
-    summary: day.off ?? (day.hours ? `Свободно ${durationText(day.freeMinutes)}` : "Часы не заданы"),
+    outsideHours: outsideCount(day) > 0,
+    summary: day.off && day.appointments.length ? `${bookingsText(day.appointments.length)} вне графика`
+      : day.hours ? `Свободно ${durationText(day.freeMinutes)}` : "Часы не заданы",
     items: day.appointments.map(item => ({
       id: item.id, start: item.time, minutes: item.minutes, title: item.client,
       sub: item.service ?? undefined, href: `/cabinet/appointments/${item.id}`,
@@ -84,7 +96,8 @@ async function loadWeek(date: string) {
         <span className="schedule-first-name" aria-hidden="true">{item.client.trim().split(/\s+/)[0]}</span></>,
     })),
   }));
-  return <Section title={caption} className={list ? "schedule-week schedule-week-list" : "schedule-week"} action={<PeriodNav previous={addDays(monday, -7)} next={addDays(monday, 7)} view="week" />}>
+  return <Section title={caption} className={list ? "schedule-week schedule-week-list" : "schedule-week"} action={<PeriodNav today={clock.day < monday || clock.day > sunday ? clock.day : undefined} previous={addDays(monday, -7)} next={addDays(monday, 7)} view="week" />}>
+    {days.some(day => outsideCount(day)) && <p className="schedule-note"><Icon name="clock" />Свободное время считаем в пределах рабочего дня.</p>}
     <WeekGrid days={weekDays} from={from} to={to} caption={caption} />
     <HolidayList holidays={holidays} />
   </Section>;
@@ -100,12 +113,29 @@ async function loadMonth(date: string) {
   ]);
   const holidays = showHolidays ? holidayEntries(days.map(day => day.date).filter(day => day >= from && day <= to)) : [];
   const labels = new Map(holidays.map(holiday => [holiday.date, holiday.label]));
-  return <Section title={monthLabel(date)} action={<PeriodNav previous={addDays(from, -1)} next={addDays(to, 1)} view="month" />}>
-    <MonthLoad caption={monthLabel(date)} days={days.map(day => ({
-      date: day.date, day: Number(day.date.slice(-2)), outside: day.date < from || day.date > to,
-      today: day.date === clock.day, href: viewLink(day.date, "day"), off: Boolean(day.off), load: day.load,
-      title: `${dateShort(day.date)}${labels.has(day.date) ? ` · ${labels.get(day.date)}` : ""} · ${day.off ?? (day.hours ? `Занято ${Math.round(day.load * 100)} %` : "Часы не заданы")}${day.appointments.length ? ` · Записей: ${day.appointments.length}` : ""}`,
-    }))} />
+  const inMonth = days.filter(day => day.date >= from && day.date <= to);
+  const bookings = inMonth.reduce((sum, day) => sum + day.appointments.length, 0);
+  const outside = inMonth.reduce((sum, day) => sum + outsideCount(day), 0);
+  const title = monthLabel(date);
+  return <Section title={title[0].toUpperCase() + title.slice(1)} className="schedule-month"
+    action={<PeriodNav today={clock.day < from || clock.day > to ? clock.day : undefined} previous={addDays(from, -1)} next={addDays(to, 1)} view="month" />}>
+    <div className="schedule-key">
+      <span><i />{bookingsText(bookings)}</span>
+      {outside > 0 && <span className="schedule-extra"><i />Из них вне графика · {outside}</span>}
+      {inMonth.some(day => day.hours) && <span className="schedule-load"><i />Занятость по графику</span>}
+    </div>
+    <MonthLoad caption={monthLabel(date)} days={days.map(day => {
+      const extra = outsideCount(day);
+      const label = [dateText(day.date), day.date === clock.day && "сегодня", labels.get(day.date),
+        bookingsText(day.appointments.length), extra && `вне графика: ${extra}`,
+        day.off ?? (day.hours ? `Занято ${Math.round(day.load * 100)} %, свободно ${durationText(day.freeMinutes)}` : "Часы не заданы")];
+      return {
+        date: day.date, day: Number(day.date.slice(-2)), outside: day.date < from || day.date > to,
+        today: day.date === clock.day, selected: day.date === date, href: viewLink(day.date, "day"),
+        off: !day.hours, load: day.load, bookings: day.appointments.length, outsideHours: !!extra,
+        title: label.filter(Boolean).join(" · "),
+      };
+    })} />
     <HolidayList holidays={holidays} />
   </Section>;
 }

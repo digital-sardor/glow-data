@@ -2,13 +2,16 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { startTransition, useActionState, useCallback, useEffect, useRef, type FormEvent, type ReactNode } from "react";
+import { createContext, useContext, useState, startTransition, useActionState, useCallback, useEffect, useRef, type FormEvent, type ReactNode } from "react";
 import type { FormState } from "../../lib/practice";
 import { Icon, Notice, type IconName } from ".";
 import { russianValidity } from "./validity";
-import { dropToast, expectToast, settleToast, showFeedback, SuccessMark } from "./toast";
+import { confirmRedirect, showFeedback, SuccessMark } from "./toast";
 
-export function MutationForm({ children, submit, save, disabled = false, variant = "secondary", icon, dock = false, block = false, before, done, back, onSubmitStart, feedback }: {
+const ResultError = createContext("");
+export const useResultError = () => useContext(ResultError);
+
+export function MutationForm({ children, submit, save, disabled = false, variant = "secondary", icon, dock = false, block = false, sheetActions = false, before, done, back, onSubmitStart, feedback, canSubmit }: {
   children: ReactNode;
   submit: string;
   save: (state: FormState, data: FormData) => Promise<FormState>;
@@ -18,6 +21,8 @@ export function MutationForm({ children, submit, save, disabled = false, variant
   /** Кнопка закреплена внизу экрана (экраны-задачи на телефоне). */
   dock?: boolean;
   block?: boolean;
+  /** Кнопка формы остаётся доступной, прокручиваются только поля листа. */
+  sheetActions?: boolean;
   /** Строка над кнопкой (итог, подсказка). */
   before?: ReactNode;
   /** Короткое подтверждение после успешной отправки («Платёж сохранён»). */
@@ -26,6 +31,7 @@ export function MutationForm({ children, submit, save, disabled = false, variant
   /** «Назад» рядом с закреплённой кнопкой — в зоне большого пальца. */
   back?: { href: string; label: string };
   onSubmitStart?: () => void;
+  canSubmit?: () => boolean;
 }) {
   const router = useRouter();
   // Обрыв сети или сбой сервера при сохранении не роняет экран в «Что-то пошло не так»: форма и введённое остаются,
@@ -35,25 +41,24 @@ export function MutationForm({ children, submit, save, disabled = false, variant
       return await save(previous, data);
     } catch (error) {
       const digest = error && typeof error === "object" && "digest" in error ? String((error as { digest?: unknown }).digest) : "";
-      if (digest.startsWith("NEXT_")) throw error;
-      dropToast();
+      if (digest.startsWith("NEXT_")) {
+        if (done) confirmRedirect(digest, done, feedback);
+        throw error;
+      }
       return { error: typeof navigator !== "undefined" && navigator.onLine === false
-        ? "Не сохранено: нет связи. Проверьте интернет и нажмите ещё раз — введённое на месте."
-        : "Не сохранено: сервер не ответил. Нажмите ещё раз — введённое на месте." };
+        ? "Нет связи. Введённые данные остались в форме. После подключения проверьте результат перед повтором."
+        : "Сервер не подтвердил сохранение. Проверьте результат перед повтором. Введённые данные остались в форме." };
     }
-  }, [save]);
+  }, [save, done, feedback]);
   const [state, action, pending] = useActionState(safeSave, { error: "" });
-  const was = useRef(false);
+  const [edited, setEdited] = useState(false);
+  const error = !pending && !edited ? state.error : "";
+  const shown = useRef<FormState | null>(null);
   useEffect(() => {
-    if (pending) { was.current = true; return; }
-    if (state.saved && state.notice) {
-      dropToast();
-      showFeedback(state.notice, feedback);
-    } else if (was.current) {
-      if (state.error) dropToast(); else settleToast();
-    }
-    was.current = false;
-  }, [pending, state, feedback]);
+    if (pending || !state.saved || shown.current === state) return;
+    shown.current = state;
+    if (state.notice || done) showFeedback(state.notice || done!, feedback);
+  }, [pending, state, done, feedback]);
 
   useEffect(() => {
     if (!state.saved) return;
@@ -64,9 +69,9 @@ export function MutationForm({ children, submit, save, disabled = false, variant
 
   function submitForm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (pending || disabled || state.saved) return;
+    if (pending || disabled || state.saved || (canSubmit && !canSubmit())) return;
+    setEdited(false);
     const data = new FormData(event.currentTarget);
-    if (done) expectToast(done, feedback);
     onSubmitStart?.();
     startTransition(() => action(data));
   }
@@ -76,11 +81,13 @@ export function MutationForm({ children, submit, save, disabled = false, variant
     {state.saved ? <SuccessMark /> : pending ? <span className="spinner" aria-hidden="true" /> : icon && <Icon name={icon} />}
     {state.saved ? "Сохранено" : pending ? "Сохраняем…" : submit}
   </button>;
-  return <form className="ui-stack" action={action} onSubmit={submitForm} aria-busy={pending} {...russianValidity}>
-    {children}
+  return <form className={sheetActions ? "ui-stack sheet-action-form" : "ui-stack"} action={action} onSubmit={submitForm} aria-busy={pending} inert={pending || undefined} {...russianValidity} onChange={() => { if (error) setEdited(true); }}>
+    <ResultError.Provider value={error ?? ""}>
+      {sheetActions ? <div className="sheet-fields ui-stack">{children}</div> : children}
+    </ResultError.Provider>
     <div className={dock ? "form-actions form-actions-dock" : "form-actions"}>
       {/* Ошибка стоит у кнопки: в закреплённой панели телефона её видно сразу, без прокрутки. */}
-      {state.error && !pending && <Notice error>{state.error}</Notice>}
+      {error && <Notice error>{error}</Notice>}
       {before}
       {back ? <div className="form-actions-row">
         <Link prefetch={false} className="btn btn-lg form-back" href={back.href} aria-label={back.label}><Icon name="chevron-left" /></Link>

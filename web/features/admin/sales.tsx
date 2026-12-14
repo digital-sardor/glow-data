@@ -70,15 +70,25 @@ export async function SalesScreen({ params }: { params: Record<string, string | 
   const overdue = (lead: Lead) => !!(lead.due_on && lead.due_on < date && open.includes(lead));
   const byUrgency = (a: Lead, b: Lead) => Number(overdue(b)) - Number(overdue(a))
     || (overdue(a) && overdue(b) ? a.due_on!.localeCompare(b.due_on!) : 0);
-  const stageColumns = (mobile: boolean) => Object.entries(stages).map(([key, label]) => {
-    const leads = s.leads.filter(l => l.stage === key);
-    if (mobile) leads.sort(byUrgency);
+  const activeStage = Object.entries(stages).find(([key]) => key === params.stage);
+  const tableRows = activeStage ? s.leads.filter(l => l.stage === activeStage[0]).sort(byUrgency) : s.leads;
+  const dueLabel = (lead: Lead) => {
+    if (!lead.due_on) return "";
+    const label = lead.due_on === date ? "Сегодня" : lead.due_on === addDays(date, 1) ? "Завтра"
+      : day(lead.due_on, lead.due_on.slice(0, 4) === date.slice(0, 4));
+    return [label, lead.due_time?.slice(0, 5)].filter(Boolean).join(" · ");
+  };
+  const stageColumns = Object.entries(stages).map(([key, label]) => {
+    const leads = s.leads.filter(l => l.stage === key).sort(byUrgency);
     return {
-      key, label, more: mobile ? "/admin/sales?view=table" : undefined,
+      key, label, more: "/admin/sales?view=table&stage=" + key,
       items: leads.map(l => (
         <BoardCard key={l.id} title={l.name}
           sub={[l.source, l.contact && !l.contact.includes("@") ? l.contact : null].filter(Boolean).join(" · ") || "Источник не указан"}
-          next={[l.next_action, l.due_on && day(l.due_on)].filter(Boolean).join(" · ") || undefined}
+          next={l.next_action || l.due_on ? <span className="board-task">
+            {l.next_action && <span>{l.next_action}</span>}
+            {l.due_on && <time dateTime={l.due_on}>{dueLabel(l)}</time>}
+          </span> : undefined}
           due={overdue(l) ? "late" : l.due_on === date && open.includes(l) ? "today" : undefined}
           href={"/admin/sales/leads/" + l.id} />
       )),
@@ -104,10 +114,10 @@ export async function SalesScreen({ params }: { params: Record<string, string | 
         }
         actions={
           <>
-            <ActionLink href="/admin/sales?invite=new" icon="link">
+            <ActionLink href="/admin/sales?invite=new" icon="link" aria-label="Приглашение">
               Приглашение
             </ActionLink>
-            <ActionLink href="/admin/sales?lead=new" variant="primary" icon="plus">
+            <ActionLink href="/admin/sales?lead=new" variant="primary" icon="plus" aria-label="Новый лид">
               Новый лид
             </ActionLink>
           </>
@@ -190,7 +200,8 @@ export async function SalesScreen({ params }: { params: Record<string, string | 
           </ul>
         </Section>
       ) : view === "table" ? (
-        <Section title="Лиды" icon="table" count={s.leads.length}>
+        <Section title={activeStage ? `Лиды · ${activeStage[1]}` : "Лиды"} icon="table" count={tableRows.length}
+          action={activeStage && <ActionLink href="/admin/sales?view=table" variant="ghost">Все стадии</ActionLink>}>
           <div className="admin-table">
             <table>
               <thead>
@@ -201,17 +212,17 @@ export async function SalesScreen({ params }: { params: Record<string, string | 
                 </tr>
               </thead>
               <tbody>
-                {s.leads.map((l) => (
+                {tableRows.map((l) => (
                   <tr key={l.id}>
                     <td>
                       <Link className="btn btn-ghost btn-sm" href={"/admin/sales/leads/" + l.id}>
                         {l.name}
                       </Link>
                     </td>
-                    <td>{l.contact}</td>
-                    <td>{l.source || "—"}</td>
-                    <td>{stages[l.stage]}</td>
-                    <td>{[l.next_action, l.due_on && day(l.due_on)].filter(Boolean).join(" · ") || "—"}</td>
+                    <td data-field="Контакт">{l.contact}</td>
+                    <td data-field="Источник">{l.source || "—"}</td>
+                    <td data-field="Стадия">{stages[l.stage]}</td>
+                    <td data-field="Следующий шаг">{[l.next_action, dueLabel(l)].filter(Boolean).join(" · ") || "—"}</td>
                   </tr>
                 ))}
               </tbody>
@@ -219,10 +230,7 @@ export async function SalesScreen({ params }: { params: Record<string, string | 
           </div>
         </Section>
       ) : (
-        <>
-          <div className="adm-desktop"><StatusBoard label="Лиды по статусам" columns={stageColumns(false)} /></div>
-          <div className="adm-mobile adm-sales-stages"><StatusBoard label="Лиды по статусам" columns={stageColumns(true)} /></div>
-        </>
+        <div className="adm-sales-stages"><StatusBoard label="Лиды по статусам" columns={stageColumns} /></div>
       )}
       <div className="adm-cols adm-cols-even">
         <Section title="Итоги продаж" icon="bars">

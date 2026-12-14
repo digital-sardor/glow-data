@@ -109,15 +109,19 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
   const appointmentToday = upcoming.find(appointment => appointment.day === today);
   const activePlan = data.plans.find(plan => plan.status === "active");
   const nextStep = activePlan?.steps.find(step => ["proposed", "agreed", "booked", "postponed"].includes(step.status));
+  const progress = activePlan && {
+    done: activePlan.steps.filter(step => step.status === "done").length,
+    total: activePlan.steps.filter(step => step.status !== "declined").length,
+  };
   const pinned = data.notes.filter(note => note.pinned);
   const expected = c.last && c.interval ? addDays(c.last, c.interval) : null;
 
-  // Пары «до и после»: из каждого визита — фото до и после одного ракурса (или первые попавшиеся).
+  // Пары «до и после»: из каждого визита — фото до и после одного ракурса. Несовпадающие кадры остаются в галерее.
   const pairs: PhotoPair[] = data.history.flatMap(visit => {
     const before = visit.photos.filter(photo => photo.kind === "before");
     const after = visit.photos.filter(photo => photo.kind === "after");
     return before.flatMap(b => {
-      const a = after.find(photo => photo.angle === b.angle) ?? (before.length === 1 ? after[0] : undefined);
+      const a = after.find(photo => photo.angle === b.angle);
       return a ? [{ day: visit.day, service: visit.services[0]?.name ?? null, before: b, after: a }] : [];
     });
   });
@@ -131,12 +135,17 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
   if (c.status === "due" || c.status === "lost") focus.push({ tone: "warn", icon: "bell",
     text: <>{c.status === "due" ? "Пора написать." : "Давно без визита."} Последний визит {agoText(c.daysSince)}{c.interval ? `, обычно приходит раз в ${daysText(c.interval)}` : ""}. Записи нет.</>,
     action: c.phone ? <ContactLinks phone={c.phone} channel={c.channel} /> : undefined });
-  if (activePlan && nextStep) focus.push({ tone: "accent", icon: "course",
-    text: <>{activePlan.name}: сделано {activePlan.steps.filter(step => step.status === "done").length} из {activePlan.steps.filter(step => step.status !== "declined").length}. Следующий шаг — {stepLabels[nextStep.status].toLowerCase()}{nextStep.from ? `, ${windowText(nextStep.from, nextStep.to)}` : ""}.</>,
+  if (activePlan && nextStep && progress) focus.push({ tone: "accent", icon: "course",
+    text: <><strong>{activePlan.name}: сделано {progress.done} из {progress.total}</strong>
+      <span className="course-steps" aria-hidden="true">{progress.total <= 16
+        ? Array.from({ length: progress.total }, (_, i) => <i key={i} data-done={i < progress.done || undefined} />)
+        : <progress max={progress.total} value={progress.done} />}</span>
+      Следующий шаг — {stepLabels[nextStep.status].toLowerCase()}{nextStep.from ? `, ${windowText(nextStep.from, nextStep.to)}` : ""}.</>,
     action: <ActionLink href="#plans" size="sm" variant="quiet" icon="plan">План</ActionLink> });
-  const dueAgreement = open.find(agreement => agreement.from && agreement.from <= addDays(today, 7));
-  if (dueAgreement) focus.push({ tone: dueAgreement.to && dueAgreement.to < today ? "bad" : "warn", icon: "agreement",
-    text: <>Договорились: «{dueAgreement.note}» — {windowText(dueAgreement.from, dueAgreement.to)}{dueAgreement.to && dueAgreement.to < today ? ", срок прошёл" : ""}.</> });
+  const dueAgreement = open.filter(agreement => !agreement.from || agreement.from <= addDays(today, 7))
+    .sort((a, b) => (a.to ?? "9999-12-31").localeCompare(b.to ?? "9999-12-31"))[0];
+  if (dueAgreement) focus.splice(debt > ZERO ? 1 : 0, 0,{ tone: dueAgreement.to && dueAgreement.to < today ? "bad" : "warn", icon: "agreement",
+    text: <>Договорились «{dueAgreement.note}»{(dueAgreement.from || dueAgreement.to) && ` · ${windowText(dueAgreement.from, dueAgreement.to)}`}{dueAgreement.to && dueAgreement.to < today ? ", срок прошёл" : ""}.</> });
   if (c.birthdayIn !== null && c.birthdayIn <= 14 && c.birthday) focus.push({ tone: "accent", icon: "sparkle",
     text: <>День рождения {c.birthdayIn === 0 ? "сегодня" : `${birthdayText(c.birthday)}, ${inText(c.birthdayIn)}`}.</> });
   if (!c.phone) focus.push({ tone: "quiet", icon: "phone", text: <>Телефона нет — добавьте его в блоке «О клиенте», чтобы связаться в один тап.</> });
@@ -215,7 +224,7 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
   return <div className="page cl-card">
     <div className="cl-hero"><PageHeader title={c.name} back="/cabinet/clients" backLabel="К списку клиентов"
       portrait={<span className="cl-header-portrait"><Avatar name={c.name} size="lg" photoId={c.avatarPhoto} thumbHash={c.avatarHash} /></span>}
-      subtitle={[c.phone, c.source].filter(Boolean).join(" · ") || undefined}
+      subtitle={[c.phone, c.detail?.match(/Карта .+$/)?.[0], c.source].filter(Boolean).join(" · ") || undefined}
       actions={<>
         {c.phone && <ActionLink href={telHref(c.phone)} size="sm" variant="quiet" icon="phone" className="act-compact" aria-label="Позвонить"><span className="act-label">Позвонить</span></ActionLink>}
         {appointmentToday && <ActionLink href={`/cabinet/appointments/${appointmentToday.id}`} size="sm" variant="primary" icon="arrow-right">Открыть приём</ActionLink>}

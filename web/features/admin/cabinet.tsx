@@ -162,7 +162,9 @@ export function CabinetScreen({ c, settings, editSubscription, grantPro }: {
                   <ListRow
                     key={p.id}
                     title={money(p.amount_sum)}
-                    sub={day(p.paid_on) + " · " + methods[p.method] + (p.reversal_of ? " · Исправление" : "")}
+                    sub={day(p.paid_on) + " · " + methods[p.method] + (p.reversal_of ? " · Обратная запись" :
+                      c.payments.some(row => row.reversal_of === p.id) ? " · Исправлена" : "")}
+                    href={`/admin/billing?entry=${p.id}#ledger`}
                   />
                 ))}
               </ul>

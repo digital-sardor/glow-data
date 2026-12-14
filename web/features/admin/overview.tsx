@@ -9,7 +9,7 @@ import { Frame, ListRow } from "./parts";
 import { readAdmin } from "./data";
 import {
   cabinetUrl,
-  ownerLabel,
+  cabinetLabels,
   type Cabinet,
   day,
   money,
@@ -63,7 +63,7 @@ export function IncomeChart({ months }: { months: Billing["monthly"] }) {
       partialLast={!empty}
       height={180}
       caption={empty ? "Доход с учётом обратных записей; в текущем месяце поступлений пока нет" : "Доход с учётом обратных записей, текущий месяц ещё идёт"}
-      series={[{ label: "Получено", color: "var(--s1)", area: true, values: months.map((m) => m.income_sum) }]}
+      series={[{ label: "Получено", color: "var(--income)", area: true, values: months.map((m) => m.income_sum) }]}
     />
   );
 }
@@ -89,6 +89,7 @@ export async function OverviewScreen() {
     readAdmin<Cabinet[]>("cabinets"),
     readAdmin<Inbox>("messages"),
   ]);
+  const labels = cabinetLabels(cabs);
   const m = data.metrics;
   const leads = new Map(sales.leads.map((l) => [l.id, l.name])),
     directory = new Map(cabs.map((c) => [c.cabinet_id, c]));
@@ -115,7 +116,7 @@ export async function OverviewScreen() {
         key={t.kind + t.id + t.source_day}
         icon={t.kind === "message" ? "send" : t.kind === "overdue" ? "debt" : t.kind === "lead" ? "tag" : "clock"}
         tone={t.kind === "overdue" ? "bad" : "accent"}
-        title={t.kind === "lead" ? leads.get(t.target) || t.label : cabinet ? ownerLabel(cabinet) : t.label || "Кабинет"}
+        title={t.kind === "lead" ? leads.get(t.target) || t.label : cabinet ? labels.label(cabinet) : t.label || "Кабинет"}
         secondary={<TaskActions task={t} />}
         amount={isRenewal ? (cabinet?.price_sum ?? undefined) : undefined}
         amountLabel={t.kind === "overdue" ? "за просроченный период" : "за продление"}
@@ -185,7 +186,7 @@ export async function OverviewScreen() {
                     title={"Просрочили оплату · " + owe.length + " " + plural(owe.length, "кабинет", "кабинета", "кабинетов")}
                     amount={oweSum || undefined} amountLabel="за просроченный период"
                     reason={(() => { // Три названия и «и ещё N» вместо абзаца из всех кабинетов (A-089, B-076).
-                      const names = owe.map(t => { const c = directory.get(t.target); return c ? ownerLabel(c) : "Кабинет"; });
+                      const names = owe.map(t => { const c = directory.get(t.target); return c ? labels.label(c) : "Кабинет"; });
                       return names.slice(0, 3).join(", ") + (names.length > 3 ? ` и ещё ${names.length - 3}` : "");
                     })()}
                     action={<ActionLink href="/admin/billing" size="sm">К оплатам</ActionLink>} />}

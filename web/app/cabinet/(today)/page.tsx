@@ -1,4 +1,5 @@
 import { readFields } from "../../../lib/read-fields";
+import { clientChoices, choiceLabel } from "../../../lib/client-choice";
 import { bookingTimes } from "../../../lib/book-appointment";
 import { loadCabinetPage } from "../../../lib/session";
 import { DaySection } from "./day-section";
@@ -77,8 +78,8 @@ const nextSlot = (time: string) => {
 async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: string; client?: string; steps?: string; time?: string; minutes?: string; view?: string }> }) {
   const { day: requested, client: preset, steps: askSteps, time: requestedTime, minutes: requestedMinutes, view: requestedView } = await searchParams;
   const data = await cabinet(async sql => {
-    const [prefs, clock, archive, scheduleOn, withReliability] = await Promise.all([
-      readPrefs(sql), businessClock(sql), can("growthTools", sql), can("schedule", sql), can("clientReliability", sql),
+    const [prefs, clock, archive, scheduleOn, withReliability, dayPlan] = await Promise.all([
+      readPrefs(sql), businessClock(sql), can("growthTools", sql), can("schedule", sql), can("clientReliability", sql), can("dayplan", sql),
     ]);
     const financesSeen = prefs.get(PREF.financesSeen) === "1";
     const stepsHidden = prefs.get(PREF.stepsHidden) === "1";
@@ -99,8 +100,8 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
       select a.id from glow.appointments a where a.status = 'booked' and not exists (select from glow.visits v where v.appointment_id = a.id)
       order by abs(a.scheduled_on - ${clock.day}::date), a.scheduled_at limit 1`;
     return readFields({
-      clock, day, monday, bookingDay, bookingTime, bookingMinutes, steps, stepsHidden, rules, openAppointment: open ? `/cabinet/appointments/${open.id}` : null,
-      clients: sql<{ id: string; name: string }[]>`select id, name from glow.clients ${archive ? sql`where archived_at is null` : sql``} order by name, id`,
+      clock, day, monday, bookingDay, bookingTime, bookingMinutes, dayPlan, steps, stepsHidden, rules, openAppointment: open ? `/cabinet/appointments/${open.id}` : null,
+      clients: clientChoices(sql, archive),
       money: totalsFor(sql, null, day, day),
       services: bookingCatalog(sql),
       reliability: withReliability ? reliabilityFlags(sql).then(rows => [...rows]) : [],
@@ -139,14 +140,16 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
   });
   const { clock, day, bookingDay, bookingTime, bookingMinutes } = data;
   const view = data.rules && (requestedView === "week" || requestedView === "month") ? requestedView : "day";
-  const all = data.appointments;
+  const names = new Map(data.clients.map(item => [item.id, choiceLabel(item)]));
+  for (const item of data.agreements) item.name = names.get(item.client_id) ?? item.name;
+  const all = data.appointments.map(item => ({ ...item, name: names.get(item.client_id) ?? item.name }));
   // Отменённые и неявки — отдельно внизу: не занимают время дня и не считаются в «Завершено N из M».
   const dropped = all.filter(item => item.status !== "booked");
   Object.assign(data, { appointments: all.filter(item => item.status === "booked") });
   const isToday = day === clock.day;
   const counts = new Map(data.week.map(item => [item.day, item.count]));
   const done = data.appointments.filter(item => item.visit_id).length;
-  const hasDayPlan = view === "day" && await can("dayplan");
+  const hasDayPlan = view === "day" && data.dayPlan;
   const openBookings = data.appointments.filter(item => !item.visit_id);
   const pending = openBookings.reduce((sum, item) => sum + BigInt(item.price ?? 0), ZERO);
   const unknown = openBookings.filter(item => item.price === null).length;
@@ -198,17 +201,21 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
       const balance = BigInt(appointment.balance);
       return <li key={appointment.id}>
         <Link prefetch={false} className="appt" data-state={state} href={`/cabinet/appointments/${appointment.id}`}
-          aria-label={`${appointment.time} · ${appointment.name}`}>
+          aria-label={`${appointment.time} · ${appointment.name}`}
+          aria-description={[appointment.service, appointment.price && `${BigInt(appointment.price).toLocaleString("ru-RU")} сум`,
+            state === "done" ? "Завершён" : state === "now" ? "Сейчас" : state === "next" ? "Следующая" : "Записан",
+            overlapping[index] && "Пересечение по времени", balance < ZERO && `Долг ${(-balance).toLocaleString("ru-RU")} сум`].filter(Boolean).join(", ")}>
           <span className="appt-time"><b>{appointment.time}</b>{appointment.minutes && <small>{data.rules ? `до ${endTime(appointment.time, appointment.minutes)}` : `${appointment.minutes} мин`}</small>}</span>
           <span className="appt-who"><b>{appointment.name}</b><small>{appointment.service ?? "Услуга не указана"}{appointment.confirmed && !appointment.visit_id && " · подтвердила"}</small>
             {overlapping[index] && <small className={`appt-clash ${navStyles.clash}`}>пересекается по времени</small>}</span>
-          <span className="appt-money">
+          <span className="appt-money" data-has-price={appointment.price !== null ? "" : undefined}>
             {appointment.price && <b>{BigInt(appointment.price).toLocaleString("ru-RU")} <i>сум</i></b>}
             <small data-tone={balance < ZERO ? "bad" : balance > ZERO ? "accent" : undefined}>
               {balance < ZERO ? `долг ${(-balance).toLocaleString("ru-RU")}` : balance > ZERO ? `аванс ${balance.toLocaleString("ru-RU")}` : state === "done" ? "оплачено" : "без аванса"}
             </small>
           </span>
-          <span className="appt-end">
+          <span className="appt-end" data-owing={state === "done" && balance < ZERO || undefined}>
+            {state === "done" && balance < ZERO && <span className="appt-due">Долг {(-balance).toLocaleString("ru-RU")}</span>}
             {state === "done" ? <Tag tone="good" icon="check">Завершён</Tag> :
               state === "now" ? <Tag tone="accent" now>Сейчас</Tag> :
               state === "next" ? <Tag tone="accent">Следующая</Tag> :
@@ -227,11 +234,19 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
   // Строка «Первые шаги N из 5» — только пока есть работа по данным (находка T1-24): метка «Финансов» одна её не держит.
   const stepsLine = !showSteps && workLeft;
 
-  return <div className="page">
+  // Панель дня имеет собственную сетку. Карточки ниже всегда занимают
+  // положенную им ширину, даже если уведомления или график отключены.
+  const inToolbar = (key: Parameters<typeof can>[0]) => key === "schedule" || key === "notifications";
+  const [toolbar, content] = await Promise.all([
+    view === "day" ? loadSlot({ name: "today", context: { date: day, view }, where: inToolbar }) : null,
+    loadSlot({ name: "today", context: { date: day, view }, where: key => view !== "day" || !inToolbar(key) }),
+  ]);
+
+  return <div className="page agenda">
     <Reveal />
     <PageHeader title={isToday ? "Сегодня" : "Расписание"} subtitle={longDate(day)}
       actions={<>
-        <ActionLink href="#quick-appointment" size="sm" icon="plus" aria-label="Записать клиента"
+        <ActionLink href="#quick-appointment" variant="primary" size="sm" icon="plus" aria-label="Записать клиента"
           className={data.rules ? undefined : "only-wide"}><span>Записать<span className={navStyles.bookingWord}> клиента</span></span></ActionLink>
         <ProfileButton place="head" />
       </>}>
@@ -244,7 +259,7 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
             aria-current={date === day ? "date" : undefined} data-today={date === clock.day ? "" : undefined}
             aria-label={`${dateText(date)}, записей: ${count}`}>
             <small>{label}</small><b>{Number(date.slice(8))}</b>
-            <span className="week-load" aria-hidden="true"><i style={{ blockSize: count ? Math.min(12, 3 + count * 2) : 2 }} /></span>
+            <span className="week-count" aria-hidden="true">{count || "–"}</span>
           </Link>;
         })}
       </nav>
@@ -255,15 +270,16 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
         {!isToday && <Link prefetch={false} className="link-quiet" href="/cabinet">К сегодняшнему дню</Link>}
       </div></>}
     </PageHeader>
-    {await loadSlot({ name: "today", context: { date: day, view } })}
+    {toolbar && <div className="agenda-toolbar">{toolbar}</div>}
+    {content}
 
     {view === "day" && (data.appointments.length > 0 || BigInt(data.money.revenue) !== ZERO ||
         BigInt(data.money.receipts) !== ZERO || BigInt(data.money.refunds) !== ZERO) &&
-      <Section id="day-counter" className={navStyles.dayMoney} title="Деньги за день" icon="cash"
+      <Section id="day-counter" className={navStyles.dayMoney} title="Деньги за день"
         description={unknown ? `В план не входят записи без цены: ${unknown}.` : undefined}>
         <dl>
           <div><dt>{BigInt(data.money.refunds) !== ZERO ? "Получено за вычетом возвратов" : "Получено"}</dt><dd><Money value={data.money.cash} /></dd></div>
-          <div><dt>Оказано услуг</dt><dd><Money value={data.money.revenue} /></dd></div>
+          <div><dt>Выручка</dt><dd><Money value={data.money.revenue} /></dd></div>
           <div><dt>План дня</dt><dd><Money value={planned} /></dd></div>
           {dayDebt > ZERO && <div><dt>Долги клиентов дня</dt><dd><Money value={dayDebt} /></dd></div>}
         </dl>
@@ -274,7 +290,6 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
     {view === "day" && <div className="cols cols-flow">
       <div className="col">
         <DaySection id="day-bookings"
-          collapsedSummary={hasDayPlan && data.appointments.length > 8 ? `Записи · ${data.appointments.length} · завершено ${done}` : undefined}
           title={`Записи · ${dateText(day)}`} count={data.appointments.length}
           description={data.appointments.length ? `Завершено ${done} из ${data.appointments.length}` : undefined}>
           {appointments}
@@ -287,7 +302,7 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
       </div>
       <div className="col col-sticky">
         {/* Здесь только договорённости с приёмов. «Кому написать» — общий список поводов в «Вернуть»: одно имя — одно число (A-074). */}
-        <DaySection collapsedSummary={hasDayPlan && dueAgreements.length > 0 ? `Договорённости · ${dueAgreements.length}` : undefined}
+        <DaySection collapsedSummary={hasDayPlan && isToday && dueAgreements.length > 0 ? `Договорённости · ${dueAgreements.length}` : undefined}
           className="order-2" title="Договорённости" id="agreements" icon="agreement" count={dueAgreements.length || undefined}
           description={data.agreements.length ? (dueAgreements.length
             ? `Пора написать ${dueAgreements.length}${lateAgreements.length ? ` · срок прошёл у ${lateAgreements.length}` : ""}${upcoming.length ? ` · скоро ${upcoming.length}` : ""}`

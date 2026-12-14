@@ -33,9 +33,11 @@ export async function workHours(from?: string, to?: string, sql?: TransactionSql
 export async function scheduleAppointments(sql: TransactionSql, from: string, to: string) {
   return sql<ScheduledAppointment[]>`
     select id,day::text as date,to_char(scheduled_at,'HH24:MI') as time,
-      least(1440,coalesce(duration_minutes,service_minutes,60)) as minutes,client_name as client,service_name as service,
+      least(1440,coalesce(duration_minutes,service_minutes,60)) as minutes,client_name as client,
+      coalesce((select s.name from glow.charges ch join glow.services s on s.id=ch.service_id
+                where ch.visit_id=a.visit_id and ch.reversal_of is null order by ch.id limit 1),a.service_name) as service,
       visit_id is not null as done,confirmed_at is not null as confirmed
-    from glow.scheduled_rows(${from},${to}) where status='booked' order by day,scheduled_at,id`;
+    from glow.scheduled_rows(${from},${to}) a where status='booked' order by day,scheduled_at,id`;
 }
 
 export async function schedulePeriod(sql: TransactionSql, from: string, to: string) {

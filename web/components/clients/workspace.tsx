@@ -1,5 +1,7 @@
 "use client";
 
+import { choiceLabel } from "../../lib/client-choice";
+
 import { PhotoPreview } from "../ui/photo-preview";
 import { MoreRows } from "../ui/more-rows";
 
@@ -54,12 +56,12 @@ const inSegment: Record<Segment, (c: ClientSummary) => boolean> = {
 };
 const segmentHints: Partial<Record<Segment, string>> = {
   new: "Первый визит — в последние 30 дней. Так же считают сводка выше и «Аналитика».",
-  due: "Прошло больше обычного интервала между визитами и ещё неделя, а записи нет. Сверху — кто ждёт дольше.",
-  debt: "Клиент заплатил меньше стоимости услуг. Сверху — самые большие долги.",
-  booked: "Есть запись впереди. Сверху — ближайшие.",
+  due: "Прошло больше обычного интервала между визитами и ещё неделя, а записи нет.",
+  debt: "Здесь клиенты с неоплаченными услугами.",
+  booked: "Есть запись впереди.",
   lost: "Не было больше 120 дней. Можно написать или оставить в покое.",
   birthday: "День рождения в ближайшие 14 дней.",
-  advance: "Деньги клиента у вас: аванс за будущие процедуры.",
+  advance: "Авансы за будущие процедуры.",
 };
 /** Порядок, который сегмент задаёт сам, пока косметолог не выбрал свой. */
 const segmentSort: Partial<Record<Segment, Sort>> = { due: "since", lost: "since", debt: "balance", booked: "next", birthday: "birthday", advance: "balance" };
@@ -144,7 +146,7 @@ function readState(params: Record<string, string | undefined>): State {
       last: pick(params.last, lastRanges, ""), money: pick(params.money, moneyRanges, ""),
       flags: list(params.flag).filter((flag): flag is Flag => flagList.some(item => item.id === flag)),
     },
-    cols: params.cols ? list(params.cols).filter((col): col is Col => columns.some(item => item.id === col)) : defaultCols,
+    cols: params.cols !== undefined ? list(params.cols).filter((col): col is Col => columns.some(item => item.id === col)) : defaultCols,
     dense: params.dense === "1",
   };
 }
@@ -171,6 +173,12 @@ function writeState(state: State, open: string | null) {
 
 const filterCount = (f: Filters) => f.source.length + f.tag.length + f.service.length + (f.last ? 1 : 0) + (f.money ? 1 : 0) + f.flags.length;
 
+function sameFilters(a: Filters, b: Filters) {
+  const same = (x: string[], y: string[]) => x.length === y.length && x.every(v => y.includes(v));
+  return a.last === b.last && a.money === b.money && same(a.flags, b.flags)
+    && same(a.source, b.source) && same(a.tag, b.tag) && same(a.service, b.service);
+}
+
 function passes(c: ClientSummary, f: Filters) {
   if (f.source.length && !f.source.includes(c.source || "Не указан")) return false;
   if (f.tag.length && !f.tag.some(tag => c.tags.includes(tag))) return false;
@@ -191,7 +199,7 @@ function passes(c: ClientSummary, f: Filters) {
   for (const flag of f.flags) {
     if (flag === "contra" && !c.contraindications) return false;
     if (flag === "agreement" && !c.agreementsOpen) return false;
-    if (flag === "photos" && !c.photoBefore) return false;
+    if (flag === "photos" && !(c.photoBefore && c.photoAfter)) return false;
     if (flag === "notes" && !c.pinned) return false;
   }
   return true;
@@ -216,7 +224,8 @@ function compare(sort: Sort, a: ClientSummary, b: ClientSummary) {
     case "revenue": return Number(b.revenue) - Number(a.revenue);
     case "balance": {
       const x = Number(a.balance), y = Number(b.balance);
-      return (x < 0 ? x : far + (x > 0 ? -x : 0)) - (y < 0 ? y : far + (y > 0 ? -y : 0));
+      if ((x < 0) !== (y < 0)) return x < 0 ? -1 : 1;
+      return x < 0 ? x - y : y - x;
     }
     case "birthday": return (a.birthdayIn ?? far) - (b.birthdayIn ?? far);
     default: return a.name.localeCompare(b.name, "ru");
@@ -244,7 +253,7 @@ function BalanceTag({ value, full }: { value: string; full?: boolean }) {
   const balance = Number(value);
   if (!balance) return null;
   // D-040: сумма целиком, где помещается; короткая форма — только для сумм от 10 млн (A-025).
-  const text = full || Math.abs(balance) < 10_000_000 ? fullSum(Math.abs(balance)) : compactSum(balance);
+  const text = full || Math.abs(balance) < 10_000_000 ? fullSum(Math.abs(balance)) : compactSum(Math.abs(balance));
   // На узком экране слово прячется визуально (остаётся для диктора), вместо него знак: «−950 тыс», «+1 млн».
   return balance < 0
     ? <span className="tag tag-bad cl-bal"><span className="cl-bal-word">Долг </span><span><span className="cl-bal-sign" aria-hidden="true">−</span>{text}</span></span>
@@ -278,14 +287,37 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
   const [state, setState] = useState<State>(() => readState(initial));
   const [open, setOpen] = useState<string | null>(initial.open ?? null);
   const [sheet, setSheet] = useState<"" | "filters" | "display" | "tag">("");
+  // У листов есть явная кнопка подтверждения. Любой другой способ закрытия отменяет черновик.
+  const [draft, setDraft] = useState(state);
+  function beginSheet(kind: "filters" | "display") {
+    setDraft(state);
+    setSheet(kind);
+  }
+  const editDraft = (part: Partial<State>) => setDraft(current => ({ ...current, ...part }));
+  const editFilters = (part: Partial<Filters>) => setDraft(current => ({ ...current, f: { ...current.f, ...part } }));
+  const draftSort = draft.sort || segmentSort[draft.seg] || "name";
   const [selecting, setSelecting] = useState(false);
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [wide, setWide] = useState(false);
   const search = useRef<HTMLInputElement>(null);
   const [moreSegs, setMoreSegs] = useState(false);
   const query = useDeferredValue(state.q.trim());
-  const patch = useCallback((next: Partial<State>) => setState(current => ({ ...current, ...next })), []);
-  const patchFilters = (next: Partial<Filters>) => setState(current => ({ ...current, f: { ...current.f, ...next } }));
+  const clearSelection = useCallback(() => {
+    setOpen(null);
+    setPicked(current => current.size ? new Set() : current);
+  }, []);
+  const patch = useCallback((next: Partial<State>) => {
+    if ("q" in next || "seg" in next || "f" in next) clearSelection();
+    if (next.view === "board" || next.view === "gallery") {
+      setSelecting(false);
+      clearSelection();
+    }
+    setState(current => ({ ...current, ...next }));
+  }, [clearSelection]);
+  const patchFilters = (next: Partial<Filters>) => {
+    clearSelection();
+    setState(current => ({ ...current, f: { ...current.f, ...next } }));
+  };
 
   // Вид помнится на устройстве: если в адресе вида нет — берём сохранённый.
   // Пока сохранённый вид не прочитан, не записываем — иначе вид по умолчанию затрёт выбор.
@@ -293,7 +325,7 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
   useEffect(() => {
     if (restored.current) return;
     restored.current = true;
-    if (initial.view || initial.cols || initial.dense) return;
+    if (initial.view || initial.cols !== undefined || initial.dense) return;
     try {
       const saved = JSON.parse(localStorage.getItem(PREFS) ?? "null") as Partial<State> | null;
       if (saved) setState(current => ({ ...current, view: pick(saved.view, views, current.view),
@@ -320,7 +352,7 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
     function keys(event: KeyboardEvent) {
       const target = event.target as HTMLElement;
       const typing = target.closest("input, textarea, select, [contenteditable]");
-      if (event.key === "/" && !typing) { event.preventDefault(); search.current?.focus(); }
+      if (event.key === "/" && !typing && !document.querySelector('[aria-modal="true"]')) { event.preventDefault(); search.current?.focus(); }
       if (event.key === "Escape" && !typing && !document.querySelector(".sheet-layer")) { setOpen(null); setSelecting(false); setPicked(new Set()); }
     }
     window.addEventListener("keydown", keys);
@@ -335,6 +367,8 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
   const filtered = useMemo(() => clients.filter(c => passes(c, state.f) && searches(c, query)), [clients, state.f, query]);
   const counts = useMemo(() => Object.fromEntries(segments.map(s => [s.id, filtered.filter(inSegment[s.id]).length])) as Record<Segment, number>, [filtered]);
   const shownSegs = segments.filter(s => s.id === "all" || counts[s.id] > 0 || state.seg === s.id);
+  // Выбранный сегмент не скрывается, в счётчик «Ещё» входят только остальные.
+  const hiddenCount = (limit: number) => shownSegs.slice(limit).filter(item => item.id !== state.seg).length;
   const sort: Sort = state.sort || segmentSort[state.seg] || "name";
   const shown = useMemo(() => {
     const rows = filtered.filter(inSegment[state.seg]).sort((a, b) => compare(sort, a, b) || a.name.localeCompare(b.name, "ru"));
@@ -358,11 +392,24 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
   // На ноутбуке: у карточек — колонка справа, у таблицы — выезжающая панель поверх, чтобы колонкам хватало места.
   const peekMode = !wide ? null : view === "list" ? "side" : view === "table" ? "drawer" : null;
   // Список слева — карточка справа (книга v8, гл. 40): у карточек колонка справа не пустует, сразу открыт первый клиент.
-  const shownId = open ?? (peekMode === "side" ? shown[0]?.id ?? null : null);
+  const shownId = (open && shown.some(c => c.id === open) ? open : null) ?? (peekMode === "side" ? shown[0]?.id ?? null : null);
   const openClient = shownId ? clients.find(c => c.id === shownId) ?? null : null;
   const peekable = peekMode !== null;
   const nFilters = filterCount(state.f);
   const due = counts.due;
+  const previewCount = sheet === "filters"
+    ? clients.filter(c => inSegment[state.seg](c) && passes(c, draft.f) && searches(c, state.q.trim())).length : 0;
+  function applyFilters() {
+    if (!sameFilters(state.f, draft.f)) patch({ f: draft.f });
+    setSheet("");
+  }
+  function applyDisplay() {
+    const { sort, desc, group, dense, cols } = draft;
+    patch({ sort, desc, group, dense, cols });
+    setSheet("");
+  }
+  const balanceMode = state.f.money || state.seg;
+  const showBalance = shown.length > 0 && (balanceMode === "debt" || balanceMode === "advance");
 
   function rowClick(event: MouseEvent, id: string) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
@@ -376,7 +423,10 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
   function copyPhones() {
     const lines = clients.filter(c => picked.has(c.id) && c.phone).map(c => `${c.name}\t${c.phone}`);
     if (!lines.length) { toast("У выбранных клиентов нет телефонов."); return; }
-    navigator.clipboard?.writeText(lines.join("\n")).then(() => toast(`Скопировано: ${lines.length} ${lines.length === 1 ? "телефон" : "телефона"}`), () => toast("Не удалось скопировать."));
+    if (!navigator.clipboard?.writeText) { toast("В этом браузере копирование недоступно."); return; }
+    navigator.clipboard.writeText(lines.join("\n")).then(
+      () => toast(`Скопировано телефонов: ${lines.length}`),
+      () => toast("Не удалось скопировать. Проверьте доступ к буферу обмена."));
   }
   const reset = () => { patch({ f: emptyFilters, q: "", seg: "all" }); };
 
@@ -426,21 +476,27 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
           placeholder="Поиск" aria-label="Поиск клиента" autoComplete="off" enterKeyHint="search" />
         <kbd className="cl-kbd" aria-hidden="true">/</kbd>
       </div>
-      <div className="cl-views" role="group" aria-label="Вид списка">
-        {shownViews.map(item => <button key={item.id} type="button" className="cl-view" aria-pressed={view === item.id}
-          onClick={() => patch({ view: item.id })} title={item.label} aria-label={item.label}>
+      {/* До подключения React переход выполняет сам браузер, с тем же набором фильтров. */}
+      <form method="get" action="/cabinet/clients" className="cl-views" role="group" aria-label="Вид списка">
+        {shownViews.map(item => <button key={item.id} type="submit" name="view" value={item.id} className="cl-view" aria-pressed={view === item.id}
+          onClick={event => { event.preventDefault(); patch({ view: item.id }); }} title={item.label} aria-label={item.label}>
           <Icon name={item.icon} /><span>{item.label}</span>
         </button>)}
-      </div>
+        {Array.from(new URLSearchParams(writeState({ ...state, view: "list" }, open)), ([name, value]) =>
+          <input key={name} type="hidden" name={name} value={value} />)}
+      </form>
       <div className="cl-tools">
-        <button type="button" className="btn btn-sm btn-quiet" onClick={() => setSheet("filters")} aria-haspopup="dialog" aria-label={`Фильтры${nFilters ? `: ${nFilters}` : ""}`}>
+        <button type="button" className="btn btn-sm btn-quiet" onClick={() => beginSheet("filters")} aria-haspopup="dialog" aria-label={`Фильтры${nFilters ? `: ${nFilters}` : ""}`}>
           <Icon name="filter" /><span className="cl-tool-label">Фильтры</span>{nFilters ? <span className="count count-accent">{nFilters}</span> : null}
         </button>
-        <button type="button" className="btn btn-sm btn-quiet" onClick={() => setSheet("display")} aria-haspopup="dialog" aria-label="Вид: порядок, группы, колонки">
+        <button type="button" className="btn btn-sm btn-quiet" onClick={() => beginSheet("display")} aria-haspopup="dialog" aria-label="Вид: порядок, группы, колонки">
           <Icon name="settings" /><span className="cl-tool-label">Вид</span>
         </button>
         <button type="button" className="btn btn-sm btn-quiet" aria-pressed={selecting} aria-label={selecting ? "Закончить выбор" : "Выбрать несколько"}
-          onClick={() => { setSelecting(!selecting); setPicked(new Set()); }}>
+          onClick={() => {
+            if (!selecting && (view === "board" || view === "gallery")) patch({ view: "list" });
+            setSelecting(!selecting); setPicked(new Set());
+          }}>
           <Icon name={selecting ? "close" : "check"} /><span className="cl-tool-label">{selecting ? "Готово" : "Выбрать"}</span>
         </button>
       </div>
@@ -449,28 +505,32 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
           aria-pressed={state.seg === s.id} data-seg={s.id} onClick={() => patch({ seg: s.id })}>
           {s.label} <span className="count">{counts[s.id]}</span>
         </button>)}
-        {/* На телефоне — четыре главных сегмента и «Ещё»: чипы видны целиком, а список начинается выше (A-022, Б5). */}
-        {shownSegs.length > 4 && <button type="button" className="chip cl-seg-more" aria-expanded={moreSegs} onClick={() => setMoreSegs(!moreSegs)}>
-          {moreSegs ? "Свернуть" : `Ещё ${shownSegs.length - 4}`}<Icon name={moreSegs ? "chevron-up" : "chevron-down"} />
-        </button>}
+        {[4, 6].map(limit => hiddenCount(limit) > 0 && <button key={limit} type="button" className="chip cl-seg-more"
+          data-limit={limit} aria-expanded={moreSegs} onClick={() => setMoreSegs(!moreSegs)}>
+          {moreSegs ? "Свернуть" : `Ещё ${hiddenCount(limit)}`}<Icon name={moreSegs ? "chevron-up" : "chevron-down"} />
+        </button>)}
       </div>
     </div>
 
 
 
     {(nFilters > 0 || segmentHints[state.seg] || query) && <div className="cl-context">
-      {segmentHints[state.seg] && <p className="cl-hint"><Icon name="info" />{segmentHints[state.seg]}
-        {state.seg === "debt" && <> <b>Всего долгов: {fullSum(-clients.filter(inSegment.debt).reduce((sum, c) => sum + Number(c.balance), 0))}.</b></>}</p>}
+      {showBalance
+        ? <p className="cl-hint cl-balance-summary" role="status">
+            <span>{balanceMode === "debt" ? "Долг" : "Аванс"} по списку</span>
+            <b>{fullSum(Math.abs(shown.reduce((sum, c) => sum + Number(c.balance), 0)))}</b>
+          </p>
+        : segmentHints[state.seg] && <p className="cl-hint"><Icon name="info" />{segmentHints[state.seg]}</p>}
       {(nFilters > 0 || query) && <div className="cl-active">
         <span>{clientsText(shown.length)}</span>
-        {query && <button type="button" className="cl-pill" onClick={() => patch({ q: "" })}>«{query}»<Icon name="close" /></button>}
+        {query && <button type="button" className="cl-pill" aria-label="Очистить поиск" onClick={() => patch({ q: "" })}><span>«{query}»</span><Icon name="close" /></button>}
         {state.f.source.map(v => <button key={"s" + v} type="button" className="cl-pill" onClick={() => patchFilters({ source: state.f.source.filter(x => x !== v) })}>{v}<Icon name="close" /></button>)}
         {state.f.tag.map(v => <button key={"t" + v} type="button" className="cl-pill" onClick={() => patchFilters({ tag: state.f.tag.filter(x => x !== v) })}><Icon name="tag" />{v}<Icon name="close" /></button>)}
         {state.f.service.map(v => <button key={"v" + v} type="button" className="cl-pill" onClick={() => patchFilters({ service: state.f.service.filter(x => x !== v) })}>{v}<Icon name="close" /></button>)}
         {state.f.last && <button type="button" className="cl-pill" onClick={() => patchFilters({ last: "" })}>Визит: {lastRanges.find(r => r.id === state.f.last)?.label.toLowerCase()}<Icon name="close" /></button>}
         {state.f.money && <button type="button" className="cl-pill" onClick={() => patchFilters({ money: "" })}>{moneyRanges.find(r => r.id === state.f.money)?.label}<Icon name="close" /></button>}
         {state.f.flags.map(v => <button key={v} type="button" className="cl-pill" onClick={() => patchFilters({ flags: state.f.flags.filter(x => x !== v) })}>{flagList.find(x => x.id === v)?.label}<Icon name="close" /></button>)}
-        <button type="button" className="cl-reset" onClick={reset}>Сбросить всё</button>
+        {shown.length > 0 && <button type="button" className="cl-reset" onClick={reset}>Сбросить всё</button>}
       </div>}
     </div>}
 
@@ -482,11 +542,9 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
         </Empty>
           : view === "table" ? <>
             <ClientTable rows={grouped} state={state} sort={sort} open={open} selecting={selecting} picked={picked}
-              onSort={id => patch(sort === id && state.sort ? { desc: !state.desc } : { sort: id, desc: false })}
+              onSort={id => patch(nextOrder(state, sort, id))}
               onPick={toggle} onPickAll={ids => setPicked(current => ids.every(id => current.has(id)) ? new Set() : new Set(ids))}
               onRow={rowClick} />
-            {/* Таблица уже 620 px превращается в карточки (DESIGN.md). */}
-            <div className="cl-table-fallback"><ClientCards pageSize={shown.length > 100 ? 50 : undefined} groups={grouped} seg={state.seg} open={open} selecting={selecting} picked={picked} onRow={rowClick} /></div>
           </>
           : view === "board" ? <ClientBoard clients={shown} />
           : view === "gallery" ? <ClientGallery clients={shown} />
@@ -501,36 +559,39 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
     </aside>}
 
     {selecting && <div className="cl-bulk" role="region" aria-label="Действия с выбранными">
-      <span className="cl-bulk-count"><b>{picked.size}</b> {picked.size === 1 ? "выбран" : "выбрано"}</span>
-      <button type="button" className="btn btn-sm btn-quiet" onClick={() => setPicked(new Set(shown.map(c => c.id)))}>Все {shown.length}</button>
+      <span className="cl-bulk-count" role="status"><span>Выбрано </span><b>{picked.size}</b> из {shown.length}</span>
+      <button type="button" className="btn btn-sm btn-quiet" disabled={!shown.length}
+        onClick={() => setPicked(picked.size === shown.length ? new Set() : new Set(shown.map(c => c.id)))}>
+        {picked.size && picked.size === shown.length ? "Снять" : "Все"}
+      </button>
       <button type="button" className="btn btn-sm btn-quiet" disabled={!picked.size} onClick={() => setSheet("tag")}><Icon name="tag" />Метка</button>
-      <button type="button" className="btn btn-sm btn-quiet" disabled={!picked.size} onClick={copyPhones}><Icon name="copy" />Телефоны</button>
+      <button type="button" className="btn btn-sm btn-quiet" disabled={!picked.size} onClick={copyPhones} aria-label="Скопировать телефоны" title="Скопировать телефоны"><Icon name="copy" /><span>Телефоны</span></button>
       <button type="button" className="btn btn-sm btn-ghost" onClick={() => { setSelecting(false); setPicked(new Set()); }} aria-label="Закончить выбор"><Icon name="close" /></button>
     </div>}
 
     <Sheet open={sheet === "filters"} onClose={() => setSheet("")} title="Фильтры">
       <div className="cl-sheet">
         <FilterGroup title="Последний визит">
-          {lastRanges.map(r => <button key={r.id} type="button" className="chip" aria-pressed={state.f.last === r.id} onClick={() => patchFilters({ last: r.id })}>{r.label}</button>)}
+          {lastRanges.map(r => <button key={r.id} type="button" className="chip" aria-pressed={draft.f.last === r.id} onClick={() => editFilters({ last: r.id })}>{r.label}</button>)}
         </FilterGroup>
         <FilterGroup title="Расчёты">
-          {moneyRanges.map(r => <button key={r.id} type="button" className="chip" aria-pressed={state.f.money === r.id} onClick={() => patchFilters({ money: r.id })}>{r.label}</button>)}
+          {moneyRanges.map(r => <button key={r.id} type="button" className="chip" aria-pressed={draft.f.money === r.id} onClick={() => editFilters({ money: r.id })}>{r.label}</button>)}
         </FilterGroup>
         <FilterGroup title="Метки" empty="Меток пока нет. Их ставят в карточке клиента или здесь, выбрав нескольких.">
-          {tags.map(tag => <MultiChip key={tag} value={tag} list={state.f.tag} set={next => patchFilters({ tag: next })} icon="tag" />)}
+          {tags.map(tag => <MultiChip key={tag} value={tag} list={draft.f.tag} set={next => editFilters({ tag: next })} icon="tag" />)}
         </FilterGroup>
         <FilterGroup title="Услуги, которые делали">
-          {options.services.map(v => <MultiChip key={v} value={v} list={state.f.service} set={next => patchFilters({ service: next })} />)}
+          {options.services.map(v => <MultiChip key={v} value={v} list={draft.f.service} set={next => editFilters({ service: next })} />)}
         </FilterGroup>
         <FilterGroup title="Откуда пришли">
-          {options.sources.map(v => <MultiChip key={v} value={v} list={state.f.source} set={next => patchFilters({ source: next })} />)}
+          {options.sources.map(v => <MultiChip key={v} value={v} list={draft.f.source} set={next => editFilters({ source: next })} />)}
         </FilterGroup>
         <FilterGroup title="Ещё">
-          {flagList.map(v => <MultiChip key={v.id} value={v.id} label={v.label} list={state.f.flags} set={next => patchFilters({ flags: next as Flag[] })} />)}
+          {flagList.map(v => <MultiChip key={v.id} value={v.id} label={v.label} list={draft.f.flags} set={next => editFilters({ flags: next as Flag[] })} />)}
         </FilterGroup>
         <div className="cl-sheet-foot">
-          <button type="button" className="btn" onClick={() => patch({ f: emptyFilters })} disabled={!nFilters}>Сбросить</button>
-          <button type="button" className="btn btn-primary" onClick={() => setSheet("")}>Показать {clientsText(shown.length)}</button>
+          <button type="button" className="btn" onClick={() => editDraft({ f: emptyFilters })} disabled={!filterCount(draft.f)}>Сбросить</button>
+          <button type="button" className="btn btn-primary" onClick={applyFilters}>Показать {clientsText(previewCount)}</button>
         </div>
       </div>
     </Sheet>
@@ -538,23 +599,23 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
     <Sheet open={sheet === "display"} onClose={() => setSheet("")} title="Вид списка">
       <div className="cl-sheet">
         <FilterGroup title="Порядок">
-          {sorts.map(s => <button key={s.id} type="button" className="chip" aria-pressed={sort === s.id} onClick={() => patch({ sort: s.id, desc: false })}>{s.label}</button>)}
-          <button type="button" className="chip" aria-pressed={state.desc} onClick={() => patch({ desc: !state.desc })}><Icon name={state.desc ? "sort-up" : "sort-down"} />Обратный</button>
+          {sorts.map(s => <button key={s.id} type="button" className="chip" aria-pressed={draftSort === s.id} onClick={() => editDraft({ sort: s.id, desc: false })}>{s.label}</button>)}
+          <button type="button" className="chip" aria-pressed={draft.desc} onClick={() => editDraft({ desc: !draft.desc })}><Icon name={draft.desc ? "sort-up" : "sort-down"} />Обратный</button>
         </FilterGroup>
         <FilterGroup title="Группы">
-          {groups.map(g => <button key={g.id} type="button" className="chip" aria-pressed={state.group === g.id} onClick={() => patch({ group: g.id })}>{g.label}</button>)}
+          {groups.map(g => <button key={g.id} type="button" className="chip" aria-pressed={draft.group === g.id} onClick={() => editDraft({ group: g.id })}>{g.label}</button>)}
         </FilterGroup>
         <FilterGroup title="Плотность">
-          <button type="button" className="chip" aria-pressed={!state.dense} onClick={() => patch({ dense: false })}>Свободно</button>
-          <button type="button" className="chip" aria-pressed={state.dense} onClick={() => patch({ dense: true })}><Icon name="density" />Плотно</button>
+          <button type="button" className="chip" aria-pressed={!draft.dense} onClick={() => editDraft({ dense: false })}>Свободно</button>
+          <button type="button" className="chip" aria-pressed={draft.dense} onClick={() => editDraft({ dense: true })}><Icon name="density" />Плотно</button>
         </FilterGroup>
         <FilterGroup title="Колонки таблицы">
-          {columns.map(col => <MultiChip key={col.id} value={col.id} label={col.label} list={state.cols}
-            set={next => patch({ cols: columns.map(c => c.id).filter(id => (next as string[]).includes(id)) })} />)}
+          {columns.map(col => <MultiChip key={col.id} value={col.id} label={col.label} list={draft.cols}
+            set={next => editDraft({ cols: columns.map(c => c.id).filter(id => (next as string[]).includes(id)) })} />)}
         </FilterGroup>
         <div className="cl-sheet-foot">
-          <button type="button" className="btn" onClick={() => patch({ sort: "", desc: false, group: "none", dense: false, cols: defaultCols })}>Как было</button>
-          <button type="button" className="btn btn-primary" onClick={() => setSheet("")}>Готово</button>
+          <button type="button" className="btn" onClick={() => editDraft({ sort: "", desc: false, group: "none", dense: false, cols: defaultCols })}>Как было</button>
+          <button type="button" className="btn btn-primary" onClick={applyDisplay}>Готово</button>
         </div>
       </div>
     </Sheet>
@@ -620,13 +681,13 @@ function ClientCards({ groups, seg, open, selecting, picked, onRow, pageSize }: 
   return <div className="cl-cards">{visible.map(({ group, rows }) => <div key={group.key} className="cl-group">
     {group.label && <h3 className="cl-group-head">{group.label}<span className="count">{group.rows.length}</span></h3>}
     <ul className="list cl-rows">{rows.map(c => <li key={c.id}>
-      <Link className="lrow cl-row" prefetch={false} href={`/cabinet/clients/${c.id}`} aria-label={c.name} aria-current={open === c.id ? "true" : undefined}
+      <Link className="lrow cl-row" prefetch={false} href={`/cabinet/clients/${c.id}`} aria-label={choiceLabel(c)} aria-current={open === c.id ? "true" : undefined}
         data-picked={picked.has(c.id) || undefined} onClick={event => onRow(event, c.id)}>
         {selecting && <span className="cl-check" aria-hidden="true">{picked.has(c.id) && <Icon name="check" />}</span>}
         <span className="cl-avatar"><Avatar name={c.name} photoId={c.avatarPhoto} thumbHash={c.avatarHash} /><i className="cl-dot" data-status={c.status} /></span>
         <span className="lrow-main">
           <span className="cl-row-title"><span className="lrow-title">{c.name}</span><Flags c={c} /></span>
-          <span className="lrow-sub">{secondLine(c, seg)}</span>
+          <span className="lrow-sub">{c.detail && c.detail + " · "}{secondLine(c, seg)}</span>
           {c.tags.length > 0 && <span className="cl-row-tags">{c.tags.slice(0, 3).map(tag => <span key={tag} className="cl-tag">{tag}</span>)}{c.tags.length > 3 && <span className="cl-tag">+{c.tags.length - 3}</span>}</span>}
         </span>
         <span className="lrow-end">
@@ -645,6 +706,10 @@ function ClientCards({ groups, seg, open, selecting, picked, onRow, pageSize }: 
 }
 
 /* ---------- вид «Таблица» ---------- */
+function nextOrder(state: State, current: Sort, by: Sort) {
+  return { sort: by, desc: current === by && !state.desc };
+}
+
 function ClientTable({ rows, state, sort, open, selecting, picked, onSort, onPick, onPickAll, onRow }: {
   rows: { key: string; label: string; rows: ClientSummary[] }[]; state: State; sort: Sort; open: string | null;
   selecting: boolean; picked: Set<string>; onSort: (id: Sort) => void; onPick: (id: string) => void;
@@ -655,14 +720,29 @@ function ClientTable({ rows, state, sort, open, selecting, picked, onSort, onPic
   const cols = columns.filter(col => state.cols.includes(col.id));
   const all = rows.flatMap(group => group.rows.map(c => c.id));
   const allPicked = all.length > 0 && all.every(id => picked.has(id));
+  const direction = (by: Sort) => {
+    if (sort !== by) return undefined;
+    const reversed = ["last", "visits", "revenue", "since"].includes(by);
+    return state.desc !== reversed ? "descending" : "ascending";
+  };
+  // До подключения React сортировку выполняет обычный GET. После — тот же
+  // порядок в памяти с обновлением адреса, без перехода и потери выделения.
+  const sortButton = (by: Sort, label: string) => {
+    const params = new URLSearchParams(writeState({ ...state, ...nextOrder(state, sort, by) }, open));
+    return <form method="get" action="/cabinet/clients" className="cl-sort-form"
+      onSubmit={event => { event.preventDefault(); onSort(by); }}>
+      {Array.from(params, ([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
+      <button type="submit">{label}{sort === by && <Icon name={direction(by) === "ascending" ? "sort-up" : "sort-down"} />}</button>
+    </form>;
+  };
   const cell = (c: ClientSummary, col: Col): ReactNode => {
     switch (col) {
       case "status": return <StatusPill status={c.status} />;
       case "phone": return c.phone ? <span className="cl-nowrap">{c.phone}</span> : <span className="cl-muted">—</span>;
       case "last": return c.last ? <span title={dateText(c.last)}>{dateShort(c.last)}<small>{agoText(c.daysSince)}</small></span> : <span className="cl-muted">—</span>;
       case "next": return c.nextDay ? <span title={c.nextService ?? undefined}>{dateShort(c.nextDay)}<small className="cl-cell-clip">{c.nextTime}{c.nextService ? ` · ${c.nextService}` : ""}</small></span> : <span className="cl-muted">—</span>;
-      case "visits": return c.visits || <span className="cl-muted">—</span>;
-      case "revenue": return Number(c.revenue) ? compactSum(Number(c.revenue)) : <span className="cl-muted">—</span>;
+      case "visits": return c.visits;
+      case "revenue": return <span data-result={Number(c.revenue) < 0 ? "loss" : undefined}>{compactSum(Number(c.revenue))}</span>;
       case "check": return c.avgCheck ? compactAvg(c.avgCheck) : <span className="cl-muted">—</span>;
       case "balance": return Number(c.balance) ? <BalanceTag value={c.balance} /> : <span className="cl-muted">—</span>;
       case "interval": return c.interval ? <span>раз в {daysText(c.interval)}</span> : <span className="cl-muted">—</span>;
@@ -672,17 +752,54 @@ function ClientTable({ rows, state, sort, open, selecting, picked, onSort, onPic
       case "birthday": return c.birthday ? <span>{dateShort("2000" + c.birthday.slice(4)).slice(0, 5)}{c.birthdayIn !== null && c.birthdayIn <= 14 && <small>{inText(c.birthdayIn)}</small>}</span> : <span className="cl-muted">—</span>;
     }
   };
-  return <div className="cl-table-wrap">
+  // На телефоне показываем те же выбранные столбцы, что и в широкой таблице.
+  // Ключевые значения идут друг под другом, а не прячутся в горизонтальной прокрутке.
+  let compactLimit = limit;
+  return <>
+    <div className="cl-table-fallback">
+      {rows.map(group => {
+        const groupRows = group.rows.slice(0, compactLimit);
+        compactLimit -= groupRows.length;
+        if (!groupRows.length) return null;
+        return <div className="cl-group" key={group.key}>
+          {group.label && <h3 className="cl-group-head">{group.label}<span className="count">{group.rows.length}</span></h3>}
+          <ul className="list cl-ledger">{groupRows.map(c => <li key={c.id} data-picked={picked.has(c.id) || undefined}>
+            <Link prefetch={false} href={`/cabinet/clients/${c.id}`} onClick={event => onRow(event, c.id)}
+              className="cl-ledger-row" aria-current={open === c.id ? "true" : undefined}>
+              <span className="cl-ledger-top">
+                {selecting && <span className="cl-check" aria-hidden="true">{picked.has(c.id) && <Icon name="check" />}</span>}
+                <b>{choiceLabel(c)}</b>
+                {state.cols.includes("status") && <StatusPill status={c.status} />}
+                <Icon name="chevron-right" className="lrow-chev" />
+              </span>
+              <span className="cl-ledger-cells">
+                {cols.filter(col => !["status", "balance", "tags"].includes(col.id)).map(col =>
+                  <span key={col.id} data-column={col.id}>
+                    <span className="cl-ledger-label">{col.label}</span>
+                    <span className="cl-ledger-value">{cell(c, col.id)}</span>
+                  </span>)}
+              </span>
+              <span className="cl-ledger-notes">
+                {state.cols.includes("balance") && <BalanceTag value={c.balance} />}
+                {state.cols.includes("tags") && c.tags.length > 0 && cell(c, "tags")}
+              </span>
+            </Link>
+          </li>)}</ul>
+        </div>;
+      })}
+      <MoreRows remaining={all.length-limit} show={() => setLimit(limit+100)} />
+    </div>
+    <div className="cl-table-wrap">
     <table className="cl-table">
       <thead><tr>
         {selecting && <th className="cl-td-check"><input type="checkbox" aria-label="Выбрать всех" checked={allPicked} onChange={() => onPickAll(all)} /></th>}
-        <th className="cl-td-name" aria-sort={sort === "name" ? (state.desc ? "descending" : "ascending") : undefined}>
-          <button type="button" onClick={() => onSort("name")}>Клиент{sort === "name" && <Icon name={state.desc ? "sort-up" : "sort-down"} />}</button>
+        <th className="cl-td-name" aria-sort={direction("name")}>
+          {sortButton("name", "Клиент")}
         </th>
         {cols.map(col => {
           const by = "sort" in col ? col.sort : undefined;
-          return <th key={col.id} data-num={"num" in col || undefined} aria-sort={by && sort === by ? (state.desc ? "descending" : "ascending") : undefined}>
-            {by ? <button type="button" onClick={() => onSort(by)}>{col.label}{sort === by && <Icon name={state.desc ? "sort-up" : "sort-down"} />}</button> : col.label}
+          return <th key={col.id} data-num={"num" in col || undefined} aria-sort={by && direction(by)}>
+            {by ? sortButton(by, col.label) : col.label}
           </th>;
         })}
       </tr></thead>
@@ -693,11 +810,11 @@ function ClientTable({ rows, state, sort, open, selecting, picked, onSort, onPic
         return <tbody key={group.key}>
         {group.label && <tr className="cl-tr-group"><th colSpan={cols.length + 1 + (selecting ? 1 : 0)} scope="rowgroup">{group.label}<span className="count">{group.rows.length}</span></th></tr>}
         {visible.map(c => <tr key={c.id} aria-selected={open === c.id || undefined} data-picked={picked.has(c.id) || undefined}>
-          {selecting && <td className="cl-td-check"><input type="checkbox" aria-label={`Выбрать: ${c.name}`} checked={picked.has(c.id)} onChange={() => onPick(c.id)} /></td>}
+          {selecting && <td className="cl-td-check"><input type="checkbox" aria-label={`Выбрать: ${choiceLabel(c)}`} checked={picked.has(c.id)} onChange={() => onPick(c.id)} /></td>}
           <th scope="row" className="cl-td-name">
             <Link prefetch={false} href={`/cabinet/clients/${c.id}`} onClick={event => onRow(event, c.id)}>
               <span className="cl-avatar"><Avatar name={c.name} size="sm" photoId={c.avatarPhoto} thumbHash={c.avatarHash} /><i className="cl-dot" data-status={c.status} /></span>
-              <span className="cl-name">{c.name}</span><Flags c={c} />
+              <span className="cl-name">{choiceLabel(c)}</span><Flags c={c} />
             </Link>
           </th>
           {cols.map(col => <td key={col.id} data-num={"num" in col || undefined}>{cell(c, col.id)}</td>)}
@@ -705,7 +822,7 @@ function ClientTable({ rows, state, sort, open, selecting, picked, onSort, onPic
       </tbody>; })}
     </table>
     <MoreRows remaining={all.length-limit} show={() => setLimit(limit+100)} />
-  </div>;
+  </div></>;
 }
 
 /* ---------- вид «Доска» ---------- */
@@ -721,7 +838,7 @@ function ClientBoard({ clients }: { clients: ClientSummary[] }) {
         </header>
         {rows.length ? <ul className="cl-lane-list">{rows.slice(0,limits[status] ?? 100).map(c => <li key={c.id}>
           <Link className="cl-bcard" prefetch={false} href={`/cabinet/clients/${c.id}`}>
-            <span className="cl-bcard-top"><Avatar name={c.name} size="sm" photoId={c.avatarPhoto} thumbHash={c.avatarHash} /><b>{c.name}</b><Flags c={c} /></span>
+            <span className="cl-bcard-top"><Avatar name={c.name} size="sm" photoId={c.avatarPhoto} thumbHash={c.avatarHash} /><b>{choiceLabel(c)}</b><Flags c={c} /></span>
             <span className="cl-bcard-line">{status === "due" || status === "lost" ? rhythmText(c.interval, c.daysSince)
               : status === "course" && c.planName ? `${c.planName}: ${c.planDone} из ${c.planTotal}`
               : c.nextDay ? `Запись ${dateText(c.nextDay)}, ${c.nextTime}` : c.last ? `Был визит ${dateText(c.last)}` : "Визитов ещё не было"}</span>
@@ -749,7 +866,7 @@ function ClientGallery({ clients }: { clients: ClientSummary[] }) {
           <span className="cl-gimg"><PhotoPreview id={c.photoBefore!} hash={c.photoBeforeHash} alt="" /><em>До</em></span>
           <span className="cl-gimg"><PhotoPreview id={c.photoAfter!} hash={c.photoAfterHash} alt="" /><em>После</em></span>
         </span>
-        <span className="cl-gmeta"><b>{c.name}</b><small>{c.photoDay && dateText(c.photoDay)}{c.photoAngle ? ` · ${c.photoAngle}` : ""}{c.lastService ? ` · ${c.lastService}` : ""}</small></span>
+        <span className="cl-gmeta"><b>{choiceLabel(c)}</b><small>{c.photoDay && dateText(c.photoDay)}{c.photoAngle ? ` · ${c.photoAngle}` : ""}{c.lastService ? ` · ${c.lastService}` : ""}</small></span>
       </Link>
     </li>)}</ul>
     <MoreRows remaining={withPhotos.length-limit} show={() => setLimit(limit+100)} />
@@ -779,7 +896,7 @@ function ClientPeek({ c, onClose }: { c: ClientSummary; onClose?: () => void }) 
     <div className="cl-peek-head">
       <span className="cl-avatar"><Avatar name={c.name} size="lg" photoId={c.avatarPhoto} thumbHash={c.avatarHash} /><i className="cl-dot" data-status={c.status} /></span>
       <div className="cl-peek-title">
-        <h2>{c.name}</h2>
+        <h2>{c.name}</h2>{c.detail?.includes("Карта") && <small>{c.detail}</small>}
         <p><StatusPill status={c.status} />{c.phone && <span className="cl-muted">{c.phone}</span>}</p>
       </div>
       {onClose && <button type="button" className="btn btn-sm btn-ghost cl-peek-close" onClick={onClose} aria-label="Закрыть просмотр"><Icon name="close" /></button>}

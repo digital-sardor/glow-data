@@ -1,9 +1,11 @@
 "use client";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { ActionLink, Disclosure, Empty, Input, PageHeader, Sheet, Tag } from "../../components/ui";
 import { DataTable, type DtColumn, type DtSet } from "../../components/ui/data-table";
 import {
   cabinetName,
+  cabinetLabels,
+  tashkentDay,
   cabinetUrl,
   money,
   day,
@@ -17,11 +19,11 @@ import { Clip, Health } from "../../components/ui/insight";
 import { Subscription } from "./status";
 import { cabinetHealth } from "./health";
 import { AdminForm } from "./form";
-const search = (c: Cabinet) => [c.cabinet_title, c.owner_name, c.email, c.source, c.tag].filter(Boolean).join(" ");
+const search = (c: Cabinet) => [c.cabinet_title, c.owner_name, c.email, c.contact, c.source, c.tag].filter(Boolean).join(" ");
 const compactStatus = {
   trial: "Пробный", active: "Оплачен", overdue: "Просрочен", cancelled: "Отменён", none: "Неактивен",
 };
-const columns = (date: string): DtColumn<Cabinet>[] => [
+const columns = (date: string, labels: ReturnType<typeof cabinetLabels>): DtColumn<Cabinet>[] => [
   {
     key: "name",
     label: "Кабинет",
@@ -29,8 +31,7 @@ const columns = (date: string): DtColumn<Cabinet>[] => [
     cell: (c) => (
       <>
         <Clip strong text={cabinetName(c)} />
-        {/* Второй строкой — имя косметолога (почта — только если имени нет); почта целиком — в карточке. */}
-        <small><Clip text={[c.owner_name || c.email, c.panel_kind === "training" ? "учебный" : c.panel_kind === "internal" ? "служебный" : ""].filter(Boolean).join(" · ")} /></small>
+        <small><Clip text={[labels.detail(c), c.panel_kind === "training" ? "учебный" : c.panel_kind === "internal" ? "служебный" : ""].filter(Boolean).join(" · ")} /></small>
       </>
     ),
   },
@@ -60,6 +61,7 @@ export function Directory({
   date: string;
   initial?: string;
 }) {
+  const labels = useMemo(() => cabinetLabels(rows), [rows]);
   const [table, setTable] = useState(false);
   const [spec, setSpec] = useState<FilterSpec | null>(null);
   const base: DtSet<Cabinet>[] = [
@@ -86,7 +88,7 @@ export function Directory({
     {
       key: "new",
       label: "Новые за 30 дней",
-      test: (c) => !!c.registered_at && c.registered_at.slice(0, 10) >= addDays(date, -29),
+      test: (c) => !!c.registered_at && tashkentDay(c.registered_at) >= addDays(date, -29),
     },
     { key: "healthy", label: "Работают", test: (c) => cabinetHealth(c, date).level === "good" },
     { key: "grant", label: "Можно выдать Pro", test: (c) => c.tier !== "pro" && !c.blocked },
@@ -118,7 +120,7 @@ export function Directory({
     <>
       <PageHeader
         title="Кабинеты"
-        subtitle={rows.length + " кабинетов · работали за неделю " + rows.filter((c) => c.health === "active").length}
+        subtitle={"Всего " + rows.length + " · работали за неделю " + rows.filter((c) => c.health === "active").length}
         actions={
           <ActionLink href="/admin/sales?invite=new" icon="link">
             Пригласить
@@ -138,20 +140,28 @@ export function Directory({
       <div className={table ? "admin-directory-grid" : undefined}>
         <DataTable
           label="Кабинеты"
+          placeholder="Имя, почта, контакт"
           rows={rows}
           rowKey={(c) => c.cabinet_id}
-          columns={columns(date)}
+          columns={columns(date, labels)}
           sets={first ? [first, ...sets.filter((s) => s !== first)] : sets}
           search={search}
           noun={["кабинет", "кабинета", "кабинетов"]}
-          href={(c) => cabinetUrl(c.cabinet_id) + (initial === "grant" ? "?edit=pro#subscription" : "")}
+          onSetChange={key => {
+            // В адресе только идентификатор набора. Поисковая строка может содержать контакты.
+            const url = new URL(window.location.href);
+            if (key === "all") url.searchParams.delete("set");
+            else url.searchParams.set("set", key);
+            window.history.replaceState(window.history.state, "", url);
+          }}
+          href={(c, activeKey) => cabinetUrl(c.cabinet_id) + (activeKey === "grant" ? "?edit=pro#subscription" : "")}
           compactSelection
           card={(c) => ({
-            selectionLabel: cabinetName(c),
+            selectionLabel: labels.label(c),
             title: <><span className="adm-desktop">{cabinetName(c)}</span><span className="adm-mobile"><Clip strong text={cabinetName(c)} /></span></>,
             sub: <>
-              <span className="adm-desktop">{[c.owner_name || c.email, cabinetHealth(c, date).reasons[0]?.text].filter(Boolean).join(" · ")}</span>
-              <span className="adm-mobile"><Clip text={c.owner_name || c.email} /></span>
+              <span className="adm-desktop">{[labels.detail(c), cabinetHealth(c, date).reasons[0]?.text].filter(Boolean).join(" · ")}</span>
+              <span className="adm-mobile adm-directory-detail">{labels.detail(c)}</span>
             </>,
             end: <>
               <span className="adm-desktop"><Health value={cabinetHealth(c, date).level} /></span>
@@ -162,7 +172,7 @@ export function Directory({
                 {c.status === "overdue" && c.price_sum != null && <span>{money(c.price_sum)}</span>}
               </span>
             </>,
-            facts: [<Subscription key="status" c={c} />, c.visits_30d + " приёмов за 30 дн.", c.tag && "Метка: " + c.tag],
+            facts: [<Subscription key="status" c={c} />, "Приёмы за 30 дней · " + c.visits_30d, c.tag && "Метка: " + c.tag],
           })}
           bulk={(picked, clear) => {
             const ids = picked.map(c => c.cabinet_id).join(",");
@@ -170,7 +180,8 @@ export function Directory({
               .map(c => c.cabinet_id);
             return <>
               {trialIds.length > 0 && <AdminForm op="bulk_trial" label={"Продлить пробный на 7 дней · " + trialIds.length}
-                create confirmation="Продлить пробный срок выбранным кабинетам?" onSaved={clear}>
+                create confirmation={["Продлить пробный срок на 7 дней?", ...picked.filter(c => trialIds.includes(c.cabinet_id)).slice(0, 5).map(labels.label),
+                  trialIds.length > 5 ? `И ещё ${trialIds.length - 5}` : ""].filter(Boolean).join("\n")} onSaved={clear}>
                 <input type="hidden" name="ids" value={trialIds.join(",")} />
               </AdminForm>}
               <Disclosure quiet summary="Пометить">

@@ -1,3 +1,4 @@
+import { relatedDetails, choiceLabel } from "../../lib/client-choice";
 import { inCabinet } from "../../lib/session";
 import { cache } from "react";
 import { can } from "../../lib/features";
@@ -44,6 +45,9 @@ export const dayPlan = cache((date: string) =>
     const due = (await can("retention", sql)) ? await readDue(sql, date) : [];
     const care = (await can("followup", sql)) ? await readCare(sql, date) : [];
     const contacts = [...due, ...care];
+    const details = await relatedDetails(sql, [...rows, ...contacts].map(row => row.name));
+    const label = (row: { clientId: string; name: string }) =>
+      choiceLabel({ id: row.clientId, name: row.name, detail: details.get(row.clientId) });
     const [templates, portraits] = contacts.length ? await Promise.all([
       readTemplates(sql),
       sql<{ clientId: string; id: string; hash: string | null }[]>`
@@ -65,7 +69,7 @@ export const dayPlan = cache((date: string) =>
       actions.push({
         id,
         kind: debt ? "debt" : "return",
-        title: item.name,
+        title: label(item),
         person: item.name,
         occasion: item.kind,
         photoId: photoByClient.get(item.clientId)?.id,
@@ -82,7 +86,7 @@ export const dayPlan = cache((date: string) =>
       actions.push({
         id: "prepare-" + row.id,
         kind: "prepare",
-        title: `${row.time} · ${row.name}`,
+        title: `${row.time} · ${label(row)}`,
         person: row.name,
         photoId: row.avatarPhoto,
         thumbHash: row.avatarHash,
@@ -103,7 +107,7 @@ export const dayPlan = cache((date: string) =>
       actions.push({
         id: "remind-" + row.id,
         kind: "remind",
-        title: row.name,
+        title: label(row),
         person: row.name,
         photoId: row.avatarPhoto,
         thumbHash: row.avatarHash,
@@ -142,7 +146,7 @@ export const dayPlan = cache((date: string) =>
     const [ledger] = await sql<
       { hasVisits: boolean }[]
     >`select exists(select from glow.visits where visited_on=${date} and appointment_id is not null) as "hasVisits"`;
-    return { actions, current, overdue, hasVisits: ledger.hasVisits, balance, last, clock, passport, visitNotes: await can("visitNotes", sql) };
+    return { actions, current: current && { ...current, name: label(current) }, overdue: overdue && { ...overdue, name: label(overdue) }, hasVisits: ledger.hasVisits, balance, last, clock, passport, visitNotes: await can("visitNotes", sql) };
   }),
 );
 

@@ -1,7 +1,7 @@
 /* Блок «Клиенты» (чат K, D-034). Только смысловые токены v7: обе темы получаются сами.
    Раскладка — по ширине контейнера page (DESIGN.md «Layout»). */
 
-.cl-root { display: grid; gap: 14px; min-width: 0; }
+.cl-root { display: grid; gap: var(--gap-card); min-width: 0; }
 
 /* ---------- статус: точка, слово, цвет ---------- */
 .cl-dot, [data-status] { --st: var(--ink-4); }
@@ -15,7 +15,7 @@
   display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 8px; flex: none;
   border-radius: var(--r-pill); color: var(--ink-2); white-space: nowrap;
   background: color-mix(in oklab, var(--st) 12%, var(--surface));
-  font-size: 0.6875rem; font-weight: 700; line-height: 1;
+  font-size: var(--t-xs); font-weight: var(--fw-tag); line-height: 1.25;
 }
 .cl-status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--st); }
 .cl-status[data-status="due"] { color: var(--warn); }
@@ -34,12 +34,12 @@
 .cl-tag {
   display: inline-flex; align-items: center; gap: 4px; height: 20px; padding: 0 7px; flex: none;
   border-radius: var(--r-xs); background: var(--surface-2); color: var(--ink-2);
-  font-size: 0.6875rem; font-weight: 650; white-space: nowrap; line-height: 1;
+  font-size: var(--t-xs); font-weight: var(--fw-tag); white-space: nowrap; line-height: 1.25;
 }
 .cl-row-tags { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
 .cl-muted { color: var(--ink-3); font-weight: 500; font-size: var(--t-sm); }
 .cl-bad { color: var(--bad); font-weight: 650; }
-.cl-accent { color: var(--accent-ink); font-weight: 650; }
+.cl-accent { color: var(--advance); font-weight: 650; }
 .cl-nowrap { white-space: nowrap; }
 .cl-link { border: 0; background: none; padding: 0; color: var(--accent-ink); font: inherit; font-weight: 650; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
@@ -50,18 +50,22 @@
   margin: 0; padding-block: 2px;
 }
 .cl-pulse::-webkit-scrollbar { display: none; }
+html .cl-root .cl-pulse { gap: var(--gap-tiles); }
+@container page (max-width: 699px) {
+  html .cl-root .cl-pulse .cl-pulse-tile { padding: 14px; }
+}
 .cl-pulse-cell { scroll-snap-align: start; display: grid; }
 .cl-pulse-tile {
-  display: grid; gap: 4px; align-content: start; text-align: left; min-width: 0;
-  padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface);
+  display: grid; gap: 6px; align-content: start; text-align: left; min-width: 0;
+  padding: 16px; border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface);
   color: var(--ink); font: inherit;
 }
 .cl-pulse-tile.is-action { cursor: pointer; transition: border-color var(--d-fast) var(--e-out), background-color var(--d-fast) var(--e-out), transform var(--d-press) var(--e-out); }
 .cl-pulse-tile.is-action:active { transform: scale(var(--press)); }
 .cl-pulse-tile[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
 @media (hover: hover) and (pointer: fine) { .cl-pulse-tile.is-action:hover { border-color: var(--line-strong); } }
-.cl-pulse-label { font-size: var(--t-xs); font-weight: 650; color: var(--ink-3); }
-.cl-pulse-value { font-size: 1.5rem; font-weight: 700; letter-spacing: -0.035em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.cl-pulse-label { font-size: var(--t-sm); line-height: 1.35; font-weight: 550; color: var(--ink-2); }
+.cl-pulse-value { font-size: 1.5rem; font-weight: 650; letter-spacing: -0.025em; line-height: 1.2; font-variant-numeric: tabular-nums; }
 .cl-pulse-note { display: flex; align-items: center; gap: 4px; font-size: var(--t-xs); font-weight: 500; color: var(--ink-3); }
 .cl-trend { display: inline-grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; }
 .cl-trend svg { width: 12px; height: 12px; }
@@ -74,7 +78,7 @@
 /* ---------- панель ---------- */
 /* Телефон: строка поиска со значками фильтров, вида и выбора; ниже — переключатель видов.
    От 1000 px — одна строка: поиск, виды, инструменты с подписями. */
-.cl-toolbar { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "search tools" "views views"; }
+.cl-toolbar { display: grid; gap: var(--s-3) var(--s-2); grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "search tools" "views views"; }
 .cl-search { grid-area: search; min-width: 0; }
 .cl-search input { width: 100%; }
 .cl-kbd {
@@ -103,7 +107,7 @@
 .cl-tools .btn[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent-ink); border-color: transparent; }
 .cl-tool-label { display: none; }
 @container page (max-width: 439px) { .cl-view svg { display: none; } }
-@container page (min-width: 1000px) {
+@container page (min-width: 850px) {
   .cl-toolbar { grid-template-columns: minmax(200px, 1fr) auto auto; grid-template-areas: "search views tools"; align-items: center; }
   .cl-tools .btn { min-height: 0; height: var(--h-sm); }
   .cl-tools .btn .count { position: static; }
@@ -124,17 +128,21 @@
   .cl-segments { flex-wrap: wrap; overflow: visible; margin: 0; padding: 0; -webkit-mask-image: none; mask-image: none; }
 }
 
-.cl-context { display: grid; gap: 8px; }
+.cl-context { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.cl-hint.cl-balance-summary { flex-wrap: wrap; align-items: baseline; gap: 4px 10px; }
+.cl-balance-summary b { color: var(--ink); font-weight: 620; font-size: var(--t-body); font-variant-numeric: tabular-nums; }
 .cl-hint { display: flex; gap: 8px; align-items: flex-start; margin: 0; font-size: var(--t-sm); font-weight: 500; color: var(--ink-2); text-wrap: pretty; }
 .cl-hint svg { width: 17px; height: 17px; flex: none; margin-top: 1px; color: var(--ink-3); }
-.cl-active { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: var(--t-sm); font-weight: 650; color: var(--ink-2); }
+.cl-active { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: var(--t-sm); font-weight: 540; color: var(--ink-2); }
 .cl-pill {
-  display: inline-flex; align-items: center; gap: 4px; height: 28px; padding: 0 6px 0 10px;
+  display: inline-flex; align-items: center; gap: 6px; min-height: 32px; max-width: 100%; padding: 5px 9px 5px 12px; overflow-wrap: anywhere; text-align: left;
   border: 1px solid var(--line); border-radius: var(--r-pill); background: var(--surface); color: var(--ink);
   font: 650 var(--t-xs)/1 var(--font); cursor: pointer;
 }
-.cl-pill svg { width: 14px; height: 14px; color: var(--ink-3); }
-.cl-reset { border: 0; background: none; color: var(--accent-ink); font: 650 var(--t-xs)/1 var(--font); padding: 6px 4px; cursor: pointer; }
+.cl-pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cl-pill svg { flex: none; width: 14px; height: 14px; color: var(--ink-3); }
+.cl-reset { border: 0; background: none; color: var(--accent-ink); font: 540 var(--t-sm)/1.3 var(--font); min-height: 32px; padding: 4px; cursor: pointer; }
+@media (pointer: coarse) { .cl-pill, .cl-reset { min-height: 44px; } }
 
 /* ---------- тело: список и быстрый просмотр ---------- */
 .cl-body { display: grid; gap: 20px; align-items: start; min-width: 0; }
@@ -150,7 +158,7 @@
   font-size: var(--t-micro); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3);
 }
 .cl-rows { border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); overflow: hidden; }
-.cl-row { gap: 12px; padding: 12px 14px; min-height: 64px; color: inherit; text-decoration: none; transition: background-color var(--d-fast) var(--e-out); }
+.cl-row { gap: var(--s-3); padding: 14px var(--pad-card); min-height: 68px; color: inherit; text-decoration: none; transition: background-color var(--d-fast) var(--e-out); }
 .cl-row[aria-current="true"] { background: var(--accent-soft); }
 .cl-row[data-picked] { background: color-mix(in oklab, var(--accent-soft) 70%, var(--surface)); }
 @media (hover: hover) and (pointer: fine) { .cl-row:hover:not([aria-current="true"]) { background: var(--wash-hover); } }
@@ -183,6 +191,7 @@
   background: var(--surface-2); border-bottom: 1px solid var(--line);
   font-size: var(--t-micro); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3);
 }
+.cl-table .cl-sort-form { display: inline; margin: 0; }
 .cl-table thead th button { display: inline-flex; align-items: center; gap: 4px; border: 0; background: none; padding: 0; font: inherit; letter-spacing: inherit; text-transform: inherit; color: inherit; cursor: pointer; }
 .cl-table thead th[aria-sort] { color: var(--ink); }
 .cl-table thead th svg { width: 14px; height: 14px; }
@@ -220,6 +229,12 @@
   overflow-x: auto; scroll-snap-type: x mandatory; margin-inline: -16px; padding: 0 16px 8px; scrollbar-width: thin;
 }
 @container page (min-width: 700px) { .cl-board { grid-auto-columns: minmax(250px, 1fr); margin: 0; padding: 0 0 8px; } }
+@container page (min-width: 900px) {
+  .cl-root .cl-board { grid-auto-columns: minmax(0,1fr); gap: 10px; }
+  .cl-root .cl-lane { padding: 9px; }
+  .cl-root .cl-bcard, .cl-root .cl-bcard-top { min-width: 0; overflow-wrap: anywhere; }
+  .cl-root .cl-bcard-top b { white-space: normal; overflow-wrap: anywhere; }
+}
 .cl-lane {
   display: grid; align-content: start; gap: 10px; min-width: 0; scroll-snap-align: start;
   padding: 12px; border-radius: var(--r-lg); border: 1px solid var(--line);
@@ -303,6 +318,13 @@
 .cl-pinned svg { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--ink-3); }
 
 /* выбор нескольких */
+/* Последнюю строку можно прокрутить выше панели массовых действий. */
+.cl-root:has(> .cl-bulk) { padding-block-end: 84px; }
+.cl-root:has(> .cl-bulk) :is(.cl-row,.cl-ledger-row,.cl-table tr) { scroll-margin-block-end: 154px; }
+@media (max-width: 359px) {
+  .cl-root:has(> .cl-bulk) { padding-block-end: 100px; }
+  .cl-root:has(> .cl-bulk) :is(.cl-row,.cl-ledger-row,.cl-table tr) { scroll-margin-block-end: 190px; }
+}
 .cl-bulk {
   position: fixed; z-index: var(--z-rail); left: 50%; transform: translateX(-50%);
   bottom: calc(74px + env(safe-area-inset-bottom));
@@ -315,16 +337,30 @@
 .cl-bulk-count { font-size: var(--t-sm); font-weight: 600; color: var(--ink-2); white-space: nowrap; margin-right: 4px; }
 .cl-bulk-count b { color: var(--ink); font-variant-numeric: tabular-nums; }
 .cl-bulk .btn { border-radius: var(--r-pill); }
-@container page (max-width: 439px) { .cl-bulk .btn:nth-of-type(1) { display: none; } }
+@media (max-width: 540px) {
+  .cl-bulk { max-width: calc(100vw - 16px); padding: 5px 5px 5px 12px; gap: 4px; }
+  .cl-bulk-count span, .cl-bulk .btn:nth-of-type(2) svg, .cl-bulk .btn:nth-of-type(3) svg { display: none; }
+  html body .cl-bulk .btn { min-width: 44px; min-height: 44px; padding-inline: clamp(6px, 2vw, 10px); }
+  .cl-bulk-count { margin: 0 2px 0 0; }
+}
+@media (max-width: 359px) {
+  .cl-bulk { flex-wrap: wrap; justify-content: center; width: max-content; gap: 3px; padding-inline: 6px; border-radius: var(--r-lg); }
+  .cl-bulk .btn[title] > span { display: none; }
+  .cl-bulk .btn:nth-of-type(3) svg { display: block; }
+  html body .cl-bulk .btn { padding-inline: 5px; }
+}
 
 /* листы фильтров и вида */
-.cl-sheet { display: grid; gap: 18px; padding: 4px 20px 20px; }
+.cl-sheet { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding-top: 4px; }
+.sheet-body:has(> .cl-sheet > .cl-sheet-foot) { scroll-padding-bottom: calc(80px + env(safe-area-inset-bottom)); }
+.cl-fgroup .chips { gap: 8px; flex-wrap: wrap; }
+html body .sheet .cl-fgroup .chip { max-width: 100%; white-space: normal; height: auto; overflow-wrap: anywhere; text-align: start; padding-block: 7px; }
 .cl-fgroup { display: grid; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
-.cl-fgroup legend { padding: 0; margin-bottom: 8px; font-size: var(--t-micro); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-3); }
+.cl-fgroup legend { padding: 0; margin-bottom: 9px; font-size: var(--t-body); font-weight: 610; letter-spacing: normal; line-height: 1.4; color: var(--ink); }
 .cl-fgroup .chip svg { width: 15px; height: 15px; }
 .cl-sheet-foot {
   position: sticky; bottom: 0; display: flex; gap: 8px; justify-content: flex-end;
-  margin: 0 -20px -20px; padding: 12px 20px calc(12px + env(safe-area-inset-bottom));
+  margin-inline: calc(-1 * var(--sheet-inset)); z-index: 1; padding: 12px var(--sheet-inset) calc(12px + env(safe-area-inset-bottom));
   background: var(--surface); border-top: 1px solid var(--line);
 }
 .cl-sheet-foot .btn-primary { flex: 1; }
@@ -542,17 +578,20 @@
    Было три ряда до первого клиента: сводка, поиск с видами и кнопками, сегменты. От 1100 px сегменты встают
    в строку поиска: поиск — сегменты (листаются вбок, край затухает) — виды значками — инструменты. */
 @container page (min-width: 1100px) {
-  .cl-root { grid-template-columns: minmax(200px, 248px) minmax(0, 1fr) auto auto; column-gap: 10px; }
+  .cl-root { grid-template-columns: minmax(200px, 248px) minmax(0, 1fr) auto auto; gap: 16px 12px; }
   .cl-root > * { grid-column: 1 / -1; }
   /* «Препараты»: подсказка поиска длиннее — «Препарат, серия или клиент» целиком. */
   .cl-root:has(.st-toolbar) { grid-template-columns: minmax(290px, 320px) minmax(0, 1fr) auto auto; }
   .cl-root > .cl-toolbar { display: contents; }
   .cl-root .cl-search { grid-column: 1; grid-row: 2; align-self: center; }
   .cl-root > .cl-segments { grid-column: 2; grid-row: 2; align-self: center; flex-wrap: nowrap; overflow-x: auto; margin: 0; padding: 0 2px; }
-  .cl-root .cl-views { grid-column: 3; grid-row: 2; align-self: center; grid-auto-columns: 34px; }
-  .cl-root .cl-view { padding: 0; min-height: 30px; }
+  .cl-root .cl-views { grid-column: 3; grid-row: 2; align-self: center; grid-auto-columns: 38px; }
+  .cl-root .cl-view { padding: 0; min-height: 34px; }
   .cl-root .cl-view span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .cl-root .cl-tools { grid-column: 4; grid-row: 2; align-self: center; }
+  .cl-root .cl-tools .btn { min-height: var(--h-touch); }
+  html body .cl-root .cl-views .cl-view { min-height: 38px; }
+  html body .cl-root .cl-search input { min-height: var(--h-touch); }
   .cl-root .cl-tools .btn:not(:first-child) .cl-tool-label { display: none; }
   /* В списке клиентов сегментам отведена своя строка, все фильтры читаются целиком. */
   .cl-root:not(.st-root) { grid-template-columns: minmax(200px, 1fr) auto auto; }
@@ -745,7 +784,6 @@ html body .cl-hero .cl-card-meta .cl-avatar { display: inline-flex; }
   html body .cl-root .cl-view { min-width: 0; padding: 0 6px; gap: 6px; font-size: var(--t-xs); color: var(--ink-2); }
   html body .cl-root .cl-view .icon { display: none; }
   html body .cl-root .cl-view > span { position: static; width: auto; height: auto; overflow: hidden; clip-path: none; text-overflow: ellipsis; white-space: nowrap; }
-  html body .cl-root .cl-toolbar-segments:not([data-more]) > .chip:nth-child(n+5):not([aria-pressed="true"], .cl-seg-more) { display: none; }
 }
 
 /* Чистовик (A-025): долг и аванс в строке всегда словом, знак не нужен. */
@@ -757,14 +795,19 @@ html body .cl-bal-sign { display: none; }
     display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "av main chev" "av end chev";
     column-gap: 12px; row-gap: 6px; align-items: center;
   }
-  html body .cl-root .cl-row:has(> .cl-check) { grid-template-columns: auto auto minmax(0, 1fr) auto; grid-template-areas: "ck av main chev" "ck av end chev"; }
+  html body .cl-root .cl-row:has(> .cl-check) {
+    grid-template-columns: auto auto minmax(0, 1fr);
+    grid-template-areas: "ck av main" "ck av end";
+  }
+  html body .cl-root .cl-row:has(> .cl-check) .lrow-chev { display: none; }
   html body .cl-root .cl-row > .cl-check { grid-area: ck; }
   html body .cl-root .cl-row > .cl-avatar { grid-area: av; }
   html body .cl-root .cl-row > .lrow-main { grid-area: main; }
   html body .cl-root .cl-row > .lrow-end { display: contents; }
   html body .cl-root .cl-row .cl-row-end { grid-area: end; display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 6px; }
   html body .cl-root .cl-row .cl-row-end:empty { display: none; }
-  html body .cl-root .cl-row:not(:has(.cl-row-end > *)) { grid-template-areas: "av main chev" "av main chev"; }
+  html body .cl-root .cl-row:not(:has(.cl-row-end > *)):not(:has(> .cl-check)) { grid-template-areas: "av main chev"; }
+  html body .cl-root .cl-row:has(> .cl-check):not(:has(.cl-row-end > *)) { grid-template-areas: "ck av main"; }
   html body .cl-root .cl-row .lrow-chev { grid-area: chev; }
 }
 /* Цвет не говорит один (A-024): статус в строке — словом, точку на аватаре в списке не показываем. */
@@ -772,13 +815,48 @@ html body .cl-rows .cl-dot { display: none; }
 
 .cl-seg-more { color: var(--ink-2); }
 .cl-seg-more svg { width: 14px; height: 14px; }
-@container page (min-width: 700px) { .cl-seg-more { display: none; } }
+/* В одну строку на ноутбуке. Раскрытый список не обрезается маской. */
+html body .cl-root .cl-toolbar-segments {
+  flex-wrap: wrap; padding: 0; margin: 0; overflow: visible; mask-image: none; -webkit-mask-image: none;
+}
+html body .cl-root .cl-seg-more { display: none; }
+@container page (max-width: 899px) {
+  html body .cl-root .cl-toolbar-segments:not([data-more]) > .chip:nth-child(n+5):not([aria-pressed="true"], .cl-seg-more) { display: none; }
+  html body .cl-root .cl-seg-more[data-limit="4"] { display: inline-flex; }
+}
+@container page (min-width: 900px) and (max-width: 1299px) {
+  html body .cl-root .cl-toolbar-segments:not([data-more]) > .chip:nth-child(n+7):not([aria-pressed="true"], .cl-seg-more) { display: none; }
+  html body .cl-root .cl-seg-more[data-limit="6"] { display: inline-flex; }
+}
 /* Чистовик (V-010): переключатель видов — тот же сегмент, что «День / Неделя / Месяц». */
 html body .cl-root .cl-views { background: color-mix(in oklab, var(--ink) 5%, transparent); border: 0; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--ink) 4%, transparent); border-radius: var(--r-md); padding: 3px; }
-html body .cl-root .cl-view { border-radius: var(--r-btn-sm); color: var(--ink-2); font-weight: 600; }
-html body .cl-root .cl-view[aria-pressed="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 0 0 1px color-mix(in oklab, var(--ink) 6%, transparent), var(--shadow-1); }
+html body .cl-root .cl-view { border-radius: var(--r-btn-sm); color: var(--ink-2); font-weight: var(--fw-control); line-height: 1.35; letter-spacing: normal; }
+html body .cl-root .cl-view[aria-pressed="true"] { background: var(--surface); color: var(--accent-ink); font-weight: var(--fw-selected); box-shadow: 0 0 0 1px color-mix(in oklab, var(--ink) 6%, transparent), var(--shadow-1); }
 [data-theme="dark"] .cl-root .cl-view[aria-pressed="true"] { background: var(--surface-3); box-shadow: inset 0 0 0 1px var(--line-strong); }
 /* V-008: на самом узком телефоне виды — два ряда по два, подписи целиком. */
 @container page (max-width: 300px) { html body .cl-root .cl-toolbar .cl-views { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 /* Плитки чисел клиента — с волосяной линией, как остальные карточки (V-033). */
 html body .cl-card .cl-numbers > div { border: 1px solid var(--line); background: var(--surface); padding: 12px 14px; align-content: start; }
+
+/* Таблица на телефоне: заголовок строки и сравнимые поля из настройки «Вид». */
+.cl-ledger-row { display: grid; gap: 12px; padding: 16px; color: var(--ink); text-decoration: none; }
+.cl-ledger-row:active, .cl-ledger > li[data-picked] { background: var(--accent-soft); }
+.cl-ledger-top { display: flex; gap: 7px; align-items: center; }
+.cl-ledger-top b { flex: 1; min-width: 0; font-weight: 640; line-height: 1.4; overflow-wrap: anywhere; }
+.cl-ledger-top .lrow-chev { flex: none; width: 16px; height: 16px; color: var(--ink-3); }
+.cl-ledger-cells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
+.cl-ledger-cells:empty { display: none; }
+.cl-ledger-cells > span { display: grid; align-content: start; gap: 3px; }
+.cl-ledger-label, .cl-ledger-value small { font-size: var(--t-xs); font-weight: 500; color: var(--ink-3); }
+.cl-ledger-value { font-size: var(--t-sm); font-weight: 580; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.cl-ledger-value small { display: block; }
+.cl-ledger-value .cl-nowrap { white-space: normal; }
+.cl-ledger-notes { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cl-ledger-notes:empty { display: none; }
+.cl-ledger .cl-ledger-row { border-radius: var(--r-sm); }
+.cl-ledger-row:focus-visible { outline-offset: -2px; }
+.cl-table-fallback .cl-ledger .cl-row-tags { display: flex; }
+.cl-ledger-row [data-result="loss"], .cl-table [data-result="loss"] { color: var(--loss); }
+.cl-root[data-dense] .cl-ledger-row { padding-block: 10px; gap: 6px; }
+.cl-root[data-dense] .cl-ledger-cells { row-gap: 6px; }
+.cl-root[data-dense] .cl-ledger-value small { display: none; }

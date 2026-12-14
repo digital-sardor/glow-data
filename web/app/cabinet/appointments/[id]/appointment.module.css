@@ -1,3 +1,6 @@
+/* Между ссылкой анкеты и раскрытием карты нужен зазор и после закрытия. */
+:global(html body) .appointment:global(.page) { gap: 16px; }
+
 @container page (max-width: 520px) {
   .appointment > :global(.page-head) :global(.page-actions):has(:global(.schedule-confirmation)) {
     grid-column: 2 / -1;

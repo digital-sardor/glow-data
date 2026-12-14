@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState, type ReactNode, type FormEvent } from "react";
+import { Fragment, useRef, useState, type ReactNode, type FormEvent } from "react";
 import { Button, Notice } from "../../components/ui";
 import { saveAdmin } from "./actions";
 import type { AdminOperation } from "./data";
@@ -23,6 +23,7 @@ export function AdminForm({
   onSaved?: () => void;
   phoneSave?: boolean;
 }) {
+  const [version, setVersion] = useState(0);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{ error?: string; ok?: boolean }>({});
   const locked = useRef(false),
@@ -31,8 +32,16 @@ export function AdminForm({
     event.preventDefault();
     if (locked.current) return;
     const form = event.currentTarget;
-    if (confirmation && !window.confirm(confirmation)) return;
     const data = new FormData(form);
+    if (confirmation) {
+      const payment = op === "payment" || op === "payment_renew";
+      const cabinet = form.querySelector<HTMLSelectElement>('select[name="cabinet_id"]')?.selectedOptions[0]?.text
+        ?? form.querySelector("[data-payment-cabinet]")?.textContent;
+      const amount = Number(data.get("amount_sum"));
+      const summary = payment && cabinet && Number.isSafeInteger(amount)
+        ? `${cabinet}\n${amount.toLocaleString("ru-RU")} сум\n\n` : "";
+      if (!window.confirm(summary + confirmation)) return;
+    }
     if (create) {
       request.current ||= crypto.randomUUID();
       data.set("id", request.current);
@@ -45,16 +54,22 @@ export function AdminForm({
       setResult(response);
       if (response.ok) {
         request.current = "";
-        if (create) form.reset();
+        if (create) setVersion(value => value + 1);
         onSaved?.();
       }
     } catch {
-      setResult({ error: "Связь прервалась. Повторите сохранение." });
+      setResult({ error: "Нет подтверждения от сервера. Перед повтором проверьте, сохранились ли изменения." });
     } finally {
       setBusy(false);
       locked.current = false;
     }
   }
+  if (result.ok && (op === "payment" || op === "payment_renew")) return (
+    <form className="stack-sm admin-form" aria-label={label} onSubmit={e => e.preventDefault()}>
+      <Notice tone="good">Сохранено</Notice>
+      <div><Button type="button" variant="ghost" onClick={() => setResult({})}>Внести ещё одну оплату</Button></div>
+    </form>
+  );
   const submitButton = <div>
     <Button type="submit" variant={danger ? "danger" : undefined} disabled={busy}>
       {busy ? "Сохраняем…" : phoneSave ? <><span className="adm-desktop">{label}</span><span className="adm-mobile">Сохранить</span></> : label}
@@ -70,9 +85,10 @@ export function AdminForm({
       className="stack-sm admin-form"
       aria-label={label}
       onSubmit={submit}
+      aria-busy={busy} inert={busy || undefined}
       onChange={() => setResult({})}
     >
-      {children}
+      <Fragment key={version}>{children}</Fragment>
       {phoneSave ? <div className="adm-save-dock">{submitButton}{feedback}</div> : <>{submitButton}{feedback}</>}
     </form>
   );

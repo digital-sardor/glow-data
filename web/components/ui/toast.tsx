@@ -15,23 +15,32 @@ export function SuccessMark() {
 }
 
 /* Короткое подтверждение после действия (находка U, раздел 5): «Записано», «Платёж сохранён», «Приём завершён», «Фото сохранено».
-   Форма кладёт текст в sessionStorage при отправке; показываем его, когда действие прошло (форма без ошибки или переход). */
+   Сохраняем подтверждение только после ответа сервера, привязываем к адресу результата. */
 const KEY = "glow-toast";
 const EVENT = "glow-toast";
 const FEEDBACK_EVENT = "glow-feedback";
 
 export function toast(text: string) { window.dispatchEvent(new CustomEvent(EVENT, { detail: text })); }
-export function expectToast(text: string, feedback?: Feedback) {
-  try { sessionStorage.setItem(KEY, JSON.stringify({ text, feedback, at: Date.now() })); } catch { /* закрытый режим */ }
+export function confirmRedirect(digest: string, text: string, feedback?: Feedback) {
+  if (!digest.startsWith("NEXT_REDIRECT;")) return;
+  try {
+    // Внутри адреса тоже бывает «;». Последние поля Next — код ответа и разделитель.
+    const target = new URL(digest.split(";").slice(2, -2).join(";"), location.origin);
+    if (target.origin !== location.origin || !/^\/cabinet(?:\/|$)/.test(target.pathname)) return;
+    if (feedback === "booking" && !target.searchParams.has("booked")) return;
+    const path = target.pathname + target.search;
+    sessionStorage.setItem(KEY, JSON.stringify({ text, feedback, path, at: Date.now() }));
+    // При изменении одного лишь якоря Toaster не перемонтируется.
+    if (location.pathname + location.search === path) settleToast();
+  } catch { /* закрытый режим или неподдерживаемый формат перехода */ }
 }
-export function dropToast() { try { sessionStorage.removeItem(KEY); } catch { /* закрытый режим */ } }
 export function settleToast() {
   try {
     const raw = sessionStorage.getItem(KEY);
     sessionStorage.removeItem(KEY);
     if (!raw) return;
-    const { text, at, feedback } = JSON.parse(raw) as { text: string; at: number; feedback?: Feedback };
-    if (Date.now() - at >= 20_000) return;
+    const { text, at, feedback, path } = JSON.parse(raw) as { text: string; at: number; feedback?: Feedback; path: string };
+    if (path !== location.pathname + location.search || Date.now() - at >= 20_000) return;
     showFeedback(text, feedback);
   } catch { /* закрытый режим */ }
 }

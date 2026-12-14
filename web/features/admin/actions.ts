@@ -79,7 +79,14 @@ export async function saveAdmin(op: AdminOperation, form: FormData) {
       values[key] = rows.map(({ name, contact, source }) => ({ name, contact, source }));
     } else values[key] = value || (["announcement", "owner_contact", "invoice_details", "tag"].includes(key) ? "" : null);
   }
-  if (op === "flag" && !Object.hasOwn(features, String(values.feature))) return { error: "Выберите функцию." };
+  if (op === "flag") {
+    if (!Object.hasOwn(features, String(values.feature))) return { error: "Выберите функцию." };
+    // Для общего правила поле присутствует и пусто. Отсутствие поля не означает «все».
+    const target = form.getAll("cabinet_id");
+    if (target.length !== 1 || typeof target[0] !== "string" || (target[0] !== "" && !target[0].trim())) {
+      return { error: "Выберите область действия и откройте правило заново." };
+    }
+  }
   if (op === "payment" || op === "payment_renew") {
     const amount = Number(values.amount_sum || 0);
     if (amount <= 0) return { error: "Сумма должна быть больше нуля." };
@@ -94,6 +101,17 @@ export async function saveAdmin(op: AdminOperation, form: FormData) {
     await changeAdmin(op, values);
   } catch (error) {
     unstable_rethrow(error);
+    // Только известные сообщения для владельца. Внутренние ошибки остаются в журнале.
+    const known: Record<string, string> = {
+      "Дата оплаты раньше регистрации кабинета": "Дата оплаты раньше регистрации кабинета. Проверьте дату.",
+      "Дата оплаты в будущем": "Выберите дату оплаты не позже сегодняшней.",
+      "Дата исправления раньше оплаты": "Исправление нельзя провести раньше самой оплаты.",
+      "Номер платежа уже использован": "Такой платёж уже есть. Сверьте журнал, прежде чем продолжить.",
+      "Промокод не действует": "Промокод недействителен или его срок истёк.",
+      "Цена тарифа не задана": "Сначала укажите цену тарифа в разделе «Деньги и тарифы».",
+      "Сумма должна совпасть с ценой после скидки": "Условия изменились. Обновите тариф и сверьте сумму со скидкой.",
+    };
+    if (error instanceof Error && Object.hasOwn(known, error.message)) return { error: known[error.message] };
     return { error: "Не удалось сохранить. Проверьте значения, даты и актуальность записи." };
   }
   if (op === "sessions_end" && (!values.id || form.get("current") === "yes")) redirect("/admin/login");

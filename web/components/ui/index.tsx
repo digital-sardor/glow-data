@@ -34,10 +34,12 @@ export function Button({ children, variant, size, icon, block, className, ...pro
   </button>;
 }
 
+// Закрытые страницы с данными клиента запрашиваем только после явного перехода.
+const privateRoute = (href: string) => href.startsWith("/cabinet") || href.startsWith("/medical/");
 export function ActionLink({ href, children, variant, size, icon, block, className, ...props }: AnchorHTMLAttributes<HTMLAnchorElement> & {
   href: string; children: ReactNode; variant?: Variant; size?: Size; icon?: IconName; block?: boolean;
 }) {
-  return <Link className={buttonClass(variant, size, block, className)} prefetch={href.startsWith("/cabinet") ? false : undefined} href={href} {...props}>
+  return <Link className={buttonClass(variant, size, block, className)} prefetch={privateRoute(href) ? false : undefined} href={href} {...props}>
     {icon && <Icon name={icon} />}{children}
   </Link>;
 }
@@ -86,7 +88,7 @@ export function PageHeader({ title, subtitle, portrait, back, backLabel = "На�
   return <header className="page-head enter">
     <div className="page-head-row">
       <div className="page-head-title">
-        {back && <Link className="back-link" prefetch={back.startsWith("/cabinet") ? false : undefined} href={back} aria-label={backLabel}><Icon name="chevron-left" /></Link>}
+        {back && <Link className="back-link" prefetch={privateRoute(back) ? false : undefined} href={back} aria-label={backLabel}><Icon name="chevron-left" /></Link>}
         {portrait}
         <div><h1>{title}</h1>{subtitle && <p className="page-sub">{subtitle}</p>}</div>
       </div>

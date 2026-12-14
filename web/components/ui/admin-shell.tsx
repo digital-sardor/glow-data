@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { SearchShortcut } from "./search-shortcut";
 import type { ReactNode } from "react";
 import { Icon, type IconName } from ".";
 import "./admin.css";
@@ -50,7 +51,7 @@ export function AdminShell({ current, items, owner = "Сардор", theme, chil
     </header>
     <nav className="adm-rail" aria-label="Панель сервиса">
       <Brand />
-      {search && <button type="button" className="adm-link adm-link-rail adm-find" data-adm-search=""><Icon name="search" /><span className="adm-link-label">Найти</span><kbd className="kbd">⌘K</kbd></button>}
+      {search && <button type="button" className="adm-link adm-link-rail adm-find" aria-keyshortcuts="Control+K Meta+K" data-adm-search=""><Icon name="search" /><span className="adm-link-label">Найти</span><SearchShortcut className="kbd" /></button>}
       <ul className="adm-list">{items.map(item => <li key={item.key}>{link(item, "rail")}</li>)}</ul>
       <div className="adm-rail-foot">
         <span className="adm-me" title={owner} data-layout-ok>{/* длинная учётка режется многоточием, полностью — в подсказке */}<span className="adm-avatar" aria-hidden="true">{owner.slice(0, 1).toUpperCase()}</span><span><b>{shown}</b><small>Владелец сервиса</small></span></span>

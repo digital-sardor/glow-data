@@ -1,0 +1,53 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { mkdir } from "node:fs/promises";
+import { withAdminBrowser } from "./n3-admin-browser-fixture.mjs";
+
+const dir = process.env.SCOPE_SHOTS;
+if (dir) await mkdir(dir,{recursive:true});
+await withAdminBrowser(async ({ context, report })=>{
+  const rows=await report("cabinets");
+  assert.ok(rows.length,"Нужен учебный кабинет");
+  const cabinet=rows[0].cabinet_id;
+  for (const width of [390,1440]) {
+    const ctx=await context(width);
+    const page=await ctx.newPage();
+    page.setDefaultTimeout(8500);
+    const failures=[];
+    page.on('pageerror',error=>failures.push(error.name));
+    page.on('dialog',window=>window.dismiss());
+    const screen="/admin/system?feature=services";
+    const save=page.getByRole("form",{name:"Сохранить правило"});
+    const area=page.getByRole("region",{name:"Функции",exact:true});
+    await page.goto(screen+"&cabinet="+randomUUID());
+    await area.waitFor();
+    await page.evaluate(()=>document.fonts.ready);
+    if(dir) await area.screenshot({path:dir+"/missing-"+width+".png",animations:"disabled"});
+    const stale=await save.count();
+    await page.goto(screen+"&cabinet="+cabinet);
+    await save.waitFor();
+    const target=save.locator("input[name=cabinet_id]");
+    assert.equal(await target.inputValue(),cabinet);
+    const select=area.getByLabel("Область действия");
+    await select.selectOption("");
+    const switched = await save.isVisible();
+    if(dir) await area.screenshot({path:dir+"/changed-"+width+".png",animations:"disabled"});
+    console.log(width,"Форма при отсутствующем кабинете",stale,"Прежняя форма видна после смены выбора",switched);
+    assert.equal(stale,0);
+    assert.equal(switched,false);
+    await select.selectOption(cabinet);
+    await save.waitFor();
+    await area.getByLabel("Функция",{exact:true}).selectOption({index:0});
+    await save.waitFor({state:"hidden"});
+    await area.getByLabel("Функция",{exact:true}).selectOption("services");
+    await save.waitFor();
+    await select.selectOption("");
+    await area.getByRole("button",{name:"Открыть правило"}).click();
+    await page.waitForURL(url=>url.searchParams.get("cabinet")==="" && url.searchParams.get("feature")==="services");
+    await save.waitFor();
+    assert.equal(await target.inputValue(),"");
+    assert.deepEqual(failures,[]);
+    await ctx.close();
+  }
+  console.log("PASS Без сохранения правил проверены обе области и устаревшая ссылка");
+});

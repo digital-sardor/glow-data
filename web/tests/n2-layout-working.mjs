@@ -6,10 +6,11 @@ import { fileURLToPath } from "node:url";
 import { authenticate, base, browserForTest, query } from "./local.mjs";
 import { withTestCabinet } from "./helpers/n2-cabinet.mjs";
 import { additionalScreens, publishedModules, workingScreens } from "./helpers/n2-layout-screens.mjs";
+import { compactHeights } from "./helpers/layout-heights.mjs";
 import { withLayoutCabinet } from "./helpers/n2-layout-fixture.mjs";
 
 const web = fileURLToPath(new URL("../", import.meta.url));
-const sizes = { 375: 812, 390: 844, 440: 956, 768: 1024, 1440: 900 };
+const sizes = { 360: 800, 375: 812, 390: 844, 440: 956, 768: 1024, 1024: 768, 1366: 768, 1440: 900, 1720: 890, ...compactHeights };
 const list = (key, fallback) => process.env[key]?.split(",").map(s => s.trim()) ?? fallback;
 // На общем dev-сервере Next может перезагрузить вкладку, пока меняется другой модуль.
 // Повторяем только прерванную навигацию. Ошибки HTTP, геометрии и отсутствующие элементы остаются ошибками.
@@ -52,7 +53,7 @@ async function measureScreen(page, audit, screen, { tier, widths, themes, shots 
         }));
         if (viewport.inner !== width) problems.push({ kind: "Прокрутка вбок",
           text: `Окно ${viewport.inner}, документ ${viewport.document}, сдвиг ${viewport.offset} при ширине ${width}`, where: "html" });
-        measured.push({ tier, screen: screen.name, state, width, theme, problems });
+        measured.push({ tier, screen: screen.name, state, width, height: sizes[width], theme, problems });
         if (shots) await page.screenshot({ path: join(shots, [tier, screen.name, state, width, theme].join("-") + ".png") });
       }
     }

@@ -17,7 +17,9 @@ export function ChartSwitch({ chart, table, label }: { chart: ReactNode; table: 
     const observer = new IntersectionObserver(entries => {
       if (entries.some(entry => entry.isIntersecting)) { setVisible(true); observer.disconnect(); }
     }, { rootMargin: "240px" });
-    observer.observe(ref.current);
+    // У переключателя верхнего уровня на широком экране нет собственного блока.
+    const parent = ref.current.parentElement;
+    observer.observe(parent?.classList.contains("an-block") ? parent : ref.current);
     return () => observer.disconnect();
   }, []);
   return <div ref={ref} className="an-switch">

@@ -23,18 +23,24 @@
 
 /* панель: без «Фильтры / Вид / Выбрать» — поиск и виды */
 .st-toolbar { grid-template-columns: minmax(0, 1fr); grid-template-areas: "search" "views"; }
-@container page (min-width: 1000px) { .st-toolbar { grid-template-columns: minmax(200px, 1fr) auto; grid-template-areas: "search views"; } }
+@container page (max-width: 1099px) {
+  html body .st-root > .cl-segments {
+    margin: 0; padding: 0; flex-wrap: wrap; overflow: visible;
+    mask-image: none; -webkit-mask-image: none;
+  }
+}
+@container page (min-width: 850px) { .st-toolbar { grid-template-columns: minmax(200px, 1fr) auto; grid-template-areas: "search views"; } }
 .cl-segments .chip[data-seg="low"] .count, .cl-segments .chip[data-seg="soon"] .count { color: var(--warn); }
 .cl-segments .chip[data-seg="expired"] .count { color: var(--bad); }
 .cl-segments .chip[aria-pressed="true"] .count { color: inherit; }
 
 /* вид «Препараты» */
-.st-cards { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+.st-cards { display: grid; gap: var(--gap-card); grid-template-columns: minmax(0, 1fr); }
 @container page (min-width: 700px) { .st-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .cl-body[data-peek] .st-cards { grid-template-columns: minmax(0, 1fr); }
 @container page (min-width: 1500px) { .cl-body[data-peek] .st-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .st-card {
-  width: 100%; display: grid; gap: 12px; padding: 14px 16px; text-align: left; align-content: start; font: inherit; color: var(--ink);
+  width: 100%; display: grid; gap: 14px; padding: var(--pad-card); text-align: left; align-content: start; font: inherit; color: var(--ink);
   border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); cursor: pointer;
   transition: border-color var(--d-fast) var(--e-out), background-color var(--d-fast) var(--e-out), transform var(--d-press) var(--e-out);
 }
@@ -42,7 +48,7 @@
 .st-card[aria-current="true"] { border-color: var(--accent); background: color-mix(in oklab, var(--accent) 4%, var(--surface)); }
 @media (hover: hover) and (pointer: fine) { .st-card:hover { border-color: var(--line-strong); } }
 .st-card-head { display: flex; align-items: center; gap: 12px; min-width: 0; }
-.st-card-title { display: grid; gap: 2px; min-width: 0; flex: 1; }
+.st-card-title { display: grid; gap: 5px; min-width: 0; flex: 1; }
 .st-card-title b { font-weight: 700; font-size: var(--t-md, 1rem); line-height: 1.3; text-wrap: pretty; }
 .st-card-title small { font-size: var(--t-xs); color: var(--ink-3); font-weight: 500; }
 .st-card-sub { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; }
@@ -70,7 +76,7 @@
 .st-row-link .cl-name { font-weight: 700; }
 @media (hover: hover) and (pointer: fine) { .st-row-link:hover .cl-name { color: var(--accent-ink); } }
 .st-meter { display: block; height: 4px; margin-top: 6px; border-radius: 2px; background: var(--surface-3); overflow: hidden; min-width: 48px; }
-.st-meter i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
+.st-meter i { display: block; height: 100%; border-radius: inherit; background: var(--s1); }
 .st-table-fallback { display: none; }
 @container page (max-width: 620px) {
   .st-table-wrap { display: none; }
@@ -105,7 +111,7 @@
 .st-months { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
 .st-month { display: grid; gap: 3px; justify-items: center; min-width: 0; }
 .st-month-bar { display: flex; align-items: flex-end; width: 100%; height: 64px; border-radius: 4px; background: var(--surface-2); overflow: hidden; }
-.st-month-bar i { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--accent); }
+.st-month-bar i { display: block; width: 100%; border-radius: 4px 4px 0 0; background: var(--s1); }
 .st-month small { font-size: var(--t-micro); color: var(--ink-3); font-weight: 600; }
 .st-month b { font-size: 0.6875rem; font-weight: 700; min-height: 1em; }
 .st-services { display: grid; gap: 0; }
@@ -131,10 +137,8 @@
 .st-peek-bare { min-width: 0; }
 .st-peek-status { display: flex; align-items: center; gap: 10px; margin: 0; }
 /* приход — листом по кнопке (O3) */
-.st-receive { display: grid; gap: 14px; }
-.st-receive > p { margin: 0; }
-:is(.st-receive, #receive) .ui-row { align-items: flex-start; }
-:is(.st-receive, #receive) .st-expired-warn { order: 1; flex-basis: 100%; }
+:is(.sheet-fields, #receive) .ui-row { align-items: flex-start; }
+:is(.sheet-fields, #receive) .st-expired-warn { order: 1; flex-basis: 100%; }
 /* Подписи краёв мини-графика расхода (замечание критика: столбики без месяцев не читаются). */
 .st-spark-axis { display: flex; justify-content: space-between; margin-top: -6px; font-size: var(--t-xs); color: var(--ink-3); font-weight: 600; }
 /* Критик ноутбука, круг 2: одинокая последняя карточка — во всю ширину ряда, без пустой половины;

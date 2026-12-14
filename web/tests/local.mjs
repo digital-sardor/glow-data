@@ -15,8 +15,12 @@ export const browserForTest = () => process.env.TEST_BROWSER === "webkit"
   ? webkit.launch()
   : chromium.launch({ channel: "chrome" });
 
+// Сохраняем исходную проверку на 440. Тот же рабочий сценарий можно пройти
+// в коротком окне с масштабом 125%, на большом экране и с касаниями в WebKit.
+const profiles = { laptop: [1093, 540, 1.25], desktop: [1720, 926, 1], phone: [390, 750, 1], default: [440, 956, 1] };
+const [width, height, deviceScaleFactor] = profiles[process.env.TEST_VIEWPORT || "default"];
 export const mobileContext = browser => browser.newContext({
-  baseURL: base.href, viewport: { width: 440, height: 956 }, isMobile: true, hasTouch: true,
+  baseURL: base.href, viewport: { width, height }, isMobile: width < 768, hasTouch: width < 768, deviceScaleFactor,
   locale: "ru-RU", timezoneId: "Asia/Tashkent",
 });
 
@@ -55,10 +59,10 @@ export async function authenticate(page, user, creating = true) {
 export async function checkMobile(page, name) {
   assert.deepEqual(await page.evaluate(() => [
     innerWidth, document.documentElement.scrollWidth <= innerWidth,
-  ]), [440, true], name);
+  ]), [width, true], name);
   if (process.env.TEST_SCREENSHOT_DIR) {
     await mkdir(process.env.TEST_SCREENSHOT_DIR, { recursive: true });
-    await page.screenshot({ path: join(process.env.TEST_SCREENSHOT_DIR, `${name}.png`), fullPage: true });
+    await page.screenshot({ path: join(process.env.TEST_SCREENSHOT_DIR, `${name.replace(/-440$/, "-" + width)}.png`), scale: "css", fullPage: true });
   }
 }
 
