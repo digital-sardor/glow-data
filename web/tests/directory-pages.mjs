@@ -1,3 +1,4 @@
+import { localTLS } from "./local.mjs";
 // Большой вымышленный кабинет, обработка ошибок сети и переход между версиями.
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
@@ -16,7 +17,7 @@ await withDemoCabinet("pages",async(user,id)=>{
     on conflict(cabinet_id,key) do update set value=excluded.value`);
   const b=await browserForTest();
   try{
-    const p=await b.newPage({baseURL:base.href,viewport:mobile?{width:390,height:750}:{width:1093,height:540},isMobile:mobile,hasTouch:mobile,locale:"ru-RU"});
+    const p=await b.newPage({baseURL:base.href, ...localTLS(base),viewport:mobile?{width:390,height:750}:{width:1093,height:540},isMobile:mobile,hasTouch:mobile,locale:"ru-RU"});
     const errors=[];
     p.on("pageerror",e=>errors.push(e.name));
     p.setDefaultTimeout(12000);
@@ -73,7 +74,7 @@ await withDemoCabinet("pages",async(user,id)=>{
     assert.ok(gallery.sizes.gallery>0 && gallery.sizes.gallery<gallery.total);
     assert.equal(gallery.rows.length,gallery.sizes.gallery);
     await withTestCabinet("pages-other",async other=>{
-      const second=await b.newPage({baseURL:base.href});
+      const second=await b.newPage({baseURL:base.href, ...localTLS(base)});
       await authenticate(second,other,false);
       const foreign=await (await endpoint(second,{key,offset:50,revision:first.revision,selecting:true})).json();
       assert.equal(foreign.total,0);

@@ -1,3 +1,4 @@
+import { localTLS } from "./local.mjs";
 import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { authenticate, base, browserForTest } from "./local.mjs";
@@ -15,7 +16,7 @@ await withTestCabinet("picker",async user=>{
   const b=await browserForTest();
   try {
     for(const [width,height] of [[1093,540],[390,750],[320,610]]){
-      const p=await b.newPage({baseURL:base.href,viewport:{width,height},isMobile:width<500,hasTouch:width<500,locale:"ru-RU"});
+      const p=await b.newPage({baseURL:base.href, ...localTLS(base),viewport:{width,height},isMobile:width<500,hasTouch:width<500,locale:"ru-RU"});
       p.setDefaultTimeout(12000);
       const activate=el=>width<500?el.tap():el.click();
       const capture=async name=>{

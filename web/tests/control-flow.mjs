@@ -1,3 +1,4 @@
+import { localTLS } from "./local.mjs";
 // Реальные мышь/клавиатура Playwright и касания. Изменения — только в локальных временных кабинетах.
 import { strict as assert } from "node:assert";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -59,11 +60,11 @@ await withLayoutCabinet(async(user,id,ids)=>{
   query(`insert into glow.cabinet_prefs(cabinet_id,key,value) values ('${id}','cabinet-tier','pro') on conflict(cabinet_id,key) do update set value=excluded.value`);
   const b=await browserForTest();
   try{
-    const init=await b.newPage({baseURL:base.href});
+    const init=await b.newPage({baseURL:base.href, ...localTLS(base)});
     await authenticate(init,user,false);
     const cookies=await init.context().cookies();
     for(const profile of profiles){
-      const ctx=await b.newContext({baseURL:base.href,locale:"ru-RU",deviceScaleFactor:profile[0]===1093?1.25:1,timezoneId:"Asia/Tashkent",hasTouch:mobile,isMobile:mobile,reducedMotion:"reduce"});
+      const ctx=await b.newContext({baseURL:base.href, ...localTLS(base),locale:"ru-RU",deviceScaleFactor:profile[0]===1093?1.25:1,timezoneId:"Asia/Tashkent",hasTouch:mobile,isMobile:mobile,reducedMotion:"reduce"});
       await ctx.addCookies(cookies);
       const p=await ctx.newPage();
       await prepare(p,profile);

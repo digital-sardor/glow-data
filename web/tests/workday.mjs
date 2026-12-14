@@ -1,3 +1,4 @@
+import { localTLS } from "./local.mjs";
 import {strict as assert} from "node:assert";
 import {mkdir} from "node:fs/promises";
 import {authenticate,base,browserForTest} from "./local.mjs";
@@ -9,7 +10,7 @@ try{
  for(const [width,height,scale] of process.env.TEST_BROWSER==="webkit"?[[390,750,1],[320,610,1]]:[[1093,540,1.25],[911,460,1.5],[1720,926,1]]){
   await withTestCabinet("workday",async user=>{
     await user.inCabinet(sql=>sql`insert into glow.clients(name) select 'Учебная '||to_char(i,'FM000') from generate_series(1,180) i`);
-    const p=await b.newPage({baseURL:base.href,viewport:{width,height},deviceScaleFactor:scale,hasTouch:width<500,isMobile:width<500,locale:"ru-RU"});
+    const p=await b.newPage({baseURL:base.href, ...localTLS(base),viewport:{width,height},deviceScaleFactor:scale,hasTouch:width<500,isMobile:width<500,locale:"ru-RU"});
     p.setDefaultTimeout(12000);
     const hit=x=>width<500?x.tap():x.click();
     const capture=async name=>{

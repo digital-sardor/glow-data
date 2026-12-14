@@ -1,3 +1,4 @@
+import { localTLS } from "./local.mjs";
 import assert from "node:assert/strict";
 import { randomUUID, randomBytes, createHash } from "node:crypto";
 import { maintenance, localPanel } from "../scripts/admin-local.mjs";
@@ -26,7 +27,7 @@ export async function withAdminBrowser(work, fixture) {
     browser = await browserForTest();
     async function context(width, theme = "light") {
       const ctx = await browser.newContext({
-        baseURL: base.href,
+        baseURL:base.href, ...localTLS(base),
         viewport: { width, height: ({1093:540, 1720:926, 390:750})[width] ?? (width < 800 ? 812 : 900) },
         deviceScaleFactor: width === 1093 ? 1.25 : 1,
         hasTouch: width < 1024,

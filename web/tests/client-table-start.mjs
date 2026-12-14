@@ -1,3 +1,4 @@
+import { localTLS } from "./local.mjs";
 import assert from "node:assert/strict";
 import { authenticate, base, browserForTest, query } from "./local.mjs";
 import { withDemoCabinet } from "./helpers/n2-layout-fixture.mjs";
@@ -7,7 +8,7 @@ await withDemoCabinet("table-start", async (user,id) => {
     on conflict(cabinet_id,key) do update set value=excluded.value`);
   const browser = await browserForTest();
   try {
-    const ctx = await browser.newContext({ baseURL: base.href, viewport:{width:1440,height:900},locale:"ru-RU" });
+    const ctx = await browser.newContext({ baseURL:base.href, ...localTLS(base), viewport:{width:1440,height:900},locale:"ru-RU" });
     const login=await ctx.newPage();
     await authenticate(login,user,false);
     await login.waitForLoadState("networkidle");

@@ -133,3 +133,9 @@ export async function logout(page) {
   await confirm.getByRole("button", { name: "Выйти" }).click();
   await page.waitForURL("**/login");
 }
+
+// Разрешение только для одноразового локального HTTPS-сервера WebKit.
+export function localTLS(url) {
+  return process.env.LOCAL_TEST_TLS==="1" && url.protocol==="https:" && url.hostname==="127.0.0.1"
+    ? {ignoreHTTPSErrors:true} : {};
+}

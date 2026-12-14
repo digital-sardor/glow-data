@@ -55,9 +55,16 @@ jobs:
         run: npx playwright install --with-deps webkit
       - name: Start local application and verify workflows
         run: |
-          npm run start -- -H 127.0.0.1 -p 3100 > "$RUNNER_TEMP/site.log" 2>&1 &
+          tls=()
+          if [ "${{ matrix.suite }}" = "webkit" ]; then
+            export TEST_BASE_URL=https://127.0.0.1:3100 ADMIN_TEST_BASE=https://127.0.0.1:3100 LOCAL_TEST_TLS=1
+            tls=(--insecure)
+            NODE_ENV=production node tests/helpers/https-site.mjs > "$RUNNER_TEMP/site.log" 2>&1 &
+          else
+            npm run start -- -H 127.0.0.1 -p 3100 > "$RUNNER_TEMP/site.log" 2>&1 &
+          fi
           trap 'kill "$!" || true' EXIT
-          curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 2 "$TEST_BASE_URL/login" -o /dev/null
+          curl "${tls[@]}" --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 2 "$TEST_BASE_URL/login" -o /dev/null
           if [ "${{ matrix.suite }}" = "webkit" ]; then
             TEST_BROWSER=webkit npm run test:client-table-start
             TEST_BROWSER=webkit npm run test:finance-picker
