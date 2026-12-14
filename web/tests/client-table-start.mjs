@@ -10,17 +10,33 @@ await withDemoCabinet("table-start", async (user,id) => {
     const ctx = await browser.newContext({ baseURL: base.href, viewport:{width:1440,height:900},locale:"ru-RU" });
     const login=await ctx.newPage();
     await authenticate(login,user,false);
+    await login.waitForLoadState("networkidle");
     const p=await ctx.newPage();
+    const problems=[];
+    p.on("pageerror",err=>problems.push(err.name));
     const start=Date.now();
     const table="/cabinet/clients?view=table&dense=1&cols=visits,revenue";
     await p.route("**/_next/static/**/*.js*",async route=>{
       await new Promise(resolve=>setTimeout(resolve,Math.max(0,start+1600-Date.now())));
       await route.continue().catch(()=>{});
     });
-    await p.goto(table,{waitUntil:"commit"});
-    const visits=p.getByRole("columnheader",{name:"Визитов"});
-    const button=visits.getByRole("button");
-    await button.waitFor();
+    const response=await p.goto(table,{waitUntil:"commit"});
+    assert.equal(response?.status(),200);
+    assert.equal(new URL(response.url()).pathname,"/cabinet/clients");
+    const button=p.locator(".cl-table thead").getByRole("button",{name:"Визитов",exact:true});
+    const visits=p.locator(".cl-table thead th").filter({has: p.getByRole("button",{name:"Визитов",exact:true})});
+    try {
+      await button.waitFor();
+    } catch(error) {
+      console.error("table diagnostics",problems,await p.evaluate(()=>({
+        clients:location.pathname==="/cabinet/clients",width:innerWidth,
+        table:document.querySelectorAll(".cl-table").length,
+        visible:!!document.querySelector(".cl-table")?.getClientRects().length,
+        headers:document.querySelectorAll(".cl-sort-form button").length,
+        rows:document.querySelectorAll(".cl-row").length,alert:!!document.querySelector("[role=alert]")
+      })));
+      throw error;
+    }
     const sizes = await p.locator(".cl-sort-form button").evaluateAll(elements =>
       elements.map(element => element.getBoundingClientRect().height));
     assert.ok(sizes.length > 0 && sizes.every(h => h >= 32), "Заголовки таблицы сохраняют область нажатия");

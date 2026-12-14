@@ -16,6 +16,10 @@ jobs:
   cabinet:
     runs-on: ubuntu-latest
     timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [chrome, webkit]
     defaults:
       run:
         working-directory: web
@@ -47,26 +51,30 @@ jobs:
           npm run demo:cabinet
       - run: npm run typecheck
       - run: npm run build
-      - run: npx playwright install --with-deps webkit
+      - if: matrix.suite == 'webkit'
+        run: npx playwright install --with-deps webkit
       - name: Start local application and verify workflows
         run: |
           npm run start -- -H 127.0.0.1 -p 3100 > "$RUNNER_TEMP/site.log" 2>&1 &
           trap 'kill "$!" || true' EXIT
           curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 2 "$TEST_BASE_URL/login" -o /dev/null
-          npm run test:quality
-          npm run test:restore
-          npm run test:restore-demo
-          npm run test:operations
-          npm run test:runtime
-          TEST_BROWSER=webkit npm run test:client-table-start
-          TEST_BROWSER=webkit npm run test:finance-picker
-          TEST_BROWSER=webkit npm run test:control-flow
-          TEST_BROWSER=webkit npm run test:directory-pages
-          TEST_BROWSER=webkit npm run test:workday
-          TEST_VIEWPORT=compact npm run test:acceptance
-          PERF_LARGE=1 PERF_ROUNDS=3 npm run test:performance
-          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
-            npm run test:cabinets
+          if [ "${{ matrix.suite }}" = "webkit" ]; then
+            TEST_BROWSER=webkit npm run test:client-table-start
+            TEST_BROWSER=webkit npm run test:finance-picker
+            TEST_BROWSER=webkit npm run test:control-flow
+            TEST_BROWSER=webkit npm run test:directory-pages
+            TEST_BROWSER=webkit npm run test:workday
+          else
+            npm run test:quality
+            npm run test:restore
+            npm run test:restore-demo
+            npm run test:operations
+            npm run test:runtime
+            TEST_VIEWPORT=compact npm run test:acceptance
+            PERF_LARGE=1 PERF_ROUNDS=3 npm run test:performance
+            if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+              npm run test:cabinets
+            fi
           fi
       - name: Stop temporary services
         if: always()
