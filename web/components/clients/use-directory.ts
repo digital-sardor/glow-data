@@ -1,17 +1,34 @@
 import { useEffect, useMemo, useState } from "react";
+import { sample } from "../../lib/runtime-events";
 import type { ClientStatus } from "../../lib/clients";
 import type { DirectoryPage } from "../../lib/directory-page";
 import { unpackClients } from "../../lib/client-list";
 import { countMatches, directoryKey, directoryResult, optionsFor, type State } from "./directory";
 
 type Cursor = { key: string; revision: string; offset: number; lane?: ClientStatus };
-async function request<T>(input: object, signal: AbortSignal): Promise<T> {
-  const res = await fetch("/api/clients/page", {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(input),
-    signal, cache: "no-store",
-  });
-  if (!res.ok) throw new Error("Client list unavailable");
-  return res.json();
+async function request<T>(input: {key:string; preview?:boolean; offset?:number; selecting?:boolean}, signal: AbortSignal): Promise<T> {
+  const op = input.preview ? "filter" : input.offset ? "more" : new URLSearchParams(input.key).has("q") ? "search" : "list";
+  const start = performance.now();
+  const controller = new AbortController();
+  const cancel = () => controller.abort();
+  signal.addEventListener("abort",cancel,{once:true});
+  const timer = window.setTimeout(cancel,12000);
+  try {
+    const res = await fetch("/api/clients/page", {
+      method:"POST", headers:{"Content-Type":"application/json"},body:JSON.stringify(input),
+      signal:controller.signal,cache:"no-store",
+    });
+    if (!res.ok) throw new Error("Client list unavailable");
+    const data = await res.json();
+    if (!signal.aborted) sample(op,start);
+    return data;
+  } catch (error) {
+    if (!signal.aborted) sample(op,start,true);
+    throw error;
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort",cancel);
+  }
 }
 
 export function useDirectory(first: DirectoryPage | null, localRows: Parameters<typeof unpackClients>[0],
@@ -32,6 +49,14 @@ export function useDirectory(first: DirectoryPage | null, localRows: Parameters<
   }
   const pending = !!first && (key !== page?.key || selecting !== page.selecting);
   const more = pending ? null : cursor;
+
+  // После возврата сети повторяется только чтение, никогда не отправка формы.
+  useEffect(() => {
+    if (!failed) return;
+    const resume = () => retry(n=>n+1);
+    window.addEventListener("online",resume);
+    return () => window.removeEventListener("online",resume);
+  },[failed]);
 
   useEffect(() => {
     if (!first) return;

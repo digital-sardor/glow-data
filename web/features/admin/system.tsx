@@ -7,6 +7,7 @@ import { readAdmin } from "./data";
 import { DateField, Frame, Hidden, ListRow, Pick, TextBox, Views }
 from "./parts";
 import { OtpSettings } from "./otp-settings";
+import { Reliability } from "./reliability";
 import { storageHealth } from "../../lib/admin-health";
 
 import { day, tiers, type System, type Cabinet, type OwnerSecurity, cabinetLabels, today } from "./model";
@@ -70,7 +71,7 @@ export async function SystemScreen({ params }: { params: Record<string, string |
     <Frame section="system">
       <PageHeader title="Система" subtitle={<>
         <span className="adm-desktop">База отвечает · {checked.toLowerCase()}</span>
-        <span className="adm-mobile" title={checked}>{storage === "ready" ? "Всё работает" : "Есть проблема"}</span>
+        <span className="adm-mobile" title={checked}>{storage === "ready" ? "Сервисы доступны" : "Есть проблема"}</span>
       </>}>
         {/* Один экран — одна задача: состояние, режимы и функции, настройки и вход — на отдельных вкладках. */}
         <Views label="Разделы системы" current={view} links={[
@@ -81,6 +82,7 @@ export async function SystemScreen({ params }: { params: Record<string, string |
       </PageHeader>
       {view === "state" && <>
       <div className="adm-desktop adm-system-numbers">{numbers}</div>
+      <Reliability system={sys}/>
       <div className="adm-cols adm-cols-even adm-system-state">
         <div className="stack adm-desktop">{limits}</div>
         <div className="adm-mobile">

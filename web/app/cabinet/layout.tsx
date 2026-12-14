@@ -1,3 +1,4 @@
+import { NetworkState } from "../../components/ui/network-state";
 import { GrowthTools } from "../../features/growth/launcher";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
@@ -37,6 +38,7 @@ export default async function CabinetLayout({ children }: { children: ReactNode 
       {/* Панель разделов стоит фиксированно, поэтому в разметке она после содержимого (находка T2-22):
           клавиша Tab идёт шапка → содержимое → разделы, а не через пять ссылок панели. */}
       <main className="app-main" id="content" tabIndex={-1}>
+        <NetworkState />
         {account.policy.announcement && <div className="page"><Banner>{account.policy.announcement}</Banner></div>}
         {children}
       </main>

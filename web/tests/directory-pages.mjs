@@ -28,7 +28,9 @@ await withDemoCabinet("pages",async(user,id)=>{
       if(shots)await p.screenshot({path:shots+"/"+name+"-"+p.viewportSize().width+".png"});
     };
     const url="/api/clients/page";
-    const endpoint=(page,data)=>page.request.post(url,{data});
+    const endpoint=(page,data)=>page.request.post(url,{data}).catch(error=>{
+      throw new Error("Не получен ответ страницы клиентов · "+error.name);
+    });
     assert.equal((await endpoint(p,{key:""})).status(),404);
     await authenticate(p,user,false);
     const page=async data=>{
@@ -57,6 +59,13 @@ await withDemoCabinet("pages",async(user,id)=>{
       for(const row of next.rows)unique.add(row[0]);
     }
     assert.equal(unique.size,525);
+    const sqlPage=await page({key:""});
+    const reference=await page({key:"sort=name"});
+    assert.deepEqual(sqlPage.counts,reference.counts);
+    assert.equal(sqlPage.balance,reference.balance);
+    assert.deepEqual(sqlPage.options,reference.options);
+    assert.deepEqual(sqlPage.rows,reference.rows);
+    assert.deepEqual((await page({key:"",selecting:true})).contacts,(await page({key:"sort=name",selecting:true})).contacts);
     const debts=await page({key:"seg=debt"});
     assert.equal(debts.total,5);
     assert.equal(debts.balance,-2350000);

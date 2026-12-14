@@ -123,13 +123,12 @@ export async function clientPulse(sql: TransactionSql, today: string, activeOnly
     knownClients ?? sql<{ id: string; first: string | null }[]>`
       select c.id,min(v.visited_on)::text as first from glow.clients c left join glow.visits v on v.client_id=c.id
       where not ${activeOnly}::boolean or to_jsonb(c)->>'archived_at' is null group by c.id`,
-    sql<{ total: number; now: string[]; before: string[]; checkNow: number | null; checkBefore: number | null }[]>`
+    sql<{ now: string[]; before: string[]; checkNow: number | null; checkBefore: number | null }[]>`
       with recent as materialized (
         select id,client_id,visited_on>=${today}::date-29 as current_period from glow.visits
         where visited_on between ${today}::date-59 and ${today}::date
       )
-      select (select count(*)::int from glow.clients) as total,
-        coalesce(array_agg(distinct r.client_id) filter(where r.current_period),'{}') as now,
+      select coalesce(array_agg(distinct r.client_id) filter(where r.current_period),'{}') as now,
         coalesce(array_agg(distinct r.client_id) filter(where not r.current_period),'{}') as before,
         round((sum(k.amount_sum) filter(where r.current_period))::numeric /
           nullif(count(distinct k.visit_id) filter(where r.current_period),0))::int as "checkNow",
@@ -138,7 +137,7 @@ export async function clientPulse(sql: TransactionSql, today: string, activeOnly
       from recent r left join glow.charges k on k.visit_id=r.id`,
   ]);
   const now = new Set(period.now), before = new Set(period.before);
-  const pulse: ClientPulse = { total: period.total, checkNow: period.checkNow, checkBefore: period.checkBefore,
+  const pulse: ClientPulse = { total: clients.length, checkNow: period.checkNow, checkBefore: period.checkBefore,
     noVisits: 0, newNow: 0, newBefore: 0, returnedNow: 0, returnedBefore: 0 };
   for (const client of clients) {
     if (!client.first) { pulse.noVisits++; continue; }

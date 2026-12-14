@@ -254,11 +254,11 @@ do $$ begin
   end if;
 end $$;
 
-create or replace function glow.client_records(p_client uuid,p_active_only boolean)
+create or replace function glow.client_record_batch(p_clients uuid[],p_active_only boolean)
 returns setof glow.client_directory_row language sql stable security invoker set search_path = pg_catalog,glow as $$
 with selected as materialized (
-      select * from glow.clients c where (p_client::uuid is null or c.id = p_client)
-        and (not p_active_only::boolean or to_jsonb(c)->>'archived_at' is null)
+      select * from glow.clients c where (p_clients is null or c.id = any(p_clients))
+        and (not p_active_only::boolean or c.archived_at is null)
     ), visit_rows as materialized (
       select v.id,v.client_id,v.visited_on,v.created_at from glow.visits v join selected c on c.id=v.client_id
     ), bills as materialized (
@@ -333,6 +333,14 @@ with selected as materialized (
     left join next_agreement ag on ag.client_id=c.id left join pairs ph on ph.client_id=c.id
     left join latest_after avatar on avatar.client_id=c.id
     left join photo_counts pc on pc.client_id=c.id left join pinned_note pn on pn.client_id=c.id order by c.name,c.id
+$$;
+
+revoke all on function glow.client_record_batch(uuid[],boolean) from public;
+grant execute on function glow.client_record_batch(uuid[],boolean) to glow_app;
+
+create or replace function glow.client_records(p_client uuid,p_active_only boolean)
+returns setof glow.client_directory_row language sql stable security invoker set search_path = pg_catalog,glow as $$
+  select * from glow.client_record_batch(case when p_client is null then null else array[p_client] end,p_active_only)
 $$;
 
 -- Только для полного списка. До ANALYZE после импорта планировщик оценивал 24 000 визитов как одну

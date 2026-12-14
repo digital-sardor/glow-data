@@ -17,7 +17,7 @@ export const browserForTest = () => process.env.TEST_BROWSER === "webkit"
 
 // Сохраняем исходную проверку на 440. Тот же рабочий сценарий можно пройти
 // в коротком окне с масштабом 125%, на большом экране и с касаниями в WebKit.
-const profiles = { laptop: [1093, 540, 1.25], desktop: [1720, 926, 1], phone: [390, 750, 1], default: [440, 956, 1] };
+const profiles = { compact: [911, 460, 1.5], laptop: [1093, 540, 1.25], desktop: [1720, 926, 1], phone: [390, 750, 1], default: [440, 956, 1] };
 const [width, height, deviceScaleFactor] = profiles[process.env.TEST_VIEWPORT || "default"];
 export const mobileContext = browser => browser.newContext({
   baseURL: base.href, viewport: { width, height }, isMobile: width < 768, hasTouch: width < 768, deviceScaleFactor,

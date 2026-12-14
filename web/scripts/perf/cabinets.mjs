@@ -5,6 +5,14 @@ import { authenticate,base,browserForTest,mobileContext } from "../../tests/loca
 import { withTestCabinet } from "../../tests/helpers/n2-cabinet.mjs";
 
 assert.ok(["127.0.0.1","localhost"].includes(base.hostname));
+import { randomUUID } from "node:crypto";
+import { PutObjectCommand } from "@aws-sdk/client-s3";
+import { demoImage, storage, removeObject } from "../../tests/storage.mjs";
+
+assert.notEqual(process.env.DEMO_TARGET,"cloud");
+const size=Number(process.env.CABINET_COUNT ?? 20);
+assert.ok([20,50].includes(size));
+const mixed=process.env.MIXED==="1";
 const sessions=[];
 const timings=[];
 const browser=await browserForTest();
@@ -35,28 +43,67 @@ async function wave(offset) {
   console.log({offset,requests:sessions.length,wallMs:Math.round(performance.now()-started),failures:failed.length});
   if(failed.length)throw failed[0].reason;
 }
+async function mixedWave(){
+  const start=performance.now();
+  const results=await Promise.allSettled(sessions.map(async({index,ctx,page,prefix,photo,user})=>{
+    if(index%5===0){
+      await page.getByRole("button",{name:"Записать",exact:true}).click();
+      await page.waitForURL(url=>url.searchParams.has("booked"));
+      const [{n}]=await user.inCabinet(sql=>sql`select count(*)::int n from glow.appointments`);
+      assert.equal(n,1);
+    } else if (index%5===1){
+      const r=await ctx.request.get("/api/records/photos/"+photo);
+      assert.equal(r.status(),200);
+      assert.deepEqual(await r.body(),demoImage);
+      await r.dispose();
+    } else {
+      const r=await ctx.request.post("/api/clients/page",{data:{key:"q=001"}});
+      assert.equal(r.status(),200);
+      const result=await r.json();
+      assert.equal(result.total,1);
+      assert.equal(result.rows[0][1],prefix+"001");
+      await r.dispose();
+    }
+  }));
+  const failed=results.filter(r=>r.status==="rejected");
+  console.log({size,bookings:size/5,photos:size/5,search:size*3/5,ms:Math.round(performance.now()-start),errors:failed.length});
+  if(failed.length)throw failed[0].reason;
+}
 async function prepare(index) {
-  if(index===20) {
+  if(index===size) {
     for(const offset of [0,50,100])await wave(offset);
+    if(mixed)await mixedWave();
     return;
   }
   await withTestCabinet("concurrent-"+index,async user=>{
     const prefix="Учебная группа "+String(index).padStart(2,"0")+" / ";
     await user.inCabinet(sql=>sql`insert into glow.clients(name)
       select ${prefix}::text||to_char(n,'FM000') from generate_series(1,175) n`);
+    const object=randomUUID(),photo=randomUUID();
     const ctx=await mobileContext(browser);
     try{
       const page=await ctx.newPage();
       await authenticate(page,user,false);
-      await page.close();
-      sessions.push({ctx,prefix,seen:new Set()});
+      if(mixed && index%5===0){
+        await page.getByRole("link",{name:"Записать клиента",exact:true}).first().click();
+        await page.getByLabel("Клиент",{exact:true}).fill("Учебная запись");
+        await page.getByLabel("Время записи").fill("13:00");
+      } else {
+        await page.close();
+        if(mixed && index%5===1){
+          await user.inCabinet(sql=>sql`insert into glow.photos(id,client_id,object_key)
+            select ${photo},id,${object} from glow.clients limit 1`);
+          await storage.send(new PutObjectCommand({Bucket:"demo-photos",Key:object,Body:demoImage,ContentType:"image/png"}));
+        }
+      }
+      sessions.push({ctx,page,user,index,photo,prefix,seen:new Set()});
       await prepare(index+1);
-    } finally { await ctx.close(); }
+    } finally { await ctx.close(); if(mixed && index%5===1)await removeObject(object); }
   });
 }
 try{
   await prepare(0);
   timings.sort((a,b)=>a-b);
-  assert.equal(timings.length,60);
-  console.log({requests:timings.length,medianMs:timings[29],p95Ms:timings[56],maxMs:timings[59]});
-}finally{await browser.close()}
+  assert.equal(timings.length,size*3);
+  console.log({requests:timings.length,medianMs:timings[Math.ceil(size*1.5)-1],p95Ms:timings[Math.ceil(size*3*.95)-1],maxMs:timings.at(-1)});
+}finally{storage.destroy();await browser.close()}

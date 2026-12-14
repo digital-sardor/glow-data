@@ -195,12 +195,12 @@ export function passes(c: ClientSummary, f: Filters) {
 }
 
 // Ключи строятся лениво, живут не дольше объекта клиента и переиспользуются при вводе.
-const searchIndex = new WeakMap<ClientSummary, { name: string; latin: string; phone: string; tags: string[] }>();
+const searchIndex = new WeakMap<Pick<ClientSummary,"name"|"tags"|"phone">, { name: string; latin: string; phone: string; tags: string[] }>();
 export function matcher(query: string) {
   const lower = query.trim().toLowerCase();
   const digits = lower.replace(/\D/g, "");
   const latin = searchKey(lower);
-  return (c: ClientSummary) => {
+  return (c: Pick<ClientSummary,"name"|"tags"|"phone">) => {
     if (!lower) return true;
     let entry = searchIndex.get(c);
     if (!entry) {

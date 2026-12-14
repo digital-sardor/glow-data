@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useState, startTransition, useActionState, useCallback, useEffect, useRef, type FormEvent, type ReactNode } from "react";
 import type { FormState } from "../../lib/practice";
+import { sample } from "../../lib/runtime-events";
 import { Icon, Notice, type IconName } from ".";
 import { russianValidity } from "./validity";
 import { confirmRedirect, showFeedback, SuccessMark } from "./toast";
@@ -37,14 +38,19 @@ export function MutationForm({ children, submit, save, disabled = false, variant
   // Обрыв сети или сбой сервера при сохранении не роняет экран в «Что-то пошло не так»: форма и введённое остаются,
   // у кнопки — «Не сохранено», ожидаемое подтверждение стирается (G-001, G-002, A-085). Переходы Next пропускаем.
   const safeSave = useCallback(async (previous: FormState, data: FormData): Promise<FormState> => {
+    const started = performance.now();
     try {
-      return await save(previous, data);
+      const result = await save(previous, data);
+      if (!result.error) sample("save",started);
+      return result;
     } catch (error) {
       const digest = error && typeof error === "object" && "digest" in error ? String((error as { digest?: unknown }).digest) : "";
       if (digest.startsWith("NEXT_")) {
+        if (digest.startsWith("NEXT_REDIRECT")) sample("save",started);
         if (done) confirmRedirect(digest, done, feedback);
         throw error;
       }
+      sample("save",started,true);
       return { error: typeof navigator !== "undefined" && navigator.onLine === false
         ? "Нет связи. Введённые данные остались в форме. После подключения проверьте результат перед повтором."
         : "Сервер не подтвердил сохранение. Проверьте результат перед повтором. Введённые данные остались в форме." };
@@ -52,7 +58,16 @@ export function MutationForm({ children, submit, save, disabled = false, variant
   }, [save, done, feedback]);
   const [state, action, pending] = useActionState(safeSave, { error: "" });
   const [edited, setEdited] = useState(false);
-  const error = !pending && !edited ? state.error : "";
+  const [blocked, setBlocked] = useState(false);
+  useEffect(() => {
+    if (!blocked) return;
+    const online = () => setBlocked(false);
+    window.addEventListener("online", online);
+    if (navigator.onLine) online();
+    return () => window.removeEventListener("online", online);
+  }, [blocked]);
+  const error = blocked ? "Нет связи. Форма не отправлена. Данные остались в полях."
+    : !pending && !edited ? state.error : "";
   const shown = useRef<FormState | null>(null);
   useEffect(() => {
     if (pending || !state.saved || shown.current === state) return;
@@ -70,6 +85,11 @@ export function MutationForm({ children, submit, save, disabled = false, variant
   function submitForm(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (pending || disabled || state.saved || (canSubmit && !canSubmit())) return;
+    if (navigator.onLine === false) {
+      setBlocked(true);
+      return;
+    }
+    setBlocked(false);
     setEdited(false);
     const data = new FormData(event.currentTarget);
     onSubmitStart?.();

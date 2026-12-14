@@ -55,10 +55,15 @@ jobs:
           curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 2 "$TEST_BASE_URL/login" -o /dev/null
           npm run test:quality
           npm run test:restore
+          npm run test:restore-demo
+          npm run test:operations
+          npm run test:runtime
           TEST_BROWSER=webkit npm run test:client-table-start
           TEST_BROWSER=webkit npm run test:finance-picker
           TEST_BROWSER=webkit npm run test:control-flow
           TEST_BROWSER=webkit npm run test:directory-pages
+          TEST_BROWSER=webkit npm run test:workday
+          TEST_VIEWPORT=compact npm run test:acceptance
           PERF_LARGE=1 PERF_ROUNDS=3 npm run test:performance
           if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
             npm run test:cabinets

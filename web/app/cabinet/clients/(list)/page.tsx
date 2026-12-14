@@ -7,6 +7,7 @@ import { ActionLink, PageHeader } from "../../../../components/ui";
 import { HashSheet } from "../../../../components/ui/hash-sheet";
 import { ProfileButton } from "../../../../components/ui/profile-menu";
 import { MutationForm } from "../../../../components/ui/mutation-form";
+import { readWindow, supportsWindow } from "../../../../lib/directory-sql";
 import { directoryPage } from "../../../../lib/directory-page";
 import { LOCAL_LIMIT, readState } from "../../../../components/clients/directory";
 import { packClients } from "../../../../lib/client-list";
@@ -23,6 +24,14 @@ async function ClientsPage({ searchParams }: { searchParams: Promise<Record<stri
   const data = await cabinet(async sql => {
     const clock = await businessClock(sql);
     const archive = await can("growthTools", sql);
+    const initialState = readState(initial);
+    if (!initial.open && !initialState.q && supportsWindow(initialState)) {
+      const [large] = await sql`select id from glow.clients where not ${archive} or archived_at is null offset ${LOCAL_LIMIT} limit 1`;
+      if (large && (initialState.view !== "table" || await can("clientViews",sql))) {
+        const [first,pulse,tags] = await Promise.all([readWindow(sql,clock.day,archive,initialState),clientPulse(sql,clock.day,archive),cabinetTags(sql,archive)]);
+        return { clock, archive, clients: [], pulse, tags, first };
+      }
+    }
     const summaries = clientSummaries(sql, clock.day, null, archive);
     const [clients, pulse, tags] = await Promise.all([
       summaries, clientPulse(sql, clock.day, archive, summaries), cabinetTags(sql, archive),
@@ -32,14 +41,14 @@ async function ClientsPage({ searchParams }: { searchParams: Promise<Record<stri
     const first = clients.length > LOCAL_LIMIT ? directoryPage(clients, state, { open: initial.open }) : null;
     return { clock, archive, clients, pulse, tags, first };
   });
-  const due = data.clients.filter(client => client.status === "due").length;
-  const debts = data.clients.filter(client => Number(client.balance) < 0).length;
-  const subtitle = data.clients.length
-    ? [`В базе ${clientsText(data.clients.length)}`, due && `${due} пора написать`, debts && `${debts} с долгом`].filter(Boolean).join(" · ")
+  const due = data.first && !data.clients.length ? data.first.counts.due : data.clients.filter(client => client.status === "due").length;
+  const debts = data.first && !data.clients.length ? data.first.counts.debt : data.clients.filter(client => Number(client.balance) < 0).length;
+  const subtitle = data.pulse.total
+    ? [`В базе ${clientsText(data.pulse.total)}`, due && `${due} пора написать`, debts && `${debts} с долгом`].filter(Boolean).join(" · ")
     : "База пока пустая";
   return <div className="page">
     <Reveal />
-    <PageHeader title="Клиенты" subtitle={data.clients.length ? <span className="clients-summary">{subtitle}</span> : subtitle}
+    <PageHeader title="Клиенты" subtitle={data.pulse.total ? <span className="clients-summary">{subtitle}</span> : subtitle}
       actions={<>{data.archive && <ActionLink href="/cabinet/growth/archive" size="sm" variant="quiet">Архив</ActionLink>}
         <ActionLink href="#new-client" className={styles.create} variant="primary" size="sm" icon="plus" aria-label="Новый клиент" title="Новый клиент"><span>Новый клиент</span></ActionLink><ProfileButton place="head" search={false} /></>} />
     {await loadSlot({ name: "clients", context: { date: data.clock.day } })}

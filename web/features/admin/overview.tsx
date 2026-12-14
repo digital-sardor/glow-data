@@ -73,7 +73,6 @@ export function Activation({ f }: { f: Overview["funnel"] }) {
       label="Воронка активации"
       steps={[
         { label: "Зарегистрировались", value: f.registered },
-        { label: "Назвали кабинет", value: f.named },
         { label: "Добавили клиентку", value: f.first_client },
         { label: "Закрыли первый приём", value: f.first_visit },
         { label: "Вернулись на второй неделе", value: f.returned_week_two },

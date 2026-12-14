@@ -329,6 +329,29 @@ create table if not exists admin.saved_filters (
   id uuid primary key, owner_email text not null, name text not null check(length(btrim(name)) between 1 and 80),
   filters jsonb not null check(jsonb_typeof(filters)='object' and octet_length(filters::text)<=4000)
 );
+-- Гистограмма за 30 календарных дней. Никаких текстов, адресов и идентификаторов.
+create table if not exists admin.runtime_counts (
+  day date not null,
+  operation text not null check(operation in ('navigation','list','search','more','filter','save','script','offline')),
+  bucket integer not null check(bucket in (-1,0) or (bucket between 25 and 5000 and bucket%25=0)),
+  hits bigint not null check(hits>0),
+  primary key(day,operation,bucket)
+);
+revoke all on admin.runtime_counts from public,glow_app,glow_admin;
+create or replace function glow.record_runtime(events jsonb) returns void language plpgsql security definer
+set search_path=pg_catalog,pg_temp as $$
+declare stamp date:=(now() at time zone 'Asia/Tashkent')::date;
+begin
+  if glow.current_cabinet() is null or jsonb_typeof(events)<>'array' or jsonb_array_length(events)>20 then return; end if;
+  insert into admin.runtime_counts(day,operation,bucket,hits)
+    select stamp,op,ms,count(*) from jsonb_to_recordset(events) as e(op text,ms int)
+    group by op,ms order by op,ms
+    on conflict(day,operation,bucket) do update set hits=admin.runtime_counts.hits+excluded.hits;
+  delete from admin.runtime_counts where day<stamp-29;
+end $$;
+revoke all on function glow.record_runtime(jsonb) from public;
+grant execute on function glow.record_runtime(jsonb) to glow_app;
+
 create table if not exists admin.server_errors (
   id bigint generated always as identity primary key, occurred_at timestamptz not null default now(),
   area text not null check(area in ('cabinet','admin')), code text not null check(code in ('render','database','storage'))
@@ -904,9 +927,9 @@ begin
       from directory
     ), funnel as (
       select count(*) registered,count(*) filter(where nullif(cabinet_title,'') is not null) named,
-        count(*) filter(where nullif(cabinet_title,'') is not null and clients>0) first_client,
-        count(*) filter(where nullif(cabinet_title,'') is not null and clients>0 and visits>0) first_visit,
-        count(*) filter(where nullif(cabinet_title,'') is not null and clients>0 and visits>0 and second_week is not null) returned_week_two
+        count(*) filter(where clients>0) first_client,
+        count(*) filter(where clients>0 and visits>0) first_visit,
+        count(*) filter(where clients>0 and visits>0 and second_week is not null) returned_week_two
       from directory
     ), pending as (
       select 'lead' kind,id target,id,concat_ws(' · ',nullif(next_action,''),to_char(due_time,'HH24:MI')) label,due_on as source_day
@@ -985,7 +1008,54 @@ begin
       'news',coalesce((select jsonb_agg(to_jsonb(n) order by updated_at desc) from admin.news n),'[]'),
       'announcement',(select announcement from admin.settings)) into result;
   when 'product' then
-    select jsonb_build_object('cohorts',admin.cohorts(),
+    -- Владелец получает только агрегаты. Дата регистрации и календарные дни в Ташкенте.
+    with members as materialized (
+      select id,(registered_at at time zone 'Asia/Tashkent')::date joined
+      from admin.visible_cabinets where registered_at is not null and registered_at<=now()
+    ), booked as (
+      select a.cabinet_id,min((a.created_at at time zone 'Asia/Tashkent')::date) first_day
+      from glow.appointments a join members m on m.id=a.cabinet_id
+      where (a.created_at at time zone 'Asia/Tashkent')::date between m.joined and today group by 1
+    ), visits as (
+      select v.cabinet_id,min((v.created_at at time zone 'Asia/Tashkent')::date) first_day
+      from glow.visits v join members m on m.id=v.cabinet_id
+      where (v.created_at at time zone 'Asia/Tashkent')::date between m.joined and today group by 1
+    ), days as materialized (
+      select cabinet_id,day from admin.activity_days
+    ), stages as (
+      select m.id,m.joined,b.first_day booked,v.first_day finished,
+        bool_or(d.day>v.first_day) repeated,
+        bool_or(d.day=m.joined+1) d1,bool_or(d.day=m.joined+7) d7,bool_or(d.day=m.joined+30) d30
+      from members m left join booked b on b.cabinet_id=m.id left join visits v on v.cabinet_id=m.id
+      left join days d on d.cabinet_id=m.id group by m.id,m.joined,b.first_day,v.first_day
+    ), trials as (
+      select cabinet_id,min(started) started from (
+        select used_by cabinet_id,(used_at at time zone 'Asia/Tashkent')::date started
+          from admin.invitations where trial_days>0 and used_at is not null
+        union all select cabinet_id,(occurred_at at time zone 'Asia/Tashkent')::date
+          from admin.journal where action like 'subscriptions.%' and details->>'status'='trial'
+      ) t join members m on m.id=t.cabinet_id where started between m.joined and today group by 1
+    ), converted as (
+      select t.cabinet_id,exists(select from admin.payments p where p.cabinet_id=t.cabinet_id
+        and p.paid_on between t.started and t.started+29 and p.reversal_of is null
+        and not exists(select from admin.payments r where r.reversal_of=p.id)) paid
+      from trials t where t.started+29<today
+    ), journey as (
+      select count(*) registered,
+        (select count(distinct c.cabinet_id) from glow.clients c join members m on m.id=c.cabinet_id) first_clients,
+        count(booked) bookings,count(finished) completed,
+        count(*) filter(where repeated) repeated,
+        percentile_disc(0.5) within group(order by finished-joined) median_days,
+        count(*) filter(where joined+1<today) base1,count(*) filter(where joined+1<today and d1) day1,
+        count(*) filter(where joined+7<today) base7,count(*) filter(where joined+7<today and d7) day7,
+        count(*) filter(where joined+30<today) base30,count(*) filter(where joined+30<today and d30) day30,
+        (select count(*) from converted) trials,(select count(*) from converted where paid) converted,
+        (select count(distinct j.cabinet_id) from admin.journal j join members m on m.id=j.cabinet_id
+          where (j.action like 'subscriptions.%' or j.action='cabinet.tier')
+          and j.details->>'previous_tier'='basic' and j.details->>'tier'='pro') upgraded
+      from stages
+    )
+    select jsonb_build_object('journey',(select to_jsonb(j) from journey j),'cohorts',admin.cohorts(),
       'usage',coalesce((select jsonb_agg(to_jsonb(u) order by u.cabinet_id) from
         (select cabinet_id,jsonb_agg(feature order by feature) features from admin.feature_signals group by cabinet_id) u),'[]'),
       'topics',coalesce((select jsonb_agg(to_jsonb(t) order by t.count desc,t.tag) from
@@ -999,6 +1069,20 @@ begin
       'cabinets',count(*),'sessions',(select count(*) from glow.sessions s join glow.accounts a on a.id=s.account_id
         where s.expires_at>now() and a.cabinet_id in(select id from admin.visible_cabinets)),
       'observation',(select to_jsonb(o)-'id' from admin.ops_observations o),
+      'runtime', (with bins as (
+        select operation,bucket,sum(hits) n from admin.runtime_counts
+        where day between today-6 and today group by operation,bucket
+      ), ranked as (
+        select *,sum(n) filter(where bucket>0) over(partition by operation order by bucket) running,
+          sum(n) filter(where bucket>0) over(partition by operation) total from bins
+      ), summary as (
+        select operation,sum(n) hits,coalesce(sum(n) filter(where bucket=-1),0) failed,
+          min(bucket) filter(where running>=total*0.5) median,
+          min(bucket) filter(where running>=total*0.95) p95,
+          coalesce(sum(n) filter(where bucket>500),0) slow
+        from ranked group by operation
+      ) select coalesce(jsonb_agg(to_jsonb(s) order by operation),'[]') from summary s),
+      'errors_week',(select count(*) from admin.server_errors where occurred_at >= ((today-6)::timestamp at time zone 'Asia/Tashkent')),
       'owner_name',(select display_name from admin.owners where email=actor),
       'errors',coalesce((select jsonb_agg(to_jsonb(e) order by id desc) from (select * from admin.server_errors order by id desc limit 100)e),'[]'),
       'flags',coalesce((select jsonb_agg(to_jsonb(f) order by feature) from admin.flags f

@@ -146,7 +146,10 @@ export type News = {
   updated_at: string;
 };
 export type Inbox = { inbox: Message[]; news: News[]; announcement: string };
+export type Journey = Record<"registered"|"first_clients"|"bookings"|"completed"|"repeated"|"upgraded"|"trials"|"converted"|
+  "base1"|"base7"|"base30"|"day1"|"day7"|"day30",number> & {median_days:number|null};
 export type Product = {
+  journey?: Journey;
   cohorts: { cohort: string; size: number; age: number; active: number; incomplete: boolean }[];
   features: { feature: string; cabinets: number }[];
   cabinets: number;
@@ -170,6 +173,8 @@ export type OwnerSecurity = {
   sessions: { id: string; started_at: string; expires_at: string; current: boolean }[];
 };
 export type System = {
+  runtime?: {operation:string; hits:number; failed:number; median:number|null; p95:number|null; slow:number}[];
+  errors_week?: number;
   database_bytes: number;
   storage_bytes: number;
   cabinets: number;

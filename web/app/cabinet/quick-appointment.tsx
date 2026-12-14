@@ -17,6 +17,11 @@ import { nameMatches } from "../../lib/translit";
 import { plural } from "../../components/clients/format";
 import type { FormState } from "../../lib/practice";
 
+type BookingDraft = {
+  chosen: string | null; text: string; phone: string; service: string; duration: string;
+  day: string; time: string; bookingKey: string;
+};
+
 const HASH = "#quick-appointment";
 type Busy = Awaited<ReturnType<typeof moveTimes>>;
 export type Reliability = { client_id: string; attended: number; missed: number; late: number };
@@ -43,7 +48,11 @@ export function QuickAppointment({ save, clients, services, day, time, client, s
   busy: Busy; today: string; now?: string; reliability?: Reliability[];
 }) {
   const [open, setOpen] = useState(false);
+  // Краткое закрытие листа не стирает ввод. Имена и телефоны остаются только в памяти экрана.
+  const draft = useRef<BookingDraft | null>(null);
+  const [generation, setGeneration] = useState(0);
   const search = useSearchParams().toString();
+  useEffect(() => { draft.current = null; }, [stamp, search]);
   const sync = useCallback(() => setOpen(window.location.hash === HASH), []);
 
   useEffect(() => {
@@ -65,34 +74,42 @@ export function QuickAppointment({ save, clients, services, day, time, client, s
   }, []);
 
   return <Sheet open={open} onClose={close} title="Записать клиента">
-    <QuickForm key={`${open}-${day}-${time}-${suggestedMinutes ?? ""}-${client ?? ""}`} save={save} clients={clients} services={services} day={day} time={time} client={client} busy={busy} today={today} now={now} rules={rules} suggestedMinutes={suggestedMinutes} reliability={reliability} />
+    <QuickForm draft={draft} reset={() => { draft.current = null; setGeneration(n => n + 1); }}
+      key={`${generation}-${open}-${day}-${time}-${suggestedMinutes ?? ""}-${client ?? ""}`} save={save} clients={clients} services={services} day={day} time={time} client={client} busy={busy} today={today} now={now} rules={rules} suggestedMinutes={suggestedMinutes} reliability={reliability} />
   </Sheet>;
 }
 
-function QuickForm({ save, clients, services, day: initialDay, time: initialTime, client, busy, today, now, rules, suggestedMinutes, reliability }: {
+function QuickForm({ draft, reset, save, clients, services, day: initialDay, time: initialTime, client, busy, today, now, rules, suggestedMinutes, reliability }: {
+  draft: { current: BookingDraft | null }; reset: () => void;
   save: (state: FormState, data: FormData) => Promise<FormState>; clients: ClientChoice[]; services: BookingService[]; rules: ScheduleRules | null; suggestedMinutes?: number;
   day: string; time: string; client?: string; busy: Busy; today: string; now: string; reliability: Reliability[];
 }) {
+  const [saved] = useState(() => draft.current);
   const preset = clients.find(item => item.id === client) ?? null;
-  const [chosen, setChosen] = useState(preset);
-  const [text, setText] = useState("");
+  const [chosen, setChosen] = useState(saved ? clients.find(c => c.id === saved.chosen) ?? null : preset);
+  const [text, setText] = useState(saved?.text ?? "");
   const [active, setActive] = useState(-1);
   const [confirmNew, setConfirmNew] = useState(false);
-  const [phone, setPhone] = useState("");
+  const [phone, setPhone] = useState(saved?.phone ?? "");
   const nameInput = useRef<HTMLInputElement>(null);
   const changeButton = useRef<HTMLButtonElement>(null);
   const [listOpen, setListOpen] = useState(false);
-  const [service, setService] = useState("");
-  const [duration, setDuration] = useState(suggestedMinutes?.toString() ?? "");
+  const [service, setService] = useState(saved?.service ?? "");
+  const [duration, setDuration] = useState(saved?.duration ?? suggestedMinutes?.toString() ?? "");
   const selectedService = matchBookingService(services, service);
   const serviceMinutes = selectedService?.minutes ?? 60;
   const parsedMinutes = Number(duration);
   const customMinutes = Number.isInteger(parsedMinutes) && parsedMinutes >= 1 && parsedMinutes <= 1440;
   const newMinutes = rules ? (customMinutes ? parsedMinutes : serviceMinutes) : 60;
-  const [day, setDay] = useState(initialDay);
-  const [time, setTime] = useState(initialTime);
+  const [day, setDay] = useState(saved?.day ?? initialDay);
+  const [time, setTime] = useState(saved?.time ?? initialTime);
   const [checked, setChecked] = useState<{ day: string; rows: Busy | null } | undefined>({ day: initialDay, rows: busy });
-  const [bookingKey] = useState(browserUuid);
+  const [bookingKey] = useState(() => saved?.bookingKey ?? browserUuid());
+  useEffect(() => {
+    const dirty = text || phone || service || chosen !== preset || day !== initialDay || time !== initialTime
+      || duration !== (suggestedMinutes?.toString() ?? "");
+    draft.current = dirty ? { chosen: chosen?.id ?? null, text, phone, service, duration, day, time, bookingKey } : null;
+  }, [draft, text, phone, service, chosen, preset, day, time, duration, bookingKey, initialDay, initialTime, suggestedMinutes]);
   const listId = useId();
 
   const rows = checked?.day === day ? checked.rows : undefined;
@@ -152,9 +169,14 @@ function QuickForm({ save, clients, services, day: initialDay, time: initialTime
     record.late ? `${record.late} ${plural(record.late, "поздняя отмена", "поздние отмены", "поздних отмен")}` : ""]
     .filter(Boolean).join(" и ") + ` из ${record.attended + record.missed + record.late} ${plural(record.attended + record.missed + record.late, "записи", "записей", "записей")}` : "";
 
-  return <MutationForm save={save} submit="Записать" variant="primary" icon="check" block sheetActions feedback="booking" disabled={checking} done={`Записана: ${chosen ? choiceLabel(chosen) : text.trim()}, ${bookingDate(day) ?? day} · ${time}`}>
+  const resume = saved && <div className="booking-resumed">
+        <span role="status">Черновик восстановлен</span>
+        <button type="button" className="btn btn-sm btn-quiet" onClick={reset}>Начать заново</button>
+      </div>;
+  return <MutationForm before={resume && <div className="resume-foot">{resume}</div>} save={save} submit="Записать" variant="primary" icon="check" block sheetActions feedback="booking" disabled={checking} done={`Записана: ${chosen ? choiceLabel(chosen) : text.trim()}, ${bookingDate(day) ?? day} · ${time}`}>
     <input type="hidden" name="bookingKey" value={bookingKey} />
     <div className="booking-group">
+      {resume && <div className="resume-top">{resume}</div>}
       <div className={chosen ? "field ui-field combo is-chosen" : "field ui-field combo"}>
         <label htmlFor={chosen ? undefined : listId + "-input"}>Клиент</label>
         {chosen ? <div className="combo-chosen">
@@ -217,7 +239,7 @@ function QuickForm({ save, clients, services, day: initialDay, time: initialTime
     </div>
     <div className="booking-group">
       {rules && <ScheduleBookingFields day={day} time={time} rules={rules}
-        defaultMinutes={serviceMinutes} initialMinutes={suggestedMinutes} onDuration={setDuration} />}
+        defaultMinutes={serviceMinutes} initialMinutes={saved?.duration ? Number(saved.duration) : suggestedMinutes} onDuration={setDuration} />}
       {past && <p className="field-hint field-warn" role="status"><Icon name="info" />Это прошлая дата — {longDay(day)}. Проверьте год.</p>}
       {clash.length > 0 && <p className="field-hint field-warn" role="status"><Icon name="clock" />
         В это время уже {clash.length === 1 ? "записан клиент" : `записано ${clash.length}`}: {clash.map(item => `${item.name} ${item.time}–${endTime(item.time, item.minutes)}`).join(", ")}. Записать можно и так.</p>}

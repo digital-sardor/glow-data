@@ -187,11 +187,51 @@ export function ClientsWorkspace({ rows, pulse, first, tags, initial }: {
   const balanceMode = state.f.money || state.seg;
   const showBalance = total > 0 && (balanceMode === "debt" || balanceMode === "advance");
 
+  // При возврате из карточки восстанавливаем страницу и видимую строку.
+  // Не сохраняем поисковую строку, контакты или содержимое карточек.
+  const [returnTo, setReturnTo] = useState<{ id: string; top: number; loaded: number } | null>(null);
+  useEffect(() => {
+    try {
+      const raw = sessionStorage.getItem("glow.clients.return");
+      if (!raw) return;
+      sessionStorage.removeItem("glow.clients.return");
+      const item = JSON.parse(raw);
+      if (item.revision === first?.revision && typeof item.id === "string" && /^[a-f0-9-]{36}$/i.test(item.id)
+        && Number.isFinite(item.top) && Number.isInteger(item.loaded)) setReturnTo(item);
+    } catch { /* закрытый режим */ }
+  }, [first]);
+  useEffect(() => {
+    if (!returnTo || waiting || directory.loading) return;
+    if (directory.changed || directory.failed) { setReturnTo(null); return; }
+    const target = [...document.querySelectorAll<HTMLElement>(`.cl-main a[href="/cabinet/clients/${returnTo.id}"]`)]
+      .find(node => node.getClientRects().length > 0);
+    if (!target && first && shown.length < Math.min(total,returnTo.loaded) && (view==="list" || view==="table")) {
+      directory.loadMore();
+      return;
+    }
+    if (target) {
+      const top = returnTo.top;
+      requestAnimationFrame(() => {
+        if (!target.isConnected) return;
+        const table = target.closest<HTMLElement>(".cl-table-wrap");
+        if (table) table.scrollTop += target.getBoundingClientRect().top - top;
+        window.scrollBy(0, target.getBoundingClientRect().top - top);
+        target.focus({preventScroll:true});
+      });
+    }
+    setReturnTo(null);
+  }, [returnTo, waiting, directory, first, shown.length, total, view]);
+
   function rowClick(event: MouseEvent, id: string) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
     if (selecting) { event.preventDefault(); toggle(id); return; }
     // На ноутбуке первое нажатие показывает клиента справа, второе — открывает карточку.
-    if (peekable && shownId !== id) { event.preventDefault(); setOpen(id); }
+    if (peekable && shownId !== id) { event.preventDefault(); setOpen(id); return; }
+    try {
+      sessionStorage.setItem("glow.clients.return",JSON.stringify({
+        id, top: event.currentTarget.getBoundingClientRect().top, loaded: shown.length, revision: first?.revision,
+      }));
+    } catch { /* закрытый режим */ }
   }
   function toggle(id: string) {
     setPicked(current => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next; });
@@ -310,7 +350,7 @@ export function ClientsWorkspace({ rows, pulse, first, tags, initial }: {
       </div>}
     </div>}
 
-    {directory.failed && <p role="alert">Не удалось загрузить список. <button className="btn btn-sm" onClick={directory.retry}>Повторить</button></p>}
+    {directory.failed && <p className="directory-warning" role="alert">Не удалось загрузить список. <button className="btn btn-sm" onClick={directory.retry}>Повторить</button></p>}
     {directory.changed && !waiting && <p role="status">Список изменился. Показываем первую страницу, выбор сброшен.</p>}
     {waiting && !directory.failed && <p role="status">Обновляем список…</p>}
     {!waiting && <div className="cl-body" data-peek={(peekMode === "side" && openClient) || undefined}>

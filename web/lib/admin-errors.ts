@@ -3,7 +3,7 @@ import { db } from "./db";
 
 // Persist only a bounded category. URLs can contain photo ids or invite codes and errors may contain SQL parameters.
 export async function recordPanelError(error: unknown, path: string) {
-  const area = /^\/admin(?:\/|$)/.test(path) ? "admin" : /^\/(cabinet|api\/records)(?:\/|$)/.test(path) ? "cabinet" : null;
+  const area = /^\/admin(?:\/|$)/.test(path) ? "admin" : /^\/(cabinet|api\/(?:records|clients|stock|schedule))(?:\/|$)/.test(path) ? "cabinet" : null;
   if (!area || typeof error !== "object" || error === null) return;
   const name = "name" in error ? error.name : undefined;
   const digest = "digest" in error && typeof error.digest === "string" ? error.digest : "";

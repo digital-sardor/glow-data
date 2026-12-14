@@ -1,0 +1,79 @@
+{
+  "passed": {
+    "opsadmin": [
+      "week",
+      "mob",
+      "reports",
+      "auth",
+      "journey"
+    ],
+    "opscab": [
+      "isolation",
+      "parallel",
+      "directory-pages",
+      "acceptance",
+      "finance-picker",
+      "clients",
+      "interaction"
+    ],
+    "opsre": [
+      "restore",
+      "booking-confirmation",
+      "period-edges"
+    ],
+    "opswk": [
+      "workday",
+      "recovery",
+      "control-flow"
+    ],
+    "opsfinal": [
+      "operations",
+      "isolation",
+      "parallel",
+      "directory-pages",
+      "booking-confirmation"
+    ],
+    "opsfinaladmin": [
+      "mob",
+      "week",
+      "journey",
+      "integration"
+    ],
+    "opsfinaldata": [
+      "restore-demo",
+      "restore",
+      "acceptance",
+      "control-flow"
+    ],
+    "opsfinalwk": [
+      "operations",
+      "workday",
+      "recovery"
+    ],
+    "ops3": [
+      "operations",
+      "isolation",
+      "recovery",
+      "acceptance",
+      "booking-confirmation"
+    ],
+    "ops3wk": [
+      "operations",
+      "workday",
+      "control-flow"
+    ],
+    "opsquant": [
+      "runtime"
+    ]
+  },
+  "syntheticRestore": {
+    "clients": 35,
+    "visits": 412,
+    "charges": 412,
+    "payments": 420,
+    "photosVerified": 1,
+    "restoreAndCheckMs": 750,
+    "totals": true,
+    "isolation": true
+  }
+}

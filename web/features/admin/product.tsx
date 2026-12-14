@@ -5,7 +5,7 @@ import { readAdmin } from "./data";
 import { AdminForm } from "./form";
 import { Frame, Hidden, ListRow, Pick, TextBox, Views } from "./parts";
 import { Activation } from "./overview";
-import { cabinetLabels, cabinetUrl, day, ideaStates, type Cabinet, type Product, type Overview } from "./model";
+import { cabinetLabels, cabinetUrl, day, ideaStates, type Cabinet, type Product, type Journey, type Overview, type Billing, money } from "./model";
 const title = (key: string) => features[key as FeatureKey]?.title || key;
 function Cohorts({ cells }: { cells: Product["cohorts"] }) {
   const weeks = new Map<string, Map<number, Product["cohorts"][number]>>();
@@ -61,8 +61,58 @@ function Cohorts({ cells }: { cells: Product["cohorts"] }) {
     </div>
   );
 }
+const percent = (n:number, base:number) => base ? Math.round(100*n/base).toLocaleString("ru-RU")+" %" : "—";
+function JourneyReport({ stats, billing, overview }: { stats: Journey; billing: Billing; overview: Overview }) {
+  const j = stats;
+  const metrics = overview.metrics;
+  const paid = billing.subscriptions.filter(s => s.status === "active" && s.price_sum != null);
+  const stages = [
+    ["Добавили клиента", j.first_clients],
+    ["Создали запись", j.bookings],
+    ["Закрыли приём", j.completed],
+    ["Продолжили работу после приёма", j.repeated],
+    ["Перешли с Базовой на Pro", j.upgraded],
+  ] as const;
+  const retention = [[1,j.day1,j.base1],[7,j.day7,j.base7],[30,j.day30,j.base30]] as const;
+  return <>
+    <KpiStrip label="Ключевые показатели продукта" items={[
+      { label:"До первого приёма", value:j.median_days == null ? "—" : j.median_days === 0 ? "В тот же день" : j.median_days + " дн.", note:"Медиана · всего "+j.completed },
+      { label:"Из пробного в оплату", value:percent(j.converted,j.trials), note:j.trials ? j.converted+" из "+j.trials+" · за 30 дней" : "Нет завершённых периодов" },
+      { label:"Доход на подписку", value:paid.length ? money(Math.round(metrics.mrr_sum/paid.length)) : "—", note:"В месяц · с известной ценой" },
+      { label:"Отток за месяц", value:percent(billing.churn.cancelled,billing.churn.base), note:billing.churn.base ? billing.churn.cancelled+" из "+billing.churn.base+" на начало месяца" : "Нет базы на начало месяца" },
+    ]}/>
+    <div className="adm-cols adm-cols-even journey-grid">
+      <Section title="Активация" icon="plan" description={`С датой регистрации — ${j.registered}. Действия за всё время считаются независимо.`}>
+        <ul className="journey-stats">{stages.map(([title,n])=><li key={title}>
+          <span>{title}</span><strong>{percent(n,j.registered)}</strong>
+          <small>{n} из {j.registered}</small>
+          <div aria-hidden="true"><i style={{width:(j.registered ? 100*n/j.registered : 0)+"%"}} /></div>
+        </li>)}</ul>
+      </Section>
+      <Section title="Возврат в кабинет" icon="heat" description="Активность в конкретный день после регистрации. Неполные дни исключены.">
+        <ul className="journey-stats">{retention.map(([day,n,base])=><li key={day}>
+          <span>Через {day} {day===1?"день":"дней"}</span><strong>{percent(n,base)}</strong>
+          <small>{base ? n+" из "+base : "Данных пока нет"}</small>
+          <div aria-hidden="true"><i style={{width:(base ? 100*n/base : 0)+"%"}} /></div>
+        </li>)}</ul>
+      </Section>
+    </div>
+    <Disclosure quiet summary="Как считаются показатели">
+      <div className="stack small">
+        <p>Даты по Ташкенту. Первый приём считаем по дню создания визита. Повторная работа — активность в любой следующий день. В активность входят вход, клиент, запись, визит, фото или обращение. Переход на Pro учитываем один раз на кабинет по журналу, независимо от оплаты.</p>
+        <p>Для пробного периода берём первый известный старт из приглашения или журнала. Из {j.trials} кабинетов с полными 30 днями у {j.converted} есть оплата в первые 30 дней без последующей отмены.</p>
+        <p>Месячный доход {money(metrics.mrr_sum)} делим на {paid.length} действующих подписок с ценой. Отток — отменившие подписку в этом месяце среди плативших до его начала. Прочерк означает отсутствие базы расчёта.</p>
+      </div>
+    </Disclosure>
+  </>;
+}
+
 export async function ProductScreen({ params }: { params: { feature?: string; idea?: string; view?: string } }) {
-  const [p, ov, cabinets] = await Promise.all([readAdmin<Product>("product"), readAdmin<Overview>("overview"), readAdmin<Cabinet[]>("cabinets")]);
+  const growth = params.view === "growth";
+  const [p, ov, cabinets, billing] = await Promise.all([
+    readAdmin<Product>("product"), growth ? readAdmin<Overview>("overview") : null,
+    growth ? [] : readAdmin<Cabinet[]>("cabinets"), growth ? readAdmin<Billing>("payments") : null,
+  ]);
   const labels = cabinetLabels(cabinets);
   const byId = new Map(cabinets.map(c => [c.cabinet_id, c]));
   const usage = p.usage.filter(row => !params.feature || row.features.includes(params.feature));
@@ -161,9 +211,8 @@ export async function ProductScreen({ params }: { params: { feature?: string; id
           </Disclosure>
         </Section>
       </> : <>
-        <Section title="Активация" icon="plan" description="Сколько зарегистрированных кабинетов дошли до каждого шага">
-          <Activation f={ov.funnel} />
-        </Section>
+        {ov && billing && p.journey ? <JourneyReport stats={p.journey} billing={billing} overview={ov}/>
+          : ov && <Section title="Активация" icon="plan"><Activation f={ov.funnel}/></Section>}
       <Section
         title="Удержание по неделям регистрации"
         icon="heat"
