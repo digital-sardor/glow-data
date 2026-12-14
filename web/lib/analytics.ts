@@ -166,15 +166,30 @@ export async function analyticsFor(sql: TransactionSql, range: Range, today: str
     item.cash += Number(row.cash);
     moneyOf.set(key, item);
   }
+  // За один проход распределяем визиты по месяцам и дням.
+  const monthly = new Map<string, VisitRow[]>();
+  const dailyVisits = new Map<string, { count: number; clients: Set<string> }>();
+  for (const visit of visits) {
+    const key = visit.day.slice(0, 7);
+    const group = monthly.get(key);
+    if (group) group.push(visit);
+    else monthly.set(key, [visit]);
+    let dailyGroup = dailyVisits.get(visit.day);
+    if (!dailyGroup) {
+      dailyGroup = { count: 0, clients: new Set<string>() };
+      dailyVisits.set(visit.day, dailyGroup);
+    }
+    dailyGroup.count++;
+    dailyGroup.clients.add(visit.client);
+  }
   const daily = byDay ? dayList(range).map(date => {
-    const own = visits.filter(v => v.day === date);
+    const own = dailyVisits.get(date);
     const amounts = money.find(row => row.period === date);
-    const people = new Set(own.map(v => v.client));
-    return { date, clients: people.size, visits: own.length, cash: Number(amounts?.cash ?? 0), revenue: Number(amounts?.revenue ?? 0) };
+    return { date, clients: own?.clients.size ?? 0, visits: own?.count ?? 0, cash: Number(amounts?.cash ?? 0), revenue: Number(amounts?.revenue ?? 0) };
   }) : [];
   const monthRows: MonthRow[] = months.map(month => {
     const key = month.slice(0, 7);
-    const own = visits.filter(visit => visit.day.startsWith(key));
+    const own = monthly.get(key) ?? [];
     const people = new Set(own.map(visit => visit.client));
     const fresh = [...people].filter(client => {
       const first = firstOf.get(client);
@@ -205,7 +220,7 @@ export async function analyticsFor(sql: TransactionSql, range: Range, today: str
   const byCheck = [...priced].sort((a, b) => (b.check ?? 0) - (a.check ?? 0));
   const topServices = (month: string) => {
     const sums = new Map<string, number>();
-    for (const visit of visits) if (visit.day.startsWith(month.slice(0, 7)) && visit.service) sums.set(visit.service, (sums.get(visit.service) ?? 0) + visit.price);
+    for (const visit of monthly.get(month.slice(0, 7)) ?? []) if (visit.service) sums.set(visit.service, (sums.get(visit.service) ?? 0) + visit.price);
     return [...sums].sort((a, b) => b[1] - a[1]).slice(0, 2).map(([id, value]) => ({ name: serviceName.get(id) ?? "Без услуги", value }));
   };
 
@@ -214,19 +229,20 @@ export async function analyticsFor(sql: TransactionSql, range: Range, today: str
   const dayRows: DayRow[] = Array.from({ length: 31 }, (_, index) => ({ day: index + 1, visits: 0, revenue: 0, months: 0 }));
   for (const day of days) dayRows[Number(day.slice(8)) - 1].months++;
   for (const visit of visits) { const row = dayRows[Number(visit.day.slice(8)) - 1]; row.visits++; row.revenue += visit.price; }
-  const part = (label: string, test: (n: number) => boolean): PartRow => ({
-    label, days: days.filter(day => test(Number(day.slice(8)))).length,
-    visits: visits.filter(visit => test(Number(visit.day.slice(8)))).length,
-    revenue: visits.filter(visit => test(Number(visit.day.slice(8)))).reduce((all, visit) => all + visit.price, 0),
-  });
+  const part = (label: string, test: (n: number) => boolean): PartRow => {
+    const rows = dayRows.filter(row => test(row.day));
+    return {
+      label, days: rows.reduce((n, row) => n + row.months, 0),
+      visits: rows.reduce((n, row) => n + row.visits, 0),
+      revenue: rows.reduce((n, row) => n + row.revenue, 0),
+    };
+  };
   const decades = [part("1–10", n => n <= 10), part("11–20", n => n > 10 && n <= 20), part("21–31", n => n > 20)];
   const halves = [part("1–15", n => n <= 15), part("16–31", n => n > 15)];
   const hypothesis = hypothesisFor(visits, range);
-  const visitsByDay = new Map<string,number>();
   const weekdayVisits = Array<number>(7).fill(0);
   const weekdayHours = Array.from({length:7}, () => Array<number>(24).fill(0));
   for (const visit of visits) {
-    visitsByDay.set(visit.day, (visitsByDay.get(visit.day) ?? 0) + 1);
     const day = weekday(visit.day);
     weekdayVisits[day]++;
     if (visit.hour !== null) weekdayHours[day][visit.hour]++;
@@ -236,7 +252,7 @@ export async function analyticsFor(sql: TransactionSql, range: Range, today: str
     values: Array.from({ length: 31 }, (_, index) => {
       const day = `${row.month.slice(0, 8)}${String(index + 1).padStart(2, "0")}`;
       if (Number(monthEnd(row.month).slice(8)) < index + 1 || day < range.from || day > range.to) return null;
-      return visitsByDay.get(day) ?? 0;
+      return dailyVisits.get(day)?.count ?? 0;
     }),
   }));
 
@@ -297,11 +313,19 @@ export async function analyticsFor(sql: TransactionSql, range: Range, today: str
   const serviceList = [...serviceRows.values()].sort((a, b) => b.revenue - a.revenue);
   const seasons = serviceList.slice(0, 6).map(service => ({
     label: service.name, full: service.name,
-    values: monthRows.map(row => visits.filter(visit => (visit.service ?? "none") === service.id && visit.day.startsWith(row.month.slice(0, 7))).length),
+    values: monthRows.map(row => (monthly.get(row.month.slice(0, 7)) ?? [])
+      .reduce((count, visit) => count + Number((visit.service ?? "none") === service.id), 0)),
   }));
 
   return {
     visits: visits.length, clientsSeen: revenueByClient.size,
+    // Те же определения, что у periodTotals. Выручка по дате начисления, чек по визитам.
+    totals: {
+      visits: visits.length, clients: revenueByClient.size,
+      clientDays: [...dailyVisits.values()].reduce((n, row) => n + row.clients.size, 0),
+      revenue: monthRows.reduce((n, row) => n + row.revenue, 0),
+      check: visits.length ? Math.round(priceTotal / visits.length) : null,
+    },
     daily, movements: money.reduce((n, row) => n + row.entries, 0),
     months: monthRows, tiers: tierList, bounds: tiers ? { low: tiers.low, high: tiers.high } : null,
     dearest: byCheck[0] ? { ...byCheck[0], services: topServices(byCheck[0].month) } : null,

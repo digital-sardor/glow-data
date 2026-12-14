@@ -237,6 +237,8 @@ await withLayoutCabinet(async(user,id,ids)=>{
         for(const name of ["Цены","Дни месяца","Часы","Клиенты","Услуги","Месяцы"]){
           const target=tab(p,name);
           await click(target,name);
+          const targetId=await target.getAttribute("aria-controls");
+          await p.locator("#"+targetId+":visible").waitFor({timeout:2000});
           const pane=p.locator('[role=tabpanel]:visible');
           check(await pane.count()===1 && await target.getAttribute("aria-selected")==="true",name);
           await click(button(pane,"Таблица").first(),"Таблица / "+name);

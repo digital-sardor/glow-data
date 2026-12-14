@@ -65,6 +65,11 @@ async function checkReport({ email, password }, _id, { data: cab }) {
     const answers = page.getByRole("definition").first();
     assert.equal(plain(await answers.locator(".an-big").textContent()), String(new Set(visits.map(v => v.clientId)).size));
 
+    const revenue = page.locator(".an-answer").nth(1);
+    assert.equal(plain(await revenue.locator(".fit-full").textContent()), money(monthRows.reduce((n,row)=>n+row.revenue,0)));
+    assert.equal(plain(await revenue.locator(".nowrap").textContent()), money(Math.round(visits.reduce((n,v)=>n+priceOf(v),0)/visits.length)));
+    assert.equal(await page.locator("#panel-prices .chart-stage").count(),0,"Скрытая вкладка не строит графики до первого выбора");
+
     // 1. Месяцы — таблица.
     const monthsPanel = page.locator("#panel-months");
     await monthsPanel.getByRole("button", { name: "Таблица" }).click();

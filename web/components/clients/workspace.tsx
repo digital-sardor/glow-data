@@ -12,237 +12,21 @@ import { Avatar, Empty, FitMoney, Icon, Input, type IconName } from "../ui";
 import { Sheet } from "../ui/pickers";
 import { MutationForm } from "../ui/mutation-form";
 import { toast } from "../ui/toast";
-import { nameMatches } from "../../lib/translit";
+import { useDirectory } from "./use-directory";
+import type { DirectoryPage } from "../../lib/directory-page";
+import { unpackClients, type ListClient as ClientSummary } from "../../lib/client-list";
+
 import { dateShort, dateText } from "../../lib/dates";
-import { statusHints, statusLabels, statusOrder, type ClientPulse, type ClientStatus, type ClientSummary } from "../../lib/clients";
-import { agoText, clientsText, compactAvg, compactSum, daysText, fullSum, inText, phoneDigits, rhythmText, telegramHref, telHref, visitsText, whatsappHref } from "./format";
+import { statusHints, statusLabels, statusOrder, type ClientPulse, type ClientStatus } from "../../lib/clients";
+import { agoText, clientsText, compactAvg, compactSum, daysText, fullSum, inText, rhythmText, telegramHref, telHref, visitsText, whatsappHref } from "./format";
 import { tagClients } from "../../app/cabinet/clients/actions";
 import { useCan } from "../../features/tier/client";
 
-/* ---------- модель вида ---------- */
-const views = [
-  { id: "list", label: "Карточки", icon: "menu" },
-  { id: "table", label: "Таблица", icon: "table" },
-  { id: "board", label: "Доска", icon: "columns" },
-  { id: "gallery", label: "До и после", icon: "compare" },
-] as const satisfies readonly { id: string; label: string; icon: IconName }[];
-type View = (typeof views)[number]["id"];
-
-const segments = [
-  { id: "all", label: "Все" },
-  { id: "due", label: "Пора написать" },
-  { id: "debt", label: "Должники" },
-  { id: "booked", label: "Записаны" },
-  { id: "new", label: "Новые" },
-  { id: "course", label: "На курсе" },
-  { id: "regular", label: "Постоянные" },
-  { id: "lost", label: "Давно не были" },
-  { id: "advance", label: "С авансом" },
-  { id: "birthday", label: "День рождения скоро" },
-] as const;
-type Segment = (typeof segments)[number]["id"];
-const inSegment: Record<Segment, (c: ClientSummary) => boolean> = {
-  all: () => true,
-  // Сегмент «Новые» = плитка «Новые за 30 дней» (D-043): первый визит в последние 30 дней.
-  new: c => c.first !== null && c.daysFirst !== null && c.daysFirst <= 29,
-  course: c => c.status === "course",
-  regular: c => c.status === "regular",
-  due: c => c.status === "due",
-  lost: c => c.status === "lost",
-  debt: c => Number(c.balance) < 0,
-  advance: c => Number(c.balance) > 0,
-  birthday: c => c.birthdayIn !== null && c.birthdayIn <= 14,
-  booked: c => c.nextDay !== null,
-};
-const segmentHints: Partial<Record<Segment, string>> = {
-  new: "Первый визит — в последние 30 дней. Так же считают сводка выше и «Аналитика».",
-  due: "Прошло больше обычного интервала между визитами и ещё неделя, а записи нет.",
-  debt: "Здесь клиенты с неоплаченными услугами.",
-  booked: "Есть запись впереди.",
-  lost: "Не было больше 120 дней. Можно написать или оставить в покое.",
-  birthday: "День рождения в ближайшие 14 дней.",
-  advance: "Авансы за будущие процедуры.",
-};
-/** Порядок, который сегмент задаёт сам, пока косметолог не выбрал свой. */
-const segmentSort: Partial<Record<Segment, Sort>> = { due: "since", lost: "since", debt: "balance", booked: "next", birthday: "birthday", advance: "balance" };
-
-const sorts = [
-  { id: "name", label: "По имени" },
-  { id: "last", label: "Последний визит" },
-  { id: "since", label: "Дольше всех не были" },
-  { id: "next", label: "Ближайшая запись" },
-  { id: "visits", label: "Больше визитов" },
-  { id: "revenue", label: "Больше выручки" },
-  { id: "balance", label: "Долг сначала" },
-  { id: "birthday", label: "День рождения" },
-] as const;
-type Sort = (typeof sorts)[number]["id"];
-
-const groups = [
-  { id: "none", label: "Без групп" },
-  { id: "status", label: "По статусу" },
-  { id: "source", label: "По источнику" },
-  { id: "tag", label: "По первой метке" },
-  { id: "month", label: "По месяцу визита" },
-  { id: "letter", label: "По букве" },
-] as const;
-type Group = (typeof groups)[number]["id"];
-
-const columns = [
-  { id: "status", label: "Статус" },
-  { id: "phone", label: "Телефон" },
-  { id: "last", label: "Последний визит", sort: "last" },
-  { id: "next", label: "Запись", sort: "next" },
-  { id: "visits", label: "Визитов", sort: "visits", num: true },
-  { id: "revenue", label: "Выручка", sort: "revenue", num: true },
-  { id: "check", label: "Средний чек", num: true },
-  { id: "balance", label: "Расчёты", sort: "balance", num: true },
-  { id: "interval", label: "Ритм" },
-  { id: "tags", label: "Метки" },
-  { id: "source", label: "Источник" },
-  { id: "birthday", label: "День рождения", sort: "birthday" },
-] as const satisfies readonly { id: string; label: string; sort?: Sort; num?: boolean }[];
-type Col = (typeof columns)[number]["id"];
-const defaultCols: Col[] = ["status", "last", "next", "visits", "revenue", "balance", "tags"];
-
-const lastRanges = [
-  { id: "", label: "Любой" },
-  { id: "30", label: "До 30 дней" },
-  { id: "90", label: "31–90 дней" },
-  { id: "180", label: "91–180 дней" },
-  { id: "old", label: "Больше 180 дней" },
-  { id: "never", label: "Не было" },
-] as const;
-const moneyRanges = [
-  { id: "", label: "Любые" }, { id: "debt", label: "Есть долг" }, { id: "advance", label: "Есть аванс" }, { id: "zero", label: "В расчёте" },
-] as const;
-const flagList = [
-  { id: "contra", label: "Есть противопоказания" },
-  { id: "agreement", label: "Есть договорённость" },
-  { id: "photos", label: "Есть фото до и после" },
-  { id: "notes", label: "Есть закреплённая заметка" },
-] as const;
-type Flag = (typeof flagList)[number]["id"];
-
-type Filters = { source: string[]; tag: string[]; service: string[]; last: string; money: string; flags: Flag[] };
-type State = { view: View; seg: Segment; q: string; sort: Sort | ""; desc: boolean; group: Group; f: Filters; cols: Col[]; dense: boolean };
-const emptyFilters: Filters = { source: [], tag: [], service: [], last: "", money: "", flags: [] };
-const PREFS = "glow.clients.view";
-
-const list = (value: string | undefined) => value ? value.split(",").filter(Boolean) : [];
-const pick = <T extends string>(value: string | undefined, allowed: readonly { id: T }[], fallback: T) =>
-  allowed.some(item => item.id === value) ? value as T : fallback;
-
-function readState(params: Record<string, string | undefined>): State {
-  return {
-    view: pick(params.view, views, "list"),
-    seg: pick(params.seg, segments, "all"),
-    q: params.q ?? "",
-    sort: params.sort ? pick(params.sort, sorts, "name") : "",
-    desc: params.dir === "desc",
-    group: pick(params.group, groups, "none"),
-    f: {
-      source: list(params.src), tag: list(params.tag), service: list(params.svc),
-      last: pick(params.last, lastRanges, ""), money: pick(params.money, moneyRanges, ""),
-      flags: list(params.flag).filter((flag): flag is Flag => flagList.some(item => item.id === flag)),
-    },
-    cols: params.cols !== undefined ? list(params.cols).filter((col): col is Col => columns.some(item => item.id === col)) : defaultCols,
-    dense: params.dense === "1",
-  };
-}
-
-function writeState(state: State, open: string | null) {
-  const params = new URLSearchParams();
-  if (state.view !== "list") params.set("view", state.view);
-  if (state.seg !== "all") params.set("seg", state.seg);
-  if (state.q) params.set("q", state.q);
-  if (state.sort) params.set("sort", state.sort);
-  if (state.desc) params.set("dir", "desc");
-  if (state.group !== "none") params.set("group", state.group);
-  if (state.f.source.length) params.set("src", state.f.source.join(","));
-  if (state.f.tag.length) params.set("tag", state.f.tag.join(","));
-  if (state.f.service.length) params.set("svc", state.f.service.join(","));
-  if (state.f.last) params.set("last", state.f.last);
-  if (state.f.money) params.set("money", state.f.money);
-  if (state.f.flags.length) params.set("flag", state.f.flags.join(","));
-  if (state.cols.join() !== defaultCols.join()) params.set("cols", state.cols.join(","));
-  if (state.dense) params.set("dense", "1");
-  if (open) params.set("open", open);
-  return params.toString();
-}
-
-const filterCount = (f: Filters) => f.source.length + f.tag.length + f.service.length + (f.last ? 1 : 0) + (f.money ? 1 : 0) + f.flags.length;
-
-function sameFilters(a: Filters, b: Filters) {
-  const same = (x: string[], y: string[]) => x.length === y.length && x.every(v => y.includes(v));
-  return a.last === b.last && a.money === b.money && same(a.flags, b.flags)
-    && same(a.source, b.source) && same(a.tag, b.tag) && same(a.service, b.service);
-}
-
-function passes(c: ClientSummary, f: Filters) {
-  if (f.source.length && !f.source.includes(c.source || "Не указан")) return false;
-  if (f.tag.length && !f.tag.some(tag => c.tags.includes(tag))) return false;
-  if (f.service.length && !f.service.some(service => c.services.includes(service))) return false;
-  const since = c.daysSince;
-  if (f.last === "never" && since !== null) return false;
-  if (f.last && f.last !== "never") {
-    if (since === null) return false;
-    if (f.last === "30" && since > 30) return false;
-    if (f.last === "90" && (since <= 30 || since > 90)) return false;
-    if (f.last === "180" && (since <= 90 || since > 180)) return false;
-    if (f.last === "old" && since <= 180) return false;
-  }
-  const balance = Number(c.balance);
-  if (f.money === "debt" && balance >= 0) return false;
-  if (f.money === "advance" && balance <= 0) return false;
-  if (f.money === "zero" && balance !== 0) return false;
-  for (const flag of f.flags) {
-    if (flag === "contra" && !c.contraindications) return false;
-    if (flag === "agreement" && !c.agreementsOpen) return false;
-    if (flag === "photos" && !(c.photoBefore && c.photoAfter)) return false;
-    if (flag === "notes" && !c.pinned) return false;
-  }
-  return true;
-}
-
-function searches(c: ClientSummary, query: string) {
-  if (!query) return true;
-  const digits = query.replace(/\D/g, "");
-  if (digits.length >= 3 && phoneDigits(c.phone).includes(digits)) return true;
-  if (nameMatches(c.name, query)) return true;
-  const lower = query.toLowerCase();
-  return c.tags.some(tag => tag.toLowerCase().includes(lower));
-}
-
-const far = 1e9;
-function compare(sort: Sort, a: ClientSummary, b: ClientSummary) {
-  switch (sort) {
-    case "last": return (b.last ?? "").localeCompare(a.last ?? "");
-    case "since": return (b.daysSince ?? -1) - (a.daysSince ?? -1);
-    case "next": return (a.nextDay ?? "9999").localeCompare(b.nextDay ?? "9999") || (a.nextTime ?? "").localeCompare(b.nextTime ?? "");
-    case "visits": return b.visits - a.visits;
-    case "revenue": return Number(b.revenue) - Number(a.revenue);
-    case "balance": {
-      const x = Number(a.balance), y = Number(b.balance);
-      if ((x < 0) !== (y < 0)) return x < 0 ? -1 : 1;
-      return x < 0 ? x - y : y - x;
-    }
-    case "birthday": return (a.birthdayIn ?? far) - (b.birthdayIn ?? far);
-    default: return a.name.localeCompare(b.name, "ru");
-  }
-}
-
-const monthNames = ["Январь", "Февраль", "Март", "Апрель", "Май", "Июнь", "Июль", "Август", "Сентябрь", "Октябрь", "Ноябрь", "Декабрь"];
-function groupOf(group: Group, c: ClientSummary): [string, string] {
-  switch (group) {
-    case "status": return [String(statusOrder.indexOf(c.status)), statusLabels[c.status]];
-    case "source": return [c.source || "яя", c.source || "Источник не указан"];
-    case "tag": return [c.tags[0] ?? "яя", c.tags[0] ?? "Без меток"];
-    case "month": return c.last ? [`~${9999 - Number(c.last.slice(0, 4))}-${99 - Number(c.last.slice(5, 7))}`, `${monthNames[Number(c.last.slice(5, 7)) - 1]} ${c.last.slice(0, 4)}`] : ["~~", "Визитов не было"];
-    case "letter": { const letter = c.name.trim()[0]?.toUpperCase() ?? "#"; return [letter, letter]; }
-    default: return ["", ""];
-  }
-}
+import {
+  views, segments, segmentHints, segmentSort, sorts, groups, columns, defaultCols, lastRanges, moneyRanges,
+  flagList, emptyFilters, PREFS, pick, readState, writeState, filterCount, sameFilters, groupOf, PAGE_SIZE,
+  type Col, type View, type Segment, type Sort, type State, type Filters, type Flag,
+} from "./directory";
 
 /* ---------- мелкие части ---------- */
 export function StatusPill({ status }: { status: ClientStatus }) {
@@ -280,8 +64,8 @@ function secondLine(c: ClientSummary, seg: Segment) {
 }
 
 /* ---------- компонент ---------- */
-export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
-  clients: ClientSummary[]; pulse: ClientPulse; today: string; tags: string[];
+export function ClientsWorkspace({ rows, pulse, first, tags, initial }: {
+  rows: Parameters<typeof unpackClients>[0]; pulse: ClientPulse; first: DirectoryPage | null; tags: string[];
   initial: Record<string, string | undefined>;
 }) {
   const [state, setState] = useState<State>(() => readState(initial));
@@ -359,46 +143,38 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
     return () => window.removeEventListener("keydown", keys);
   }, []);
 
-  const options = useMemo(() => ({
-    sources: [...new Set(clients.map(c => c.source || "Не указан"))].sort((a, b) => a.localeCompare(b, "ru")),
-    services: [...new Set(clients.flatMap(c => c.services))].sort((a, b) => a.localeCompare(b, "ru")),
-  }), [clients]);
-
-  const filtered = useMemo(() => clients.filter(c => passes(c, state.f) && searches(c, query)), [clients, state.f, query]);
-  const counts = useMemo(() => Object.fromEntries(segments.map(s => [s.id, filtered.filter(inSegment[s.id]).length])) as Record<Segment, number>, [filtered]);
+  const canViews = useCan("clientViews");
+  const view: View = !canViews && (state.view === "table" || state.view === "board") ? "list" : state.view;
+  const effective = useMemo(() => ({ ...state, view, q: query }), [state, view, query]);
+  const directory = useDirectory(first, rows, effective, selecting,
+    sheet === "filters" ? { ...effective, f: draft.f } : null, clearSelection);
+  const { rows: shown, total, counts, options, previewCount, sizes, contacts } = directory;
+  const selectedIds = useMemo(() => contacts.map(c => c.id), [contacts]);
+  const waiting = directory.pending || query !== state.q.trim();
+  const remaining = (view === "gallery" ? sizes.gallery : total) - shown.length;
   const shownSegs = segments.filter(s => s.id === "all" || counts[s.id] > 0 || state.seg === s.id);
   // Выбранный сегмент не скрывается, в счётчик «Ещё» входят только остальные.
   const hiddenCount = (limit: number) => shownSegs.slice(limit).filter(item => item.id !== state.seg).length;
   const sort: Sort = state.sort || segmentSort[state.seg] || "name";
-  const shown = useMemo(() => {
-    const rows = filtered.filter(inSegment[state.seg]).sort((a, b) => compare(sort, a, b) || a.name.localeCompare(b.name, "ru"));
-    return state.desc ? rows.reverse() : rows;
-  }, [filtered, state.seg, sort, state.desc]);
   const grouped = useMemo(() => {
-    if (state.group === "none") return [{ key: "", label: "", rows: shown }];
+    if (state.group === "none") return [{ key: "", label: "", rows: shown, size: total }];
     const map = new Map<string, { key: string; label: string; rows: ClientSummary[] }>();
     for (const c of shown) {
       const [key, label] = groupOf(state.group, c);
       if (!map.has(key)) map.set(key, { key, label, rows: [] });
       map.get(key)!.rows.push(c);
     }
-    return [...map.values()].sort((a, b) => a.key.localeCompare(b.key, "ru"));
-  }, [shown, state.group]);
+    return [...map.values()].map(group => ({ ...group, size: sizes[group.key] ?? group.rows.length }));
+  }, [shown, state.group, sizes, total]);
 
-  // Базовая версия: «Таблица» и «Доска» — Pro (реестр функций). Сохранённый вид не теряется, просто показываем «Карточки».
-  const canViews = useCan("clientViews");
-  const view: View = !canViews && (state.view === "table" || state.view === "board") ? "list" : state.view;
   const shownViews = canViews ? views : views.filter(item => item.id !== "table" && item.id !== "board");
   // На ноутбуке: у карточек — колонка справа, у таблицы — выезжающая панель поверх, чтобы колонкам хватало места.
   const peekMode = !wide ? null : view === "list" ? "side" : view === "table" ? "drawer" : null;
   // Список слева — карточка справа (книга v8, гл. 40): у карточек колонка справа не пустует, сразу открыт первый клиент.
-  const shownId = (open && shown.some(c => c.id === open) ? open : null) ?? (peekMode === "side" ? shown[0]?.id ?? null : null);
-  const openClient = shownId ? clients.find(c => c.id === shownId) ?? null : null;
+  const shownId = (open && (directory.preview?.id === open || shown.some(c => c.id === open)) ? open : null) ?? (peekMode === "side" ? shown[0]?.id ?? null : null);
+  const openClient = shownId ? shown.find(c => c.id === shownId) ?? directory.preview : null;
   const peekable = peekMode !== null;
   const nFilters = filterCount(state.f);
-  const due = counts.due;
-  const previewCount = sheet === "filters"
-    ? clients.filter(c => inSegment[state.seg](c) && passes(c, draft.f) && searches(c, state.q.trim())).length : 0;
   function applyFilters() {
     if (!sameFilters(state.f, draft.f)) patch({ f: draft.f });
     setSheet("");
@@ -409,7 +185,7 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
     setSheet("");
   }
   const balanceMode = state.f.money || state.seg;
-  const showBalance = shown.length > 0 && (balanceMode === "debt" || balanceMode === "advance");
+  const showBalance = total > 0 && (balanceMode === "debt" || balanceMode === "advance");
 
   function rowClick(event: MouseEvent, id: string) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
@@ -421,7 +197,7 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
     setPicked(current => { const next = new Set(current); if (next.has(id)) next.delete(id); else next.add(id); return next; });
   }
   function copyPhones() {
-    const lines = clients.filter(c => picked.has(c.id) && c.phone).map(c => `${c.name}\t${c.phone}`);
+    const lines = contacts.filter(c => picked.has(c.id) && c.phone).map(c => `${c.name}\t${c.phone}`);
     if (!lines.length) { toast("У выбранных клиентов нет телефонов."); return; }
     if (!navigator.clipboard?.writeText) { toast("В этом браузере копирование недоступно."); return; }
     navigator.clipboard.writeText(lines.join("\n")).then(
@@ -443,7 +219,7 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
   const pageUrl = () => `/cabinet/clients${typeof window === "undefined" ? "" : window.location.search}`;
 
   // Пустая база (V-011, A-026, A-027): без плиток, поиска и чипов — одно пустое состояние со своим действием.
-  if (clients.length === 0) return <div className="cl-root">
+  if (pulse.total === 0) return <div className="cl-root">
     <Empty icon="clients" title="Пока никого." action={<a className="btn" href="#new-client"><Icon name="plus" />Добавить клиента</a>}>
       Добавьте первого клиента или запишите его на «Сегодня» — карточка создастся сама.
     </Empty>
@@ -514,15 +290,15 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
 
 
 
-    {(nFilters > 0 || segmentHints[state.seg] || query) && <div className="cl-context">
+    {!waiting && (nFilters > 0 || segmentHints[state.seg] || query) && <div className="cl-context">
       {showBalance
         ? <p className="cl-hint cl-balance-summary" role="status">
             <span>{balanceMode === "debt" ? "Долг" : "Аванс"} по списку</span>
-            <b>{fullSum(Math.abs(shown.reduce((sum, c) => sum + Number(c.balance), 0)))}</b>
+            <b>{fullSum(Math.abs(directory.balance))}</b>
           </p>
         : segmentHints[state.seg] && <p className="cl-hint"><Icon name="info" />{segmentHints[state.seg]}</p>}
       {(nFilters > 0 || query) && <div className="cl-active">
-        <span>{clientsText(shown.length)}</span>
+        <span>{clientsText(total)}</span>
         {query && <button type="button" className="cl-pill" aria-label="Очистить поиск" onClick={() => patch({ q: "" })}><span>«{query}»</span><Icon name="close" /></button>}
         {state.f.source.map(v => <button key={"s" + v} type="button" className="cl-pill" onClick={() => patchFilters({ source: state.f.source.filter(x => x !== v) })}>{v}<Icon name="close" /></button>)}
         {state.f.tag.map(v => <button key={"t" + v} type="button" className="cl-pill" onClick={() => patchFilters({ tag: state.f.tag.filter(x => x !== v) })}><Icon name="tag" />{v}<Icon name="close" /></button>)}
@@ -530,39 +306,45 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
         {state.f.last && <button type="button" className="cl-pill" onClick={() => patchFilters({ last: "" })}>Визит: {lastRanges.find(r => r.id === state.f.last)?.label.toLowerCase()}<Icon name="close" /></button>}
         {state.f.money && <button type="button" className="cl-pill" onClick={() => patchFilters({ money: "" })}>{moneyRanges.find(r => r.id === state.f.money)?.label}<Icon name="close" /></button>}
         {state.f.flags.map(v => <button key={v} type="button" className="cl-pill" onClick={() => patchFilters({ flags: state.f.flags.filter(x => x !== v) })}>{flagList.find(x => x.id === v)?.label}<Icon name="close" /></button>)}
-        {shown.length > 0 && <button type="button" className="cl-reset" onClick={reset}>Сбросить всё</button>}
+        {total > 0 && <button type="button" className="cl-reset" onClick={reset}>Сбросить всё</button>}
       </div>}
     </div>}
 
-    <div className="cl-body" data-peek={(peekMode === "side" && openClient) || undefined}>
+    {directory.failed && <p role="alert">Не удалось загрузить список. <button className="btn btn-sm" onClick={directory.retry}>Повторить</button></p>}
+    {directory.changed && !waiting && <p role="status">Список изменился. Показываем первую страницу, выбор сброшен.</p>}
+    {waiting && !directory.failed && <p role="status">Обновляем список…</p>}
+    {!waiting && <div className="cl-body" data-peek={(peekMode === "side" && openClient) || undefined}>
       <section className="cl-main" aria-label="Все клиенты" data-view={view}>
-        {shown.length === 0 ? <Empty icon="search" title={clients.length ? "Никого не нашли." : "Пока никого."}
-          action={clients.length ? <button type="button" className="btn btn-sm" onClick={reset}>Сбросить отбор</button> : undefined}>
-          {clients.length ? "Проверьте написание или ослабьте фильтры." : "Запишите клиента на «Сегодня» — карточка создастся сама. Или нажмите «Новый клиент» вверху."}
+        {total === 0 ? <Empty icon="search" title={pulse.total ? "Никого не нашли." : "Пока никого."}
+          action={pulse.total ? <button type="button" className="btn btn-sm" onClick={reset}>Сбросить отбор</button> : undefined}>
+          {pulse.total ? "Проверьте написание или ослабьте фильтры." : "Запишите клиента на «Сегодня» — карточка создастся сама. Или нажмите «Новый клиент» вверху."}
         </Empty>
           : view === "table" ? <>
-            <ClientTable rows={grouped} state={state} sort={sort} open={open} selecting={selecting} picked={picked}
+            <ClientTable remote={!!first} ids={selectedIds} rows={grouped} state={state} sort={sort} open={open} selecting={selecting} picked={picked}
               onSort={id => patch(nextOrder(state, sort, id))}
               onPick={toggle} onPickAll={ids => setPicked(current => ids.every(id => current.has(id)) ? new Set() : new Set(ids))}
               onRow={rowClick} />
           </>
-          : view === "board" ? <ClientBoard clients={shown} />
-          : view === "gallery" ? <ClientGallery clients={shown} />
-          : <ClientCards pageSize={wide ? 15 : shown.length > 100 ? 50 : undefined} groups={grouped} seg={state.seg} open={shownId} selecting={selecting} picked={picked} onRow={rowClick} />}
+          : view === "board" ? <ClientBoard clients={shown} totals={sizes} load={first ? directory.loadMore : undefined} busy={directory.loading} />
+          : view === "gallery" ? <ClientGallery clients={shown} without={total - sizes.gallery} remote={!!first} />
+          : <ClientCards pageSize={first ? undefined : wide ? 15 : shown.length > 100 ? 50 : undefined} groups={grouped} seg={state.seg} open={shownId} selecting={selecting} picked={picked} onRow={rowClick} />}
+        {first && view !== "board" && !directory.loading && remaining > 0 &&
+          <MoreRows remaining={remaining} step={PAGE_SIZE} automatic={false} show={() => directory.loadMore()} />}
+        {directory.loading && !directory.failed && <p role="status">Загружаем ещё…</p>}
       </section>
       {peekMode === "side" && openClient && <aside className="cl-aside" aria-label={`Клиент: ${openClient.name}`}>
         <ClientPeek c={openClient} />
       </aside>}
-    </div>
-    {peekMode === "drawer" && openClient && <aside className="cl-drawer" aria-label={`Клиент: ${openClient.name}`}>
+    </div>}
+    {!waiting && peekMode === "drawer" && openClient && <aside className="cl-drawer" aria-label={`Клиент: ${openClient.name}`}>
       <ClientPeek c={openClient} onClose={() => setOpen(null)} />
     </aside>}
 
-    {selecting && <div className="cl-bulk" role="region" aria-label="Действия с выбранными">
-      <span className="cl-bulk-count" role="status"><span>Выбрано </span><b>{picked.size}</b> из {shown.length}</span>
+    {selecting && !waiting && <div className="cl-bulk" role="region" aria-label="Действия с выбранными">
+      <span className="cl-bulk-count" role="status"><span>Выбрано </span><b>{picked.size}</b> из {total}</span>
       <button type="button" className="btn btn-sm btn-quiet" disabled={!shown.length}
-        onClick={() => setPicked(picked.size === shown.length ? new Set() : new Set(shown.map(c => c.id)))}>
-        {picked.size && picked.size === shown.length ? "Снять" : "Все"}
+        onClick={() => setPicked(picked.size === total ? new Set() : new Set(selectedIds))}>
+        {picked.size && picked.size === total ? "Снять" : "Все"}
       </button>
       <button type="button" className="btn btn-sm btn-quiet" disabled={!picked.size} onClick={() => setSheet("tag")}><Icon name="tag" />Метка</button>
       <button type="button" className="btn btn-sm btn-quiet" disabled={!picked.size} onClick={copyPhones} aria-label="Скопировать телефоны" title="Скопировать телефоны"><Icon name="copy" /><span>Телефоны</span></button>
@@ -591,7 +373,7 @@ export function ClientsWorkspace({ clients, pulse, today, tags, initial }: {
         </FilterGroup>
         <div className="cl-sheet-foot">
           <button type="button" className="btn" onClick={() => editDraft({ f: emptyFilters })} disabled={!filterCount(draft.f)}>Сбросить</button>
-          <button type="button" className="btn btn-primary" onClick={applyFilters}>Показать {clientsText(previewCount)}</button>
+          <button type="button" className="btn btn-primary" onClick={applyFilters}>{previewCount == null ? "Показать результаты" : `Показать ${clientsText(previewCount)}`}</button>
         </div>
       </div>
     </Sheet>
@@ -649,7 +431,7 @@ function TagForm({ ids, tags, back }: { ids: string[]; tags: string[]; back: str
   return <div className="cl-sheet">
     <MutationForm save={tagClients} submit={mode === "add" ? "Поставить метку" : "Снять метку"} variant="primary" icon="tag" block
       done={mode === "add" ? "Метка поставлена" : "Метка снята"}>
-      {ids.map(id => <input key={id} type="hidden" name="ids" value={id} />)}
+      <input type="hidden" name="ids" value={ids.join(",")} />
       <input type="hidden" name="back" value={back} />
       <input type="hidden" name="mode" value={mode} />
       <div className="chips" role="group" aria-label="Действие">
@@ -665,7 +447,7 @@ function TagForm({ ids, tags, back }: { ids: string[]; tags: string[]; back: str
 
 /* ---------- вид «Карточки» ---------- */
 function ClientCards({ groups, seg, open, selecting, picked, onRow, pageSize }: {
-  pageSize?: number; groups: { key: string; label: string; rows: ClientSummary[] }[]; seg: Segment; open: string | null;
+  pageSize?: number; groups: { key: string; label: string; rows: ClientSummary[]; size: number }[]; seg: Segment; open: string | null;
   selecting: boolean; picked: Set<string>; onRow: (event: MouseEvent, id: string) => void;
 }) {
   const [limit, setLimit] = useState(15);
@@ -679,7 +461,7 @@ function ClientCards({ groups, seg, open, selecting, picked, onRow, pageSize }: 
     return [{ group, rows }];
   });
   return <div className="cl-cards">{visible.map(({ group, rows }) => <div key={group.key} className="cl-group">
-    {group.label && <h3 className="cl-group-head">{group.label}<span className="count">{group.rows.length}</span></h3>}
+    {group.label && <h3 className="cl-group-head">{group.label}<span className="count">{group.size}</span></h3>}
     <ul className="list cl-rows">{rows.map(c => <li key={c.id}>
       <Link className="lrow cl-row" prefetch={false} href={`/cabinet/clients/${c.id}`} aria-label={choiceLabel(c)} aria-current={open === c.id ? "true" : undefined}
         data-picked={picked.has(c.id) || undefined} onClick={event => onRow(event, c.id)}>
@@ -710,15 +492,16 @@ function nextOrder(state: State, current: Sort, by: Sort) {
   return { sort: by, desc: current === by && !state.desc };
 }
 
-function ClientTable({ rows, state, sort, open, selecting, picked, onSort, onPick, onPickAll, onRow }: {
-  rows: { key: string; label: string; rows: ClientSummary[] }[]; state: State; sort: Sort; open: string | null;
+function ClientTable({ remote, ids, rows, state, sort, open, selecting, picked, onSort, onPick, onPickAll, onRow }: {
+  remote: boolean; ids: string[]; rows: { key: string; label: string; rows: ClientSummary[]; size: number }[]; state: State; sort: Sort; open: string | null;
   selecting: boolean; picked: Set<string>; onSort: (id: Sort) => void; onPick: (id: string) => void;
   onPickAll: (ids: string[]) => void; onRow: (event: MouseEvent, id: string) => void;
 }) {
-  const [limit, setLimit] = useState(100);
+  const [localLimit, setLimit] = useState(100);
+  const limit = remote ? Infinity : localLimit;
   let remaining = limit;
   const cols = columns.filter(col => state.cols.includes(col.id));
-  const all = rows.flatMap(group => group.rows.map(c => c.id));
+  const all = ids;
   const allPicked = all.length > 0 && all.every(id => picked.has(id));
   const direction = (by: Sort) => {
     if (sort !== by) return undefined;
@@ -762,7 +545,7 @@ function ClientTable({ rows, state, sort, open, selecting, picked, onSort, onPic
         compactLimit -= groupRows.length;
         if (!groupRows.length) return null;
         return <div className="cl-group" key={group.key}>
-          {group.label && <h3 className="cl-group-head">{group.label}<span className="count">{group.rows.length}</span></h3>}
+          {group.label && <h3 className="cl-group-head">{group.label}<span className="count">{group.size}</span></h3>}
           <ul className="list cl-ledger">{groupRows.map(c => <li key={c.id} data-picked={picked.has(c.id) || undefined}>
             <Link prefetch={false} href={`/cabinet/clients/${c.id}`} onClick={event => onRow(event, c.id)}
               className="cl-ledger-row" aria-current={open === c.id ? "true" : undefined}>
@@ -808,7 +591,7 @@ function ClientTable({ rows, state, sort, open, selecting, picked, onSort, onPic
         remaining -= visible.length;
         if (!visible.length) return null;
         return <tbody key={group.key}>
-        {group.label && <tr className="cl-tr-group"><th colSpan={cols.length + 1 + (selecting ? 1 : 0)} scope="rowgroup">{group.label}<span className="count">{group.rows.length}</span></th></tr>}
+        {group.label && <tr className="cl-tr-group"><th colSpan={cols.length + 1 + (selecting ? 1 : 0)} scope="rowgroup">{group.label}<span className="count">{group.size}</span></th></tr>}
         {visible.map(c => <tr key={c.id} aria-selected={open === c.id || undefined} data-picked={picked.has(c.id) || undefined}>
           {selecting && <td className="cl-td-check"><input type="checkbox" aria-label={`Выбрать: ${choiceLabel(c)}`} checked={picked.has(c.id)} onChange={() => onPick(c.id)} /></td>}
           <th scope="row" className="cl-td-name">
@@ -826,17 +609,21 @@ function ClientTable({ rows, state, sort, open, selecting, picked, onSort, onPic
 }
 
 /* ---------- вид «Доска» ---------- */
-function ClientBoard({ clients }: { clients: ClientSummary[] }) {
+function ClientBoard({ clients, totals, load, busy }: {
+  clients: ClientSummary[]; totals: Record<string,number>; load?: (status: ClientStatus) => void; busy: boolean;
+}) {
   const [limits, setLimits] = useState<Partial<Record<ClientStatus,number>>>({});
   return <div className="cl-board">
     {statusOrder.map(status => {
       const rows = clients.filter(c => c.status === status);
-      return <section key={status} className="cl-lane" aria-label={`${statusLabels[status]}: ${rows.length}`} data-status={status}>
+      const count = totals[status] ?? 0;
+      const visible = load ? rows.length : limits[status] ?? 100;
+      return <section key={status} className="cl-lane" aria-label={`${statusLabels[status]}: ${count}`} data-status={status}>
         <header className="cl-lane-head">
-          <span className="cl-lane-title"><i className="cl-dot" data-status={status} />{statusLabels[status]}<span className="count">{rows.length}</span></span>
+          <span className="cl-lane-title"><i className="cl-dot" data-status={status} />{statusLabels[status]}<span className="count">{count}</span></span>
           <small>{statusHints[status]}</small>
         </header>
-        {rows.length ? <ul className="cl-lane-list">{rows.slice(0,limits[status] ?? 100).map(c => <li key={c.id}>
+        {rows.length ? <ul className="cl-lane-list">{rows.slice(0,visible).map(c => <li key={c.id}>
           <Link className="cl-bcard" prefetch={false} href={`/cabinet/clients/${c.id}`}>
             <span className="cl-bcard-top"><Avatar name={c.name} size="sm" photoId={c.avatarPhoto} thumbHash={c.avatarHash} /><b>{choiceLabel(c)}</b><Flags c={c} /></span>
             <span className="cl-bcard-line">{status === "due" || status === "lost" ? rhythmText(c.interval, c.daysSince)
@@ -846,7 +633,7 @@ function ClientBoard({ clients }: { clients: ClientSummary[] }) {
             {(Number(c.balance) !== 0 || c.tags.length > 0) && <span className="cl-bcard-foot"><BalanceTag value={c.balance} />{c.tags.slice(0, 2).map(tag => <span key={tag} className="cl-tag">{tag}</span>)}</span>}
           </Link>
         </li>)}
-          {rows.length > (limits[status] ?? 100) && <li><MoreRows remaining={rows.length-(limits[status] ?? 100)} show={() => setLimits(prev => ({ ...prev, [status]: (prev[status] ?? 100)+100 }))} /></li>}
+          {!busy && count > visible && <li><MoreRows automatic={!load} step={load ? PAGE_SIZE : 100} remaining={count-visible} show={() => load ? load(status) : setLimits(prev => ({ ...prev, [status]: (prev[status] ?? 100)+100 }))} /></li>}
         </ul> : <p className="cl-lane-empty">Пока никого</p>}
       </section>;
     })}
@@ -854,10 +641,9 @@ function ClientBoard({ clients }: { clients: ClientSummary[] }) {
 }
 
 /* ---------- вид «До и после» ---------- */
-function ClientGallery({ clients }: { clients: ClientSummary[] }) {
-  const [limit, setLimit] = useState(100);
-  const withPhotos = clients.filter(c => c.photoBefore && c.photoAfter).sort((a, b) => (b.photoDay ?? "").localeCompare(a.photoDay ?? ""));
-  const without = clients.length - withPhotos.length;
+function ClientGallery({ clients: withPhotos, without, remote }: { clients: ClientSummary[]; without: number; remote: boolean }) {
+  const [localLimit, setLimit] = useState(100);
+  const limit = remote ? Infinity : localLimit;
   if (!withPhotos.length) return <Empty icon="camera" title="Пар фото «до и после» пока нет.">Пара появится, когда на приёме снимут фото до и после.</Empty>;
   return <div className="stack">
     <ul className="cl-gallery">{withPhotos.slice(0,limit).map(c => <li key={c.id}>

@@ -56,11 +56,12 @@ export function DataTable<T>({ rows, rowKey, columns, sets, search, href, card, 
     media.addEventListener("change", sync);
     return () => media.removeEventListener("change", sync);
   }, []);
+  const searchIndex = useMemo(() => search ? rows.map(row => search(row).toLowerCase()) : [], [rows, search]);
   const matching = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    return needle ? rows.filter(row => (search?.(row) ?? "").toLowerCase().includes(needle)) : rows;
-  }, [rows, query, search]);
-  const counts = useMemo(() => Object.fromEntries(sets.map(item => [item.key, matching.filter(item.test).length])), [matching, sets]);
+    return needle ? rows.filter((_, i) => searchIndex[i]?.includes(needle)) : rows;
+  }, [rows, query, searchIndex]);
+  const counts = useMemo(() => Object.fromEntries(sets.map(item => [item.key, matching.reduce((count, row) => count + (item.test(row) ? 1 : 0), 0)])), [matching, sets]);
   const shown = useMemo(() => {
     const list = matching.filter(row => !active || active.test(row));
     const column = sort && columns.find(item => item.key === sort.key);

@@ -55,19 +55,32 @@ await withDemoCabinet("table-start", async (user,id) => {
       await early.close();
       console.log("PASS Первый переход",group,choice);
     }
-    const analytics=await ctx.newPage();
-    const beganReport=Date.now();
-    await analytics.route("**/_next/static/**/*.js*",async route=>{
-      await new Promise(resolve=>setTimeout(resolve,Math.max(0,beganReport+1600-Date.now())));
-      await route.continue().catch(()=>{});
-    });
-    await analytics.goto("/cabinet/analytics",{waitUntil:"commit"});
-    await analytics.getByRole("tab",{name:"Цены",exact:true}).click({timeout:10000});
-    await analytics.locator("#panel-prices").waitFor({timeout:8000});
-    assert.equal(new URL(analytics.url()).hash,"#prices");
-    await analytics.getByRole("tab",{name:"Цены",exact:true}).press("ArrowRight");
-    await analytics.locator("#panel-month-part").waitFor({timeout:8000});
-    await analytics.close();
+    for (const [width,height] of [[1093,540],[390,750]]) {
+      const analytics=await ctx.newPage();
+      await analytics.setViewportSize({width,height});
+      const beganReport=Date.now();
+      await analytics.route("**/_next/static/**/*.js*",async route=>{
+        await new Promise(resolve=>setTimeout(resolve,Math.max(0,beganReport+1600-Date.now())));
+        await route.continue().catch(()=>{});
+      });
+      await analytics.goto("/cabinet/analytics",{waitUntil:"commit"});
+      await analytics.getByRole("tab",{name:"Цены",exact:true}).click({timeout:10000});
+      await analytics.locator("#panel-prices").waitFor({timeout:8000});
+      assert.equal(new URL(analytics.url()).hash,"#prices");
+      const prices=analytics.locator("#panel-prices");
+      const charts=prices.locator(".chart-stage svg[role=img]");
+      await charts.nth(1).waitFor({timeout:8000});
+      assert.equal(await charts.count(),2);
+      await prices.getByRole("button",{name:"Таблица",exact:true}).click();
+      await prices.locator("table").first().waitFor();
+      await prices.getByRole("button",{name:"График",exact:true}).click();
+      await charts.nth(1).waitFor();
+      await analytics.getByRole("tab",{name:"Цены",exact:true}).press("ArrowRight");
+      await analytics.locator("#panel-month-part").waitFor({timeout:8000});
+      await analytics.getByRole("tab",{name:"Дни месяца",exact:true}).press("ArrowLeft");
+      await charts.nth(1).waitFor();
+      await analytics.close();
+    }
     console.log("PASS Ранний переход к ценам и стрелки вкладок");
     for (const [name, dialog] of [["Профиль и настройки","Профиль"],["Поиск по кабинету","Поиск по кабинету"]]) {
       const cold=await ctx.newPage();

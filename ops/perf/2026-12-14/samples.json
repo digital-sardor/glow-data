@@ -1,0 +1,441 @@
+{
+  "baseline": "8b05c5a",
+  "localPorts": {
+    "3220": "before",
+    "3250": "after"
+  },
+  "measurements": [
+    {
+      "port": "3220",
+      "route": "today",
+      "median": {
+        "ready": 382,
+        "ttfb": 41,
+        "bytes": 324541,
+        "nodes": 605
+      },
+      "samples": [
+        {
+          "ready": 391,
+          "ttfb": 56,
+          "bytes": 324541,
+          "nodes": 605
+        },
+        {
+          "ready": 380,
+          "ttfb": 41,
+          "bytes": 324541,
+          "nodes": 605
+        },
+        {
+          "ready": 382,
+          "ttfb": 40,
+          "bytes": 324541,
+          "nodes": 605
+        },
+        {
+          "ready": 377,
+          "ttfb": 40,
+          "bytes": 324541,
+          "nodes": 605
+        },
+        {
+          "ready": 396,
+          "ttfb": 59,
+          "bytes": 324541,
+          "nodes": 605
+        }
+      ]
+    },
+    {
+      "port": "3220",
+      "route": "clients",
+      "median": {
+        "ready": 378,
+        "ttfb": 43,
+        "bytes": 2056142,
+        "nodes": 909
+      },
+      "samples": [
+        {
+          "ready": 389,
+          "ttfb": 54,
+          "bytes": 2056142,
+          "nodes": 909
+        },
+        {
+          "ready": 371,
+          "ttfb": 39,
+          "bytes": 2056142,
+          "nodes": 909
+        },
+        {
+          "ready": 398,
+          "ttfb": 61,
+          "bytes": 2056142,
+          "nodes": 909
+        },
+        {
+          "ready": 375,
+          "ttfb": 41,
+          "bytes": 2056142,
+          "nodes": 909
+        },
+        {
+          "ready": 378,
+          "ttfb": 43,
+          "bytes": 2056142,
+          "nodes": 909
+        }
+      ]
+    },
+    {
+      "port": "3220",
+      "route": "stock",
+      "median": {
+        "ready": 371,
+        "ttfb": 39,
+        "bytes": 160522,
+        "nodes": 685
+      },
+      "samples": [
+        {
+          "ready": 373,
+          "ttfb": 39,
+          "bytes": 160522,
+          "nodes": 685
+        },
+        {
+          "ready": 360,
+          "ttfb": 44,
+          "bytes": 160522,
+          "nodes": 685
+        },
+        {
+          "ready": 371,
+          "ttfb": 38,
+          "bytes": 160522,
+          "nodes": 685
+        },
+        {
+          "ready": 370,
+          "ttfb": 37,
+          "bytes": 160522,
+          "nodes": 685
+        },
+        {
+          "ready": 392,
+          "ttfb": 52,
+          "bytes": 160522,
+          "nodes": 685
+        }
+      ]
+    },
+    {
+      "port": "3220",
+      "route": "finances",
+      "median": {
+        "ready": 560,
+        "ttfb": 52,
+        "bytes": 605119,
+        "nodes": 2841
+      },
+      "samples": [
+        {
+          "ready": 575,
+          "ttfb": 68,
+          "bytes": 605119,
+          "nodes": 2841
+        },
+        {
+          "ready": 605,
+          "ttfb": 47,
+          "bytes": 605119,
+          "nodes": 2841
+        },
+        {
+          "ready": 550,
+          "ttfb": 52,
+          "bytes": 605119,
+          "nodes": 2841
+        },
+        {
+          "ready": 553,
+          "ttfb": 71,
+          "bytes": 605119,
+          "nodes": 2841
+        },
+        {
+          "ready": 560,
+          "ttfb": 44,
+          "bytes": 605119,
+          "nodes": 2841
+        }
+      ]
+    },
+    {
+      "port": "3220",
+      "route": "analytics",
+      "median": {
+        "ready": 384,
+        "ttfb": 54,
+        "bytes": 209743,
+        "nodes": 1402,
+        "prices": 149
+      },
+      "samples": [
+        {
+          "ready": 392,
+          "ttfb": 61,
+          "bytes": 209743,
+          "nodes": 1644,
+          "prices": 46
+        },
+        {
+          "ready": 369,
+          "ttfb": 39,
+          "bytes": 209743,
+          "nodes": 1402,
+          "prices": 151
+        },
+        {
+          "ready": 384,
+          "ttfb": 54,
+          "bytes": 209743,
+          "nodes": 1644,
+          "prices": 63
+        },
+        {
+          "ready": 381,
+          "ttfb": 50,
+          "bytes": 209743,
+          "nodes": 1402,
+          "prices": 153
+        },
+        {
+          "ready": 386,
+          "ttfb": 56,
+          "bytes": 209743,
+          "nodes": 1402,
+          "prices": 149
+        }
+      ]
+    },
+    {
+      "port": "3250",
+      "route": "today",
+      "median": {
+        "ready": 393,
+        "ttfb": 54,
+        "bytes": 325425,
+        "nodes": 608
+      },
+      "samples": [
+        {
+          "ready": 393,
+          "ttfb": 54,
+          "bytes": 325425,
+          "nodes": 608
+        },
+        {
+          "ready": 392,
+          "ttfb": 56,
+          "bytes": 325425,
+          "nodes": 608
+        },
+        {
+          "ready": 401,
+          "ttfb": 60,
+          "bytes": 325425,
+          "nodes": 608
+        },
+        {
+          "ready": 381,
+          "ttfb": 43,
+          "bytes": 325425,
+          "nodes": 608
+        },
+        {
+          "ready": 394,
+          "ttfb": 47,
+          "bytes": 325425,
+          "nodes": 608
+        }
+      ]
+    },
+    {
+      "port": "3250",
+      "route": "clients",
+      "median": {
+        "ready": 387,
+        "ttfb": 53,
+        "bytes": 808139,
+        "nodes": 909
+      },
+      "samples": [
+        {
+          "ready": 373,
+          "ttfb": 39,
+          "bytes": 808139,
+          "nodes": 909
+        },
+        {
+          "ready": 376,
+          "ttfb": 44,
+          "bytes": 808139,
+          "nodes": 909
+        },
+        {
+          "ready": 401,
+          "ttfb": 69,
+          "bytes": 808139,
+          "nodes": 909
+        },
+        {
+          "ready": 388,
+          "ttfb": 55,
+          "bytes": 808139,
+          "nodes": 909
+        },
+        {
+          "ready": 387,
+          "ttfb": 53,
+          "bytes": 808139,
+          "nodes": 909
+        }
+      ]
+    },
+    {
+      "port": "3250",
+      "route": "stock",
+      "median": {
+        "ready": 380,
+        "ttfb": 45,
+        "bytes": 160522,
+        "nodes": 685
+      },
+      "samples": [
+        {
+          "ready": 390,
+          "ttfb": 56,
+          "bytes": 160522,
+          "nodes": 685
+        },
+        {
+          "ready": 376,
+          "ttfb": 41,
+          "bytes": 160522,
+          "nodes": 685
+        },
+        {
+          "ready": 370,
+          "ttfb": 37,
+          "bytes": 160522,
+          "nodes": 685
+        },
+        {
+          "ready": 388,
+          "ttfb": 53,
+          "bytes": 160522,
+          "nodes": 685
+        },
+        {
+          "ready": 380,
+          "ttfb": 45,
+          "bytes": 160522,
+          "nodes": 685
+        }
+      ]
+    },
+    {
+      "port": "3250",
+      "route": "finances",
+      "median": {
+        "ready": 385,
+        "ttfb": 44,
+        "bytes": 417392,
+        "nodes": 841
+      },
+      "samples": [
+        {
+          "ready": 394,
+          "ttfb": 52,
+          "bytes": 417392,
+          "nodes": 841
+        },
+        {
+          "ready": 378,
+          "ttfb": 40,
+          "bytes": 417392,
+          "nodes": 841
+        },
+        {
+          "ready": 385,
+          "ttfb": 44,
+          "bytes": 417392,
+          "nodes": 841
+        },
+        {
+          "ready": 376,
+          "ttfb": 38,
+          "bytes": 417392,
+          "nodes": 841
+        },
+        {
+          "ready": 396,
+          "ttfb": 54,
+          "bytes": 417392,
+          "nodes": 841
+        }
+      ]
+    },
+    {
+      "port": "3250",
+      "route": "analytics",
+      "median": {
+        "ready": 375,
+        "ttfb": 43,
+        "bytes": 117708,
+        "nodes": 625,
+        "prices": 48
+      },
+      "samples": [
+        {
+          "ready": 373,
+          "ttfb": 37,
+          "bytes": 117708,
+          "nodes": 625,
+          "prices": 48
+        },
+        {
+          "ready": 390,
+          "ttfb": 59,
+          "bytes": 117708,
+          "nodes": 625,
+          "prices": 48
+        },
+        {
+          "ready": 375,
+          "ttfb": 43,
+          "bytes": 117708,
+          "nodes": 625,
+          "prices": 37
+        },
+        {
+          "ready": 395,
+          "ttfb": 49,
+          "bytes": 117708,
+          "nodes": 625,
+          "prices": 50
+        },
+        {
+          "ready": 375,
+          "ttfb": 42,
+          "bytes": 117708,
+          "nodes": 625,
+          "prices": 60
+        }
+      ]
+    }
+  ]
+}

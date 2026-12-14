@@ -54,22 +54,23 @@ async function AnalyticsPage({ searchParams }: { searchParams: Promise<Record<st
     </div>;
   }
   const requested = await searchParams;
-  // cabinet() принимает null за «нет сессии», поэтому возвращаем сами настройки, а не значение, которое может быть пустым.
-  const saved = (await cabinet(async sql => await readPrefs(sql))).get(PREF.analyticsPeriod);
-  // Запоминание (D-043): голый адрес из меню открывает последний выбор периода в кабинете, на любом устройстве.
-  const restored = Object.keys(requested).length === 0 && saved ? cleanPeriodQuery(saved) : "";
-  const params = restored ? Object.fromEntries(new URLSearchParams(restored)) : requested;
   const head = await cabinet(async sql => {
-    const { day } = await businessClock(sql);
+    const [prefs, { day }, flexible] = await Promise.all([
+      readPrefs(sql), businessClock(sql), can("flexibleComparison", sql),
+    ]);
+    const saved = prefs.get(PREF.analyticsPeriod);
+    // Запоминание (D-043): голый адрес из меню открывает последний выбор периода в кабинете, на любом устройстве.
+    const restored = Object.keys(requested).length === 0 && saved ? cleanPeriodQuery(saved) : "";
+    const params = restored ? Object.fromEntries(new URLSearchParams(restored)) : requested;
     const [{ first, blank }] = await sql<{ first: string; blank: boolean }[]>`select
       coalesce(least((select min(visited_on) from glow.visits), (select min(recorded_on) from glow.payments),
         (select min(recorded_on) from glow.charges)), glow.business_date())::text as first,
       not exists(select 1 from glow.visits) and not exists(select 1 from glow.charges)
         and not exists(select 1 from glow.payments) as blank`;
-    const read = readPeriod({ ...params, client: undefined }, day, first, "12m", await can("flexibleComparison", sql));
-    return { day, first, blank, saved, state: read.state, error: read.state ? null : read.error };
+    const read = readPeriod({ ...params, client: undefined }, day, first, "12m", flexible);
+    return { day, first, blank, restored, saved, state: read.state, error: read.state ? null : read.error };
   });
-  const today = head.day;
+  const { day: today, restored } = head;
   const picker = (state: PeriodState | null, cmp: Range | null) => <div className="period-bar">
     <RestorePeriod restored={restored} path="/cabinet/analytics" />
     <PeriodPicker base={BASE} today={today} first={head.first} state={state} compare={cmp} client={null}
@@ -111,8 +112,8 @@ async function AnalyticsPage({ searchParams }: { searchParams: Promise<Record<st
 
 async function loadAnalyticsBody({ range, cmp, today }: { range: Range; cmp: Range | null; today: string }) {
   const { data, now, before } = await cabinet(async sql => {
-    const [data, now, before] = await Promise.all([analyticsFor(sql, range, today), periodTotals(sql, range), cmp ? periodTotals(sql, cmp) : null]);
-    return { data, now, before };
+    const [data, before] = await Promise.all([analyticsFor(sql, range, today), cmp ? periodTotals(sql, cmp) : null]);
+    return { data, now: data.totals, before };
   });
   // Один способ сравнения с «Финансами» (D-043): тот же отрезок сравнения, а при разной длине — в среднем за день.
   const cmpText = cmp ? `к ${rangeText(cmp, today, true)}` : null;
@@ -135,7 +136,7 @@ async function loadAnalyticsBody({ range, cmp, today }: { range: Range; cmp: Ran
 
   return <>
     <Answers data={data} cash={cash} now={now} before={before} cmpText={cmpText} scale={scale} />
-    <Tabs label="Разделы аналитики" tabs={[
+    <Tabs deferInactive label="Разделы аналитики" tabs={[
       { id: "months", label: data.daily.length ? "По дням" : "Месяцы" }, { id: "prices", label: "Цены" }, { id: "month-part", label: "Дни месяца" },
       { id: "week", label: "Часы" }, { id: "people", label: "Клиенты" }, { id: "services", label: "Услуги" },
     ]}>
@@ -266,7 +267,7 @@ function PricesBlock({ data }: { data: Analytics }) {
   return <Section title="Услуги по цене" icon="tag" className="an-block"
     description={<>{data.bounds ? `Нижняя группа до ${sum(data.bounds.low)}, верхняя — свыше ${sum(data.bounds.high)}.` : "Цены визитов по месяцам."}
       {rows.some(row => row.partial) && <span className="month-key"> Светлые столбцы — часть месяца.</span>}</>}>
-    <ChartSwitch label="цены" chart={<div className="an-pair">
+    <ChartSwitch immediate label="цены" chart={<div className="an-pair">
       <Columns caption="Доли визитов по цене" explainPartial={false} unit="count" mode="percent" height={170}
         columns={rows.map(row => ({ label: row.label, full: row.full, values: row.tiers, missing: !row.visits, partial: row.partial }))} keys={keys} />
       <Columns caption="Средний чек по месяцам" explainPartial={false} unit="sum" height={170}

@@ -1,0 +1,72 @@
+name: Glow Data quality
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: quality-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  cabinet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: web
+    env:
+      TEST_BASE_URL: http://127.0.0.1:3100
+      ADMIN_TEST_BASE: http://127.0.0.1:3100
+      NEXT_TELEMETRY_DISABLED: '1'
+      TZ: Asia/Tashkent
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: Start temporary local services
+        working-directory: .
+        run: |
+          python3 infra/init-env.py
+          docker compose --env-file infra/.env.local -f infra/compose.yaml up -d --wait
+      - name: Prepare fictional data
+        run: |
+          npm run setup:storage
+          npm run admin:configure
+          npm run admin:demo
+          npm run demo:cabinet
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npx playwright install --with-deps webkit
+      - name: Start local application and verify workflows
+        run: |
+          npm run start -- -H 127.0.0.1 -p 3100 > "$RUNNER_TEMP/site.log" 2>&1 &
+          trap 'kill "$!" || true' EXIT
+          curl --fail --silent --show-error --retry 15 --retry-connrefused --retry-delay 2 "$TEST_BASE_URL/login" -o /dev/null
+          npm run test:quality
+          npm run test:restore
+          TEST_BROWSER=webkit npm run test:client-table-start
+          TEST_BROWSER=webkit npm run test:finance-picker
+          TEST_BROWSER=webkit npm run test:control-flow
+          TEST_BROWSER=webkit npm run test:directory-pages
+          PERF_LARGE=1 PERF_ROUNDS=3 npm run test:performance
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            npm run test:cabinets
+          fi
+      - name: Stop temporary services
+        if: always()
+        working-directory: .
+        run: |
+          if test -f infra/.env.local; then
+            docker compose --env-file infra/.env.local -f infra/compose.yaml down
+          fi

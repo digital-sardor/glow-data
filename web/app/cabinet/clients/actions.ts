@@ -69,12 +69,19 @@ export async function deleteClientNote(clientId: string, noteId: string, _: Form
 /** Метка сразу нескольким клиентам (выбор нескольких в списке). Возвращает обратно в список с тем же видом. */
 export async function tagClients(_: FormState, data: FormData) {
   return mutate(async sql => {
-    const ids = data.getAll("ids").map(String);
-    if (!ids.length || ids.length > 500) throw new InputError("Выберите клиентов.");
+    // Одно поле вместо тысяч скрытых inputs. Старые формы по-прежнему принимаются.
+    const ids = [...new Set(data.getAll("ids").flatMap(value => String(value).split(",")).filter(Boolean))];
+    if (!ids.length) throw new InputError("Выберите клиентов.");
+    if (ids.length > 10000) throw new InputError("За один раз можно изменить метки у 10 000 клиентов. Сузьте выбор фильтрами.");
     if (!ids.every(identifier)) throw new InputError("Выбранная запись не найдена.");
     const [tag] = cleanTags([field(data, "tag", 32, true)]);
     if (!tag) throw new InputError("Метка — от 1 до 32 знаков, без запятых.");
     const remove = data.get("mode") === "remove";
+    const [{ found, full }] = await sql<{ found: number; full: number }[]>`
+      select count(*)::int as found, count(*) filter (where cardinality(tags)>=12 and not (${tag}=any(tags)))::int as full
+      from glow.clients where id = any(${ids}::uuid[])`;
+    if (found !== ids.length) throw new InputError("Список изменился. Обновите страницу и повторите выбор.");
+    if (!remove && full) throw new InputError(`У части клиентов уже 12 меток (${full}). Сначала снимите лишнюю метку. Изменения не внесены.`);
     const changed = remove
       ? await sql`update glow.clients set tags = array_remove(tags, ${tag}) where id = any(${ids}::uuid[]) and ${tag} = any(tags) returning id`
       : await sql`update glow.clients set tags = tags || ${tag}::text

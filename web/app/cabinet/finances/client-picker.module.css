@@ -1,0 +1,9 @@
+.trigger, .option { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; }
+.trigger span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.trigger svg, .option svg { width: 17px; height: 17px; flex: none; }
+.results { display: grid; gap: 10px; grid-template-columns: minmax(0,1fr); }
+.status { font-size: var(--t-sm); color: var(--ink-3); }
+.list { height: min(42dvh, 400px); overflow-y: auto; overscroll-behavior: contain; padding: 3px; }
+.option { padding: 9px 12px; border-radius: var(--r-md); border: 0; font: inherit; color: var(--ink); background: var(--surface); text-align: start; cursor: pointer; overflow-wrap: anywhere; }
+.option:hover { background: var(--surface-2); }
+.option[aria-pressed=true] { color: var(--accent-ink); background: var(--accent-soft); font-weight: var(--fw-control); }

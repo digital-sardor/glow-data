@@ -171,6 +171,7 @@ html .cl-root .cl-pulse { gap: var(--gap-tiles); }
   display: inline-grid; place-items: center; width: 22px; height: 22px; flex: none;
   border: 1.5px solid var(--field-line); border-radius: var(--r-xs); background: var(--surface); color: var(--on-accent);
 }
+.cl-ledger > li[data-picked] .cl-check,
 .cl-row[data-picked] .cl-check { background: var(--accent); border-color: var(--accent); }
 .cl-check svg { width: 15px; height: 15px; }
 .cl-root[data-dense] .cl-row { min-height: 52px; padding-block: 8px; }
@@ -843,6 +844,7 @@ html body .cl-card .cl-numbers > div { border: 1px solid var(--line); background
 .cl-ledger-row:active, .cl-ledger > li[data-picked] { background: var(--accent-soft); }
 .cl-ledger-top { display: flex; gap: 7px; align-items: center; }
 .cl-ledger-top b { flex: 1; min-width: 0; font-weight: 640; line-height: 1.4; overflow-wrap: anywhere; }
+.cl-ledger-top:has(.cl-check) .lrow-chev { display: none; }
 .cl-ledger-top .lrow-chev { flex: none; width: 16px; height: 16px; color: var(--ink-3); }
 .cl-ledger-cells { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px; }
 .cl-ledger-cells:empty { display: none; }

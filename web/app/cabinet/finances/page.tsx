@@ -109,13 +109,14 @@ async function dailyFor(sql: TransactionSql, client: string | null, range: Range
 async function FinancesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }, body: ReportBody) {
   const requested = await searchParams;
   // Сначала короткая проверка (клиент из адреса — свой?), и только потом поток с каркасом: чужой клиент отвечает 404, а не 200.
-  const prefs = await cabinet(async sql => await readPrefs(sql));
-  const saved = prefs.get(PREF.financesPeriod), seen = prefs.get(PREF.financesSeen) === "1";
-  // Запоминание (D-043): голый адрес из меню открывает последний выбор периода в этом кабинете, на любом устройстве (без клиента).
-  const restored = Object.keys(requested).length === 0 && saved ? cleanPeriodQuery(saved) : "";
-  const params = restored ? Object.fromEntries(new URLSearchParams(restored)) : requested;
   const head = await cabinet(async sql => {
-    const { day } = await businessClock(sql);
+    const [prefs, { day }, flexible] = await Promise.all([
+      readPrefs(sql), businessClock(sql), can("flexibleComparison", sql),
+    ]);
+    const saved = prefs.get(PREF.financesPeriod), seen = prefs.get(PREF.financesSeen) === "1";
+    // Запоминание (D-043): голый адрес из меню открывает последний выбор периода в этом кабинете, на любом устройстве (без клиента).
+    const restored = Object.keys(requested).length === 0 && saved ? cleanPeriodQuery(saved) : "";
+    const params = restored ? Object.fromEntries(new URLSearchParams(restored)) : requested;
     // Месяц с одной арендой или недостачей не пуст. Тот же отбор, что в расчёте прибыли.
     const includeExpenses = await can("expenses", sql);
     const [{ first, blank }] = await sql<{ first: string; blank: boolean }[]>`
@@ -128,13 +129,13 @@ async function FinancesPage({ searchParams }: { searchParams: Promise<Record<str
       ) as first)
       select coalesce(first,glow.business_date())::text as first, first is null as blank from history`;
     const clients = (await clientChoices(sql)).map(item => ({ id: item.id, name: choiceLabel(item) }));
-    const read = readPeriod(params, day, first, "this-month", await can("flexibleComparison", sql));
+    const read = readPeriod(params, day, first, "this-month", flexible);
     const client = read.state?.client ?? (typeof params.client === "string" ? params.client : null) ?? null;
     if (client !== null && (!identifier(client) || !clients.some(item => item.id === client))) notFound();
-    return { day, first, blank, clients, client, saved, seen, error: read.state ? null : read.error, state: read.state };
+    return { day, first, blank, restored, params, clients, client, saved, seen, error: read.state ? null : read.error, state: read.state };
   });
 
-  const today = head.day;
+  const { day: today, restored, params } = head;
   const clientName = head.client ? head.clients.find(item => item.id === head.client)?.name : null;
   const picker = (state: PeriodState | null, cmp: Range | null) => <div className="period-bar">
     <RestorePeriod restored={restored} path="/cabinet/finances" />

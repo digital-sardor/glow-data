@@ -9,8 +9,8 @@ export type TabSpec = { id: string; label: string; count?: number; /** Ссыл�
    Вкладка открывается и по ссылке с якорем: «План клиента» → #plans, «Принять оплату долга» → #payment. */
 /* footer — общее содержимое после всех панелей (инструменты клиента и т. п.). На вкладке collapseFooterOn оно
    сворачивается в «Дополнительно», чтобы эта вкладка начиналась и заканчивалась своим делом; на остальных — открыто. */
-export function Tabs({ tabs, children, label, footer, collapseFooterOn, footerLabel = "Дополнительно" }: {
-  tabs: TabSpec[]; children: ReactNode; label: string; footer?: ReactNode; collapseFooterOn?: string; footerLabel?: string;
+export function Tabs({ tabs, children, label, deferInactive = false, footer, collapseFooterOn, footerLabel = "Дополнительно" }: {
+  deferInactive?: boolean; tabs: TabSpec[]; children: ReactNode; label: string; footer?: ReactNode; collapseFooterOn?: string; footerLabel?: string;
 }) {
   const [selected, setActive] = useState(tabs[0].id);
   // Например, при выборе клиента вместо всего кабинета «Планирование» исчезает.
@@ -101,7 +101,9 @@ export function Tabs({ tabs, children, label, footer, collapseFooterOn, footerLa
       </a>)}
     </div>
     {tabs.map((tab, index) => <div key={tab.id} role="tabpanel" id={`panel-${tab.id}`} aria-labelledby={`tab-${tab.id}`}
-      hidden={tab.id !== active} className="tab-panel">{panels[index]}</div>)}
+      hidden={tab.id !== active} className="tab-panel">
+      {deferInactive ? <VisitedPanel active={tab.id === active}>{panels[index]}</VisitedPanel> : panels[index]}
+    </div>)}
     {footer ? active === collapseFooterOn
       ? <details ref={foot} className="disclosure tabs-footer">
           <summary><span>{footerLabel}</span><Icon name="chevron-down" className="chev" /></summary>
@@ -109,4 +111,11 @@ export function Tabs({ tabs, children, label, footer, collapseFooterOn, footerLa
         </details>
       : <div className="tabs-footer">{footer}</div> : null}
   </div>;
+}
+
+// Тяжёлые отчёты монтируем при первом открытии. После сохраняем выбранный вид и прокрутку.
+function VisitedPanel({ active, children }: { active: boolean; children: ReactNode }) {
+  const [visited, setVisited] = useState(active);
+  if (active && !visited) setVisited(true);
+  return active || visited ? children : null;
 }

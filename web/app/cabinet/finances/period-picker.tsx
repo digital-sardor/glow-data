@@ -1,5 +1,6 @@
 "use client";
 
+import { ClientPicker } from "./client-picker";
 import { useCan } from "../../../features/tier/client";
 import { PREF } from "../../../lib/prefs";
 import { rememberPref } from "../../../lib/remember-pref";
@@ -329,9 +330,11 @@ export function PeriodPicker({ today, first, state, compare, client, prev, next,
 export function ClientFilter({ state, clients, client }: { state: PeriodState; clients: { id: string; name: string }[]; client: string | null }) {
   const router = useRouter();
   if (!clients.length) return null;
+  const pick = (id: string | null) => router.push(periodHref({ ...state, client: id }) + reportSection(!!id), { scroll: false });
+  if (clients.length > 100) return <ClientPicker clients={clients} selected={client} onPick={pick} />;
   return <label className="ui-field period-client-filter">
     <span className="visually-hidden">По клиенту</span>
-    <Select value={client ?? ""} onChange={event => router.push(periodHref({ ...state, client: event.target.value || null }) + reportSection(!!event.target.value), { scroll: false })}>
+    <Select value={client ?? ""} onChange={event => pick(event.target.value || null)}>
       <option value="">Весь кабинет</option>
       {clients.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
     </Select>
