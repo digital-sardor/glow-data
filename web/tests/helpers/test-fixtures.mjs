@@ -82,6 +82,8 @@ export async function removeLocalFixture(email) {
       join pg_attribute a on a.attrelid = t.oid and a.attname = 'cabinet_id' and not a.attisdropped
       where n.nspname = 'glow' and t.relkind in ('r','p') and not t.relispartition
     \\gexec
+    -- The parent must be deleted with FK triggers enabled (admin.flags, notes, blocks).
+    set local session_replication_role = origin;
     delete from glow.cabinets where id in (select cabinet_id from remove_cabinet);
     commit;`);
 }

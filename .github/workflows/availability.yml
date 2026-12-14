@@ -1,0 +1,51 @@
+name: Glow Data availability
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+    inputs:
+      dependencies:
+        description: 'Проверить также PostgreSQL и хранилище после публикации /api/health'
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: availability
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          sparse-checkout: web/scripts/monitor-live.mjs
+          sparse-checkout-cone-mode: false
+      - name: Check guest pages without login
+        env:
+          DEEP: "${{ inputs.dependencies || vars.GLOW_HEALTH_ENABLED == 'true' }}"
+        run: |
+          args=()
+          if [[ "$DEEP" == "true" ]]; then args+=(--deep); fi
+          result=0
+          node web/scripts/monitor-live.mjs "${args[@]}" > "$RUNNER_TEMP/probe.json" || result=$?
+          node --input-type=module <<'NODE'
+          import {readFileSync,appendFileSync} from "node:fs";
+          const report = JSON.parse(readFileSync(process.env.RUNNER_TEMP+"/probe.json","utf8"));
+          const lines = ["## Glow Data · "+report.utc,"", "| Страница | HTTP | мс | Попытки | Итог |","|---|---:|---:|---:|---|"];
+          for (const {path,checks} of report.result) {
+            const {status,ms,issue}=checks.at(-1);
+            lines.push(["",path,status||"—",ms,checks.length,issue||"OK",""].join("|"));
+            if (issue) console.log("::error title=Glow Data::"+path+" · "+issue+" · HTTP "+status);
+            else if (checks.length>1) console.log("::warning title=Glow Data::"+path+" · восстановилось после повтора");
+          }
+          console.log(JSON.stringify(report));
+          appendFileSync(process.env.GITHUB_STEP_SUMMARY,lines.join("\n")+"\n");
+          if (!report.ok || (process.env.DEEP==="true" && !report.result.some(r=>r.path==="/api/health"))) process.exitCode=1;
+          NODE
+          exit "$result"

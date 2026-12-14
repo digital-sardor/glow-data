@@ -1,0 +1,224 @@
+// Зашифрованная копия только локального стенда. Не принимает адресов базы и хранилища.
+import { randomBytes,randomUUID,createCipheriv,createDecipheriv,createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
+import { readFile,writeFile,mkdir,rename,readdir,appendFile,rm,statfs } from "node:fs/promises";
+import { parseEnv } from "node:util";
+import { fileURLToPath } from "node:url";
+import { join } from "node:path";
+import assert from "node:assert/strict";
+import { maintenance } from "./admin-local.mjs";
+import { localStorage } from "./local-s3.mjs";
+import { GetObjectCommand,PutObjectCommand,DeleteObjectCommand } from "@aws-sdk/client-s3";
+
+const root=fileURLToPath(new URL("../../",import.meta.url));
+const base=join(root,"infra/.data/backups");
+const envFile=join(root,"infra/.env.local");
+const requested=process.argv[2];
+const action=requested==="due"?"create":requested;
+const isolate = process.argv.includes("--isolate-dangling");
+assert.ok(["create","verify","status"].includes(action));
+assert.equal(process.env.DEMO_TARGET??"local","local");
+assert.equal(process.env.PHOTO_ENDPOINT,"http://127.0.0.1:54332");
+const {storage,bucket}=localStorage();
+const docker=(tool,args,input)=>execFileSync("docker",["compose","--env-file","infra/.env.local","-f","infra/compose.yaml","exec","-T","db",tool,"-U","postgres",...args],
+  {cwd:root,input,maxBuffer:256*1024*1024,stdio:["pipe","pipe","pipe"]});
+const hash=bytes=>createHash("sha256").update(bytes).digest("hex");
+const pattern=/^\d{13}-[0-9a-f-]{36}$/;
+const objectName=i=>"part-"+String(i).padStart(7,"0");
+let phase="prepare";
+let locked=false;
+let key;
+async function loadKey(existing){
+  const env=parseEnv(await readFile(envFile,"utf8"));
+  let k=env.GLOW_LOCAL_BACKUP_KEY;
+  if(k===undefined && !existing && action==="create"){
+    k=randomBytes(32).toString("hex");
+    await appendFile(envFile,"\nGLOW_LOCAL_BACKUP_KEY="+k+"\n");
+  }
+  if(!/^[0-9a-f]{64}$/.test(k??""))throw Error("Key unavailable");
+  key=Buffer.from(k,"hex");
+}
+async function seal(folder,id,part,bytes){
+  const nonce=randomBytes(12);
+  const cipher=createCipheriv("aes-256-gcm",key,nonce);
+  cipher.setAAD(Buffer.from(id+"/"+part));
+  const encrypted=Buffer.concat([cipher.update(bytes),cipher.final()]);
+  await writeFile(join(folder,part),Buffer.concat([nonce,cipher.getAuthTag(),encrypted]),{mode:0o600,flag:"wx"});
+}
+async function unseal(folder,id,part){
+  const bytes=await readFile(join(folder,part));
+  const decipher=createDecipheriv("aes-256-gcm",key,bytes.subarray(0,12));
+  decipher.setAuthTag(bytes.subarray(12,28));
+  decipher.setAAD(Buffer.from(id+"/"+part));
+  return Buffer.concat([decipher.update(bytes.subarray(28)),decipher.final()]);
+}
+
+async function rows(sql){
+  const [counts]=await sql`select (select count(*) from glow.cabinets) cabinets,
+    (select count(*) from glow.clients) clients,(select count(*) from glow.visits) visits,
+    (select count(*) from glow.payments) payments,(select count(*) from glow.charges) charges,
+    (select count(*) from glow.batches) batches,(select count(*) from glow.stock_movements) movements,
+    (select coalesce(sum(amount_sum),0) from glow.charges) revenue,
+    (select coalesce(sum(case kind when 'receipt' then amount_sum else -amount_sum end),0) from glow.payments) cash,
+    (select coalesce(sum(quantity_delta),0) from glow.stock_movements) delta`;
+  const objects=await sql`select object_key as key,byte_size::text bytes,'original' kind from glow.photos where uploaded_at is not null
+    union all select thumbnail_key,null,'thumb' from glow.photos where uploaded_at is not null and thumbnail_prepared_at is not null
+    order by key`;
+  return {counts:{...counts},objects:objects.map(x=>({...x}))};
+}
+async function each(items,worker){
+  let next=0;
+  const results=await Promise.allSettled(Array.from({length:6},async()=>{
+    for(let i=next++;i<items.length;i=next++)await worker(items[i],i);
+  }));
+  for(const r of results)if(r.status==="rejected")throw r.reason;
+}
+async function read(Key){
+  const response=await storage.send(new GetObjectCommand({Bucket:bucket,Key}));
+  return Buffer.from(await response.Body.transformToByteArray());
+}
+async function create(id){
+  const tmp=join(base,".pending-"+id);
+  await mkdir(tmp,{mode:0o700});
+  const source=maintenance();
+  try{
+    phase="snapshot";
+    const meta=await source.begin("isolation level repeatable read read only",async sql=>{
+      const [{token}]=await sql`select pg_export_snapshot() token`;
+      const state=await rows(sql);
+      const dump=docker("pg_dump",["-Fc","--snapshot="+token,"-d","glow"]);
+      await seal(tmp,id,"database",dump);
+      return {...state,databaseHash:hash(dump),format:1};
+    });
+    phase="archive objects";
+    await each(meta.objects,async(item,i)=>{
+      const bytes=await read(item.key);
+      if(item.bytes!==null)assert.equal(bytes.length,Number(item.bytes));
+      item.sha=hash(bytes);
+      await seal(tmp,id,objectName(i),bytes);
+    });
+    await seal(tmp,id,"manifest",Buffer.from(JSON.stringify(meta)));
+    await rename(tmp,join(base,id));
+  }catch(e){await rm(tmp,{recursive:true,force:true});throw e}
+  finally{await source.end()}
+}
+async function verify(id){
+  phase="authenticate";
+  const folder=join(base,id);
+  const meta=JSON.parse((await unseal(folder,id,"manifest")).toString());
+  assert.equal(meta.format,1);
+  const dump=await unseal(folder,id,"database");
+  assert.equal(hash(dump),meta.databaseHash);
+  const db=maintenance();
+  const name="drill_"+randomUUID().replaceAll("-","");
+  let created=false;
+  try{
+    phase="restore database";
+    await db.unsafe("create database "+name+" template template0");
+    created=true;
+    const restore=(...sections)=>docker("pg_restore",["-d",name,"--exit-on-error","--single-transaction",...sections],dump);
+    if(isolate)restore("--section=pre-data","--section=data");
+    else restore();
+    const restored=maintenance(name);
+    let isolated=0;
+    try{
+      if(isolate){
+        // Only the disposable restore database, before installing constraints.
+        assert.match(name,/^drill_[0-9a-f]{32}$/);
+        await restored.begin(async sql=>{
+          await sql`create schema recovery`;
+          for(const table of ["flags","cabinet_notes"]){
+            const live=sql("admin."+table);
+            const copy=sql("recovery."+table);
+            await sql`create table ${copy} as select * from ${live} with no data`;
+            const saved=await sql`with dangling as (
+              delete from ${live} c where c.cabinet_id is not null and
+                not exists(select from glow.cabinets b where b.id=c.cabinet_id) returning *
+              ) insert into ${copy} select * from dangling`;
+            isolated+=saved.count;
+          }
+        });
+        restore("--section=post-data");
+      }
+      const state=await rows(restored);
+      assert.deepEqual(state.counts,meta.counts);
+      assert.deepEqual(state.objects,meta.objects.map(({sha,...o})=>o));
+      await restored.begin(async sql=>{
+        await sql`set local role glow_app`;
+        const [r]=await sql`select count(*)::int n from glow.clients`;
+        assert.equal(r.n,0);
+      });
+    }finally{await restored.end()}
+    phase="restore objects";
+    await each(meta.objects,async(item,i)=>{
+      const bytes=await unseal(folder,id,objectName(i));
+      assert.equal(hash(bytes),item.sha);
+      const Key="drill/"+name+"/"+item.key;
+      try{
+        await storage.send(new PutObjectCommand({Bucket:bucket,Key,Body:bytes}));
+        assert.equal(hash(await read(Key)),item.sha);
+      }finally{await storage.send(new DeleteObjectCommand({Bucket:bucket,Key}))}
+    });
+    await seal(folder,id,(isolated?"rehearsed-":"verified-")+randomUUID(),Buffer.from(JSON.stringify({at:new Date().toISOString(),isolated})));
+    console.log(JSON.stringify({id,verified:!isolated,isolated,clients:meta.counts.clients,visits:meta.counts.visits,
+       originals:meta.objects.filter(o=>o.kind==="original").length,thumbnails:meta.objects.filter(o=>o.kind==="thumb").length}));
+  }finally{
+    try{if(created)await db.unsafe("drop database "+name)}finally{await db.end()}
+  }
+}
+async function run(){
+  await mkdir(base,{recursive:true,mode:0o700});
+  if(action==="create"){
+    await mkdir(join(base,".creating"),{mode:0o700});
+    locked=true;
+  }
+  const archives=(await readdir(base)).filter(n=>pattern.test(n)).sort();
+  if(requested==="due"){
+    const latest=archives.at(-1);
+    if(latest && Date.now()-Number(latest.slice(0,13))<86400000){
+      await loadKey(true);
+      const folder=join(base,latest);
+      await unseal(folder,latest,"manifest");
+      const proof=(await readdir(folder)).find(n=>/^verified-[0-9a-f-]{36}$/.test(n));
+      if(!proof || JSON.parse((await unseal(folder,latest,proof)).toString()).isolated!==0)
+        throw Error("Latest backup needs review");
+      console.log("Current archive verified, no additional copy required");
+      return;
+    }
+    const free=await statfs(base);
+    if(archives.length>=30 || free.bavail*free.bsize<5*1024**3){
+      phase="capacity: review local storage";
+      throw Error("Capacity");
+    }
+    const active=execFileSync("docker",[...compose.slice(0,5),"ps","--services","--status","running"],
+      {cwd:root,encoding:"utf8",stdio:["ignore","pipe","pipe"]}).trim().split("\n");
+    if(!active.includes("db") || !active.includes("storage")){
+      console.log("Local services stopped, backup deferred");
+      return;
+    }
+  }
+  const id=action==="create"?Date.now()+"-"+randomUUID():process.argv.slice(3).find(x=>!x.startsWith("--"))??archives.at(-1);
+  if(!pattern.test(id??""))throw Error("Archive unavailable");
+  await loadKey(archives.length>0);
+  if(action==="create")await create(id);
+  if(action==="status"){
+    const folder=join(base,id);
+    await unseal(folder,id,"manifest");
+    const marks=(await readdir(folder)).filter(n=>/^(verified|rehearsed)-[0-9a-f-]{36}$/.test(n));
+    const last=(await Promise.all(marks.map(async n=>JSON.parse((await unseal(folder,id,n)).toString())))).sort((a,b)=>a.at.localeCompare(b.at)).at(-1);
+    const ageHours=Math.floor((Date.now()-Number(id.slice(0,13)))/3600000);
+    console.log(JSON.stringify({id,archives:archives.length,last:last??null,ageHours}));
+    if(!last||last.isolated||ageHours>=24)process.exitCode=1;
+  }else await verify(id);
+}
+try{ await run() }catch(e){
+  if(e.stderr) {
+    const reason=e.stderr.toString().split("\n").find(line=>line.includes("ERROR:"));
+    if(reason)console.error(reason.split("ERROR:").pop().replace(/'[^']*'/g,"…").slice(0,110));
+  }
+  console.error("FAIL",phase,e.name,String(e.code??"").slice(0,24));
+  process.exitCode=1;
+}finally{
+  storage.destroy();
+  if(locked)await rm(join(base,".creating"),{recursive:true});
+}

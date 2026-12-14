@@ -62,8 +62,8 @@ const replaceCabinet = existing ? `
       join pg_attribute a on a.attrelid = t.oid and a.attname = 'cabinet_id' and not a.attisdropped
       where n.nspname = 'glow' and t.relkind in ('r','p') and not t.relispartition
     \\gexec
-    delete from glow.cabinets where id = ${q(existing)};
     set local session_replication_role = origin;
+    delete from glow.cabinets where id = ${q(existing)};
 ` : "";
 
 // Идентификаторы: каждой записи из файла — свой uuid.

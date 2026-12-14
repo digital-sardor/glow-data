@@ -1,0 +1,122 @@
+{
+  "cloud_run": 49273200008,
+  "run_sha": "f8fdce7e593122e783baab6a5722a37345be1df2",
+  "hosted_test": {
+    "cabinet_count": 20,
+    "requests": 60,
+    "failed": 0,
+    "median_ms": 180,
+    "p95_ms": 297,
+    "max_ms": 318,
+    "restore": {
+      "clients": 35,
+      "visits": 412,
+      "payments": 420,
+      "charges": 412,
+      "photos": 1,
+      "check_ms": 1190
+    }
+  },
+  "public": [
+    {
+      "utc": "2026-12-14T11:15:44.618Z",
+      "ok": true,
+      "result": [
+        {
+          "path": "/",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 3794,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/login",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 483,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/admin/login",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 516,
+              "issue": null
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "utc": "2026-12-14T11:26:16.460Z",
+      "ok": true,
+      "result": [
+        {
+          "path": "/",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 3734,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/login",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 483,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/admin/login",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 480,
+              "issue": null
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "local_restore": {
+    "verified": true,
+    "isolated": 0,
+    "clients": "474",
+    "visits": "4255",
+    "originals": 1603,
+    "thumbnails": 1064
+  },
+  "local_availability": [
+    200,
+    503,
+    200
+  ],
+  "local_suites": [
+    "continuity 0",
+    "isolation 0",
+    "directory-pages 0",
+    "operations 0",
+    "restore-demo 0",
+    "restore 0",
+    "parallel 0"
+  ],
+  "cloud_orphans": {
+    "orphan_flags": 0,
+    "orphan_notes": 0,
+    "orphan_payments": 0,
+    "orphan_photo_refs": 0
+  }
+}

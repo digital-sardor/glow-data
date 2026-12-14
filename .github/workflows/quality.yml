@@ -73,6 +73,7 @@ jobs:
             TEST_BROWSER=webkit npm run test:workday
           else
             npm run test:quality
+            npm run test:continuity
             npm run test:restore
             npm run test:restore-demo
             npm run test:operations
