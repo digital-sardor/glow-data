@@ -2,7 +2,7 @@
 
 SaaS для косметологов: клиенты, фото до и после, план процедур, закрытие приёма, препараты и простые финансы. Сейчас идёт первая версия на вымышленных данных.
 
-[Тестовый кабинет](https://glow-data-test.vercel.app/) · [Вход владельца](https://glow-data-test.vercel.app/admin/login) · [Облачный выпуск](ops/CLOUD-2026-12-14.md)
+[Тестовый кабинет](https://glow-data-test.vercel.app/) · [Вход владельца](https://glow-data-test.vercel.app/admin/login) · [Доступность](https://github.com/digital-sardor/glow-data/actions/workflows/availability.yml) · [Текущий выпуск](ops/continuity-2026-12-14/README.md)
 
 ## Карта папки
 
@@ -166,7 +166,7 @@ npm run test:admin:journey
 | Команда | Назначение |
 |---|---|
 | `npm run monitor:live` | Проверить три публичных страницы без входа |
-| `npm run monitor:live -- --deep` | После публикации дополнительно проверить `/api/health` |
+| `npm run monitor:live -- --deep` | Дополнительно проверить базу и доступность хранилища через `/api/health` |
 | `npm run test:continuity` | Проверить отказ, восстановление и уборку тестовых кабинетов |
 | `npm run backup:local` | Создать зашифрованный архив и развернуть для проверки в пустой временной БД |
 | `npm run backup:verify` | Повторить восстановление со сверкой всех файлов. Допустим аргумент с идентификатором архива |

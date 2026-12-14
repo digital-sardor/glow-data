@@ -1,0 +1,215 @@
+{
+  "source": "11d5248f46d9280805031e56cdaa3a4a0a384054",
+  "deployment": "dpl_4F7DX1juJ1AxFgJ8gyLViESQnyKt",
+  "local_passed": {
+    "monrun": [
+      "continuity",
+      "isolation",
+      "operations"
+    ],
+    "monrestore": [
+      "restore-demo",
+      "restore",
+      "runtime"
+    ],
+    "monguard": [
+      "parallel",
+      "acceptance",
+      "recovery"
+    ]
+  },
+  "github": {
+    "49276904746": {
+      "utc": "2026-12-14T11:34:49.351Z",
+      "ok": true,
+      "result": [
+        {
+          "path": "/",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 361,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/login",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 217,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/admin/login",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 228,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/api/health",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 210,
+              "issue": null
+            }
+          ]
+        }
+      ]
+    },
+    "49277051064": {
+      "utc": "2026-12-14T11:35:43.066Z",
+      "ok": true,
+      "result": [
+        {
+          "path": "/",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 711,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/login",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 186,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/admin/login",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 223,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/api/health",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 220,
+              "issue": null
+            }
+          ]
+        }
+      ]
+    },
+    "49277254567": {
+      "utc": "2026-12-14T11:36:55.643Z",
+      "ok": true,
+      "result": [
+        {
+          "path": "/",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 583,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/login",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 333,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/admin/login",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 347,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/api/health",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 440,
+              "issue": null
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "browsers": {
+    "chrome": [
+      "OK / h1",
+      "OK /admin/login h1",
+      "OK /login h1",
+      "OK /cabinet .schedule-month .ml-link",
+      "OK /cabinet .wk",
+      "OK /cabinet/clients .cl-table",
+      "OK /cabinet/clients .cl-row",
+      "selection, alignment, cancel and filtered total OK 5",
+      "OK /cabinet/stock .st-bands",
+      "OK /cabinet/finances .kpi-block",
+      "OK /cabinet/analytics .an-answers",
+      "charts and table OK",
+      "OK /cabinet/settings h1",
+      "runtime 204",
+      "PASS"
+    ],
+    "laptop": [
+      "OK / h1",
+      "OK /admin/login h1",
+      "OK /login h1",
+      "OK /cabinet .schedule-month .ml-link",
+      "OK /cabinet .wk",
+      "OK /cabinet/clients .cl-table",
+      "OK /cabinet/clients .cl-row",
+      "selection, alignment, cancel and filtered total OK 5",
+      "directory SQL parity 35",
+      "OK /cabinet/stock .st-bands",
+      "OK /cabinet/finances .kpi-block",
+      "OK /cabinet/analytics .an-answers",
+      "charts and table OK",
+      "OK /cabinet/settings h1",
+      "runtime 204",
+      "PASS"
+    ],
+    "webkit": [
+      "OK / h1",
+      "OK /admin/login h1",
+      "OK /login h1",
+      "OK /cabinet .schedule-month .ml-link",
+      "OK /cabinet .wk",
+      "OK /cabinet/clients .cl-ledger-row",
+      "OK /cabinet/clients .cl-row",
+      "selection, alignment, cancel and filtered total OK 5",
+      "OK /cabinet/stock .st-bands",
+      "OK /cabinet/finances .kpi-block",
+      "OK /cabinet/analytics .an-answers",
+      "charts and table OK",
+      "OK /cabinet/settings h1",
+      "runtime 204",
+      "PASS"
+    ]
+  }
+}
