@@ -1,0 +1,326 @@
+/* ============ Glow Data · токены ============
+   Три слоя: шкалы (не зависят от темы) → смысловые цвета темы → компоненты.
+   Компоненты читают только смысловые имена. Светлая тема открывается первой (D-013). */
+
+:root {
+  /* шрифт */
+  --font: Onest, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --t-hero: clamp(3.25rem, 9.2vw, 8.5rem);
+  --t-display: clamp(2rem, 4.2vw, 3.25rem);
+  --t-h1: clamp(1.625rem, 2.6vw, 2.125rem);
+  --t-h2: 1.375rem;
+  --t-h3: 1.0625rem;
+  --t-body: 0.9375rem;
+  --t-sm: 0.8125rem;
+  --t-xs: 0.75rem;
+  --t-micro: 0.6875rem; /* 11 px — только прописные подписи с разрядкой 0,06em */
+  --t-num-xl: clamp(2.25rem, 5vw, 3.25rem);
+  --t-num-lg: 1.75rem;
+  --t-num-md: 1.25rem;
+
+  /* межстрочные */
+  --lh-tight: 1.1;   /* числа, заголовки от 22 px */
+  --lh-snug: 1.3;    /* заголовки 15–20 px, строки списков */
+  --lh-ui: 1.4;      /* подписи 12–13 px */
+  --lh-body: 1.55;   /* текст */
+
+  /* шаг 4 px */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px;
+  --s-8: 32px; --s-10: 40px; --s-12: 48px; --s-16: 64px; --s-20: 80px; --s-24: 96px;
+
+  /* смысловые отступы (издание 7) */
+  --pad-screen: 16px;  /* поле экрана на телефоне; 28 px от 700, 32 px от 1200 */
+  --pad-card: 16px;    /* внутри карточки на телефоне; 20 px на ноутбуке */
+  --gap-section: 24px; /* между блоками экрана */
+  --gap-card: 12px;    /* между карточками */
+  --gap-stack: 8px;    /* между строками одной группы */
+  --gap-label: 6px;    /* подпись → поле, поле → подсказка */
+
+  /* радиусы: метка → элемент управления → карточка → лист */
+  --r-xs: 6px; --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 22px; --r-pill: 999px;
+
+  /* размеры касания и управления */
+  --h-sm: 32px; --h-md: 40px; --h-lg: 48px; --h-touch: 44px;
+  --h-xs: 28px; --h-row: 56px; --h-header: 56px; --h-tabbar: 56px;
+  --h-row-table: 48px; --h-row-roomy: 56px; --h-row-dense: 38px;
+  --w-side: 220px; --w-side-collapsed: 64px; --w-dialog: 400px; --w-menu: 260px; --w-toast: 420px; --w-tip: 280px; --w-sheet-max: 560px; --w-content-max: 1320px;
+
+  /* пиктограммы и кольца */
+  --i-xs: 14px; --i-sm: 16px; --i-md: 18px; --i-lg: 20px; --i-xl: 24px; --i-stroke: 1.75;
+  --ring-focus: 2px; --ring-offset: 2px; --ring-field: 3px;
+  --o-disabled: 0.45; --o-muted: 0.55;
+
+  /* графики */
+  --chart-h: 280px; --chart-h-phone: 230px; --bar-max: 34px; --bar-radius: 4px; --bar-gap: 2px;
+  --line-w: 2.25px; --line-w-prev: 1.5px; --dot-r: 4.5px; --axis-size: 11px;
+
+  /* движение */
+  --d-press: 120ms;   /* отклик на нажатие */
+  --d-fast: 160ms;    /* наведение, смена цвета */
+  --d-base: 240ms;    /* вкладки, раскрытие, подсказки */
+  --d-sheet: 360ms;   /* листы и шторки */
+  --d-draw: 520ms;    /* отрисовка графика */
+  --d-count: 900ms;   /* счёт числа */
+  --e-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --e-inout: cubic-bezier(0.65, 0, 0.35, 1);
+  --e-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --stagger: 45ms;
+
+  /* слои */
+  --z-base: 0; --z-sticky: 10; --z-header: 20; --z-dock: 25; --z-rail: 30; --z-tabbar: 30; --z-dropdown: 35; --z-scrim: 39; --z-sheet: 40; --z-dialog: 50; --z-pop: 55; --z-tip: 60; --z-toast: 70;
+}
+
+/* Чистовик (издание 09, ночь 10.12.2026): шкалы насыщенности и интервалов, нажатие, тень вверх. */
+:root {
+  --fw-text: 500; --fw-label: 600; --fw-title: 650; --fw-strong: 700;
+  --tr-display: -0.035em; --tr-title: -0.02em; --tr-text: -0.006em; --tr-caps: 0.06em;
+  --t-ui: 0.875rem; --press: 0.97; --press-sm: 0.96; --d-exit: 160ms;
+  --r-btn-sm: 10px; --card-shadow: none;
+}
+
+
+:root{--display:"Cormorant Garamond",Georgia,serif;--shadow-up:0 -6px 14px rgb(45 18 34 / .045)}
+:root, [data-theme="light"] {
+  color-scheme: light;
+  --bg: #FAF6F1;
+  --surface: #FFFCF8;
+  --surface-2: #F4ECE6;
+  --surface-3: #EDE2DC;
+  --raised: #FFFDFB;
+  --line: #E3D6CF;
+  --line-soft: #EFE6DE;
+  --line-strong: #CFB9B6;
+  --field-line: #927976;
+  --ink: #301D22;
+  --ink-2: #5F4A4C;
+  --ink-3: #705859;
+  --ink-4: #745E60;
+  --accent: #77162F;
+  --accent-hover: #68132C;
+  --accent-press: #510B21;
+  --accent-ink: #791931;
+  --accent-soft: #F5E3E3;
+  --accent-soft-2: #EECBCD;
+  --on-accent: #FFF8F0;
+  --focus: #902346;
+  --good: #235E4C;
+  --good-soft: #E5F2EC;
+  --good-line: #BFDFD0;
+  --warn: #795011;
+  --warn-soft: #FAF0DB;
+  --warn-line: #EBD5A8;
+  --bad: #9F2A12;
+  --bad-soft: #FFE9DF;
+  --bad-line: #E4B2A2;
+  --today: #A44B61;
+  --s1: #AD4C5C;
+  --s2: #90672C;
+  --s3: #0D7E8E;
+  --s4: #616BA6;
+  --s5: #4E7E4C;
+  --s6: #9E5C49;
+  --s-other: #806B76;
+  --seq-1: #FDE4E7;
+  --seq-2: #EFC0C6;
+  --seq-3: #D59DA4;
+  --seq-4: #B87781;
+  --seq-5: #944D59;
+  --seq-6: #6A1D30;
+  --wash-hover: rgba(66, 26, 32, 0.045);
+  --wash-press: rgba(66, 26, 32, 0.085);
+  --scrim: rgba(66, 26, 32, 0.38);
+  --grid: rgba(66, 26, 32, 0.07);
+  --shadow-1: 0 1px 2px rgba(66, 26, 32, 0.05);
+  --shadow-2: 0 1px 2px rgba(66, 26, 32, 0.05), 0 10px 28px -6px rgba(66, 26, 32, 0.10);
+  --shadow-3: 0 2px 6px rgba(66, 26, 32, 0.06), 0 28px 64px -12px rgba(66, 26, 32, 0.22);
+  --edge-hi: inset 0 0 0 0 transparent;
+  --tip-bg: #321921;
+  --tip-ink: #FFF4EB;
+  --tip-ink-2: #E4CCC9;
+  --tip-line: #55333A;
+  --cover-base: #F9EBE0;
+  --cover-title: #62132A;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #1B1216;
+  --surface: #281D21;
+  --surface-2: #32262A;
+  --surface-3: #413137;
+  --raised: #36282E;
+  --line: #49383F;
+  --line-soft: #3B2D33;
+  --line-strong: #6A5059;
+  --field-line: #B29699;
+  --ink: #FFF3E9;
+  --ink-2: #E0CCC8;
+  --ink-3: #CCB5B4;
+  --ink-4: #C7B0AF;
+  --accent: #FFBDC0;
+  --accent-hover: #F5AEB3;
+  --accent-press: #F59EA8;
+  --accent-ink: #FFB5BA;
+  --accent-soft: #4D2630;
+  --accent-soft-2: #753241;
+  --on-accent: #471123;
+  --focus: #FFCBCA;
+  --good: #9CDBC1;
+  --good-soft: #1B2B25;
+  --good-line: #2F4A3E;
+  --warn: #F2C98B;
+  --warn-soft: #30271A;
+  --warn-line: #54432A;
+  --bad: #FFAD91;
+  --bad-soft: #492423;
+  --bad-line: #96544A;
+  --today: #ECA2AC;
+  --s1: #EE8594;
+  --s2: #CCA166;
+  --s3: #5BB9CA;
+  --s4: #98A5E3;
+  --s5: #87B983;
+  --s6: #DC9580;
+  --s-other: #A79097;
+  --seq-1: #31181C;
+  --seq-2: #4E2A30;
+  --seq-3: #714148;
+  --seq-4: #995B65;
+  --seq-5: #CA7D89;
+  --seq-6: #FEABB7;
+  --wash-hover: rgba(255, 223, 210, 0.055);
+  --wash-press: rgba(255, 223, 210, 0.095);
+  --scrim: rgba(0, 0, 0, 0.6);
+  --grid: rgba(255, 223, 210, 0.075);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-2: inset 0 1px 0 rgba(255, 223, 210, 0.05), 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 30px -8px rgba(0, 0, 0, 0.5);
+  --shadow-3: inset 0 1px 0 rgba(255, 223, 210, 0.06), 0 2px 6px rgba(0, 0, 0, 0.35), 0 30px 70px -14px rgba(0, 0, 0, 0.7);
+  --edge-hi: inset 0 1px 0 rgba(255, 223, 210, 0.05);
+  --tip-bg: #35252C;
+  --tip-ink: #FFF5ED;
+  --tip-ink-2: #EFD3CF;
+  --tip-line: #644B55;
+  --cover-base: #100309;
+  --cover-title: #FFF1E4;
+}
+:root[data-hue="burgundy"][data-theme="light"],:root[data-hue="burgundy"] [data-theme="light"] {
+  color-scheme: light;
+  --bg: #F9F6F8;
+  --surface: #FFFCFE;
+  --surface-2: #F1EBF0;
+  --surface-3: #EBE0E7;
+  --raised: #FFFDFE;
+  --line: #E3D8E0;
+  --line-soft: #EFE7EC;
+  --line-strong: #CABAC4;
+  --field-line: #8A7081;
+  --ink: #281923;
+  --ink-2: #594451;
+  --ink-3: #6B5663;
+  --ink-4: #745D6C;
+  --accent: #50152F;
+  --accent-hover: #411126;
+  --accent-press: #320C1E;
+  --accent-ink: #64183E;
+  --accent-soft: #F1E1EB;
+  --accent-soft-2: #E5CBDB;
+  --on-accent: #FFF6FB;
+  --focus: #751B4C;
+  --good: #235E4C;
+  --good-soft: #E5F2EC;
+  --good-line: #BFDFD0;
+  --warn: #795011;
+  --warn-soft: #FAF0DB;
+  --warn-line: #EBD5A8;
+  --bad: #9F2A12;
+  --bad-soft: #FFE9DF;
+  --bad-line: #E4B2A2;
+  --today: #8C4069;
+  --s1: #A44D7D;
+  --s2: #90672C;
+  --s3: #0D7E8E;
+  --s4: #616BA6;
+  --s5: #4E7E4C;
+  --s6: #9E5C49;
+  --s-other: #806B76;
+  --seq-1: #FEE2EF;
+  --seq-2: #EAC0D4;
+  --seq-3: #CF9DB6;
+  --seq-4: #B27895;
+  --seq-5: #8E4E70;
+  --seq-6: #641F47;
+  --wash-hover: rgba(52, 21, 44, 0.045);
+  --wash-press: rgba(52, 21, 44, 0.085);
+  --scrim: rgba(52, 21, 44, 0.38);
+  --grid: rgba(52, 21, 44, 0.07);
+  --shadow-1: 0 1px 2px rgba(52, 21, 44, 0.05);
+  --shadow-2: 0 1px 2px rgba(52, 21, 44, 0.05), 0 10px 28px -6px rgba(52, 21, 44, 0.10);
+  --shadow-3: 0 2px 6px rgba(52, 21, 44, 0.06), 0 28px 64px -12px rgba(52, 21, 44, 0.22);
+  --edge-hi: inset 0 0 0 0 transparent;
+  --tip-bg: #26121F;
+  --tip-ink: #FFF7FC;
+  --tip-ink-2: #ECD3E4;
+  --tip-line: #52324A;
+  --cover-base: #F8EAF1;
+  --cover-title: #4A102C;
+}
+:root[data-hue="burgundy"][data-theme="dark"],:root[data-hue="burgundy"] [data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #140E15;
+  --surface: #211921;
+  --surface-2: #2C212B;
+  --surface-3: #392C39;
+  --raised: #362734;
+  --line: #483544;
+  --line-soft: #392938;
+  --line-strong: #654A5D;
+  --field-line: #AD8FA7;
+  --ink: #F9EFF6;
+  --ink-2: #E1CDD9;
+  --ink-3: #C8B0BF;
+  --ink-4: #BFA6B6;
+  --accent: #E6ACCD;
+  --accent-hover: #DB9BC0;
+  --accent-press: #D88DB3;
+  --accent-ink: #EFBCD8;
+  --accent-soft: #442036;
+  --accent-soft-2: #6B3453;
+  --on-accent: #361026;
+  --focus: #F6C9E3;
+  --good: #9CDBC1;
+  --good-soft: #1B2B25;
+  --good-line: #2F4A3E;
+  --warn: #F2C98B;
+  --warn-soft: #30271A;
+  --warn-line: #54432A;
+  --bad: #FFAD91;
+  --bad-soft: #492423;
+  --bad-line: #96544A;
+  --today: #D3A4C1;
+  --s1: #E486B7;
+  --s2: #CCA166;
+  --s3: #5BB9CA;
+  --s4: #98A5E3;
+  --s5: #87B983;
+  --s6: #DC9580;
+  --s-other: #A79097;
+  --seq-1: #2E1824;
+  --seq-2: #4B2B3C;
+  --seq-3: #6D4158;
+  --seq-4: #935C79;
+  --seq-5: #C37EA1;
+  --seq-6: #FBA8D2;
+  --wash-hover: rgba(251, 222, 242, 0.055);
+  --wash-press: rgba(251, 222, 242, 0.095);
+  --scrim: rgba(0, 0, 0, 0.6);
+  --grid: rgba(251, 222, 242, 0.075);
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-2: inset 0 1px 0 rgba(251, 222, 242, 0.05), 0 1px 2px rgba(0, 0, 0, 0.3), 0 12px 30px -8px rgba(0, 0, 0, 0.5);
+  --shadow-3: inset 0 1px 0 rgba(251, 222, 242, 0.06), 0 2px 6px rgba(0, 0, 0, 0.35), 0 30px 70px -14px rgba(0, 0, 0, 0.7);
+  --edge-hi: inset 0 1px 0 rgba(251, 222, 242, 0.05);
+  --tip-bg: #30212D;
+  --tip-ink: #FFF4FB;
+  --tip-ink-2: #EAD2E3;
+  --tip-line: #594052;
+  --cover-base: #0B0009;
+  --cover-title: #FAE8F5;
+}

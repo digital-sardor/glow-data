@@ -1,0 +1,160 @@
+{
+  "date": "2026-12-14",
+  "site": "https://glow-data-test.vercel.app/",
+  "release": "dpl_5hyF8dwNh6KK5YVmAKzU78yX8fXD",
+  "previous": "dpl_CQCRSz1pS2VkUxhCrRUbCN4WwYWy",
+  "initialRelease": "dpl_69f9Sf8ELmpZER5K6uTktKAg8pMr",
+  "sha256": "e678605ea6330d3efdd011cefae551836f78059aa416dcf2dbe41a9d057fedaf",
+  "suites": {
+    "desktop": [
+      "acceptance",
+      "admin:rule-scope",
+      "analytics",
+      "booking-confirmation",
+      "client-table-start",
+      "clients",
+      "colors",
+      "domain",
+      "finance",
+      "first-interaction",
+      "identity",
+      "interaction",
+      "interface",
+      "isolation",
+      "mobile-december",
+      "money",
+      "money-format",
+      "n2:dayplan",
+      "n2:schedule",
+      "n2:stock2",
+      "period-edges",
+      "plan",
+      "recovery",
+      "schedule",
+      "stock",
+      "visit",
+      "workspace-review"
+    ],
+    "admin": [
+      "ac-browser",
+      "commerce",
+      "directory",
+      "integration",
+      "mob",
+      "operations",
+      "reports",
+      "week"
+    ],
+    "webkit": [
+      "admin:rule-scope",
+      "client-table-start",
+      "first-interaction",
+      "identity",
+      "interaction",
+      "interface",
+      "money",
+      "period-edges",
+      "recovery",
+      "workspace-review"
+    ],
+    "finalDesktop": [
+      "analytics",
+      "client-table-start",
+      "finance",
+      "identity",
+      "interface",
+      "isolation"
+    ],
+    "finalWebkit": [
+      "client-table-start",
+      "first-interaction",
+      "identity"
+    ]
+  },
+  "geometry": {
+    "pro": {
+      "states": 280,
+      "widths": [
+        360,
+        390,
+        768,
+        1440
+      ]
+    },
+    "basic": {
+      "states": 88,
+      "widths": [
+        375,
+        1366
+      ]
+    },
+    "admin": {
+      "states": 144,
+      "widths": [
+        360,
+        375,
+        390,
+        768,
+        1366,
+        1440
+      ]
+    },
+    "themes": [
+      "light",
+      "dark"
+    ],
+    "focusedReruns": [
+      {
+        "pro": 42,
+        "admin": 72,
+        "widths": [
+          390,
+          768,
+          1440
+        ]
+      },
+      {
+        "pro": 36,
+        "admin": 48,
+        "widths": [
+          390,
+          1440
+        ]
+      }
+    ],
+    "remainingLayoutFindings": 0
+  },
+  "localDemo": {
+    "appointments": 46,
+    "outsideHours": 9,
+    "batches": 48,
+    "batchesWithStock": 5,
+    "movements": 314
+  },
+  "adminMedianOfThreeWarmReadsMs": {
+    "overview": 80,
+    "cabinets": 36,
+    "cabinet": 60,
+    "sampleClients": 2000,
+    "sampleVisits": 24000
+  },
+  "testSite": {
+    "browsers": [
+      "Chrome 1440",
+      "WebKit 390"
+    ],
+    "demoLogin": true,
+    "ownerLogin": false,
+    "calendar": true,
+    "clients": true,
+    "stock": true,
+    "finances": true,
+    "analytics": true,
+    "profileAndLogout": true
+  },
+  "notes": [
+    "Состояния включают размеры, темы, раскрытые и обычные варианты. Повторные проверки не прибавлены к числу состояний.",
+    "Список наборов собран по нескольким сборкам. finalDesktop и finalWebkit относятся к последней.",
+    "Авторизованные проверки панели проводились локально. На сайте открывали страницу входа владельца."
+  ]
+}

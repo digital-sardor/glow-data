@@ -1,0 +1,163 @@
+{
+  "date": "2026-12-14",
+  "baseline": "dpl_5hyF8dwNh6KK5YVmAKzU78yX8fXD",
+  "sourceSHA256": "3d89f460316a85fb8c2575eade71ea76412ba0943ee3bb5f2ffc5683b649a331",
+  "geometries": {
+    "pro": [
+      352,
+      [
+        360,
+        390,
+        768,
+        1440
+      ]
+    ],
+    "basic": [
+      92,
+      [
+        375,
+        1366
+      ]
+    ],
+    "admin": [
+      144,
+      [
+        360,
+        375,
+        390,
+        768,
+        1366,
+        1440
+      ]
+    ]
+  },
+  "themes": [
+    "light",
+    "dark"
+  ],
+  "spacingTestWidths": [
+    360,
+    390,
+    768,
+    1024,
+    1440,
+    1720
+  ],
+  "suites": {
+    "chromium": [
+      "acceptance",
+      "analytics",
+      "clients",
+      "colors",
+      "finance",
+      "first-interaction",
+      "identity",
+      "interaction",
+      "interface",
+      "isolation",
+      "mobile-december",
+      "money",
+      "money-format",
+      "n2:dayplan",
+      "schedule",
+      "spacing",
+      "stock"
+    ],
+    "webkit": [
+      "first-interaction",
+      "interaction",
+      "interface",
+      "mobile-december",
+      "money-format",
+      "spacing"
+    ],
+    "admin": [
+      "ac-browser",
+      "commerce",
+      "directory",
+      "integration",
+      "mob",
+      "week"
+    ],
+    "earlierChromium": [
+      "clients",
+      "colors",
+      "first-interaction",
+      "interaction",
+      "interface",
+      "mobile-december",
+      "money-format",
+      "n2:schedule",
+      "period-edges",
+      "recovery",
+      "stock",
+      "workspace-review"
+    ]
+  },
+  "sample": {
+    "desktopFilterHeight": [
+      76,
+      34
+    ],
+    "mobileCounterWeight": [
+      700,
+      500
+    ],
+    "mobileBookingHeadingAndFieldLeft": [
+      [
+        20,
+        16
+      ],
+      [
+        16,
+        16
+      ]
+    ],
+    "desktopBookingHeadingAndFieldLeft": [
+      [
+        20,
+        16
+      ],
+      [
+        24,
+        24
+      ]
+    ],
+    "mobileAgendaRow": [
+      60,
+      69
+    ]
+  },
+  "limitations": [
+    "Локальная сборка. Снимки с вымышленными данными.",
+    "Ширины в пикселях, обе темы. Число состояний включает раскрытые разделы.",
+    "WebKit в эмуляции, физический iPhone и VoiceOver не проверены."
+  ],
+  "deployment": "dpl_C159NWRMVzk1sZa2ExtVs1R4mDV2",
+  "published": {
+    "chrome": {
+      "summaryGaps": [
+        7,
+        7,
+        7,
+        7,
+        7
+      ],
+      "bookingAligned": true,
+      "scheduleControlOffset": 0,
+      "demoLoginAndLogout": true
+    },
+    "webkit": {
+      "summaryGaps": [
+        7,
+        7,
+        7,
+        7,
+        7
+      ],
+      "bookingAligned": true,
+      "scheduleControlOffset": 0,
+      "demoLoginAndLogout": true
+    }
+  }
+}

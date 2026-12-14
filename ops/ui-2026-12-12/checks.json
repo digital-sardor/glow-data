@@ -1,0 +1,424 @@
+{
+  "date": "2026-12-12",
+  "project": "glow-data-test",
+  "sourceTree": "f54cc61c44dd6936ac7bc7204f6993107c6f03d1",
+  "deployment": "dpl_3Q9LYfht5LnAeoHtBT3Fw8jzhbpc",
+  "note": "Порядок прогонов соответствует последовательным доработкам. Для каждого сочетания экрана, состояния, браузера, тарифа, темы и ширины берётся последний результат. Это не единый прогон на одной сборке.",
+  "runs": [
+    {
+      "run": "second",
+      "browser": "chromium",
+      "widths": [
+        375,
+        390,
+        768,
+        1440
+      ],
+      "tiers": [
+        "pro"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "cases": 760,
+      "failed": 48,
+      "errors": 0
+    },
+    {
+      "run": "after",
+      "browser": "chromium",
+      "widths": [
+        375,
+        390,
+        768,
+        1440
+      ],
+      "tiers": [
+        "pro"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "cases": 272,
+      "failed": 8,
+      "errors": 0
+    },
+    {
+      "run": "ship",
+      "browser": "chromium",
+      "widths": [
+        375,
+        390,
+        768,
+        1440
+      ],
+      "tiers": [
+        "pro"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "cases": 184,
+      "failed": 8,
+      "errors": 0
+    },
+    {
+      "run": "rc",
+      "browser": "chromium",
+      "widths": [
+        375,
+        390,
+        768,
+        1440
+      ],
+      "tiers": [
+        "pro"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "cases": 152,
+      "failed": 0,
+      "errors": 0
+    },
+    {
+      "run": "ios",
+      "browser": "webkit",
+      "widths": [
+        440
+      ],
+      "tiers": [
+        "pro"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "cases": 44,
+      "failed": 0,
+      "errors": 0
+    },
+    {
+      "run": "basic",
+      "browser": "chromium",
+      "widths": [
+        390,
+        1440
+      ],
+      "tiers": [
+        "basic"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "cases": 60,
+      "failed": 0,
+      "errors": 0
+    }
+  ],
+  "latest": {
+    "total": 864,
+    "screens": 79,
+    "issues": 0
+  },
+  "suites": {
+    "testers": {
+      "passed": true,
+      "run": "ship"
+    },
+    "evening": {
+      "passed": true,
+      "run": "two"
+    },
+    "overlays": {
+      "passed": true,
+      "run": "one"
+    },
+    "money": {
+      "passed": true,
+      "run": "two"
+    },
+    "acceptance": {
+      "passed": true,
+      "run": "ship"
+    },
+    "csp": {
+      "passed": true,
+      "run": "ship"
+    },
+    "n2:core": {
+      "passed": true,
+      "run": "one"
+    },
+    "n2:services": {
+      "passed": true,
+      "run": "one"
+    },
+    "n2:stock2": {
+      "passed": true,
+      "run": "two-plus"
+    },
+    "n2:schedule": {
+      "passed": true,
+      "run": "two-plus"
+    },
+    "n2:retention": {
+      "passed": true,
+      "run": "two-plus"
+    },
+    "n2:profit": {
+      "passed": true,
+      "run": "two-plus"
+    },
+    "n2:dayplan": {
+      "passed": true,
+      "run": "ship"
+    },
+    "n2:demo": {
+      "passed": true,
+      "run": "one"
+    },
+    "n2:existing": {
+      "passed": true,
+      "run": "one"
+    },
+    "n2:medical": {
+      "passed": true,
+      "run": "one"
+    },
+    "n2:growth": {
+      "passed": true,
+      "run": "one"
+    },
+    "n2:break": {
+      "passed": true,
+      "run": "rc"
+    },
+    "admin:integration": {
+      "passed": true,
+      "run": "one"
+    },
+    "auth-limits": {
+      "passed": true,
+      "run": "two"
+    },
+    "domain": {
+      "passed": true,
+      "run": "rc"
+    },
+    "isolation": {
+      "passed": true,
+      "run": "rc"
+    },
+    "schedule": {
+      "passed": true,
+      "run": "two"
+    },
+    "visit": {
+      "passed": true,
+      "run": "final"
+    },
+    "plan": {
+      "passed": true,
+      "run": "two"
+    },
+    "finance": {
+      "passed": true,
+      "run": "rc"
+    },
+    "analytics": {
+      "passed": true,
+      "run": "ship"
+    },
+    "clients": {
+      "passed": true,
+      "run": "rc"
+    },
+    "mobile-december": {
+      "passed": true,
+      "run": "two"
+    },
+    "stock": {
+      "passed": true,
+      "run": "two"
+    },
+    "money-format": {
+      "passed": true,
+      "run": "final"
+    },
+    "edition12": {
+      "passed": true,
+      "run": "rc"
+    }
+  },
+  "live": {
+    "chrome": {
+      "passed": true,
+      "pages": [
+        {
+          "route": "/",
+          "status": 200,
+          "horizontalOverflow": 0,
+          "firstByteMs": 516,
+          "accent": "#77162f",
+          "onest": true,
+          "title": true
+        },
+        {
+          "route": "/admin/login",
+          "status": 200,
+          "horizontalOverflow": 0,
+          "firstByteMs": 150,
+          "accent": "#77162f",
+          "onest": true,
+          "title": true
+        },
+        {
+          "route": "/login",
+          "status": 200,
+          "horizontalOverflow": 0,
+          "firstByteMs": 146,
+          "accent": "#77162f",
+          "onest": true,
+          "title": true
+        },
+        {
+          "route": "/cabinet",
+          "status": 200,
+          "horizontalOverflow": 0,
+          "firstByteMs": 148,
+          "accent": "#77162f",
+          "onest": true,
+          "title": true
+        },
+        {
+          "route": "/cabinet/clients",
+          "status": 200,
+          "horizontalOverflow": 0,
+          "firstByteMs": 156,
+          "accent": "#77162f",
+          "onest": true,
+          "title": true
+        },
+        {
+          "route": "/cabinet/stock",
+          "status": 200,
+          "horizontalOverflow": 0,
+          "firstByteMs": 146,
+          "accent": "#77162f",
+          "onest": true,
+          "title": true
+        },
+        {
+          "route": "/cabinet/finances",
+          "status": 200,
+          "horizontalOverflow": 0,
+          "firstByteMs": 143,
+          "accent": "#77162f",
+          "onest": true,
+          "title": true
+        },
+        {
+          "route": "/cabinet/analytics",
+          "status": 200,
+          "horizontalOverflow": 0,
+          "firstByteMs": 149,
+          "accent": "#77162f",
+          "onest": true,
+          "title": true
+        },
+        {
+          "route": "/cabinet",
+          "status": 200,
+          "horizontalOverflow": 0,
+          "firstByteMs": 149,
+          "accent": "#77162f",
+          "onest": true,
+          "title": true
+        }
+      ]
+    },
+    "webkit": {
+      "passed": true,
+      "pages": [
+        {
+          "route": "/",
+          "status": 200,
+          "horizontalOverflow": 0,
+          "firstByteMs": 523,
+          "accent": "#77162f",
+          "onest": true,
+          "title": true
+        },
+        {
+          "route": "/admin/login",
+          "status": 200,
+          "horizontalOverflow": 0,
+          "firstByteMs": 149,
+          "accent": "#77162f",
+          "onest": true,
+          "title": true
+        },
+        {
+          "route": "/login",
+          "status": 200,
+          "horizontalOverflow": 0,
+          "firstByteMs": 152,
+          "accent": "#77162f",
+          "onest": true,
+          "title": true
+        },
+        {
+          "route": "/cabinet",
+          "status": 200,
+          "horizontalOverflow": 0,
+          "firstByteMs": 150,
+          "accent": "#77162f",
+          "onest": true,
+          "title": true
+        },
+        {
+          "route": "/cabinet/clients",
+          "status": 200,
+          "horizontalOverflow": 0,
+          "firstByteMs": 154,
+          "accent": "#77162f",
+          "onest": true,
+          "title": true
+        },
+        {
+          "route": "/cabinet/stock",
+          "status": 200,
+          "horizontalOverflow": 0,
+          "firstByteMs": 148,
+          "accent": "#77162f",
+          "onest": true,
+          "title": true
+        },
+        {
+          "route": "/cabinet/finances",
+          "status": 200,
+          "horizontalOverflow": 0,
+          "firstByteMs": 149,
+          "accent": "#77162f",
+          "onest": true,
+          "title": true
+        },
+        {
+          "route": "/cabinet/analytics",
+          "status": 200,
+          "horizontalOverflow": 0,
+          "firstByteMs": 165,
+          "accent": "#77162f",
+          "onest": true,
+          "title": true
+        }
+      ]
+    }
+  }
+}

@@ -1,0 +1,199 @@
+{
+  "website": "https://glow-data-test.vercel.app",
+  "date": "2026-12-12",
+  "tree": "8eb057e9e5e961fc563497d656565b75dd04e3f2",
+  "suites": {
+    "app": {
+      "local": "0"
+    },
+    "modules": {
+      "interface": "0",
+      "n2:dayplan": "0",
+      "n2:schedule": "0",
+      "n2:existing": "0",
+      "n2:profit": "0",
+      "n2:stock2": "0",
+      "n2:retention": "0",
+      "n2:growth": "0",
+      "n2:medical": "0",
+      "n2:services": "0",
+      "n2:core": "0",
+      "n2:demo": "0",
+      "n2:break": "0",
+      "csp": "0"
+    },
+    "panel": {
+      "week": "0",
+      "directory": "0",
+      "mob": "0",
+      "ac-browser": "0",
+      "commerce": "0",
+      "ac-otp-browser": "0",
+      "integration": "0",
+      "auth": "0",
+      "operations": "0",
+      "bridge": "0",
+      "totals": "0",
+      "reports": "0",
+      "concurrency": "0",
+      "ac-workflow": "0",
+      "ac-data": "0"
+    },
+    "release": {
+      "isolation": "0",
+      "interface": "0",
+      "interaction": "0",
+      "csp": "0"
+    },
+    "regressions": {
+      "isolation": "0",
+      "domain": "0",
+      "interaction": "0",
+      "money": "0",
+      "analytics": "0",
+      "n2:schedule": "0"
+    }
+  },
+  "runs": [
+    {
+      "run": "all2",
+      "browser": "chromium",
+      "widths": [
+        360,
+        390,
+        768,
+        1366
+      ],
+      "tiers": [
+        "pro"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "states": 760,
+      "warnings": [
+        "settings-schedule · «Понедельник» 43×56px, нужно от 44",
+        "today · «Открыть календарь» и «К сегодняшнему дню»: зазор 4px, нужно от 8"
+      ],
+      "loadingErrors": 0
+    },
+    {
+      "run": "basicQA",
+      "browser": "webkit",
+      "widths": [
+        390,
+        1440
+      ],
+      "tiers": [
+        "basic"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "states": 56,
+      "warnings": [
+        "today · «Открыть календарь» и «К сегодняшнему дню»: зазор 4px, нужно от 8"
+      ],
+      "loadingErrors": 0
+    },
+    {
+      "run": "wcheck",
+      "browser": "chromium",
+      "widths": [
+        360,
+        375,
+        390,
+        440,
+        768,
+        1440,
+        1720
+      ],
+      "tiers": [
+        "pro"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "states": 154,
+      "warnings": [],
+      "loadingErrors": 0
+    },
+    {
+      "run": "basicFinal",
+      "browser": "webkit",
+      "widths": [
+        390,
+        1440
+      ],
+      "tiers": [
+        "basic"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "states": 12,
+      "warnings": [],
+      "loadingErrors": 0
+    },
+    {
+      "run": "finishnew",
+      "browser": "chromium",
+      "widths": [
+        360,
+        375,
+        390,
+        768,
+        1024,
+        1366,
+        1440,
+        1720
+      ],
+      "tiers": [
+        "pro"
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "states": 64,
+      "warnings": [],
+      "loadingErrors": 0
+    }
+  ],
+  "final": {
+    "states": 916,
+    "issues": []
+  },
+  "chrome": {
+    "passed": true,
+    "views": [
+      "/",
+      "/admin/login",
+      "/login",
+      "/cabinet",
+      "/cabinet/clients",
+      "/cabinet/stock",
+      "/cabinet/finances",
+      "/cabinet/analytics",
+      "/cabinet"
+    ]
+  },
+  "webkit": {
+    "passed": true,
+    "views": [
+      "/",
+      "/admin/login",
+      "/login",
+      "/cabinet",
+      "/cabinet/clients",
+      "/cabinet/stock",
+      "/cabinet/finances",
+      "/cabinet/analytics"
+    ]
+  },
+  "details": "Для повторяющихся состояний берётся последний результат. Ширины и темы перечислены по прогонам. Отдельно проверены сценарии владельца в локальной панели."
+}

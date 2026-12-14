@@ -1,0 +1,51 @@
+/* Убираем повторное рисование при входе в область видимости и пересортировках. */
+.js main .rv,.js main .rv.in{opacity:1;transform:none;transition:none;animation:none}
+main .chart :is(.a-line,.arc,.a-fade,.a-bar,.a-draw),main .tbl tbody.anim tr.r,main .tbl2 tbody tr,main .kpi-host,main .kpi-grid,main .tbl-bulk,main .tbl td,main .tbl2 td,main .kd-bar i,main .kd-bar em,main .done-ico,main .done-ico .i,main .app .rank-bar i,main .tab-panel{animation:none!important;transition:none!important;transition-delay:0ms!important}
+main .chart :is(.a-line,.arc,.a-fade,.a-bar){opacity:1;stroke-dashoffset:0}
+main .chart .a-bar,main .chart .a-fade{transform:none}
+main .chart .col-hi{transition:opacity var(--d-release) ease}
+main .chart .col{transition:opacity var(--d-release) ease}
+main .tbl .x-in{transition:none!important}
+main .tag-live:before,.beacon i:after,.pp[data-pp-state=first] .pp-state i{animation-iteration-count:3!important}
+main .sk, main .sk-ring,.tbl[data-state=loading] tbody td:after{animation:none!important}
+main .refetch .rf-bar i{animation:none;left:0;transform:translateX(-105%)}
+main .refetch.busy .rf-bar i{animation:v-busy 700ms linear 1}
+@keyframes v-busy{to{transform:translateX(260%)}}
+main .sheet{transition:transform var(--d-panel) var(--e-sheet)}
+main .sheet-host.open .sheet{transition-duration:var(--d-sheet)}
+main .sheet-host .sheet.dragging{transition:none}
+main .sheet-scrim{transition:opacity var(--d-panel) var(--e-out)}
+:is(main,.v-modal) .seg::before{width:1px;transform-origin:0 center;transform:translateX(var(--x,3px)) scaleX(var(--slider-w,1));transition:transform var(--d-panel) var(--e-out)!important;border-radius:0;box-shadow:none}
+:is(main,.v-modal) .seg::before{content:none}
+:is(main,.v-modal) .seg button{transition:background-color var(--d-fast) ease,color var(--d-fast) ease}
+:is(main,.v-modal) .seg button[aria-pressed=true]{background:var(--surface);color:var(--accent-ink);box-shadow:var(--shadow-1)}
+main .tabs:after{width:1px;transform-origin:left center;transform:translate3d(var(--x,0),0,0) scaleX(var(--slider-w,1));transition:transform var(--d-panel) var(--e-out)}
+main :is(.switch .track:after,.radio .box:after){transition:transform var(--d-fast) var(--e-out)}
+main .switch:active input + .track:after{width:20px}main .switch:active input:checked+.track:after{transform:translateX(16px)}
+main .check .box .i{transition:none}.toasts .toast{transition:transform 400ms ease,opacity var(--d-panel) ease}.toasts .toast.leave{transition-duration:var(--d-exit)}
+main .fl-card.enter-done,.fl-pop{animation-duration:var(--d-panel);animation-timing-function:var(--e-out)}
+main .btn,main .icon-btn,main .chip,.v-modal .btn{transition:transform var(--d-release) var(--e-out),background-color var(--d-fast) ease,border-color var(--d-fast) ease}
+main .btn:active:not(:disabled),main .chip:active:not(:disabled),.v-modal .btn:active:not(:disabled){transform:scale(.97);transition-duration:var(--d-press)}
+main .icon-btn:active{transform:scale(.96);transition-duration:var(--d-press)}
+.v-demos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:14px;margin:14px 0 26px}
+.v-demos>button{display:grid;grid-template-rows:132px auto;align-content:start;text-align:left;overflow:hidden;background:var(--surface);border:var(--ui-line);border-radius:16px;position:relative}
+.v-demos .v-theater{background:var(--surface-2);display:grid;place-items:center;position:relative;overflow:hidden}
+.v-demos .v-theater>span{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--surface);border:1px solid var(--line-strong);border-radius:12px;padding:12px 18px;font-size:14px;font-weight:600}
+.v-theater>span.v-ac{background:var(--accent);color:var(--on-accent);border:0}
+.v-demos .v-theater .v-sheet{position:absolute;bottom:0;width:80%;height:80px;flex-direction:column;gap:10px;border-radius:18px 18px 0 0;border-bottom:0;box-shadow:var(--shadow-2)}
+.v-sheet i{height:4px;width:32px;background:var(--line-strong);border-radius:5px}
+.v-demos .v-theater .v-message{background:var(--tip-bg);color:var(--tip-ink);border:0}
+.v-theater .v-demo-switch{width:44px;height:26px;padding:2px!important;justify-content:flex-start!important;background:var(--field-line)!important;border:none!important}
+.v-demo-switch i{display:block;border-radius:50%;background:var(--surface);width:22px;height:22px}
+.v-demos button[aria-pressed=true] .v-demo-switch{background:var(--accent)!important}.v-demo-switch i{transition:transform var(--d-fast) var(--e-out)}.v-demos button[aria-pressed=true] .v-demo-switch i{transform:translateX(18px)}
+.v-demos .v-theater .v-segment{width:80%;justify-content:space-between}.v-segment i{position:absolute;bottom:39px;width:25%;height:3px;background:var(--accent);left:16%;transition:transform var(--d-panel) var(--e-out)}
+.v-demos button[aria-pressed=true] .v-segment i{transform:translateX(170%)}
+.v-demos .v-demo-copy{padding:16px 18px;display:grid;gap:4px}.v-demo-copy b{font-size:16px;font-weight:600}
+.v-demo-speed{position:relative;margin-bottom:18px}
+.v-slow .v-segment i,.v-slow .v-demo-switch i{transition-duration:800ms}
+html.via-keys *,html.via-keys *:before,html.via-keys *:after,html.no-tr *,html.no-tr *:before,html.no-tr *:after,html.v-pause *,html.v-pause *::before,html.v-pause *::after{transition:none!important;animation:none!important}
+@media(prefers-reduced-motion:reduce){html body main .seg button,html body main .seg::before,html body main *{transition:none!important;animation:none!important}}
+@media(hover:none),(pointer:coarse){main :hover:not(:active).x-link .i{transform:none}}
+
+#states .btn[aria-busy=true]::before,#states .input.is-loading::after,#states .spinner,#night-states .nt-spin{animation-play-state:paused!important}
+#states:hover .btn[aria-busy=true]::before,#states:hover .input.is-loading::after,#states:hover .spinner,#night-states:hover .nt-spin{animation-iteration-count:2!important;animation-play-state:running!important}

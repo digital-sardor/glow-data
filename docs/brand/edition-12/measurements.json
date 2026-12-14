@@ -1,0 +1,1640 @@
+{
+  "390": {
+    "sections": {
+      "fields": [
+        2911,
+        2656,
+        8.8
+      ],
+      "buttons": [
+        2181,
+        2003,
+        8.2
+      ],
+      "motion": [
+        2506,
+        2074,
+        17.2
+      ],
+      "tables": [
+        5210,
+        4867,
+        6.6
+      ],
+      "domain": [
+        2519,
+        2425,
+        3.7
+      ],
+      "icons": [
+        4256,
+        4021,
+        5.5
+      ],
+      "kpi": [
+        2711,
+        2342,
+        13.6
+      ],
+      "photos": [
+        3459,
+        3315,
+        4.2
+      ],
+      "period": [
+        6714,
+        6342,
+        5.5
+      ],
+      "reference": [
+        11294,
+        10642,
+        5.8
+      ],
+      "charts": [
+        7083,
+        5579,
+        21.2
+      ],
+      "charts-compare": [
+        4248,
+        3175,
+        25.3
+      ],
+      "charts-time": [
+        3202,
+        2581,
+        19.4
+      ],
+      "charts-stock": [
+        2647,
+        1992,
+        24.7
+      ],
+      "charts-progress": [
+        3555,
+        2602,
+        26.8
+      ],
+      "clients-area": [
+        11485,
+        10978,
+        4.4
+      ],
+      "stock-area": [
+        6681,
+        6330,
+        5.3
+      ],
+      "feedback": [
+        3663,
+        3320,
+        9.4
+      ],
+      "navigation": [
+        1768,
+        1515,
+        14.3
+      ],
+      "loading": [
+        2455,
+        2250,
+        8.4
+      ],
+      "states": [
+        3067,
+        2922,
+        4.7
+      ],
+      "profile": [
+        3462,
+        3084,
+        10.9
+      ],
+      "errors": [
+        4121,
+        3832,
+        7
+      ],
+      "overlays": [
+        1807,
+        1714,
+        5.1
+      ],
+      "layout-rules": [
+        2948,
+        2876,
+        2.4
+      ],
+      "screen-close": [
+        1373,
+        1369,
+        0.3
+      ],
+      "screen-client": [
+        1273,
+        1354,
+        -6.4
+      ],
+      "screen-visit": [
+        1348,
+        1427,
+        -5.9
+      ],
+      "screen-today": [
+        1373,
+        1369,
+        0.3
+      ],
+      "screen-finance": [
+        1273,
+        1354,
+        -6.4
+      ],
+      "practice": [
+        1296,
+        1332,
+        -2.8
+      ],
+      "course-ledger": [
+        2124,
+        1888,
+        11.1
+      ],
+      "payment": [
+        1338,
+        1175,
+        12.2
+      ],
+      "actions": [
+        1047,
+        989,
+        5.5
+      ],
+      "journal": [
+        1080,
+        1070,
+        0.9
+      ],
+      "stats": [
+        1159,
+        959,
+        17.3
+      ],
+      "typeSize": [
+        46,
+        42,
+        8.7
+      ]
+    },
+    "cards": [
+      [
+        602,
+        439,
+        27.1
+      ],
+      [
+        636,
+        498,
+        21.7
+      ],
+      [
+        739,
+        571,
+        22.7
+      ],
+      [
+        928,
+        798,
+        14
+      ],
+      [
+        714,
+        627,
+        12.2
+      ],
+      [
+        545,
+        523,
+        4
+      ],
+      [
+        611,
+        495,
+        19
+      ],
+      [
+        496,
+        331,
+        33.3
+      ],
+      [
+        472,
+        306,
+        35.2
+      ],
+      [
+        582,
+        442,
+        24.1
+      ],
+      [
+        595,
+        458,
+        23
+      ],
+      [
+        880,
+        637,
+        27.6
+      ],
+      [
+        846,
+        604,
+        28.6
+      ],
+      [
+        668,
+        487,
+        27.1
+      ],
+      [
+        580,
+        450,
+        22.4
+      ],
+      [
+        867,
+        526,
+        39.3
+      ],
+      [
+        567,
+        368,
+        35.1
+      ],
+      [
+        674,
+        553,
+        18
+      ],
+      [
+        758,
+        630,
+        16.9
+      ],
+      [
+        512,
+        418,
+        18.4
+      ],
+      [
+        637,
+        454,
+        28.7
+      ],
+      [
+        726,
+        659,
+        9.2
+      ],
+      [
+        663,
+        551,
+        16.9
+      ],
+      [
+        836,
+        666,
+        20.3
+      ],
+      [
+        874,
+        578,
+        33.9
+      ],
+      [
+        455,
+        433,
+        4.8
+      ],
+      [
+        436,
+        399,
+        8.5
+      ],
+      [
+        516,
+        460,
+        10.9
+      ],
+      [
+        436,
+        399,
+        8.5
+      ],
+      [
+        474,
+        433,
+        8.6
+      ],
+      [
+        497,
+        442,
+        11.1
+      ]
+    ],
+    "old": {
+      "boxes": {
+        "fields": 2911,
+        "buttons": 2181,
+        "motion": 2506,
+        "tables": 5210,
+        "domain": 2519,
+        "icons": 4256,
+        "kpi": 2711,
+        "photos": 3459,
+        "period": 6714,
+        "reference": 11294,
+        "charts": 7083,
+        "charts-compare": 4248,
+        "charts-time": 3202,
+        "charts-stock": 2647,
+        "charts-progress": 3555,
+        "clients-area": 11485,
+        "stock-area": 6681,
+        "feedback": 3663,
+        "navigation": 1768,
+        "loading": 2455,
+        "states": 3067,
+        "profile": 3462,
+        "errors": 4121,
+        "overlays": 1807,
+        "layout-rules": 2948,
+        "screen-close": 1373,
+        "screen-client": 1273,
+        "screen-visit": 1348,
+        "screen-today": 1373,
+        "screen-finance": 1273,
+        "practice": 1296,
+        "course-ledger": 2124,
+        "payment": 1338,
+        "actions": 1047,
+        "journal": 1080,
+        "stats": 1159,
+        "typeSize": 46
+      },
+      "plots": [
+        {
+          "id": 0,
+          "h": 602,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 1,
+          "h": 636,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 2,
+          "h": 739,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 3,
+          "h": 928,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 4,
+          "h": 714,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 5,
+          "h": 545,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 6,
+          "h": 611,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 7,
+          "h": 496,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 8,
+          "h": 472,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 9,
+          "h": 582,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 10,
+          "h": 595,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 11,
+          "h": 880,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 12,
+          "h": 846,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 13,
+          "h": 668,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 14,
+          "h": 580,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 15,
+          "h": 867,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 16,
+          "h": 567,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 17,
+          "h": 674,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 18,
+          "h": 758,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 19,
+          "h": 512,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 20,
+          "h": 637,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 21,
+          "h": 726,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 22,
+          "h": 663,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 23,
+          "h": 836,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 24,
+          "h": 874,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 25,
+          "h": 455,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 26,
+          "h": 436,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 27,
+          "h": 516,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 28,
+          "h": 436,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 29,
+          "h": 474,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 30,
+          "h": 497,
+          "has": true,
+          "touches": []
+        }
+      ],
+      "extra": {
+        "bodyFont": "15px",
+        "amountFont": "18px",
+        "touch": 48
+      }
+    },
+    "cur": {
+      "boxes": {
+        "fields": 2656,
+        "buttons": 2003,
+        "motion": 2074,
+        "tables": 4867,
+        "domain": 2425,
+        "icons": 4021,
+        "kpi": 2342,
+        "photos": 3315,
+        "period": 6342,
+        "reference": 10642,
+        "charts": 5579,
+        "charts-compare": 3175,
+        "charts-time": 2581,
+        "charts-stock": 1992,
+        "charts-progress": 2602,
+        "clients-area": 10978,
+        "stock-area": 6330,
+        "feedback": 3320,
+        "navigation": 1515,
+        "loading": 2250,
+        "states": 2922,
+        "profile": 3084,
+        "errors": 3832,
+        "overlays": 1714,
+        "layout-rules": 2876,
+        "screen-close": 1369,
+        "screen-client": 1354,
+        "screen-visit": 1427,
+        "screen-today": 1369,
+        "screen-finance": 1354,
+        "practice": 1332,
+        "course-ledger": 1888,
+        "payment": 1175,
+        "actions": 989,
+        "journal": 1070,
+        "stats": 959,
+        "typeSize": 42
+      },
+      "plots": [
+        {
+          "id": 0,
+          "h": 439,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 1,
+          "h": 498,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 2,
+          "h": 571,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 3,
+          "h": 798,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 4,
+          "h": 627,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 5,
+          "h": 523,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 6,
+          "h": 495,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 7,
+          "h": 331,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 8,
+          "h": 306,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 9,
+          "h": 442,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 10,
+          "h": 458,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 11,
+          "h": 637,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 12,
+          "h": 604,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 13,
+          "h": 487,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 14,
+          "h": 450,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 15,
+          "h": 526,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 16,
+          "h": 368,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 17,
+          "h": 553,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 18,
+          "h": 630,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 19,
+          "h": 418,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 20,
+          "h": 454,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 21,
+          "h": 659,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 22,
+          "h": 551,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 23,
+          "h": 666,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 24,
+          "h": 578,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 25,
+          "h": 433,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 26,
+          "h": 399,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 27,
+          "h": 460,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 28,
+          "h": 399,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 29,
+          "h": 433,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 30,
+          "h": 442,
+          "has": true,
+          "touches": []
+        }
+      ],
+      "extra": {
+        "bodyFont": "15px",
+        "amountFont": "18px",
+        "touch": 48
+      }
+    },
+    "total": [
+      20735,
+      15929,
+      23.2
+    ]
+  },
+  "1440": {
+    "sections": {
+      "fields": [
+        1698,
+        1411,
+        16.9
+      ],
+      "buttons": [
+        1268,
+        1010,
+        20.3
+      ],
+      "motion": [
+        1356,
+        1059,
+        21.9
+      ],
+      "tables": [
+        3620,
+        3148,
+        13
+      ],
+      "domain": [
+        1551,
+        1347,
+        13.2
+      ],
+      "icons": [
+        2210,
+        1954,
+        11.6
+      ],
+      "kpi": [
+        1425,
+        1151,
+        19.2
+      ],
+      "photos": [
+        1474,
+        1272,
+        13.7
+      ],
+      "period": [
+        3921,
+        3517,
+        10.3
+      ],
+      "reference": [
+        5702,
+        5294,
+        7.2
+      ],
+      "charts": [
+        4969,
+        3623,
+        27.1
+      ],
+      "charts-compare": [
+        2697,
+        2015,
+        25.3
+      ],
+      "charts-time": [
+        2306,
+        1807,
+        21.6
+      ],
+      "charts-stock": [
+        1667,
+        1230,
+        26.2
+      ],
+      "charts-progress": [
+        2736,
+        1801,
+        34.2
+      ],
+      "clients-area": [
+        6597,
+        5732,
+        13.1
+      ],
+      "stock-area": [
+        3692,
+        3280,
+        11.2
+      ],
+      "feedback": [
+        2374,
+        2005,
+        15.5
+      ],
+      "navigation": [
+        1441,
+        1143,
+        20.7
+      ],
+      "loading": [
+        1527,
+        1279,
+        16.2
+      ],
+      "states": [
+        2478,
+        2278,
+        8.1
+      ],
+      "profile": [
+        2573,
+        2182,
+        15.2
+      ],
+      "errors": [
+        2331,
+        2015,
+        13.6
+      ],
+      "overlays": [
+        1340,
+        1108,
+        17.3
+      ],
+      "layout-rules": [
+        1458,
+        1314,
+        9.9
+      ],
+      "screen-close": [
+        1453,
+        1320,
+        9.2
+      ],
+      "screen-client": [
+        1371,
+        1279,
+        6.7
+      ],
+      "screen-visit": [
+        1424,
+        1331,
+        6.5
+      ],
+      "screen-today": [
+        1453,
+        1320,
+        9.2
+      ],
+      "screen-finance": [
+        1371,
+        1242,
+        9.4
+      ],
+      "practice": [
+        1035,
+        926,
+        10.5
+      ],
+      "course-ledger": [
+        1660,
+        1307,
+        21.3
+      ],
+      "payment": [
+        667,
+        584,
+        12.4
+      ],
+      "actions": [
+        415,
+        387,
+        6.7
+      ],
+      "journal": [
+        964,
+        913,
+        5.3
+      ],
+      "stats": [
+        379,
+        316,
+        16.6
+      ],
+      "typeSize": [
+        46,
+        42,
+        8.7
+      ]
+    },
+    "cards": [
+      [
+        627,
+        447,
+        28.7
+      ],
+      [
+        741,
+        541,
+        27
+      ],
+      [
+        741,
+        541,
+        27
+      ],
+      [
+        620,
+        447,
+        27.9
+      ],
+      [
+        582,
+        503,
+        13.6
+      ],
+      [
+        582,
+        503,
+        13.6
+      ],
+      [
+        592,
+        470,
+        20.6
+      ],
+      [
+        510,
+        288,
+        43.5
+      ],
+      [
+        510,
+        288,
+        43.5
+      ],
+      [
+        578,
+        438,
+        24.2
+      ],
+      [
+        739,
+        619,
+        16.2
+      ],
+      [
+        739,
+        619,
+        16.2
+      ],
+      [
+        705,
+        504,
+        28.5
+      ],
+      [
+        599,
+        448,
+        25.2
+      ],
+      [
+        599,
+        448,
+        25.2
+      ],
+      [
+        623,
+        346,
+        44.5
+      ],
+      [
+        688,
+        533,
+        22.5
+      ],
+      [
+        688,
+        533,
+        22.5
+      ],
+      [
+        772,
+        478,
+        38.1
+      ],
+      [
+        482,
+        369,
+        23.4
+      ],
+      [
+        722,
+        662,
+        8.3
+      ],
+      [
+        722,
+        662,
+        8.3
+      ],
+      [
+        449,
+        333,
+        25.8
+      ],
+      [
+        850,
+        646,
+        24
+      ],
+      [
+        870,
+        646,
+        25.7
+      ],
+      [
+        458,
+        414,
+        9.6
+      ],
+      [
+        458,
+        414,
+        9.6
+      ],
+      [
+        519,
+        447,
+        13.9
+      ],
+      [
+        458,
+        447,
+        2.4
+      ],
+      [
+        480,
+        429,
+        10.6
+      ],
+      [
+        522,
+        463,
+        11.3
+      ]
+    ],
+    "old": {
+      "boxes": {
+        "fields": 1698,
+        "buttons": 1268,
+        "motion": 1356,
+        "tables": 3620,
+        "domain": 1551,
+        "icons": 2210,
+        "kpi": 1425,
+        "photos": 1474,
+        "period": 3921,
+        "reference": 5702,
+        "charts": 4969,
+        "charts-compare": 2697,
+        "charts-time": 2306,
+        "charts-stock": 1667,
+        "charts-progress": 2736,
+        "clients-area": 6597,
+        "stock-area": 3692,
+        "feedback": 2374,
+        "navigation": 1441,
+        "loading": 1527,
+        "states": 2478,
+        "profile": 2573,
+        "errors": 2331,
+        "overlays": 1340,
+        "layout-rules": 1458,
+        "screen-close": 1453,
+        "screen-client": 1371,
+        "screen-visit": 1424,
+        "screen-today": 1453,
+        "screen-finance": 1371,
+        "practice": 1035,
+        "course-ledger": 1660,
+        "payment": 667,
+        "actions": 415,
+        "journal": 964,
+        "stats": 379,
+        "typeSize": 46
+      },
+      "plots": [
+        {
+          "id": 0,
+          "h": 627,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 1,
+          "h": 741,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 2,
+          "h": 741,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 3,
+          "h": 620,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 4,
+          "h": 582,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 5,
+          "h": 582,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 6,
+          "h": 592,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 7,
+          "h": 510,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 8,
+          "h": 510,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 9,
+          "h": 578,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 10,
+          "h": 739,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 11,
+          "h": 739,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 12,
+          "h": 705,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 13,
+          "h": 599,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 14,
+          "h": 599,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 15,
+          "h": 623,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 16,
+          "h": 688,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 17,
+          "h": 688,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 18,
+          "h": 772,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 19,
+          "h": 482,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 20,
+          "h": 722,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 21,
+          "h": 722,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 22,
+          "h": 449,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 23,
+          "h": 850,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 24,
+          "h": 870,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 25,
+          "h": 458,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 26,
+          "h": 458,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 27,
+          "h": 519,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 28,
+          "h": 458,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 29,
+          "h": 480,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 30,
+          "h": 522,
+          "has": true,
+          "touches": []
+        }
+      ],
+      "extra": {
+        "bodyFont": "15px",
+        "amountFont": "18px",
+        "touch": 48
+      }
+    },
+    "cur": {
+      "boxes": {
+        "fields": 1411,
+        "buttons": 1010,
+        "motion": 1059,
+        "tables": 3148,
+        "domain": 1347,
+        "icons": 1954,
+        "kpi": 1151,
+        "photos": 1272,
+        "period": 3517,
+        "reference": 5294,
+        "charts": 3623,
+        "charts-compare": 2015,
+        "charts-time": 1807,
+        "charts-stock": 1230,
+        "charts-progress": 1801,
+        "clients-area": 5732,
+        "stock-area": 3280,
+        "feedback": 2005,
+        "navigation": 1143,
+        "loading": 1279,
+        "states": 2278,
+        "profile": 2182,
+        "errors": 2015,
+        "overlays": 1108,
+        "layout-rules": 1314,
+        "screen-close": 1320,
+        "screen-client": 1279,
+        "screen-visit": 1331,
+        "screen-today": 1320,
+        "screen-finance": 1242,
+        "practice": 926,
+        "course-ledger": 1307,
+        "payment": 584,
+        "actions": 387,
+        "journal": 913,
+        "stats": 316,
+        "typeSize": 42
+      },
+      "plots": [
+        {
+          "id": 0,
+          "h": 447,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 1,
+          "h": 541,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 2,
+          "h": 541,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 3,
+          "h": 447,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 4,
+          "h": 503,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 5,
+          "h": 503,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 6,
+          "h": 470,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 7,
+          "h": 288,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 8,
+          "h": 288,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 9,
+          "h": 438,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 10,
+          "h": 619,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 11,
+          "h": 619,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 12,
+          "h": 504,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 13,
+          "h": 448,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 14,
+          "h": 448,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 15,
+          "h": 346,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 16,
+          "h": 533,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 17,
+          "h": 533,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 18,
+          "h": 478,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 19,
+          "h": 369,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 20,
+          "h": 662,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 21,
+          "h": 662,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 22,
+          "h": 333,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 23,
+          "h": 646,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 24,
+          "h": 646,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 25,
+          "h": 414,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 26,
+          "h": 414,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 27,
+          "h": 447,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 28,
+          "h": 447,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 29,
+          "h": 429,
+          "has": true,
+          "touches": []
+        },
+        {
+          "id": 30,
+          "h": 463,
+          "has": true,
+          "touches": []
+        }
+      ],
+      "extra": {
+        "bodyFont": "15px",
+        "amountFont": "18px",
+        "touch": 48
+      }
+    },
+    "total": [
+      14375,
+      10476,
+      27.1
+    ]
+  }
+}

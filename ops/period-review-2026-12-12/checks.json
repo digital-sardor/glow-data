@@ -1,0 +1,237 @@
+{
+  "date": "2026-12-12",
+  "tree": "54ac0c9edfb571b1aa3ee2e04b4f4273b3a3646c",
+  "note": "Итоги по последним проверкам отдельных сценариев. Прогоны выполнены на последовательных сборках. После таймаута переключения периода исправлено сохранение, тест пройден повторно. Проверка формата сумм повторена после перезапуска локального сервера.",
+  "geometry": [
+    {
+      "name": "periodViews",
+      "browser": "chromium",
+      "widths": [
+        360,
+        390,
+        768,
+        1366,
+        1720
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "views": 230,
+      "openErrors": 0,
+      "issues": 0,
+      "owner": 120
+    },
+    {
+      "name": "opsView",
+      "browser": "chromium",
+      "widths": [
+        360,
+        390,
+        768,
+        1024,
+        1440
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "views": 100,
+      "openErrors": 0,
+      "issues": 0,
+      "owner": 120
+    },
+    {
+      "name": "a3wk",
+      "browser": "webkit",
+      "widths": [
+        375,
+        440,
+        1440
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "views": 72,
+      "openErrors": 0,
+      "issues": 0,
+      "owner": 72
+    },
+    {
+      "name": "a3check",
+      "browser": "chromium",
+      "widths": [
+        360,
+        390,
+        768,
+        1440
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "views": 136,
+      "openErrors": 0,
+      "issues": 0,
+      "owner": 96
+    }
+  ],
+  "steps": {
+    "isolation": true,
+    "domain": true,
+    "analytics": true,
+    "finance": true,
+    "n2:profit": true,
+    "n2:existing": true,
+    "evening": true,
+    "interaction": true,
+    "colors": true,
+    "interface": true,
+    "recovery": true,
+    "n2:retention": true,
+    "n2:dayplan": true,
+    "n2:schedule": true,
+    "n2:growth": true,
+    "n2:stock2": true,
+    "n2:break": true,
+    "csp": true,
+    "overlays": true,
+    "stock": true,
+    "clients": true,
+    "mobile-december": true,
+    "testers": true,
+    "money": true,
+    "money-format": true,
+    "acceptance": true,
+    "admin/week": true,
+    "admin/ac-browser": true,
+    "admin/mob": true,
+    "admin/directory": true,
+    "admin/integration": true,
+    "admin/reports": true,
+    "admin/totals": true,
+    "admin/bridge": true,
+    "admin/operations": true,
+    "admin/concurrency": true,
+    "admin/auth": true,
+    "admin/ac-otp-browser": true,
+    "admin/ac-data": true,
+    "admin/ac-workflow": true,
+    "admin/commerce": true
+  },
+  "boundaryTests": [
+    {
+      "browser": "Chrome",
+      "results": [
+        "PASS Некорректные даты дают ошибку ввода",
+        "single-day mismatches 0",
+        "PASS Конец месяца остаётся одним днём",
+        "PASS Полный февраль сравнивается с полным январём",
+        "PASS Местный день регистрации после полуночи Ташкента",
+        "PASS Продление на остаток срока, февраль и високосный год",
+        "PASS Месяц с одним расходом показывает убыток",
+        "PASS Касса, начисления и остатки · january",
+        "PASS На шкале визитов только целые деления",
+        "PASS Итог 31 января отдельно от кассы",
+        "PASS Февральская отмена не обнуляет средний чек на конец января",
+        "PASS Касса, начисления и остатки · february",
+        "PASS Видно исправление, даже если визитов в месяце нет",
+        "PASS Удаление даты при включённом сравнении не ломает календарь",
+        "PASS Восемь цифр с клавиатуры превращаются в ДД.ММ.ГГГГ",
+        "PASS PageDown с 31 января попадает в февраль",
+        "PASS Несуществующий месяц оставляет форму открытой",
+        "PASS Всё время не обещает несуществующего сравнения",
+        "PASS Период записан к моменту перехода даже при медленном ответе",
+        "PASS Итог дня включает и другие страницы",
+        "PASS Итоги двух страниц сходятся с кассой",
+        "PASS Устаревшая ссылка ведёт на последнюю непустую страницу",
+        "PASS Нет исключений браузера"
+      ]
+    },
+    {
+      "browser": "WebKit",
+      "results": [
+        "PASS Некорректные даты дают ошибку ввода",
+        "single-day mismatches 0",
+        "PASS Конец месяца остаётся одним днём",
+        "PASS Полный февраль сравнивается с полным январём",
+        "PASS Местный день регистрации после полуночи Ташкента",
+        "PASS Продление на остаток срока, февраль и високосный год",
+        "PASS Месяц с одним расходом показывает убыток",
+        "PASS Касса, начисления и остатки · january",
+        "PASS На шкале визитов только целые деления",
+        "PASS Итог 31 января отдельно от кассы",
+        "PASS Февральская отмена не обнуляет средний чек на конец января",
+        "PASS Касса, начисления и остатки · february",
+        "PASS Видно исправление, даже если визитов в месяце нет",
+        "PASS Удаление даты при включённом сравнении не ломает календарь",
+        "PASS Восемь цифр с клавиатуры превращаются в ДД.ММ.ГГГГ",
+        "PASS PageDown с 31 января попадает в февраль",
+        "PASS Несуществующий месяц оставляет форму открытой",
+        "PASS Всё время не обещает несуществующего сравнения",
+        "PASS Период записан к моменту перехода даже при медленном ответе",
+        "PASS Итог дня включает и другие страницы",
+        "PASS Итоги двух страниц сходятся с кассой",
+        "PASS Устаревшая ссылка ведёт на последнюю непустую страницу",
+        "PASS Нет исключений браузера"
+      ]
+    }
+  ],
+  "publicTests": [
+    {
+      "run": "after-chrome",
+      "success": false,
+      "checked": [
+        "/admin/login",
+        "/login",
+        "/cabinet",
+        "/cabinet/clients",
+        "/cabinet/stock",
+        "/cabinet/finances"
+      ],
+      "error": "FAIL /cabinet/finances TimeoutError [] /cabinet/finances"
+    },
+    {
+      "run": "after-webkit",
+      "success": true,
+      "checked": [
+        "/admin/login",
+        "/login",
+        "/cabinet",
+        "/cabinet/clients",
+        "/cabinet/stock",
+        "/cabinet/finances",
+        "/cabinet/analytics"
+      ]
+    },
+    {
+      "run": "after2-chrome",
+      "success": true,
+      "checked": [
+        "/admin/login",
+        "/login",
+        "/cabinet",
+        "/cabinet/clients",
+        "/cabinet/stock",
+        "/cabinet/finances",
+        "/cabinet/analytics",
+        "/cabinet"
+      ]
+    },
+    {
+      "run": "verify-chrome",
+      "success": true,
+      "checked": [
+        "/admin/login",
+        "/login",
+        "/cabinet",
+        "/cabinet/clients",
+        "/cabinet/stock",
+        "/cabinet/finances",
+        "/cabinet/analytics",
+        "/cabinet"
+      ]
+    }
+  ]
+}

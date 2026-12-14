@@ -1,0 +1,357 @@
+{
+  "date": "2026-12-14",
+  "deployment": "dpl_2HkatkopzKQ864t6oQDpu4FicYLw",
+  "previous": "dpl_2uaEdhSsPCofsYM7KdAXntj69FkB",
+  "baseline": "dpl_C159NWRMVzk1sZa2ExtVs1R4mDV2",
+  "sha256": "43df6e0412f98be6dce39c10654e6337bd396edc190dd0b041c44bdcf930f852",
+  "site": {
+    "1093x540": {
+      "engine": "Chrome",
+      "bookingColumns": 2,
+      "submitInViewport": true,
+      "completed": true
+    },
+    "1720x926": {
+      "engine": "Chrome",
+      "bookingColumns": 1,
+      "submitInViewport": true,
+      "completed": true
+    },
+    "390x750": {
+      "engine": "WebKit",
+      "bookingColumns": 1,
+      "submitInViewport": true,
+      "completed": true
+    }
+  },
+  "suites": {
+    "user": [
+      "acceptance",
+      "analytics",
+      "client-table-start",
+      "clients",
+      "colors",
+      "domain",
+      "finance",
+      "first-interaction",
+      "identity",
+      "interaction",
+      "interface",
+      "isolation",
+      "mobile-december",
+      "money",
+      "money-format",
+      "n2:dayplan",
+      "n2:schedule",
+      "recovery",
+      "schedule",
+      "spacing",
+      "stock",
+      "viewport-flow"
+    ],
+    "admin": [
+      "ac-browser",
+      "commerce",
+      "directory",
+      "integration",
+      "mob",
+      "operations",
+      "week"
+    ],
+    "webkit": [
+      "client-table-start",
+      "first-interaction",
+      "identity",
+      "interaction",
+      "recovery",
+      "schedule",
+      "spacing",
+      "viewport-flow",
+      "workspace-review"
+    ],
+    "lastChrome": [
+      "acceptance",
+      "client-table-start",
+      "clients",
+      "interface",
+      "isolation",
+      "spacing",
+      "stock"
+    ],
+    "lastWebKit": [
+      "client-table-start",
+      "spacing",
+      "workspace-review"
+    ]
+  },
+  "layouts": {
+    "vp3": {
+      "states": 380,
+      "checks": [
+        "analytics-month-part",
+        "analytics-month-part-table",
+        "analytics-months",
+        "analytics-months-table",
+        "analytics-people",
+        "analytics-people-table",
+        "analytics-prices",
+        "analytics-prices-table",
+        "analytics-services",
+        "analytics-services-table",
+        "analytics-week",
+        "analytics-week-table",
+        "client-display",
+        "client-filters",
+        "client-history",
+        "client-money",
+        "client-overview",
+        "client-photos",
+        "client-plan",
+        "clients-board",
+        "clients-gallery",
+        "clients-list",
+        "clients-table",
+        "closed-visit",
+        "finance-operations",
+        "finance-period",
+        "finance-tab-clients",
+        "finance-tab-dynamics",
+        "finance-tab-operations",
+        "finance-tab-planning",
+        "finance-tab-services",
+        "finances",
+        "growth",
+        "growth-archive",
+        "growth-feedback",
+        "growth-import",
+        "growth-import-preview",
+        "growth-new",
+        "growth-price",
+        "growth-search",
+        "growth-windows",
+        "login",
+        "medical-passport",
+        "medical-show",
+        "medical-show-exit",
+        "month",
+        "new-client",
+        "new-service",
+        "notifications",
+        "open-visit",
+        "passport",
+        "photo",
+        "pro-overview",
+        "profile",
+        "profile-edit",
+        "profile-exit",
+        "quick-appointment",
+        "register",
+        "retention",
+        "retention-message",
+        "retention-tab-care",
+        "retention-tab-queue",
+        "retention-tab-sources",
+        "services",
+        "settings",
+        "settings-expenses",
+        "settings-schedule",
+        "settings-services",
+        "settings-templates",
+        "settings-version",
+        "stock-batches",
+        "stock-expiry",
+        "stock-moves",
+        "stock-products",
+        "stock-receive",
+        "today",
+        "week",
+        "welcome"
+      ],
+      "issues": 0,
+      "errors": 0
+    },
+    "vp3edge": {
+      "states": 336,
+      "checks": [
+        "analytics-months",
+        "analytics-prices",
+        "analytics-week",
+        "client-display",
+        "client-money",
+        "client-overview",
+        "client-photos",
+        "client-plan",
+        "clients-board",
+        "clients-list",
+        "clients-table",
+        "closed-visit",
+        "finance-period",
+        "finance-tab-planning",
+        "finances",
+        "growth-feedback",
+        "growth-import",
+        "growth-import-preview",
+        "growth-search",
+        "medical-show",
+        "month",
+        "open-visit",
+        "profile",
+        "quick-appointment",
+        "settings",
+        "settings-schedule",
+        "stock-batches",
+        "stock-moves",
+        "stock-products",
+        "stock-receive",
+        "today",
+        "week"
+      ],
+      "issues": 0,
+      "errors": 0
+    },
+    "vp-basic": {
+      "states": 168,
+      "checks": [
+        "analytics-basic",
+        "client-money",
+        "client-overview",
+        "client-plan",
+        "clients-list",
+        "finance-period",
+        "finances",
+        "login",
+        "month",
+        "open-visit",
+        "profile",
+        "quick-appointment",
+        "register",
+        "settings",
+        "settings-schedule",
+        "stock-batches",
+        "stock-expiry",
+        "stock-products",
+        "stock-receive",
+        "today",
+        "week",
+        "welcome"
+      ],
+      "issues": 0,
+      "errors": 0
+    },
+    "vp4panels": {
+      "states": 130,
+      "checks": [
+        "client-display",
+        "client-filters",
+        "finance-period",
+        "growth-search",
+        "medical-show-exit",
+        "new-client",
+        "notifications",
+        "profile",
+        "profile-edit",
+        "profile-exit",
+        "quick-appointment",
+        "retention-message",
+        "stock-receive"
+      ],
+      "issues": 0,
+      "errors": 0
+    },
+    "vp5layout": {
+      "states": 70,
+      "checks": [
+        "clients-board",
+        "clients-list",
+        "clients-table",
+        "stock-expiry",
+        "stock-moves",
+        "stock-products"
+      ],
+      "issues": 0,
+      "errors": 0
+    }
+  },
+  "uniqueWorkspaceStates": 980,
+  "uniqueAdminStates": 216,
+  "adminWidthsAndThemes": [
+    [
+      360,
+      "dark"
+    ],
+    [
+      360,
+      "light"
+    ],
+    [
+      375,
+      "dark"
+    ],
+    [
+      375,
+      "light"
+    ],
+    [
+      390,
+      "dark"
+    ],
+    [
+      390,
+      "light"
+    ],
+    [
+      1024,
+      "dark"
+    ],
+    [
+      1024,
+      "light"
+    ],
+    [
+      1093,
+      "dark"
+    ],
+    [
+      1093,
+      "light"
+    ],
+    [
+      1280,
+      "dark"
+    ],
+    [
+      1280,
+      "light"
+    ],
+    [
+      1366,
+      "dark"
+    ],
+    [
+      1366,
+      "light"
+    ],
+    [
+      1440,
+      "dark"
+    ],
+    [
+      1440,
+      "light"
+    ],
+    [
+      1720,
+      "dark"
+    ],
+    [
+      1720,
+      "light"
+    ]
+  ],
+  "notes": [
+    "Состояния учитываются по экрану, виду формы, размеру, теме и тарифу, без повторов. Гостевые страницы в эти суммы не входят.",
+    "Выпуски проверялись поэтапно. lastChrome и lastWebKit перечисляют проверки последней сборки.",
+    "Windows, масштаб 125% и телефон смоделированы на macOS. Высота 380 px проверяет уменьшенное окно.",
+    "Доступные функции админки после авторизации проверены локально. На сайте проверялась страница входа владельца."
+  ]
+}

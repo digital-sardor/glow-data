@@ -1,0 +1,32 @@
+const pw=require('../../../web/node_modules/playwright'),assert=require('node:assert/strict')
+const url='http://127.0.0.1:8942/edition-12/'
+async function check(webkit){
+ const b=await(webkit?pw.webkit.launch():pw.chromium.launch({channel:'chrome'})),p=await b.newPage({viewport:{width:webkit?390:1480,height:webkit?844:960},reducedMotion:'reduce'})
+ try{
+ const err=[];p.on("pageerror",e=>{console.log(p.url(),e.message);err.push(e.message)})
+ p.setDefaultTimeout(7800)
+ await p.goto(url+'brandbook-glow-data-v12.html#practice')
+ const desk=p.frameLocator('#preview12 iframe')
+ await desk.locator('.agenda').waitFor({state:'visible'})
+ await desk.locator('[data-do="pick:v-0003"]').click()
+ await desk.locator('.visit-actions').waitFor()
+ await p.goto(url+'compare.html?view=screen-finance')
+ const f=p.frameLocator('iframe[title="Издание 12"]')
+ await f.frameLocator('iframe').locator('#trend svg').waitFor()
+ await p.click('[data-mode=dark]')
+ await p.waitForTimeout(400)
+ assert.equal(await f.frameLocator('iframe').locator('html').getAttribute('data-theme'),'dark')
+ await p.evaluate(()=>go(list.findIndex(t=>t.key==='screen-today')))
+ await f.frameLocator('iframe').locator('.agenda').waitFor()
+ await p.evaluate(()=>go(list.findIndex(t=>t.key==='charts.2')))
+ await f.locator('.only-plot').waitFor()
+ await p.goto(url+'brandbook-glow-data-v12.html#v-plot-29')
+ await p.waitForTimeout(500)
+ assert(await p.locator('#v-plot-29').isVisible())
+ const metrics=await p.evaluate(()=>[document.querySelectorAll('#guide12 button').length,document.querySelectorAll('.r12').length,document.querySelectorAll('.d12-change').length,document.querySelector('#v-plot-29 .v-answer').textContent,document.querySelectorAll('svg use[href="#i-right"]').length])
+ console.log(webkit?'WebKit':'Chrome',metrics,err)
+ assert.deepEqual(metrics.slice(0,3),[31,45,7])
+ assert.equal(err.length,0)
+ }finally{await b.close()}
+}
+check(process.argv[2]==='webkit')

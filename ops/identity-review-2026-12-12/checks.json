@@ -1,0 +1,139 @@
+{
+  "date": "2026-12-12",
+  "site": "https://glow-data-test.vercel.app",
+  "sourceSha256": "b60dc18df68b0ad660564ea1015fa520aa6dd0c83de0cf697147a8a89d73fbcf",
+  "local": {
+    "acrossIterations": {
+      "cabinet": [
+        "acceptance",
+        "analytics",
+        "booking-confirmation",
+        "clients",
+        "colors",
+        "domain",
+        "edition12",
+        "evening",
+        "finance",
+        "first-interaction",
+        "identity",
+        "interaction",
+        "interface",
+        "isolation",
+        "mobile-december",
+        "money",
+        "n2:dayplan",
+        "n2:medical",
+        "n2:schedule",
+        "n2:services",
+        "period-edges",
+        "plan",
+        "recovery",
+        "schedule",
+        "stock",
+        "visit"
+      ],
+      "admin": [
+        "ac-browser",
+        "commerce",
+        "directory",
+        "integration",
+        "mob",
+        "week"
+      ],
+      "webkit": [
+        "booking-confirmation",
+        "first-interaction",
+        "identity",
+        "interaction",
+        "money",
+        "period-edges",
+        "recovery"
+      ]
+    },
+    "lastBuild": {
+      "cabinet": [
+        "acceptance",
+        "booking-confirmation",
+        "domain",
+        "first-interaction",
+        "identity",
+        "isolation"
+      ],
+      "webkit": [
+        "booking-confirmation",
+        "first-interaction",
+        "identity"
+      ]
+    },
+    "priorBuildWebkitIdentityRuns": 4,
+    "ui": {
+      "widths": [
+        360,
+        390,
+        768,
+        1440
+      ],
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "cabinetStates": 152,
+      "adminStates": 96,
+      "reportedLayoutIssues": 0
+    },
+    "closeVisitContrast": {
+      "light": [
+        1,
+        10.82
+      ],
+      "dark": [
+        1.04,
+        9.01
+      ]
+    },
+    "firstTap": {
+      "holdScriptsUntilMs": 1400,
+      "before": {
+        "chromium": [
+          false,
+          false
+        ]
+      },
+      "after": {
+        "chromium": [
+          true,
+          true
+        ],
+        "webkit": [
+          true,
+          true
+        ]
+      },
+      "routes": [
+        "/cabinet/finances",
+        "/cabinet/analytics"
+      ]
+    }
+  },
+  "limits": [
+    "Физический iPhone, VoiceOver и камера устройства",
+    "Вход настоящего владельца и второй фактор",
+    "Нагрузочные испытания"
+  ],
+  "testSite": {
+    "release": "dpl_69f9Sf8ELmpZER5K6uTktKAg8pMr",
+    "prior": "dpl_5Hx6n8JKtRt6sYDGasG8cQq4ThYy",
+    "directGuest": [
+      "webkit",
+      "chromium"
+    ],
+    "loadedGuest": [
+      "webkit",
+      "chromium"
+    ],
+    "demo": [
+      "chrome",
+      "webkit"
+    ]
+  }
+}
