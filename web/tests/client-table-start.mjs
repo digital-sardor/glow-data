@@ -44,7 +44,7 @@ await withDemoCabinet("table-start", async (user,id) => {
     const elapsed=Date.now()-start;
     await button.click();
     await p.waitForURL(url=>url.searchParams.get("sort")==="visits",{timeout:8000});
-    await p.waitForLoadState("networkidle");
+    await visits.and(p.locator('th[aria-sort="descending"]')).waitFor({timeout:8000});
     console.log("Первое нажатие через",elapsed,"мс, порядок",await visits.getAttribute("aria-sort"));
     assert.equal(await visits.getAttribute("aria-sort"),"descending");
     const params=new URL(p.url()).searchParams;
