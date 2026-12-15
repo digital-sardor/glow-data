@@ -89,7 +89,12 @@ try {
   await page.getByLabel("Цена, сум", { exact: true }).fill("800000");
   await page.getByLabel("Партия", { exact: true }).selectOption({ label: "Препарат курса · Партия B · 5 шприцев" });
   await page.getByLabel("Количество из партии", { exact: true }).fill("1");
+  const fullPayment = page.getByRole("group",{name:"Полная оплата приёма"});
+  await fullPayment.getByRole("button",{name:/Карта/}).click();
+  assert.equal(await page.getByLabel("Способ оплаты").inputValue(),"card");
+  assert.equal((await page.getByLabel("Получено сейчас, сум").inputValue()).replace(/\D/g,""),"800000");
   await page.getByLabel("Получено сейчас, сум").fill("500000");
+  assert.equal(await fullPayment.count(),0);
   await page.getByLabel("Способ оплаты").selectOption("transfer");
   await page.reload();
   await page.getByText("Вернули несохранённые данные этого приёма.").waitFor();

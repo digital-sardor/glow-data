@@ -1,10 +1,12 @@
+import Link from "next/link";
+import styles from "./owner-insights.module.css";
 import { InboxDesk } from "./inbox-desk";
 import { ActionLink, Disclosure, Empty, Icon, Input, PageHeader, Section } from "../../components/ui";
 import { CopyText } from "./copy-text";
 import { AdminForm } from "./form";
 import { Frame, Hidden, Pick, TextBox, Views } from "./parts";
 import { readAdmin } from "./data";
-import { day, inboxStates, cabinetUrl, cabinetLabels, type Inbox, type Cabinet, type Message } from "./model";
+import { today, tashkentDay, day, inboxStates, cabinetUrl, cabinetLabels, type Inbox, type Cabinet, type Message } from "./model";
 const replies = [
   { label: "Скопировать подтверждение", text: "Спасибо, что написали. Я посмотрю и вернусь с ответом." },
   { label: "Скопировать ответ об исправлении", text: "Исправление готово. Проверьте, пожалуйста, в своём кабинете." },
@@ -18,8 +20,24 @@ export async function InboxScreen({ params }: { params: Record<string, string | 
   const messages = data.inbox.filter((m) => (!params.cabinet || m.cabinet_id === params.cabinet) && (!params.tag || m.tag === params.tag));
   const news = data.news.find((n) => n.id === params.edit);
   const rank = { new: 0, working: 1, resolved: 2 } as Record<string, number>;
-  const open = messages.filter(m => m.status !== "resolved").sort((x, y) => (rank[x.status] ?? 1) - (rank[y.status] ?? 1));
-  const done = messages.filter(m => m.status === "resolved");
+  const date=today();
+  const pending=messages.filter(m=>m.status!=="resolved");
+  const filters=[
+    {key:"open",title:"Открытые",rows:pending},
+    {key:"new",title:"Новые",rows:pending.filter(m=>m.status==="new")},
+    {key:"working",title:"В работе",rows:pending.filter(m=>m.status==="working")},
+    {key:"waiting",title:"С прошлых дней",rows:pending.filter(m=>m.status==="new" && tashkentDay(m.submitted_at)<date)},
+  ];
+  const selected=filters.find(item=>item.key===params.status)??filters[0];
+  const url=(status:string)=>{
+    const query=new URLSearchParams();
+    if(params.cabinet)query.set("cabinet",params.cabinet);
+    if(params.tag)query.set("tag",params.tag);
+    if(status!=="open")query.set("status",status);
+    return "/admin/inbox"+(query.size?"?"+query.toString():"");
+  };
+  const open=[...selected.rows].sort((x,y)=>rank[x.status]-rank[y.status] || x.submitted_at.localeCompare(y.submitted_at));
+  const done = selected.key==="open" ? messages.filter(m => m.status === "resolved") : [];
   return (
     <Frame section="inbox">
       <PageHeader
@@ -119,8 +137,13 @@ export async function InboxScreen({ params }: { params: Record<string, string | 
             )
           }
         >
+          {messages.length>0 && <nav aria-label="Статусы обращений" className={styles.filters}>
+            {filters.map(filter=><Link key={filter.key} href={url(filter.key)} prefetch={false}
+              aria-current={filter===selected?"page":undefined}>{filter.title} <span>{filter.rows.length}</span></Link>)}
+          </nav>}
+          {selected.key==="waiting" && <p className="small muted">Новые обращения до сегодняшнего дня, сначала самые ранние.</p>}
           {messages.length ? (<>
-            {open.length ? <MessageList rows={open} names={names} /> : <p className="small muted">Все обращения разобраны.</p>}
+            {open.length ? <MessageList rows={open} names={names} /> : <p className="small muted">{selected.key==="open"?"Все обращения разобраны.":"В этом фильтре обращений нет."}</p>}
             {done.length > 0 && <Disclosure quiet summary={"Решённые · " + done.length}>
               <MessageList rows={done} names={names} />
             </Disclosure>}

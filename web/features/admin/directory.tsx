@@ -1,4 +1,5 @@
 "use client";
+import { ownerGroups, endsWithin } from "./owner-metrics";
 import { useMemo, useState } from "react";
 import { ActionLink, Disclosure, Empty, Input, PageHeader, Sheet, Tag } from "../../components/ui";
 import { DataTable, type DtColumn, type DtSet } from "../../components/ui/data-table";
@@ -76,7 +77,7 @@ export function Directory({
       key: "trial",
       label: "Пробный кончается",
       test: (c) =>
-        c.status === "trial" && !!c.trial_until && c.trial_until >= date && c.trial_until <= addDays(date, 7),
+        c.status === "trial" && endsWithin(c,date),
     },
     // «Просрочили» — то же правило, что в «Обзоре» и «Оплатах»; кабинеты без подписки — отдельным набором (P2: 31 / 38).
     { key: "overdue", label: "Просрочили оплату", test: (c) => c.status === "overdue" },
@@ -88,11 +89,12 @@ export function Directory({
     {
       key: "new",
       label: "Новые за 30 дней",
-      test: (c) => !!c.registered_at && tashkentDay(c.registered_at) >= addDays(date, -29),
+      test: (c) => !!c.registered_at && tashkentDay(c.registered_at) >= addDays(date, -29) && tashkentDay(c.registered_at) <= date,
     },
     { key: "healthy", label: "Работают", test: (c) => cabinetHealth(c, date).level === "good" },
     { key: "grant", label: "Можно выдать Pro", test: (c) => c.tier !== "pro" && !c.blocked },
     { key: "none", label: "Без подписки", test: (c) => c.status === "none" },
+    ...Object.entries(ownerGroups(date)).map(([key,group])=>({key,...group})),
   ];
   const sets = [
     ...base,

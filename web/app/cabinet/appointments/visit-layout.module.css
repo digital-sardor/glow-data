@@ -6,3 +6,9 @@
   .editor > form > .tools { grid-column: 2; grid-row: 2; align-self: start; }
   .editor:global(.close-card) > form > :global(.close-side) { grid-column: 2; grid-row: 3; }
 }
+
+.fullPayment { display: grid; gap: 8px; color: var(--ink-3); font-size: var(--t-sm); }
+.fullPayment b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.fullPayment > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.fullPayment > div > button { flex: 1 0 auto; padding-inline: 8px; justify-content: center; min-height: 40px; }
+@media (pointer: coarse) { .fullPayment > div > button { min-height: 44px; } }

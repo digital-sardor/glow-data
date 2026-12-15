@@ -379,11 +379,21 @@ export function FinishForm({ save, cabinetId, appointmentId, requestKey, service
             <label className="check-row"><input type="checkbox" name="confirmOver" required checked={overOk} onChange={event => setOverOk(event.target.checked)} />
               {debt ? "Да, сумма верна" : "Да, излишек — в аванс"}</label>
           </div>}
-          {due - fromAdvance > 0 && received === 0 && <div className="quick">
-            <button type="button" className="chip" onClick={() => setAmounts(current => ({ ...current, received: String(due - fromAdvance) }))}>
-              <Icon name="cash" />{fromAdvance > 0 ? "Остальное получено" : "Получено всё"}: {sum(due - fromAdvance)}
-            </button>
-          </div>}
+          {due > fromAdvance && !discountWrong && (received === 0 || received === due - fromAdvance) &&
+            <div className={layout.fullPayment} role="group" aria-label="Полная оплата приёма">
+              <span>{fromAdvance > 0 ? "Остаток после аванса" : "За этот приём"} · <b>{sum(due - fromAdvance)}</b></span>
+              <div>
+                {([["cash", "Наличные"], ["card", "Карта"], ["transfer", "Перевод"]] as const).map(([value,label]) =>
+                  <button type="button" key={value} className="chip"
+                    aria-label={`${label} · получено ${sum(due - fromAdvance)}`}
+                    aria-pressed={received > 0 && method === value}
+                    onClick={() => {
+                      setOverOk(false);
+                      setMethod(value);
+                      setAmounts(current => ({ ...current, received: String(due - fromAdvance) }));
+                    }}>{label}</button>)}
+              </div>
+            </div>}
         </div>
 
         <div className="form-group">

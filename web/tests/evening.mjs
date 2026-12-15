@@ -122,16 +122,23 @@ try {
     const photo = query(`select id from glow.photos where client_id = '${client}' and uploaded_at is not null order by created_at limit 1 offset 1;`);
     const viewer = await (await browser.newContext({ baseURL: base.href, viewport: { width: 1440, height: 900 }, locale: "ru-RU", timezoneId: "Asia/Tashkent" })).newPage();
     await authenticate(viewer, user, false);
+    let requests=0;
+    // Первое обращение перенаправляется на короткую подписанную ссылку.
+    // Считаем успешные ответы с изображением, а не 307.
+    viewer.on("response",r=>{if(r.status()===200 && new URL(r.url()).pathname==="/api/records/photos/"+photo) requests++});
     await viewer.goto(`/cabinet/photos/${photo}?back=/cabinet/clients/${client}`);
     const dialog = viewer.getByRole("dialog", { name: /^Фото: / });
     await dialog.waitFor();
     const first = await viewer.locator(".pv-caption b").innerText();
     assert.match(first, /^(До|После|Контроль) · .+ · \d{1,2}\s[а-я]+/, `подпись «До · ракурс · дата»: ${first}`);
-    assert.ok(await viewer.locator(".pv-slide img").evaluate(img => img.complete && img.naturalWidth > 0), "снимок загружен через сервер");
+    assert.ok(await viewer.locator(".pv-slide img:visible").evaluate(img => img.complete && img.naturalWidth > 0), "снимок загружен через сервер");
+    await viewer.locator(".pv-loading").waitFor({state:"hidden"});
     await viewer.keyboard.press("ArrowRight");
     await viewer.waitForURL(url => !url.pathname.endsWith(photo));
     await viewer.keyboard.press("ArrowLeft");
     await viewer.waitForURL(url => url.pathname.endsWith(photo));
+    await viewer.locator(".pv-slide img:visible").evaluate(img=>img.decode());
+    assert.equal(requests,1,"возврат к соседнему снимку не скачивает оригинал повторно");
     const stage = await viewer.locator(".pv-stage").boundingBox();
     await viewer.mouse.dblclick(stage.x + stage.width / 2, stage.y + stage.height / 2);
     await viewer.locator(".pv-stage[data-zoomed]").waitFor();
@@ -147,8 +154,11 @@ try {
       const hyphen = await viewer.evaluate(() => (document.querySelector("main")?.innerText ?? "").match(/(^|[\s(])-\s?\d[\d\s\u00a0,]*\s?(сум|тыс|млн)/m)?.[0] ?? "");
       assert.equal(hyphen, "", `дефис вместо минуса на ${path}: «${hyphen}»`);
     }
+    await viewer.route("**/api/records/photos/"+photo,route=>route.abort(),{times:1});
     await viewer.goto(`/cabinet/photos/${photo}?back=/cabinet/clients/${client}`);
     await dialog.waitFor();
+    await viewer.getByRole("button",{name:"Повторить",exact:true}).click();
+    await viewer.locator(".pv-slide img:visible").evaluate(img=>img.decode());
     await viewer.keyboard.press("Escape");
     // Чужой кабинет фото не открывает.
     await otherPage.goto(`/cabinet/photos/${photo}`);

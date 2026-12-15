@@ -31,7 +31,7 @@ const ZERO = BigInt(0);
 
 type Appointment = {
   minutes: number | null; confirmed: boolean; cabinet_id: string; client_id: string; client: string; day: string; time: string; service: string | null; price: string | null;
-  contraindications: string; notes: string; visit: string | null; step: number | null; status: "booked" | "cancelled" | "no_show"; today: string;
+  contraindications: string; notes: string; visit: string | null; step: number | null; status: "booked" | "cancelled" | "no_show"; today: string; now: string;
   phone: string; channel: string; may_contact: boolean;
 };
 
@@ -46,7 +46,7 @@ async function AppointmentPage({ params, searchParams }: { params: Promise<{ id:
         c.name as client, c.phone, c.contact_channel as channel, c.contraindications, c.notes, a.scheduled_on::text as day,
         not coalesce(prefs.do_not_contact, false) and coalesce(prefs.snoozed_until <= glow.business_date(), true) as may_contact,
         to_char(a.scheduled_at, 'HH24:MI') as time, s.name as service, coalesce(p.estimate_sum, ${features.plannedPrices.ready ? sql`glow.service_price_on(s.id, least(a.scheduled_on, glow.business_date()))` : sql`s.price_sum`}) as price,
-        v.id as visit, p.position as step, a.status, glow.business_date()::text as today
+        v.id as visit, p.position as step, a.status, glow.business_date()::text as today, to_char(now() at time zone 'Asia/Tashkent', 'HH24:MI') as now
       from glow.appointments a join glow.clients c on c.id = a.client_id
       left join glow.retention_preferences prefs on prefs.client_id = c.id
       left join glow.plan_steps p on p.id = a.plan_step_id
@@ -183,7 +183,7 @@ async function AppointmentPage({ params, searchParams }: { params: Promise<{ id:
         </> : undefined} />}
       <Disclosure id="move-booking" summary="Перенести запись" icon="clock">
         <BookingDateFields date={appointment.day} start={appointment.time} rules={data.rules}
-          minutes={appointment.minutes ?? undefined} move={{ id, today: appointment.today, busy: data.busy }} />
+          minutes={appointment.minutes ?? undefined} move={{ id, today: appointment.today, now: appointment.now, busy: data.busy }} />
       </Disclosure>
       {/* Отменить или отметить неявку (находки T1 № 8, T3-02): запись остаётся в истории со статусом. */}
       <Disclosure summary="Отменить запись" icon="close" quiet>

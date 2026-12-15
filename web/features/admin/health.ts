@@ -14,7 +14,7 @@ export function cabinetHealth(cabinet: Cabinet, date: string) {
   const reasons: { text: string; tone: "good" | "warn" | "bad" }[] = [];
   const silent = !cabinet.last_active || cabinet.last_active < addDays(date, -6);
   const trialEnding = cabinet.status === "trial" && cabinet.trial_until != null &&
-    cabinet.trial_until <= addDays(date, 7);
+    cabinet.trial_until >= date && cabinet.trial_until <= addDays(date, 6);
   if (silent) reasons.push({ text: cabinet.last_active ? "Последняя активность " + day(cabinet.last_active) :
     "Первый вход или действие ещё не зафиксированы", tone: "warn" });
   if (!cabinet.clients) reasons.push({ text: "Клиенток ещё не добавляли", tone: "warn" });

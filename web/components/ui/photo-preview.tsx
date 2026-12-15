@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { thumbHashToDataURL } from "thumbhash";
 import type { ImgHTMLAttributes } from "react";
 
@@ -18,7 +18,7 @@ export function PhotoPreview({ id, hash, full, alt, style, unavailable, ...props
 } & Omit<ImgHTMLAttributes<HTMLImageElement>, "id" | "src" | "alt">) {
   const [failed, setFailed] = useState<string | null>(null);
   const path = `/api/records/photos/${id}${full ? "" : "?size=thumb"}`;
-  const preview = placeholder(hash);
+  const preview = useMemo(() => placeholder(hash), [hash]);
   if (failed === path && !preview) {
     return unavailable ? <span className="photo-unavailable">Снимок недоступен</span> : null;
   }

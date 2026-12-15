@@ -2,6 +2,7 @@ import { ActionLink, Disclosure, Empty, Input, PageHeader, Section } from "../..
 import { KpiStrip } from "../../components/ui/insight";
 import { readAdmin } from "./data";
 import { RenewalFields } from "./renewal-fields";
+import { endsWithin } from "./owner-metrics";
 import { ServiceMoney } from "./service-money";
 import { AdminForm } from "./form";
 import { DateField, Frame, Hidden, ListRow, Pick, Views } from "./parts";
@@ -28,14 +29,11 @@ export async function BillingScreen({ params }: { params: Record<string, string 
   ]);
   const renewCabinet = cabs.find(c => c.cabinet_id === params.cabinet);
   const date = today(),
-    m = ov.metrics,
-    week = addDays(date, 7);
+    m = ov.metrics;
   const labels = cabinetLabels(cabs);
   const choices = Object.fromEntries(cabs.map(c => [c.cabinet_id, labels.withEmail(c)]));
   const names = Object.fromEntries(cabs.map(c => [c.cabinet_id, labels.label(c)]));
-  const renew = b.subscriptions.filter(
-    (c) => ["active", "trial"].includes(c.status) && expiry(c) && expiry(c)! >= date && expiry(c)! <= week,
-  );
+  const renew = b.subscriptions.filter(c => endsWithin(c,date));
   const overdue = b.subscriptions.filter((c) => c.status === "overdue");
   const reversed = new Set(b.payments.map((p) => p.reversal_of).filter(Boolean));
   const pageSize = 10,
@@ -120,8 +118,8 @@ export async function BillingScreen({ params }: { params: Record<string, string 
         items={[
           { label: "Регулярный доход", value: money(m.mrr_sum), note: "в месяц" },
           { label: "Получено за месяц", value: money(m.income_sum) },
-          { label: "Просрочено", value: money(m.overdue_period_sum), note: "один период · кабинетов " + m.overdue },
-          { label: "Продлить за 7 дней", value: renew.length },
+          { label: "Просрочено", value: money(m.overdue_period_sum), href: "/admin/cabinets?set=overdue", note: "один период · кабинетов " + m.overdue },
+          { label: "Продлить за 7 дней", value: renew.length, href: "/admin/cabinets?set=renewal", note: "Включая сегодня и пробные" },
         ]}
       />
       {m.unpriced > 0 && (

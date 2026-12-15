@@ -6,7 +6,8 @@ import { Field, Icon, initials, Input, Row } from "../../components/ui";
 import { DateInput, Sheet } from "../../components/ui/pickers";
 import { MutationForm } from "../../components/ui/mutation-form";
 import { bookingConflicts, endTime, type ScheduleRules } from "../../features/schedule/time";
-import { moveTimes } from "./actions";
+import { DayChoices, useAvailability } from "./booking-availability";
+import type { moveTimes } from "./actions";
 import { ScheduleBookingFields } from "../../features/schedule/booking-fields";
 import { GapChips } from "../../features/schedule/gap-chips";
 import { matchBookingService, type BookingService } from "../../features/services/booking-match";
@@ -103,7 +104,6 @@ function QuickForm({ draft, reset, save, clients, services, day: initialDay, tim
   const newMinutes = rules ? (customMinutes ? parsedMinutes : serviceMinutes) : 60;
   const [day, setDay] = useState(saved?.day ?? initialDay);
   const [time, setTime] = useState(saved?.time ?? initialTime);
-  const [checked, setChecked] = useState<{ day: string; rows: Busy | null } | undefined>({ day: initialDay, rows: busy });
   const [bookingKey] = useState(() => saved?.bookingKey ?? browserUuid());
   useEffect(() => {
     const dirty = text || phone || service || chosen !== preset || day !== initialDay || time !== initialTime
@@ -112,19 +112,23 @@ function QuickForm({ draft, reset, save, clients, services, day: initialDay, tim
   }, [draft, text, phone, service, chosen, preset, day, time, duration, bookingKey, initialDay, initialTime, suggestedMinutes]);
   const listId = useId();
 
-  const rows = checked?.day === day ? checked.rows : undefined;
-  const checking = /^\d{4}-\d{2}-\d{2}$/.test(day) && rows === undefined;
-  useEffect(() => {
-    if (!checking) return;
-    let active = true;
-    const timer = window.setTimeout(() => {
-      void moveTimes(day).then(
-        result => { if (active) setChecked({ day, rows: result }); },
-        () => { if (active) setChecked({ day, rows: null }); },
-      );
-    }, 160);
-    return () => { active = false; window.clearTimeout(timer); };
-  }, [day, checking]);
+  const { rows, checking, refresh } = useAvailability(day, initialDay, busy);
+  function changeDay(next: string) {
+    if (day === next) return;
+    setDay(next);
+    refresh();
+  }
+  const options = useMemo(() => {
+    const q = service.trim().toLowerCase();
+    if (!q) return services.slice(0, 3);
+    const key = searchKey(q);
+    const result: BookingService[] = [];
+    for (const item of services) {
+      if (item.name.toLowerCase().includes(q) || (key && searchKey(item.name).includes(key))) result.push(item);
+      if (result.length === 3) break;
+    }
+    return result;
+  }, [service, services]);
 
   const query = clientNameKey(text);
   const index = useMemo(() => clients.map(item => ({
@@ -227,17 +231,13 @@ function QuickForm({ draft, reset, save, clients, services, day: initialDay, tim
         {chosen && flag && <p className="field-hint field-warn" data-testid="booking-reliability"><Icon name="info" />{flag}</p>}
       </div>
       <Row>
-        <Field label="Дата записи"><DateInput name="day" value={day} caption={bookingDate(day)} onChange={event => {
-          const next = event.target.value;
-          if (next === day) return;
-          setDay(next);
-          setChecked(undefined);
-        }} required /></Field>
+        <Field label="Дата записи"><DateInput name="day" value={day} caption={bookingDate(day)} onChange={event => changeDay(event.target.value)} required /></Field>
         <Input type="time" label="Время записи" name="time" value={time} onChange={event => setTime(event.target.value)} required />
       </Row>
+      <DayChoices today={today} value={day} onPick={changeDay} />
       <div role="status" className={checking || rows === null ? undefined : "visually-hidden"}>
         {checking && <p className="field-hint">Проверяем занятость…</p>}
-        {rows === null && <p className="field-hint field-warn">Не удалось проверить занятость. Время можно указать вручную.</p>}
+        {rows === null && <p className="field-hint field-warn">Не удалось проверить занятость. Время можно указать вручную. <button type="button" className="link-btn" onClick={refresh}>Проверить ещё раз</button></p>}
       </div>
       {rows && <GapChips day={day} rules={rules} busy={rows} minutes={newMinutes} today={today} now={now} value={time} onPick={setTime} />}
     </div>
@@ -250,9 +250,9 @@ function QuickForm({ draft, reset, save, clients, services, day: initialDay, tim
       <Input label="Услуга" name="service" value={service} onChange={e => setService(e.target.value)} list="services" maxLength={160} autoComplete="off"
         placeholder={services.length ? `Например, ${services[0].name.toLowerCase()}` : "Например, консультация"}
         hint={service.trim() && !selectedService?.priced ? "Услуги нет в прайсе. Укажите цену при закрытии приёма." : undefined} />
-      {services.length > 0 && <div className="chips" role="group" aria-label="Быстрый выбор услуги">
-        {services.slice(0, 3).map(item => <button key={item.name} type="button" className="chip"
-          aria-pressed={selectedService?.name === item.name} onClick={() => setService(item.name)}>{item.name}</button>)}
+      {options.length > 0 && <div className="chips" role="group" aria-label="Быстрый выбор услуги">
+        {options.map(item => <button key={item.name} type="button" className="chip"
+          aria-pressed={service.trim() === item.name} onClick={() => setService(item.name)}>{item.name}</button>)}
       </div>}
       <datalist id="services">{services.map(item => <option key={item.name} value={item.name} />)}</datalist>
     </div>

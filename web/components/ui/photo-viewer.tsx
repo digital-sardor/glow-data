@@ -41,13 +41,31 @@ export function PhotoViewer({ photos, start, back }: { photos: ViewerPhoto[]; st
 
   // Адрес следует за листанием: обновление страницы и «Назад» в браузере открывают то же фото.
   useEffect(() => { window.history.replaceState(window.history.state, "", `/cabinet/photos/${photo.id}?back=${encodeURIComponent(back)}`); }, [photo.id, back]);
-  // Соседние снимки грузятся заранее — листание без пустого кадра.
-  useEffect(() => { for (const near of [photos[index - 1], photos[index + 1]]) if (near) { const img = new Image(); img.src = src(near.id); } }, [index, photos]);
+  // Соседние кадры живут только в открытом просмотрщике. При перелистывании
+  // React сохраняет загруженный элемент, даже когда сервер запрещает HTTP-кэш.
+  const [loaded, setLoaded] = useState<Set<string>>(() => new Set());
+  const [failed, setFailed] = useState<Set<string>>(() => new Set());
+  const [retry, setRetry] = useState<Record<string,number>>({});
+  const [nearby, setNearby] = useState(false);
+  useEffect(() => {
+    const link = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
+    setNearby(!link?.saveData && !["slow-2g","2g"].includes(link?.effectiveType ?? ""));
+  }, []);
+  const radius = nearby && loaded.size > 0 ? 1 : 0;
+  // При прямом открытии SSR-снимок может загрузиться до подключения React.
+  useEffect(() => {
+    const image = stage.current?.querySelector<HTMLImageElement>("img:not([aria-hidden])");
+    if (!image?.complete || loaded.has(photo.id) || failed.has(photo.id)) return;
+    const record = image.naturalWidth ? setLoaded : setFailed;
+    record(prev => new Set(prev).add(photo.id));
+  }, [photo.id, loaded, failed, retry]);
+
   // Страница под просмотром не прокручивается.
   useEffect(() => { const html = document.documentElement; const before = html.style.overflow; html.style.overflow = "hidden"; return () => { html.style.overflow = before; }; }, []);
 
   useEffect(() => {
     const keys = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.isComposing) return;
       if (event.key === "Escape") { event.preventDefault(); close(); }
       else if (event.key === "ArrowLeft") { event.preventDefault(); go(-1); }
       else if (event.key === "ArrowRight") { event.preventDefault(); go(1); }
@@ -158,8 +176,23 @@ export function PhotoViewer({ photos, start, back }: { photos: ViewerPhoto[]; st
     <div className="pv-stage" ref={stage} data-zoomed={zoomed ? "" : undefined} data-dragging={drag || gesture.current ? "" : undefined}
       onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} onWheel={wheel}>
       <div className="pv-slide" style={{ transform: shift }}>
-        <img key={photo.id} src={src(photo.id)} alt={photo.alt} draggable={false} decoding="async"
-          style={{ transform: `translate3d(${view.x}px, ${view.y}px, 0) scale(${view.scale})` }} />
+        {photos.slice(Math.max(0,index-radius),index+radius+1).map(item => {
+          const current = item.id === photo.id;
+          return <img key={item.id + "-" + (retry[item.id] ?? 0)} src={src(item.id)}
+            alt={current ? item.alt : ""} aria-hidden={!current || undefined}
+            draggable={false} decoding="async" fetchPriority={current ? "high" : "low"}
+            onLoad={() => setLoaded(prev => new Set(prev).add(item.id))}
+            onError={() => setFailed(prev => new Set(prev).add(item.id))}
+            style={{ display: current && !failed.has(item.id) ? undefined : "none",
+              transform: current ? `translate3d(${view.x}px, ${view.y}px, 0) scale(${view.scale})` : undefined }} />;
+        })}
+        {failed.has(photo.id) ? <div className="pv-error" role="alert" onPointerDown={event => event.stopPropagation()}>
+          <span>Снимок не загрузился.</span>
+          <button type="button" className="btn" onClick={() => {
+            setFailed(prev => { const next = new Set(prev); next.delete(photo.id); return next; });
+            setRetry(prev => ({...prev,[photo.id]:(prev[photo.id] ?? 0)+1}));
+          }}>Повторить</button>
+        </div> : !loaded.has(photo.id) && <span className="spinner pv-loading" role="status" aria-label="Загружаем снимок" />}
       </div>
       {index > 0 && <button type="button" className="pv-nav pv-prev" onClick={() => go(-1)} aria-label="Предыдущее фото"><Icon name="chevron-left" /></button>}
       {index < photos.length - 1 && <button type="button" className="pv-nav pv-next" onClick={() => go(1)} aria-label="Следующее фото"><Icon name="chevron-right" /></button>}

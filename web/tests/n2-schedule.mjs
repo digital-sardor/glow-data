@@ -462,6 +462,11 @@ async function uiChecks(user, fixture) {
     await page.goto(`/cabinet/appointments/${fixture.appointment}`);
     await page.getByText("Перенести запись", { exact: true }).click();
     await page.getByLabel("Новая дата").fill(fixture.tue);
+    const available = page.locator("#move-booking .gap-time").first();
+    await available.waitFor({timeout:5000});
+    const offered = (await available.innerText()).trim();
+    await available.click();
+    assert.equal(await page.getByLabel("Новое время").inputValue(),offered);
     await page.getByLabel("Новое время").fill("13:30");
     await page.getByRole("button", { name: "Перенести", exact: true }).click();
     await page.waitForURL(url => url.pathname === "/cabinet" && url.searchParams.get("day") === fixture.tue);

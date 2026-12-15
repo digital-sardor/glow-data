@@ -2,6 +2,8 @@ import { ActionLink, Disclosure, Empty, Input, PageHeader, Section } from "../..
 import { LineChart } from "../../components/ui/charts";
 import { ActionList, ActionItem } from "../../components/ui/cards";
 import { Brief, KpiStrip, Funnel, Goal } from "../../components/ui/insight";
+import Link from "next/link";
+import { OwnerPriorities } from "./owner-insights";
 import { OwnerStart } from "./owner-start";
 import { AdminForm } from "./form";
 import { TaskActions } from "./task-actions";
@@ -156,14 +158,14 @@ export async function OverviewScreen() {
       <div className="adm-overview-summary"><Brief when="Утренняя сводка">
         {m.registered_yesterday ? <>Вчера {plural(m.registered_yesterday, "зарегистрировался", "зарегистрировались", "зарегистрировались")} <b>{m.registered_yesterday} {plural(m.registered_yesterday, "кабинет", "кабинета", "кабинетов")}</b>. </> : "Вчера новых регистраций не было. "}
         {m.overdue ? <>Просрочили оплату <b>{m.overdue} {plural(m.overdue, "кабинет", "кабинета", "кабинетов")}</b> — это <b>{money(m.overdue_period_sum)}</b> за один период. </> : "Просроченных оплат нет. "}
-        {data.unread ? <>Ждут ответа <b>{data.unread} {plural(data.unread, "сообщение", "сообщения", "сообщений")}</b>.</> : "Новых сообщений нет."}
+        {data.unread ? <>Ждут ответа <Link href="/admin/inbox?status=new" prefetch={false}><b>{data.unread} {plural(data.unread, "сообщение", "сообщения", "сообщений")}</b></Link>.</> : "Новых сообщений нет."}
       </Brief>
       </div>
       <div className="adm-overview-numbers"><KpiStrip label="Сервис сейчас" items={[
-        { label: "Регулярный доход", value: m.mrr_sum.toLocaleString("ru-RU"), unit: "сум", note: m.mrr_previous == null ? "В месяц по активным подпискам" : difference(m.mrr_sum, m.mrr_previous, "сум к началу месяца"), href: "/admin/billing" },
+        { label: "Регулярный доход", value: m.mrr_sum.toLocaleString("ru-RU"), unit: "сум", note: m.mrr_previous == null ? "В месяц по активным подпискам" : difference(m.mrr_sum, m.mrr_previous, "сум к началу месяца"), href: "/admin/billing?view=money" },
         { label: "Кабинеты", value: m.cabinets, note: "+" + m.new_30d + " за 30 дней", href: "/admin/cabinets" },
-        { label: "Активны за 7 дней", value: m.active_7d, note: difference(m.active_7d, m.previous_active_7d, "к прошлым 7 дням") },
-        { label: "Новые за 30 дней", value: m.new_30d, note: difference(m.new_30d, m.previous_new_30d, "к прошлым 30 дням") },
+        { label: "Активны за 7 дней", value: m.active_7d, note: difference(m.active_7d, m.previous_active_7d, "к прошлым 7 дням"), href: "/admin/cabinets?set=active7" },
+        { label: "Новые за 30 дней", value: m.new_30d, note: difference(m.new_30d, m.previous_new_30d, "к прошлым 30 дням"), href: "/admin/cabinets?set=new" },
         { label: "На Pro", value: m.pro, note: m.cabinets ? "из них зарегистрировались за 30 дней · " + m.new_pro_30d : undefined, href: "/admin/cabinets?set=pro" },
       ]} />
       </div>
@@ -199,6 +201,7 @@ export async function OverviewScreen() {
           </div>)}
         </Section>
         <div className="stack">
+        <OwnerPriorities rows={cabs} date={now} />
         <Section title="Цели на месяц" icon="line">
           {!data.goals?.cabinet_goal && !data.goals?.income_goal_sum && <p className="small muted">Задайте, сколько новых кабинетов и денег нужно за месяц, — панель покажет, успеваете ли вы.</p>}
           {data.goals?.cabinet_goal ? <Goal label="Новые кабинеты" value={m.new_month} target={data.goals.cabinet_goal} pace={pace} /> : null}
@@ -218,6 +221,7 @@ export async function OverviewScreen() {
         </div>
       </div>
       <Disclosure summary="Рост и активация кабинетов">
+        <ActionLink href="/admin/product?view=growth" variant="ghost" size="sm">Удержание и отток</ActionLink>
         <div className="adm-cols adm-cols-even">
           <Section title="Регистрации и активность по неделям" icon="line"><GrowthChart weeks={data.weekly} /></Section>
           <Section title="Активация" icon="plan"><Activation f={data.funnel} /></Section>

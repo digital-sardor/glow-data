@@ -2000,3 +2000,7 @@ html body .close-card .close-side > .ui-section h2 svg { width: 16px; height: 16
 @media (max-width: 360px) {
   .pp-cals { margin-inline: min(0px, 50% - 154px); }
 }
+
+.chips.booking-days { gap: 8px; }
+.chips.booking-days .chip { flex: 1 0 auto; padding-inline: 8px; justify-content: center; font-size: var(--t-sm); }
+@media (pointer: coarse) { .chips.booking-days .chip { min-height: 44px; } }

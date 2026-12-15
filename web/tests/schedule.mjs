@@ -65,6 +65,8 @@ async function checkQuickBooking(browser) {
       await sql`insert into glow.cabinet_prefs (key, value) values ('cabinet-tier', 'pro')`;
       await sql`insert into glow.schedule_week (weekday, starts_at, ends_at)
         select weekday, '00:00', '20:00' from generate_series(0, 6) weekday`;
+      await sql`insert into glow.services(name,minutes,price_sum) values
+        ('Альфа',30,100000),('Бета',30,100000),('Гамма',60,100000),('Уход за лицом',90,100000)`;
       const [{ id }] = await sql`insert into glow.clients (name) values ('Учебная клиентка полуночи') returning id`;
       await sql`insert into glow.appointments (client_id, scheduled_on, scheduled_at, duration_minutes) values
         (${id}, ${previous}, '23:30', 120), (${id}, ${date}, '09:00', 60)`;
@@ -83,6 +85,13 @@ async function checkQuickBooking(browser) {
       const slots = form.getByRole("group", { name: "Свободное время в этот день" });
       const submit = form.getByRole("button", { name: "Записать", exact: true });
       await slots.waitFor();
+      const service=form.getByLabel("Услуга",{exact:true});
+      const suggestions=form.getByRole("group",{name:"Быстрый выбор услуги"});
+      await service.fill("litsom");
+      await suggestions.getByRole("button",{name:"Уход за лицом"}).click({timeout:5000});
+      assert.equal(await service.inputValue(),"Уход за лицом");
+      assert.equal(await form.getByRole("button",{name:"90",exact:true}).getAttribute("aria-pressed"),"true");
+      await service.fill("");
       const initialDate = await form.getByLabel("Дата записи").inputValue();
       const initialTime = await slots.getByRole("button").first().innerText();
 
@@ -124,6 +133,17 @@ async function checkQuickBooking(browser) {
       assert.equal(await slots.count(), 0);
       assert.equal(await submit.isDisabled(), false);
       await page.unroute(availabilityPost, failAvailability);
+      await form.getByRole("button",{name:"Проверить ещё раз"}).click();
+      await slots.waitFor();
+      assert.equal(await form.getByLabel("Дата записи").inputValue(),anotherDay);
+      assert.equal(await form.getByLabel("Время записи").inputValue(),"00:30");
+      const days=form.getByRole("group",{name:"Быстрая смена даты"});
+      await days.getByRole("button",{name:"Завтра"}).click();
+      const tomorrow=await form.getByLabel("Дата записи").inputValue();
+      await days.getByRole("button",{name:"+7 дней"}).click();
+      const later=await form.getByLabel("Дата записи").inputValue();
+      assert.equal(Date.parse(later)-Date.parse(tomorrow),604800000);
+      await form.getByText("Проверяем занятость…").waitFor({state:"hidden"});
 
       // За время работы с другой датой в исходном дне появилась новая запись.
       await fixture.inCabinet(sql => sql`insert into glow.appointments (client_id, scheduled_on, scheduled_at, duration_minutes)

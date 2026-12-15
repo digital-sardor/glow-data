@@ -1,18 +1,24 @@
-/* Glow Data 12 · панель владельца сервиса. Только токены из tokens.css; оттенки колонки — смешение токенов, своих цветов нет.
-   Панель сервиса отличается подписью и плотностью таблиц. */
-
-/* ---------- оболочка ---------- */
-/* Чистовик (B-075, A-104): панель разделов — та же бумага, что у кабинета, с линией справа.
-   Тёмная плита в светлой теме и синяя в тёмной делали админку отдельным продуктом и спорили с D-020. */
+/* Glow Data · панель владельца. Контрастная навигация ограничена оболочкой .adm. */
 .adm {
-  --rail-bg: var(--surface-2); --rail-ink: var(--ink); --rail-ink-2: var(--ink-3); --rail-line: var(--line);
-  --rail-hover: var(--wash-hover);
-  --rail-current: var(--accent-soft);
-  --rail-mark: var(--accent-ink);
+  --rail-bg: #20212b;
+  --rail-ink: #ffffff;
+  --rail-ink-2: #d0d2de;
+  --rail-line: #41434f;
+  --rail-hover: #30323f;
+  --rail-current: #922445;
+  --rail-mark: #ffb7cb;
+  --rail-field: #292b37;
+  --rail-muted: #b2b5c5;
+  --rail-accent: #ffcada;
   min-height: 100dvh; background: var(--bg); color: var(--ink);
   padding-bottom: calc(72px + env(safe-area-inset-bottom));
 }
-
+[data-theme="dark"] .adm, .adm[data-theme="dark"] {
+  --rail-bg: #14151e;
+  --rail-line: #323541;
+  --rail-field: #20222d;
+  --rail-hover: #282a36;
+}
 .adm-brand { display: inline-flex; align-items: center; gap: 10px; min-width: 0; color: var(--rail-ink); }
 .adm-mark {
   width: 32px; height: 32px; border-radius: var(--r-sm); display: grid; place-items: center; flex: none;
@@ -24,7 +30,7 @@
 .adm-brand-text small { font-size: var(--t-xs); font-weight: 600; color: var(--rail-ink-2); }
 .adm-avatar {
   width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; flex: none;
-  background: var(--rail-current); color: var(--rail-ink); font-size: var(--t-sm); font-weight: 700;
+  background: var(--rail-hover); color: var(--rail-ink); font-size: var(--t-sm); font-weight: 600;
 }
 
 /* телефон: тёмная полоса сверху и снизу */
@@ -55,7 +61,7 @@
 }
 .adm-link svg { width: 20px; height: 20px; flex: none; }
 .adm-link:active { transform: scale(var(--press)); }
-.adm-link[aria-current="page"] { font-weight: var(--fw-selected); color: var(--accent-ink); background: var(--rail-current); --i-fill: currentColor; }
+.adm-link[aria-current="page"] { font-weight: var(--fw-selected); color: var(--rail-ink); background: var(--rail-current); --i-fill: currentColor; }
 .adm-link:focus-visible { outline: var(--ring-focus) solid var(--rail-mark); outline-offset: 2px; }
 .adm-link-bar {
   flex: 1; flex-direction: column; justify-content: center; gap: 2px; min-height: 50px; padding: 4px 2px;
@@ -591,4 +597,34 @@ a.board-more { color: var(--accent-ink); }
 }
 
 .adm-top { border-bottom: 1px solid var(--rail-line); }
-.adm-link[aria-current="page"] { color: var(--accent-ink); }
+
+
+
+/* Панель владельца. Горизонтальный разделитель сохраняет место на низком экране. */
+html body .adm .adm-brand-text b { color: var(--rail-ink); font-size: 1rem; }
+html body .adm .adm-mark { background: var(--rail-current); color: var(--rail-ink); border: 1px solid #b84667; }
+.adm .adm-brand-text small,.adm .adm-me small { color: var(--rail-muted); font-weight: 480; }
+.adm .adm-brand-text { gap: 3px; }
+.adm .adm-find { background: var(--rail-field); color: var(--rail-ink-2); margin-bottom: 0; font-size: var(--t-sm); }
+html body .adm .adm-find .kbd { color: var(--rail-muted); border-color: var(--rail-line); }
+.adm .adm-link[aria-current="page"] { color: var(--rail-ink); background: var(--rail-current); box-shadow: inset 0 0 0 1px #ad395c; }
+.adm .adm-link[aria-current="page"] svg { color: var(--rail-accent); }
+.adm .adm-avatar { background: var(--rail-hover); box-shadow: inset 0 0 0 1px var(--rail-line); }
+.adm .adm-link:focus-visible, .adm .adm-top-search:focus-visible { outline: 2px solid var(--rail-mark); outline-offset: 2px; }
+.adm .adm-me b { font-weight: 600; }
+.adm .adm-link-rail { border-radius: 9px; }
+.adm .adm-link-rail:active { background: var(--rail-hover); }
+.adm .adm-rail-foot { padding-inline: 0; }
+.adm .adm-rail { scrollbar-color: var(--rail-line) var(--rail-bg); scrollbar-width: thin; }
+.adm .adm-top .adm-brand-text b { font-size: 0.9375rem; }
+.adm .adm-list .adm-group-start { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--rail-line); }
+@media (min-width: 1000px) and (min-height: 741px) {
+  .adm .adm-rail { gap: 20px; padding-block: 26px 18px; }
+  .adm .adm-rail > .adm-brand { padding-inline: 10px; }
+  .adm .adm-list { gap: 4px; }
+  .adm .adm-link-rail { min-height: 44px; }
+  .adm .adm-list .adm-group-start { margin-top: 12px; padding-top: 14px; }
+}
+@media (max-height: 600px) {
+  .adm .adm-list .adm-group-start { margin-top: 3px; padding-top: 3px; }
+}

@@ -88,7 +88,7 @@ async function visitsIn(sql: TransactionSql, range: Range) {
       select id,client_id,visited_on,appointment_id from glow.visits where visited_on between ${range.from} and ${range.to}
     ), prices as (
       select visit_id, sum(amount_sum) as price,
-        (array_agg(service_id order by amount_sum desc) filter (where reversal_of is null))[1] as service
+        (array_agg(k.service_id order by k.recorded_on,k.id) filter (where reversal_of is null and service_id is not null))[1] as service
       from glow.charges k join selected v on v.id=k.visit_id where k.recorded_on<=${range.to} group by visit_id
     ), costs as (
       select visit_id, sum(-amount_delta_sum) as cost
@@ -132,7 +132,7 @@ export async function analyticsFor(sql: TransactionSql, range: Range, today: str
         select recorded_on, 0, case kind when 'receipt' then amount_sum else -amount_sum end from glow.payments where recorded_on between ${range.from} and ${range.to})
       select to_char(recorded_on, ${byDay ? "YYYY-MM-DD" : "YYYY-MM"}::text) as period,
         sum(revenue)::text as revenue, sum(cash)::text as cash, count(*)::int as entries from r group by 1`,
-    sql<{ id: string; name: string; source: string }[]>`select id, name, source from glow.clients`,
+    sql<{ id: string; name: string; source: string; archived: boolean }[]>`select id, name, source, archived_at is not null as archived from glow.clients`,
     sql<{ id: string; name: string }[]>`select id, name from glow.services`,
     sql<{ client: string; days: string[]; visits: number; total: string }[]>`
       with history as (
@@ -140,7 +140,7 @@ export async function analyticsFor(sql: TransactionSql, range: Range, today: str
           count(*)::int as visits,max(visited_on) as last from glow.visits where visited_on<=${today} group by client_id
       ), lapsed_sums as (
         select v.client_id,sum(c.amount_sum) as total from history h join glow.visits v on v.client_id=h.client_id
-        join glow.charges c on c.visit_id=v.id where h.last<=${addDays(today,-LAPSED_DAYS)} and v.visited_on<=${today}
+        join glow.charges c on c.visit_id=v.id where h.last<=${addDays(today,-LAPSED_DAYS)} and v.visited_on<=${today} and c.recorded_on<=${today}
         group by v.client_id
       )
       select h.client_id as client,h.days,h.visits,coalesce(s.total,0)::text as total
@@ -282,6 +282,18 @@ export async function analyticsFor(sql: TransactionSql, range: Range, today: str
   }
   const revenueByClient = new Map<string, number>();
   for (const visit of visits) revenueByClient.set(visit.client, (revenueByClient.get(visit.client) ?? 0) + visit.price);
+  // Один человек — одно наблюдение. Повтор в другой день можно увидеть
+  // за пределами отчётного периода, но только до сегодняшней даты.
+  const acquisition = { first: 0, eligible: 0, returned: 0, pending: 0 };
+  for (const client of revenueByClient.keys()) {
+    const first = firstOf.get(client);
+    if (!first || first < range.from || first > range.to) continue;
+    acquisition.first++;
+    if (first > cutoff) { acquisition.pending++; continue; }
+    acquisition.eligible++;
+    const next = neighbors.get(client)?.get(first)?.after;
+    if (next && daysBetween(first,next) <= RETURN_DAYS) acquisition.returned++;
+  }
   const ranked = [...revenueByClient.values()].sort((a, b) => b - a);
   const topCount = Math.ceil(ranked.length * 0.2);
   const priceTotal = ranked.reduce((all, value) => all + value, 0);
@@ -300,7 +312,7 @@ export async function analyticsFor(sql: TransactionSql, range: Range, today: str
   const lapsed = history.map(row => ({
     id: row.client, name: clientById.get(row.client)?.name ?? "", last: row.days[row.days.length-1], visits: row.visits,
     total: Number(row.total),
-  })).filter(item => item.last <= lapsedCut && !waiting.has(item.id)).sort((a, b) => b.total - a.total);
+  })).filter(item => item.last <= lapsedCut && !waiting.has(item.id) && !clientById.get(item.id)?.archived).sort((a, b) => b.total - a.total);
 
   // 6. Услуги.
   const serviceRows = new Map<string, ServiceRow>();
@@ -331,8 +343,8 @@ export async function analyticsFor(sql: TransactionSql, range: Range, today: str
     dearest: byCheck[0] ? { ...byCheck[0], services: topServices(byCheck[0].month) } : null,
     cheapest: byCheck.length > 1 ? byCheck[byCheck.length - 1] : null, pricedMonths: priced.length,
     dayRows, decades, halves, hypothesis, calendar,
-    week, hourFrom, hourTo,
-    returns: { base: returnBase, returned }, interval: median(gaps), gaps: gaps.length, topShare,
+    week, hourFrom, hourTo, timedVisits: visits.reduce((count,v)=>count+Number(v.hour!==null),0),
+    acquisition, returns: { base: returnBase, returned }, interval: median(gaps), gaps: gaps.length, topShare,
     sources: [...sources.values()].sort((a, b) => b.revenue - a.revenue), lapsed,
     services: serviceList, seasons,
   };

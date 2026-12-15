@@ -4,6 +4,9 @@ import { features, type FeatureKey } from "../../lib/features";
 import { readAdmin } from "./data";
 import { AdminForm } from "./form";
 import { Frame, Hidden, ListRow, Pick, TextBox, Views } from "./parts";
+import { WeekTwo } from "./owner-insights";
+import { isPaying } from "./owner-metrics";
+import { today } from "./model";
 import { Activation } from "./overview";
 import { cabinetLabels, cabinetUrl, day, ideaStates, type Cabinet, type Product, type Journey, type Overview, type Billing, money } from "./model";
 const title = (key: string) => features[key as FeatureKey]?.title || key;
@@ -65,7 +68,7 @@ const percent = (n:number, base:number) => base ? Math.round(100*n/base).toLocal
 function JourneyReport({ stats, billing, overview }: { stats: Journey; billing: Billing; overview: Overview }) {
   const j = stats;
   const metrics = overview.metrics;
-  const paid = billing.subscriptions.filter(s => s.status === "active" && s.price_sum != null);
+  const paid = billing.subscriptions.filter(isPaying);
   const stages = [
     ["Добавили клиента", j.first_clients],
     ["Создали запись", j.bookings],
@@ -101,7 +104,7 @@ function JourneyReport({ stats, billing, overview }: { stats: Journey; billing: 
       <div className="stack small">
         <p>Даты по Ташкенту. Первый приём считаем по дню создания визита. Повторная работа — активность в любой следующий день. В активность входят вход, клиент, запись, визит, фото или обращение. Переход на Pro учитываем один раз на кабинет по журналу, независимо от оплаты.</p>
         <p>Для пробного периода берём первый известный старт из приглашения или журнала. Из {j.trials} кабинетов с полными 30 днями у {j.converted} есть оплата в первые 30 дней без последующей отмены.</p>
-        <p>Месячный доход {money(metrics.mrr_sum)} делим на {paid.length} действующих подписок с ценой. Отток — отменившие подписку в этом месяце среди плативших до его начала. Прочерк означает отсутствие базы расчёта.</p>
+        <p>Месячный доход {money(metrics.mrr_sum)} делим на число платящих кабинетов ({paid.length}). Отток — отменившие подписку в этом месяце среди плативших до его начала. Прочерк означает отсутствие базы расчёта.</p>
       </div>
     </Disclosure>
   </>;
@@ -111,7 +114,7 @@ export async function ProductScreen({ params }: { params: { feature?: string; id
   const growth = params.view === "growth";
   const [p, ov, cabinets, billing] = await Promise.all([
     readAdmin<Product>("product"), growth ? readAdmin<Overview>("overview") : null,
-    growth ? [] : readAdmin<Cabinet[]>("cabinets"), growth ? readAdmin<Billing>("payments") : null,
+    readAdmin<Cabinet[]>("cabinets"), growth ? readAdmin<Billing>("payments") : null,
   ]);
   const labels = cabinetLabels(cabinets);
   const byId = new Map(cabinets.map(c => [c.cabinet_id, c]));
@@ -211,6 +214,7 @@ export async function ProductScreen({ params }: { params: { feature?: string; id
           </Disclosure>
         </Section>
       </> : <>
+        <WeekTwo rows={cabinets} date={today()} />
         {ov && billing && p.journey ? <JourneyReport stats={p.journey} billing={billing} overview={ov}/>
           : ov && <Section title="Активация" icon="plan"><Activation f={ov.funnel}/></Section>}
       <Section
