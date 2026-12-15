@@ -104,7 +104,7 @@ export async function RetentionClient({ clientId }: { clientId: string }) {
       {!contact.log.length ? <p>Отправленные сообщения ещё не отмечены.</p> :
         <Stack small>{contact.log.map(item => {
           const outcome = contact.outcomes.find(row => row.id === item.id);
-          return <div key={item.id} className="lrow">
+          return <div key={item.id} className="lrow contact-outcome">
             <div><strong>{labels[item.key]}</strong><p>{channelNames[item.channel as keyof typeof channelNames]} · {dateText(item.date)} · {item.time}</p></div>
             {outcome && <OutcomeForm item={outcome} />}
           </div>;

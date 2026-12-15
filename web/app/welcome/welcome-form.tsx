@@ -17,11 +17,11 @@ export function WelcomeForm({ children }: { children: ReactNode }) {
       <form action={action} className="stack" aria-busy={pending} {...russianValidity}>
         <div className="field">
           <label htmlFor="owner_name">Ваше имя</label>
-          <input id="owner_name" name="owner_name" autoComplete="name" maxLength={60} required autoFocus placeholder="Например, Ойдин Рашидова" />
+          <input id="owner_name" name="owner_name" autoComplete="name" maxLength={60} required autoFocus placeholder="Ойдин Рашидова" />
         </div>
         <div className="field">
           <label htmlFor="cabinet_title">Название кабинета</label>
-          <input id="cabinet_title" name="cabinet_title" autoComplete="organization" maxLength={60} aria-describedby="cabinet-hint" placeholder="Например, Кабинет на Чиланзаре" />
+          <input id="cabinet_title" name="cabinet_title" autoComplete="organization" maxLength={60} aria-describedby="cabinet-hint" placeholder="Кабинет на Чиланзаре" />
           <p className="field-hint" id="cabinet-hint">Можно оставить пустым.</p>
         </div>
         {children}

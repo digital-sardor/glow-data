@@ -34,7 +34,7 @@ async function ClientsPage({ searchParams }: { searchParams: Promise<Record<stri
     }
     const summaries = clientSummaries(sql, clock.day, null, archive);
     const [clients, pulse, tags] = await Promise.all([
-      summaries, clientPulse(sql, clock.day, archive, summaries), cabinetTags(sql, archive),
+      summaries, clientPulse(sql, clock.day, archive), cabinetTags(sql, archive),
     ]);
     const state = readState(initial);
     if ((state.view === "table" || state.view === "board") && !await can("clientViews",sql)) state.view = "list";

@@ -1,5 +1,6 @@
 import type { TransactionSql } from "postgres";
-import { directoryKey, PAGE_SIZE, filterCount, matcher, type State } from "../components/clients/directory";
+import { directoryKey, PAGE_SIZE, filterCount, type State } from "../components/clients/directory";
+import { directoryMatch } from "./directory-match";
 import { nameDetails } from "./client-choice";
 import { summarize, type ClientRecord } from "./clients";
 import { packClients } from "./client-list";
@@ -9,7 +10,7 @@ import type { DirectoryPage } from "./directory-page";
 // Остальные режимы используют общий алгоритм directoryResult.
 export function supportsWindow(state: State) {
   return (state.view === "list" || state.view === "table") && state.group === "none" &&
-    state.seg === "all" && !state.sort && !state.desc && !filterCount(state.f);
+    state.seg === "all" && (!state.sort || state.sort === "name") && !filterCount(state.f);
 }
 
 type Window = {
@@ -21,21 +22,22 @@ type Window = {
 export async function readWindow(sql: TransactionSql, day: string, active: boolean, state: State,
   offset=0, previous="", selecting=false): Promise<DirectoryPage> {
   const key=directoryKey(state);
-  // Одна и та же транслитерация для браузера и сервера, включая узбекские буквы.
-  const matches=matcher(state.q);
-  const ids=state.q ? (await sql<Pick<ClientRecord,"id"|"name"|"tags"|"phone">[]>`
-    select id,name,tags,phone from glow.clients where (not ${active} or archived_at is null)`)
-    .filter(matches).map(c=>c.id) : null;
+  const match=directoryMatch(sql,state.q);
+  const searchFields=!state.q.trim() ? sql`` : state.q.replace(/\D/g,"").length<3
+    ? sql`,tags` : sql`,tags,regexp_replace(phone,'[^0-9]','','g') as num`;
+  const orderBy=state.desc ? sql`name collate "ru-x-icu" desc,id desc` : sql`name collate "ru-x-icu",id`;
   // Как у client_directory: массовые импорты до ANALYZE могут приводить к квадратичным
   // вложенным циклам. Ограничиваем настройку текущей транзакцией, восстанавливаем после чтения.
-  const [settings] = await sql`select current_setting('enable_nestloop') loops, current_setting('jit') jit`;
-  await sql`select set_config('enable_nestloop','off',true),set_config('jit','off',true)`;
+  const [settings] = await sql`
+    with original as materialized (select current_setting('enable_nestloop') loops, current_setting('jit') jit)
+    select loops,jit,set_config('enable_nestloop','off',true),set_config('jit','off',true) from original`;
   const [win]=await sql<Window[]>`
     with directory as materialized (
       select id,name,source,phone,birthday::text,xmin::text as version
+        ${searchFields}
       from glow.clients where not ${active} or archived_at is null
-    ), candidates as materialized (
-      select * from directory where ${ids===null} or id=any(${ids??[]}::uuid[])
+    ), candidates as (
+      select id,name,source,phone,birthday,version from directory where ${match}
     ), visit_stats as (
       select client_id,min(visited_on) first,max(visited_on) last,count(*) n
       from glow.visits group by client_id
@@ -86,19 +88,19 @@ export async function readWindow(sql: TransactionSql, day: string, active: boole
           coalesce((select bit_xor(hashtextextended(id::text||xmin::text,6))::text from glow.services),'')) revision
       from classified s
     ), page as materialized (
-      select * from scope order by name collate "ru-x-icu",id limit ${PAGE_SIZE}
+      select * from scope order by ${orderBy} limit ${PAGE_SIZE}
         offset (select case when revision=${previous} then ${offset}::int else 0 end from totals)
     )
     select counts,balance,revision,revision=${previous} and ${offset}::int>0 as append,
-      (select coalesce(jsonb_agg(to_jsonb(p)-'notes' order by name collate "ru-x-icu",id),'[]') from glow.client_record_batch(array(select id from page),${active}) p) rows,
+      (select coalesce(jsonb_agg(to_jsonb(p)-'notes' order by ${orderBy}),'[]') from glow.client_record_batch(array(select id from page),${active}) p) rows,
       (select coalesce(jsonb_agg(jsonb_build_object('id',id,'name',name,'tail',right(regexp_replace(phone,'[^0-9]','','g'),4))),'[]')
-        from directory where lower(trim(regexp_replace(name,'[[:space:]]+',' ','g')) collate "ru-x-icu") = any(
-          array(select lower(trim(regexp_replace(name,'[[:space:]]+',' ','g')) collate "ru-x-icu") from page))) names,
+        from directory where lower(trim(regexp_replace(name,'[[:space:]]+',' ','g')) collate "ru-x-icu") in (
+          select lower(trim(regexp_replace(name,'[[:space:]]+',' ','g')) collate "ru-x-icu") from page)) names,
       array(select distinct coalesce(nullif(source,''),'Не указан') from directory) sources,
       array(select distinct s.name from glow.services s join glow.charges ch on ch.service_id=s.id
         join directory d on d.id=ch.client_id where ch.reversal_of is null) services,
       case when ${selecting} and not (revision=${previous} and ${offset}::int>0)
-        then (select coalesce(jsonb_agg(jsonb_build_object('id',id,'name',name,'phone',phone) order by name collate "ru-x-icu",id),'[]') from scope)
+        then (select coalesce(jsonb_agg(jsonb_build_object('id',id,'name',name,'phone',phone) order by ${orderBy}),'[]') from scope)
         else '[]'::jsonb end contacts from totals`;
   await sql`select set_config('enable_nestloop',${settings.loops},true),set_config('jit',${settings.jit},true)`;
   const details=nameDetails(win.names);

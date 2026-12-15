@@ -62,6 +62,8 @@ export function useDirectory(first: DirectoryPage | null, localRows: Parameters<
     if (!first) return;
     if (pending && cursor) { setCursor(null); return; }
     if (!pending && !more) return;
+    const query = new URLSearchParams(key).get("q");
+    const typing = query && query !== new URLSearchParams(page?.key).get("q");
     const controller = new AbortController();
     setFailed(false);
     const timer = window.setTimeout(async () => {
@@ -80,9 +82,9 @@ export function useDirectory(first: DirectoryPage | null, localRows: Parameters<
       } catch {
         if (!controller.signal.aborted) setFailed(true);
       }
-    }, !more && new URLSearchParams(key).has("q") ? 160 : 0);
+    }, !more && typing ? 160 : 0);
     return () => { controller.abort(); window.clearTimeout(timer); };
-  }, [first,key,selecting,more,cursor,pending,attempt,resetSelection]);
+  }, [first,key,page?.key,selecting,more,cursor,pending,attempt,resetSelection]);
 
   const previewKey = preview && directoryKey(preview);
   const [estimate,setEstimate] = useState<{ key: string; count: number | null } | null>(null);

@@ -5,9 +5,11 @@ import assert from "node:assert/strict";
 // Тот же параметризованный запрос, фиктивное время и значения параметров не попадают в лог.
 const source=readFileSync(new URL("../lib/directory-sql.ts",import.meta.url),"utf8");
 const sqlText=source.split("const [win]=await sql<Window[]>`")[1].split("`;")[0];
-const vars={active:true,day:"2026-12-14","ids===null":true,"ids??[]":[],key:"",previous:"",offset:0,PAGE_SIZE:50,selecting:false};
+const vars={active:true,day:"2026-12-14",key:"",previous:"",offset:0,PAGE_SIZE:50,selecting:false};
 const args=[];
 const statement=sqlText.replace(/\$\{([^}]+)\}/g,(_,v)=>{
+  const fragments={searchFields:"",match:"true",orderBy:'name collate "ru-x-icu",id'};
+  if(Object.hasOwn(fragments,v))return fragments[v];
   assert.ok(Object.hasOwn(vars,v),v);
   args.push(vars[v]);return "$"+args.length;
 });

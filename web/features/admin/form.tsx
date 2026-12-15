@@ -1,6 +1,7 @@
 "use client";
 import { Fragment, useRef, useState, type ReactNode, type FormEvent } from "react";
 import { Button, Notice } from "../../components/ui";
+import { russianValidity } from "../../components/ui/validity";
 import { saveAdmin } from "./actions";
 import type { AdminOperation } from "./data";
 
@@ -31,6 +32,10 @@ export function AdminForm({
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (locked.current) return;
+    if (navigator.onLine === false) {
+      setResult({ error: "Нет связи. Данные остались в форме. После подключения нажмите кнопку ещё раз." });
+      return;
+    }
     const form = event.currentTarget;
     const data = new FormData(form);
     if (confirmation) {
@@ -84,6 +89,7 @@ export function AdminForm({
       method="post"
       className="stack-sm admin-form"
       aria-label={label}
+      {...russianValidity}
       onSubmit={submit}
       aria-busy={busy} inert={busy || undefined}
       onChange={() => setResult({})}

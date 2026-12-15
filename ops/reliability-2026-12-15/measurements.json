@@ -1,0 +1,558 @@
+{
+  "environment": "local",
+  "directory": [
+    {
+      "count": 150,
+      "repeats": 7,
+      "plan": {
+        "rows": 150,
+        "time": 10.898,
+        "reads": 2385
+      },
+      "first": {
+        "median": 15,
+        "p95": 20
+      },
+      "next": {
+        "median": 15,
+        "p95": 19
+      },
+      "search": {
+        "median": 13,
+        "p95": 14
+      },
+      "table": {
+        "median": 15,
+        "p95": 16
+      },
+      "name": {
+        "median": 17,
+        "p95": 26
+      },
+      "latin": {
+        "median": 17,
+        "p95": 18
+      },
+      "reverse": {
+        "median": 11,
+        "p95": 12
+      },
+      "build": "before"
+    },
+    {
+      "count": 150,
+      "repeats": 7,
+      "plan": {
+        "rows": 150,
+        "time": 10.898,
+        "reads": 2385
+      },
+      "first": {
+        "median": 17,
+        "p95": 18
+      },
+      "next": {
+        "median": 16,
+        "p95": 18
+      },
+      "search": {
+        "median": 14,
+        "p95": 16
+      },
+      "table": {
+        "median": 16,
+        "p95": 23
+      },
+      "name": {
+        "median": 17,
+        "p95": 20
+      },
+      "latin": {
+        "median": 18,
+        "p95": 19
+      },
+      "reverse": {
+        "median": 16,
+        "p95": 18
+      },
+      "build": "after"
+    },
+    {
+      "count": 2000,
+      "repeats": 7,
+      "plan": {
+        "rows": 2000,
+        "time": 21.395,
+        "reads": 2303
+      },
+      "first": {
+        "median": 26,
+        "p95": 27
+      },
+      "next": {
+        "median": 26,
+        "p95": 28
+      },
+      "search": {
+        "median": 17,
+        "p95": 20
+      },
+      "table": {
+        "median": 26,
+        "p95": 26
+      },
+      "name": {
+        "median": 34,
+        "p95": 35
+      },
+      "latin": {
+        "median": 35,
+        "p95": 38
+      },
+      "reverse": {
+        "median": 30,
+        "p95": 37
+      },
+      "build": "before"
+    },
+    {
+      "count": 2000,
+      "repeats": 7,
+      "plan": {
+        "rows": 2000,
+        "time": 21.395,
+        "reads": 2303
+      },
+      "first": {
+        "median": 27,
+        "p95": 30
+      },
+      "next": {
+        "median": 28,
+        "p95": 31
+      },
+      "search": {
+        "median": 20,
+        "p95": 27
+      },
+      "table": {
+        "median": 26,
+        "p95": 36
+      },
+      "name": {
+        "median": 28,
+        "p95": 35
+      },
+      "latin": {
+        "median": 35,
+        "p95": 39
+      },
+      "reverse": {
+        "median": 28,
+        "p95": 31
+      },
+      "build": "after"
+    },
+    {
+      "count": 10000,
+      "repeats": 7,
+      "plan": {
+        "rows": 10000,
+        "time": 56.028,
+        "reads": 2516
+      },
+      "first": {
+        "median": 76,
+        "p95": 79
+      },
+      "next": {
+        "median": 69,
+        "p95": 73
+      },
+      "search": {
+        "median": 33,
+        "p95": 36
+      },
+      "table": {
+        "median": 73,
+        "p95": 75
+      },
+      "name": {
+        "median": 116,
+        "p95": 120
+      },
+      "latin": {
+        "median": 107,
+        "p95": 116
+      },
+      "reverse": {
+        "median": 130,
+        "p95": 144
+      },
+      "build": "before"
+    },
+    {
+      "count": 10000,
+      "repeats": 7,
+      "plan": {
+        "rows": 10000,
+        "time": 56.028,
+        "reads": 2516
+      },
+      "first": {
+        "median": 53,
+        "p95": 54
+      },
+      "next": {
+        "median": 54,
+        "p95": 59
+      },
+      "search": {
+        "median": 34,
+        "p95": 37
+      },
+      "table": {
+        "median": 52,
+        "p95": 53
+      },
+      "name": {
+        "median": 58,
+        "p95": 63
+      },
+      "latin": {
+        "median": 91,
+        "p95": 92
+      },
+      "reverse": {
+        "median": 54,
+        "p95": 57
+      },
+      "build": "after"
+    }
+  ],
+  "pages": [
+    {
+      "route": "today",
+      "median": {
+        "ready": 408,
+        "ttfb": 66,
+        "bytes": 321178,
+        "nodes": 606
+      },
+      "samples": [
+        {
+          "ready": 404,
+          "ttfb": 63,
+          "bytes": 321178,
+          "nodes": 606
+        },
+        {
+          "ready": 408,
+          "ttfb": 66,
+          "bytes": 321178,
+          "nodes": 606
+        },
+        {
+          "ready": 410,
+          "ttfb": 69,
+          "bytes": 321178,
+          "nodes": 606
+        }
+      ],
+      "build": "before"
+    },
+    {
+      "route": "clients",
+      "median": {
+        "ready": 407,
+        "ttfb": 68,
+        "bytes": 106482,
+        "nodes": 911
+      },
+      "samples": [
+        {
+          "ready": 419,
+          "ttfb": 72,
+          "bytes": 106482,
+          "nodes": 911
+        },
+        {
+          "ready": 407,
+          "ttfb": 68,
+          "bytes": 106482,
+          "nodes": 911
+        },
+        {
+          "ready": 407,
+          "ttfb": 67,
+          "bytes": 106482,
+          "nodes": 911
+        }
+      ],
+      "build": "before"
+    },
+    {
+      "route": "stock",
+      "median": {
+        "ready": 399,
+        "ttfb": 65,
+        "bytes": 160677,
+        "nodes": 686
+      },
+      "samples": [
+        {
+          "ready": 411,
+          "ttfb": 65,
+          "bytes": 160677,
+          "nodes": 686
+        },
+        {
+          "ready": 399,
+          "ttfb": 76,
+          "bytes": 160677,
+          "nodes": 686
+        },
+        {
+          "ready": 391,
+          "ttfb": 56,
+          "bytes": 160677,
+          "nodes": 686
+        }
+      ],
+      "build": "before"
+    },
+    {
+      "route": "finances",
+      "median": {
+        "ready": 407,
+        "ttfb": 65,
+        "bytes": 417627,
+        "nodes": 842
+      },
+      "samples": [
+        {
+          "ready": 407,
+          "ttfb": 66,
+          "bytes": 417627,
+          "nodes": 842
+        },
+        {
+          "ready": 408,
+          "ttfb": 65,
+          "bytes": 417627,
+          "nodes": 842
+        },
+        {
+          "ready": 381,
+          "ttfb": 42,
+          "bytes": 417627,
+          "nodes": 842
+        }
+      ],
+      "build": "before"
+    },
+    {
+      "route": "analytics",
+      "median": {
+        "ready": 393,
+        "ttfb": 60,
+        "bytes": 118135,
+        "nodes": 628,
+        "prices": 53
+      },
+      "samples": [
+        {
+          "ready": 393,
+          "ttfb": 60,
+          "bytes": 118135,
+          "nodes": 628,
+          "prices": 52
+        },
+        {
+          "ready": 392,
+          "ttfb": 60,
+          "bytes": 118135,
+          "nodes": 628,
+          "prices": 53
+        },
+        {
+          "ready": 408,
+          "ttfb": 63,
+          "bytes": 118135,
+          "nodes": 628,
+          "prices": 53
+        }
+      ],
+      "build": "before"
+    },
+    {
+      "route": "today",
+      "median": {
+        "ready": 397,
+        "ttfb": 59,
+        "bytes": 322062,
+        "nodes": 609
+      },
+      "samples": [
+        {
+          "ready": 395,
+          "ttfb": 56,
+          "bytes": 322062,
+          "nodes": 609
+        },
+        {
+          "ready": 397,
+          "ttfb": 59,
+          "bytes": 322062,
+          "nodes": 609
+        },
+        {
+          "ready": 407,
+          "ttfb": 66,
+          "bytes": 322062,
+          "nodes": 609
+        }
+      ],
+      "build": "after"
+    },
+    {
+      "route": "clients",
+      "median": {
+        "ready": 408,
+        "ttfb": 61,
+        "bytes": 106482,
+        "nodes": 911
+      },
+      "samples": [
+        {
+          "ready": 417,
+          "ttfb": 69,
+          "bytes": 106482,
+          "nodes": 911
+        },
+        {
+          "ready": 394,
+          "ttfb": 55,
+          "bytes": 106482,
+          "nodes": 911
+        },
+        {
+          "ready": 408,
+          "ttfb": 61,
+          "bytes": 106482,
+          "nodes": 911
+        }
+      ],
+      "build": "after"
+    },
+    {
+      "route": "stock",
+      "median": {
+        "ready": 391,
+        "ttfb": 54,
+        "bytes": 160677,
+        "nodes": 686
+      },
+      "samples": [
+        {
+          "ready": 391,
+          "ttfb": 54,
+          "bytes": 160677,
+          "nodes": 686
+        },
+        {
+          "ready": 393,
+          "ttfb": 57,
+          "bytes": 160677,
+          "nodes": 686
+        },
+        {
+          "ready": 386,
+          "ttfb": 52,
+          "bytes": 160677,
+          "nodes": 686
+        }
+      ],
+      "build": "after"
+    },
+    {
+      "route": "finances",
+      "median": {
+        "ready": 398,
+        "ttfb": 60,
+        "bytes": 417627,
+        "nodes": 842
+      },
+      "samples": [
+        {
+          "ready": 397,
+          "ttfb": 55,
+          "bytes": 417627,
+          "nodes": 842
+        },
+        {
+          "ready": 398,
+          "ttfb": 60,
+          "bytes": 417627,
+          "nodes": 842
+        },
+        {
+          "ready": 400,
+          "ttfb": 60,
+          "bytes": 417627,
+          "nodes": 842
+        }
+      ],
+      "build": "after"
+    },
+    {
+      "route": "analytics",
+      "median": {
+        "ready": 391,
+        "ttfb": 57,
+        "bytes": 118135,
+        "nodes": 628,
+        "prices": 60
+      },
+      "samples": [
+        {
+          "ready": 397,
+          "ttfb": 57,
+          "bytes": 118135,
+          "nodes": 628,
+          "prices": 61
+        },
+        {
+          "ready": 389,
+          "ttfb": 55,
+          "bytes": 118135,
+          "nodes": 628,
+          "prices": 60
+        },
+        {
+          "ready": 391,
+          "ttfb": 60,
+          "bytes": 118135,
+          "nodes": 628,
+          "prices": 52
+        }
+      ],
+      "build": "after"
+    }
+  ],
+  "load": {
+    "cabinets": 50,
+    "requests": 150,
+    "p50Ms": 171,
+    "p95Ms": 276,
+    "maxMs": 287,
+    "errors": 0,
+    "mixed": {
+      "bookings": 10,
+      "photos": 10,
+      "search": 30,
+      "wallMs": 832,
+      "errors": 0
+    }
+  }
+}

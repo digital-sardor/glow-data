@@ -93,6 +93,23 @@ try {
     // Сводка: «Всего клиентов».
     assert.equal(await page.locator(".cl-pulse-tile").first().locator(".cl-pulse-value").innerText(), String(rows.length));
 
+    // Сверяем обе 30-дневные группы с исходными датами, независимо от SQL сводки.
+    const visitsByAge = query(`select client_id,visited_on from glow.visits where cabinet_id='${demo}'`)
+      .split("\n").map(line=>line.split("|"));
+    const cards=page.locator(".cl-pulse-tile");
+    for(const start of [0,30]){
+      const visiting=new Set(visitsByAge.filter(([,day])=>days(day,today)>=start && days(day,today)<start+30).map(([id])=>id));
+      const fresh=rows.filter(row=>row.first && days(row.first,today)>=start && days(row.first,today)<start+30).length;
+      const returning=rows.filter(row=>row.first && days(row.first,today)>=start+30 && visiting.has(row.id)).length;
+      for(const [index,n] of [[1,fresh],[2,returning]]){
+        const text=await cards.nth(index).locator(start?".cl-pulse-note":".cl-pulse-value").textContent();
+        assert.equal(text.trim(),start?"до этого "+n:String(n));
+      }
+    }
+    const avg=query(`select round(sum(k.amount_sum)::numeric/count(distinct v.id)) from glow.visits v
+      join glow.charges k on k.visit_id=v.id where v.cabinet_id='${demo}' and v.visited_on between glow.business_date()-29 and glow.business_date()`);
+    assert.equal((await cards.nth(3).locator(".fit-full").textContent()).replace(/\D/g,""),avg);
+
     // Поиск: латиница, цифры телефона, метка.
     const search = page.getByLabel("Поиск клиента");
     await search.fill("Dilnoza");

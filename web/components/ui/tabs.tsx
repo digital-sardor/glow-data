@@ -61,9 +61,10 @@ export function Tabs({ tabs, children, label, deferInactive = false, footer, col
       bar.style.setProperty("--x", `${offsetLeft}px`);
       bar.style.setProperty("--w", `${offsetWidth}px`);
       bar.style.setProperty("--ws", String(offsetWidth));
-      if (offsetLeft < bar.scrollLeft) bar.scrollLeft = offsetLeft;
-      else if (offsetLeft + offsetWidth > bar.scrollLeft + bar.clientWidth) {
-        bar.scrollLeft = offsetLeft + offsetWidth - bar.clientWidth;
+      const inset = Math.min(16, Math.max(0, (bar.clientWidth - offsetWidth) / 2));
+      if (offsetLeft - inset < bar.scrollLeft) bar.scrollLeft = offsetLeft - inset;
+      else if (offsetLeft + offsetWidth + inset > bar.scrollLeft + bar.clientWidth) {
+        bar.scrollLeft = offsetLeft + offsetWidth + inset - bar.clientWidth;
       }
     }
     align();
@@ -74,6 +75,7 @@ export function Tabs({ tabs, children, label, deferInactive = false, footer, col
   }, [active]);
 
   function keys(event: KeyboardEvent) {
+    if (event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
     if (event.key === " ") {
       event.preventDefault();
       (event.target as HTMLElement).closest<HTMLElement>('[role="tab"]')?.click();

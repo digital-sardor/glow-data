@@ -173,7 +173,7 @@ function Answers({ data, cash, now, before, cmpText, scale }: { data: Analytics;
   const h = data.hypothesis;
   const verdict = { few: "Данных мало", yes: "Да, чаще", no: "Разницы нет", opposite: "Нет, реже" }[h.verdict];
   return <dl className="an-answers" aria-label="Главное за период">
-    <div className="an-answer"><dt>Клиентов за период</dt><dd>
+    <div className="an-answer"><dt><span className="an-clients-full">Клиентов за период</span><span className="an-clients-short">Клиенты</span></dt><dd>
       <span className="an-big num">{now.clients.toLocaleString("ru-RU")}</span>
       <p>{visitsText(now.visits)}</p><DeltaLine now={scale ? now.clientDays : now.clients} before={before ? (scale ? before.clientDays : before.clients) : null} cmpText={cmpText} scale={scale} empty={before?.visits === 0} />
     </dd></div>

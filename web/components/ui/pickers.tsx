@@ -41,22 +41,29 @@ export function Floating({ anchor, pop, className, children, label, role, id, ma
       const field = anchor.current?.getBoundingClientRect();
       const node = pop.current;
       if (!field || !node) return;
-      const minWidth = matchWidth ? Math.max(field.width, 220) : undefined;
+      const minWidth = matchWidth ? Math.min(innerWidth - edge * 2, Math.max(field.width, 220)) : undefined;
       if (minWidth) node.style.minWidth = `${minWidth}px`;
+      // Измеряем с ограничением из CSS и возвращаем прежнее значение до сверки React.
+      const previous = node.style.maxHeight;
       node.style.maxHeight = "";
-      const width = node.offsetWidth, natural = node.scrollHeight + (node.offsetHeight - node.clientHeight);
+      const width = node.offsetWidth, natural = node.offsetHeight;
+      node.style.maxHeight = previous;
       const below = innerHeight - field.bottom - gap - edge, above = field.top - gap - edge;
       const up = prefer === "up" ? natural <= above || above > below : natural > below && above > below;
-      const room = up ? above : below;
+      const room = Math.max(0, Math.min(innerHeight - 2 * edge, up ? above : below));
       const height = Math.min(natural, room);
-      const top = up ? field.top - gap - height : field.bottom + gap;
+      const top = Math.max(edge, Math.min(innerHeight - height - edge, up ? field.top - gap - height : field.bottom + gap));
       const left = Math.min(Math.max(field.left, edge), innerWidth - width - edge);
       setPlace({ top, left: Math.max(left, edge), minWidth, maxHeight: natural > room ? room : undefined, up });
     };
     update();
-    addEventListener("scroll", update, true);
+    const scroll = (event: Event) => {
+      if (event.target instanceof Node && pop.current?.contains(event.target)) return;
+      update();
+    };
+    addEventListener("scroll", scroll, true);
     addEventListener("resize", update);
-    return () => { removeEventListener("scroll", update, true); removeEventListener("resize", update); };
+    return () => { removeEventListener("scroll", scroll, true); removeEventListener("resize", update); };
   }, [anchor, pop, matchWidth, prefer]);
   if (typeof document === "undefined") return null;
   return createPortal(<div ref={pop as RefObject<HTMLDivElement>} className={cx(className, "is-floating", place?.up && "is-up")} role={role} id={id} aria-label={label}
@@ -92,7 +99,9 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
     opener.current = document.activeElement;
     // Фокус — на выбранный пункт списка или на сам лист: поле ввода не открывает клавиатуру само.
     // Т3-18: в листе «Новое…» курсор сразу в первом поле, как в листах iOS. A-017 (без автофокуса на касании) отклонено.
-    (panel.current?.querySelector<HTMLElement>("[data-autofocus], [role='option'][aria-selected='true'], [role='gridcell'] [tabindex='0']") ?? panel.current)?.focus({ preventScroll: true });
+    const target = panel.current?.querySelector<HTMLElement>("[data-autofocus], [role='option'][tabindex='0'], [role='gridcell'] [tabindex='0']");
+    (target ?? panel.current)?.focus({ preventScroll: true });
+    if (target?.matches('[role="option"]')) target.scrollIntoView({ block: "nearest" });
     // На телефоне клавиатура может уменьшить только видимую часть окна.
     // Не меняем масштаб и не вмешиваемся в увеличение жестом.
     const viewport = window.visualViewport;
@@ -136,6 +145,8 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
 
   function keys(event: KeyboardEvent) {
     if (event.defaultPrevented || event.nativeEvent.isComposing) return;
+    // События дочернего портала всплывают через дерево React.
+    if (event.target instanceof Element && event.target.closest(".sheet-layer") !== event.currentTarget) return;
     if (event.key === "Escape") { event.preventDefault(); event.stopPropagation(); close(); }
     if (event.key === "Tab" && panel.current) {
       // Фокус не уходит из листа, пока он открыт.
@@ -217,8 +228,9 @@ export function Select({ children, face, wrap, className, onChange, onKeyDown, o
 
   const open = () => {
     if (props.disabled) return;
-    const index = Math.max(0, choices.findIndex(item => item.value === (select.current?.value ?? "")));
-    setActive(index);
+    typed.current = { text: "", at: 0 };
+    const index = choices.findIndex(item => !item.disabled && item.value === select.current?.value);
+    setActive(index < 0 ? step(-1, 1) : index);
     setMode(touchLike() ? "sheet" : "menu");
   };
   const choose = (value: string) => {
@@ -243,28 +255,40 @@ export function Select({ children, face, wrap, className, onChange, onKeyDown, o
       if (!choices[index].disabled) return index;
     return from;
   }
+  function nextOption(key: string, index: number) {
+    if (key === "ArrowDown") return step(index, 1);
+    if (key === "ArrowUp") return step(index, -1);
+    if (key === "Home") return step(-1, 1);
+    if (key === "End") return step(choices.length, -1);
+    if (key.length !== 1) return null;
+    const now = performance.now();
+    const letter = key.toLowerCase();
+    const prefix = now - typed.current.at < 700 ? typed.current.text : "";
+    const repeated = prefix === letter;
+    const text = repeated ? letter : prefix + letter;
+    typed.current = { text, at: now };
+    for (let n = 0; n < choices.length; n++) {
+      const i = (index + n + (repeated || !prefix ? 1 : 0) + choices.length) % choices.length;
+      if (!choices[i].disabled && choices[i].label.trimStart().toLowerCase().startsWith(text)) return i;
+    }
+    return index;
+  }
   function keys(event: KeyboardEvent<HTMLSelectElement>) {
     onKeyDown?.(event);
-    if (event.defaultPrevented) return;
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
     const key = event.key;
     if (mode !== "menu") {
       if ([" ", "Enter", "ArrowDown", "ArrowUp", "F4"].includes(key)) { event.preventDefault(); open(); }
       return;
     }
     if (key === "Escape" || key === "Tab") { if (key === "Escape") { event.preventDefault(); event.stopPropagation(); } setMode(null); return; }
-    event.preventDefault();
-    if (key === "ArrowDown") setActive(index => step(index, 1));
-    else if (key === "ArrowUp") setActive(index => step(index, -1));
-    else if (key === "Home") setActive(step(-1, 1));
-    else if (key === "End") setActive(step(choices.length, -1));
-    else if (key === "Enter" || key === " ") { if (choices[active] && !choices[active].disabled) choose(choices[active].value); }
-    else if (key.length === 1) {
-      // Набор первых букв переводит к подходящему пункту.
-      const now = performance.now();
-      typed.current = { text: (now - typed.current.at < 700 ? typed.current.text : "") + key.toLowerCase(), at: now };
-      const found = choices.findIndex(item => !item.disabled && item.label.toLowerCase().startsWith(typed.current.text));
-      if (found >= 0) setActive(found);
+    if (key === "Enter" || key === " ") {
+      event.preventDefault();
+      if (choices[active] && !choices[active].disabled) choose(choices[active].value);
+      return;
     }
+    const next = nextOption(key, active);
+    if (next !== null) { event.preventDefault(); setActive(next); }
   }
 
   const caption = select.current?.labels?.[0];
@@ -272,19 +296,19 @@ export function Select({ children, face, wrap, className, onChange, onKeyDown, o
   const label = props["aria-label"] || (caption && Array.from(caption.childNodes)
     .filter(node => !node.contains(select.current)).map(node => node.textContent).join(" ").trim()) || "Выбор";
   const list = (sheet: boolean) => <ul className={sheet ? "select-list" : "select-menu-list"} role="listbox" id={listId} aria-label={label}>
-    {choices.map((item, index) => <li key={item.value} role="option" data-index={index} aria-selected={item.value === current}
+    {choices.map((item, index) => <li key={item.value} role="option" id={`${listId}-${index}`} data-index={index} aria-selected={item.value === current}
       aria-disabled={item.disabled || undefined} className={cx(index === active && "is-active")}
-      tabIndex={sheet ? (item.value === current ? 0 : -1) : undefined}
-      onMouseDown={event => event.preventDefault()} onMouseEnter={() => !sheet && setActive(index)}
+      tabIndex={sheet ? (index === active ? 0 : -1) : undefined}
+      onMouseDown={event => event.preventDefault()} onMouseMove={() => !sheet && !item.disabled && index !== active && setActive(index)}
       onClick={() => !item.disabled && choose(item.value)}
       onKeyDown={event => {
-        if (!sheet) return;
-        if (event.key === "Enter" || event.key === " ") { event.preventDefault(); if (!item.disabled) choose(item.value); }
-        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
-          event.preventDefault();
-          const next = (event.currentTarget.parentElement?.children[step(index, event.key === "ArrowDown" ? 1 : -1)] as HTMLElement | undefined);
-          next?.focus();
-        }
+        if (!sheet || event.nativeEvent.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
+        if (event.key === "Enter" || event.key === " ") { event.preventDefault(); if (!item.disabled) choose(item.value); return; }
+        const next = nextOption(event.key, index);
+        if (next === null || next < 0) return;
+        event.preventDefault();
+        setActive(next);
+        document.getElementById(`${listId}-${next}`)?.focus();
       }}>
       <span>{item.label}</span>{item.value === current && <Icon name="check" />}
     </li>)}
@@ -294,10 +318,11 @@ export function Select({ children, face, wrap, className, onChange, onKeyDown, o
     {face}
     <select ref={select} {...props} className={cx("select-native", face !== undefined && "is-overlay", className)}
       aria-expanded={mode !== null} aria-controls={mode ? listId : undefined}
+      aria-activedescendant={mode === "menu" && choices[active] ? `${listId}-${active}` : undefined}
       onChange={event => { sync(); onChange?.(event); }}
       onKeyDown={keys}
       onMouseDown={event => { onMouseDown?.(event); if (event.defaultPrevented) return; event.preventDefault(); select.current?.focus(); mode ? setMode(null) : open(); }}
-      onBlur={() => mode === "menu" && setMode(null)}>
+      onBlur={event => { props.onBlur?.(event); if (mode === "menu") setMode(null); }}>
       {children}
     </select>
     {mode === "menu" && <Floating anchor={box} pop={menu} className="select-menu" matchWidth>{list(false)}</Floating>}

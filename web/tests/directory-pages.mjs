@@ -40,6 +40,19 @@ await withDemoCabinet("pages",async(user,id)=>{
       assert.match(r.headers()["cache-control"],/no-store/);
       return r.json();
     };
+    query(`update glow.clients set phone='90 123-45-67', tags=array['Проверка','Группа 837264']
+      where cabinet_id='${id}' and name='Учебный 0001'`);
+    query(`insert into glow.clients(cabinet_id,name,tags) values
+      ('${id}','Ғулом  Қодиров',array['Метка_100%']),
+      ('${id}','Шаҳло Ўктамова',array['Ёлка']),
+      ('${id}','Ёқуб Чўпон',array['50','12'])`);
+    for (const q of ["G’ulom Qodirov","Шаҳло","Oʻktamova","Yoqub","Choʻpon","Метка_100%","5012","ЁЛКА","998901234567","1234567","837264","0525","90","000000000","Uchebniy"]) {
+      const search = "q="+encodeURIComponent(q);
+      const fast = await page({key:search});
+      const reference = await page({key:search+"&group=source"});
+      assert.equal(fast.total,reference.total,q);
+      if (fast.total < 50) assert.deepEqual(fast.rows.map(r=>r[0]).sort(),reference.rows.map(r=>r[0]).sort(),q);
+    }
     const key="q="+encodeURIComponent("Учебный");
     const first=await page({key});
     assert.equal(first.total,525);
@@ -61,12 +74,15 @@ await withDemoCabinet("pages",async(user,id)=>{
     }
     assert.equal(unique.size,525);
     const sqlPage=await page({key:""});
-    const reference=await page({key:"sort=name"});
+    const reference=await page({key:"group=source"});
+    const ordered=await page({key:key+"&group=source"});
+    assert.deepEqual(first.rows,ordered.rows);
+    const reverseNext=await page({key:key+"&sort=name&dir=desc",offset:50,revision:reversed.revision});
+    assert.equal(reverseNext.rows[0][1],"Учебный 0475");
     assert.deepEqual(sqlPage.counts,reference.counts);
     assert.equal(sqlPage.balance,reference.balance);
     assert.deepEqual(sqlPage.options,reference.options);
-    assert.deepEqual(sqlPage.rows,reference.rows);
-    assert.deepEqual((await page({key:"",selecting:true})).contacts,(await page({key:"sort=name",selecting:true})).contacts);
+    assert.deepEqual((await page({key,selecting:true})).contacts,(await page({key:key+"&group=source",selecting:true})).contacts);
     const debts=await page({key:"seg=debt"});
     assert.equal(debts.total,5);
     assert.equal(debts.balance,-2350000);

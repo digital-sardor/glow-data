@@ -3,7 +3,7 @@ import { authenticate, base, browserForTest, openTestPage, query } from "./local
 import { withLayoutCabinet } from "./helpers/n2-layout-fixture.mjs";
 import { withAdminBrowser } from "./n3-admin-browser-fixture.mjs";
 
-const widths = [360, 390, 768, 1024, 1440, 1720];
+const widths = [320, 360, 390, 768, 1024, 1440, 1720];
 // Измеряем реальные строки после загрузки шрифта. Отсутствие прокрутки
 // вбок само по себе не исключает наложение подписи на сумму.
 async function check(page, name, selector, sizes = widths) {
@@ -38,7 +38,18 @@ async function check(page, name, selector, sizes = widths) {
         const icon=row.querySelector(":scope > svg");
         if(icon && rect(icon).height && rect(row).height<=50) same(center(row),center(icon),"Смещена иконка");
       }
+      if(name==="stock") {
+        for(const tile of visible(".st-pulse .cl-pulse-tile")){
+          const note=tile.querySelector(".cl-pulse-note");
+          if(note && rect(note).bottom>rect(tile).bottom+1) issues.push("Подпись вышла за карточку склада");
+        }
+      }
       if(name==="day") {
+        const days=visible(".agenda .week a").map(rect);
+        if(days.some((day,i)=>i>0 && day.left<days[i-1].right-0.5)) issues.push("Перекрываются дни недели");
+        for(const label of visible(".nav-link > span:not(.count)")){
+          if(label.clientWidth && label.scrollWidth>label.clientWidth+1) issues.push("Обрезана навигация");
+        }
         const page=document.querySelector(".page.agenda");
         for(const e of visible(".agenda > .page-head, .agenda > #day-counter, .agenda > .cols-flow"))
           same(rect(e).width,rect(page).width,"Сжалась колонка дня");
@@ -101,6 +112,8 @@ await withAdminBrowser(async ({context})=>{
   const ctx=await context(1440);
   try {
     const p=await ctx.newPage();
+    await openTestPage(p,"/admin/sales");
+    await check(p,"admin/sales",".adm-sales-stages .board",[360,640,672,740,768,781,782,1093,1440]);
     for(const path of ["billing","product","cabinets"]){
       await openTestPage(p,"/admin/"+path);
       await check(p,"admin/"+path,path==="cabinets"?".dt-tools":".kpi-strip");

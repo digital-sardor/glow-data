@@ -117,37 +117,38 @@ export type ClientPulse = {
 };
 
 /** Сводка над списком: последние 30 дней против 30 дней до них. */
-export async function clientPulse(sql: TransactionSql, today: string, activeOnly = false,
-  knownClients?: Promise<Pick<ClientRecord, "id" | "first">[]>) {
-  const [clients, [period]] = await Promise.all([
-    knownClients ?? sql<{ id: string; first: string | null }[]>`
-      select c.id,min(v.visited_on)::text as first from glow.clients c left join glow.visits v on v.client_id=c.id
-      where not ${activeOnly}::boolean or to_jsonb(c)->>'archived_at' is null group by c.id`,
-    sql<{ now: string[]; before: string[]; checkNow: number | null; checkBefore: number | null }[]>`
-      with recent as materialized (
-        select id,client_id,visited_on>=${today}::date-29 as current_period from glow.visits
-        where visited_on between ${today}::date-59 and ${today}::date
-      )
-      select coalesce(array_agg(distinct r.client_id) filter(where r.current_period),'{}') as now,
-        coalesce(array_agg(distinct r.client_id) filter(where not r.current_period),'{}') as before,
-        round((sum(k.amount_sum) filter(where r.current_period))::numeric /
-          nullif(count(distinct k.visit_id) filter(where r.current_period),0))::int as "checkNow",
-        round((sum(k.amount_sum) filter(where not r.current_period))::numeric /
-          nullif(count(distinct k.visit_id) filter(where not r.current_period),0))::int as "checkBefore"
-      from recent r left join glow.charges k on k.visit_id=r.id`,
-  ]);
-  const now = new Set(period.now), before = new Set(period.before);
-  const pulse: ClientPulse = { total: clients.length, checkNow: period.checkNow, checkBefore: period.checkBefore,
-    noVisits: 0, newNow: 0, newBefore: 0, returnedNow: 0, returnedBefore: 0 };
-  for (const client of clients) {
-    if (!client.first) { pulse.noVisits++; continue; }
-    const age = daysBetween(client.first, today);
-    if (age >= 0 && age < 30) pulse.newNow++;
-    if (age >= 30 && age < 60) pulse.newBefore++;
-    if (age >= 30 && now.has(client.id)) pulse.returnedNow++;
-    if (age >= 60 && before.has(client.id)) pulse.returnedBefore++;
-  }
-  return pulse;
+export async function clientPulse(sql: TransactionSql, today: string, activeOnly = false) {
+  // Даты первого посещения и идентификаторы остаются в БД. Средний чек,
+  // как и в финансах, учитывает начисления и по архивным клиентам.
+  const [pulse]=await sql<ClientPulse[]>`
+    with visits as (
+      select client_id,min(visited_on) as first_day,
+        bool_or(visited_on between ${today}::date-29 and ${today}::date) as recent,
+        bool_or(visited_on between ${today}::date-59 and ${today}::date-30) as prior
+      from glow.visits group by client_id
+    ), clients as (
+      select ${today}::date-v.first_day as age,v.recent,v.prior
+      from glow.clients c left join visits v on v.client_id=c.id
+      where not ${activeOnly}::boolean or c.archived_at is null
+    ), totals as (
+      select count(*)::int total,count(*) filter(where age is null)::int as "noVisits",
+        count(*) filter(where age between 0 and 29)::int as "newNow",
+        count(*) filter(where age between 30 and 59)::int as "newBefore",
+        count(*) filter(where age>=30 and recent)::int as "returnedNow",
+        count(*) filter(where age>=60 and prior)::int as "returnedBefore"
+      from clients
+    ), receipts as (
+      select v.id,v.visited_on>=${today}::date-29 as recent,sum(k.amount_sum) as amount
+      from glow.visits v join glow.charges k on k.visit_id=v.id
+      where v.visited_on between ${today}::date-59 and ${today}::date
+      group by v.id,v.visited_on
+    )
+    select totals.*,checks.* from totals cross join (
+      select round(avg(amount) filter(where recent))::int as "checkNow",
+        round(avg(amount) filter(where not recent))::int as "checkBefore"
+      from receipts
+    ) checks`;
+  return {...pulse};
 }
 
 export type ClientNote = { id: string; body: string; pinned: boolean; at: string };

@@ -20,17 +20,18 @@ try {
       for(const port of [process.env.PERF_BASELINE_PORT,base.port].filter(Boolean)){
         assert.match(port,/^\d+$/);
         const url=new URL("/api/clients/page",base);url.port=port;
-        const series={first:[],next:[],search:[],table:[]};
+        const series={first:[],next:[],search:[],table:[],name:[],latin:[],reverse:[]};
         for(let i=0;i<=repeats;i++){
           let revision,ids;
-          for(const [action,key] of [["first",""],["next",""],["search","q=00015"],["table","view=table"]]){
+          for(const [action,key] of [["first",""],["next",""],["search","q=00015"],["table","view=table"],["name","q=Учебный"],["latin","q=Uchebniy"],["reverse","sort=name&dir=desc"]]){
             const start=performance.now();
             const response=await p.request.post(url.href,{data:{key,...action==="next"?{offset:50,revision}:{}}});
             assert.equal(response.status(),200);
             const data=await response.json();
             if(i)series[action].push(Math.round(performance.now()-start));
             await response.dispose();
-            assert.equal(data.total,action==="search"?1:count);
+            assert.equal(data.total,action==="search"?1:count,action);
+            if(action==="reverse")assert.equal(data.rows[0][1],"Учебный "+String(count).padStart(5,"0"));
             if(action==="first"){revision=data.revision;ids=new Set(data.rows.map(r=>r[0]))}
             if(action==="next"){assert.ok(data.append);assert.ok(data.rows.every(r=>!ids.has(r[0])))}
           }

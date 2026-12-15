@@ -91,7 +91,12 @@ async function checkReport({ email, password }, _id, { data: cab, summary }) {
     await page.getByRole("button", { name: /Изменить период/ }).click();
     const sheet = page.getByRole("dialog", { name: "Период и сравнение" });
     await sheet.getByRole("button", { name: "Прошлый месяц" }).click();
-    await sheet.getByRole("radio", { name: "Год назад" }).click();
+    const year = sheet.getByRole("radio", { name: "Год назад" });
+    await year.click();
+    await year.press("ArrowRight");
+    assert.equal(await year.getAttribute("aria-checked"), "false");
+    await page.keyboard.press("ArrowLeft");
+    assert.equal(await year.getAttribute("aria-checked"), "true");
     await sheet.getByRole("button", { name: "Применить" }).click();
     await page.waitForURL(url => url.searchParams.get("p") === "last-month" && url.searchParams.get("cmp") === "year");
     await checkAmounts(page, { revenue: last.revenue, cash: last.cash });
@@ -125,12 +130,20 @@ async function checkReport({ email, password }, _id, { data: cab, summary }) {
 
     // 6. Ошибка ввода: «по» раньше «с» — понятный текст, «Применить» выключена.
     await page.getByRole("button", { name: /Изменить период/ }).click();
-    await sheet.getByLabel("Период с").fill(datePart(last.key, 15));
+    await page.setViewportSize({width:320,height:640});
+    const start = sheet.getByLabel("Период с");
+    await start.fill("31.02.2026");
+    assert.equal(await start.getAttribute("aria-invalid"), "true");
+    await start.fill(datePart(last.key, 15));
+    await start.blur();
+    assert.match(await start.inputValue(), /^15\.\d{2}\.\d{4}$/);
+    assert.ok(await start.evaluate(el=>el.scrollWidth<=el.clientWidth+1));
     await sheet.getByLabel("Период по").fill(datePart(last.key, 10));
     await sheet.getByRole("alert").filter({ hasText: "Дата «по» раньше даты «с»" }).waitFor();
     assert.equal(await sheet.getByRole("button", { name: "Применить" }).isDisabled(), true);
     await sheet.getByRole("button", { name: "Отмена" }).click();
 
+    await page.setViewportSize({width:440,height:956});
     // 7. Шаг графика и сдвиг стрелкой: адрес хранит шаг, стрелка двигает период на его длину.
     await openTestPage(page, `/cabinet/finances?p=custom&from=${previous.from}&to=${cab.meta.today}&cmp=prev`);
     await page.getByRole("link", { name: "Дни" }).click();

@@ -13,7 +13,7 @@ import { matchBookingService, type BookingService } from "../../features/service
 import styles from "./booking-client.module.css";
 import { browserUuid } from "../../lib/browser-uuid";
 import { choiceLabel, clientNameKey, type ClientChoice } from "../../lib/client-choice";
-import { nameMatches } from "../../lib/translit";
+import { searchKey } from "../../lib/translit";
 import { plural } from "../../components/clients/format";
 import type { FormState } from "../../lib/practice";
 
@@ -127,15 +127,19 @@ function QuickForm({ draft, reset, save, clients, services, day: initialDay, tim
   }, [day, checking]);
 
   const query = clientNameKey(text);
+  const index = useMemo(() => clients.map(item => ({
+    item, name: clientNameKey(item.name), latin: searchKey(item.name),
+  })), [clients]);
   const { matches, exact } = useMemo(() => {
     const exact: ClientChoice[] = [];
     const similar: ClientChoice[] = [];
-    if (query) for (const item of clients) {
-      if (clientNameKey(item.name) === query) exact.push(item);
-      else if (query.length >= 2 && similar.length < 6 && nameMatches(item.name, query)) similar.push(item);
+    const key = searchKey(query);
+    if (query) for (const { item, name, latin } of index) {
+      if (name === query) exact.push(item);
+      else if (query.length >= 2 && similar.length < 6 && (name.includes(query) || (key && latin.includes(key)))) similar.push(item);
     }
     return { exact, matches: exact.concat(similar.slice(0, Math.max(0, 6 - exact.length))) };
-  }, [clients, query]);
+  }, [index, query]);
   const showList = listOpen && !chosen && !confirmNew && matches.length > 0;
   const highlighted = active >= 0 && active < matches.length ? active : -1;
 
@@ -189,7 +193,7 @@ function QuickForm({ draft, reset, save, clients, services, day: initialDay, tim
           <input type="hidden" name="clientId" value={chosen.id} />
         </div> : <>
           <input ref={nameInput} id={listId + "-input"} className="input" name="name" maxLength={160} autoComplete="off" value={text} required data-autofocus=""
-            placeholder="Имя или фамилия, например Севара" role="combobox" aria-expanded={showList} aria-controls={showList ? listId : undefined} aria-autocomplete="list"
+            placeholder="Имя или фамилия" role="combobox" aria-expanded={showList} aria-controls={showList ? listId : undefined} aria-autocomplete="list"
             aria-activedescendant={showList && highlighted >= 0 ? `${listId}-${highlighted}` : undefined}
             onChange={event => { setText(event.target.value); setActive(-1); setConfirmNew(false); setListOpen(true); }} onKeyDown={keys}
             onFocus={() => setListOpen(true)} onBlur={() => setActive(-1)} />
@@ -209,7 +213,7 @@ function QuickForm({ draft, reset, save, clients, services, day: initialDay, tim
               onChange={event => setConfirmNew(event.target.checked)} /><span>Создать новую карточку с этим именем</span></label>
           </div> : <p className="field-hint">
             {matches.length ? "Выберите клиента из списка или введите имя нового."
-              : query.length >= 2 ? "Новая карточка появится вместе с записью." : "Начните вводить имя, чтобы найти клиента."}
+              : query.length >= 2 ? "Новая карточка появится вместе с записью." : "Найдите клиента или создайте нового."}
           </p>}
         </>}
         {!chosen && (query.length > 0 || phone || confirmNew) && (!exact.length || confirmNew || phone) && <div className="field ui-field">

@@ -22,6 +22,19 @@ for (const fail of [()=>new Response("maintenance",{headers:{"content-type":"tex
   assert.ok(!result.ok && result.result.every(x=>x.checks.length===3));
 }
 assert.equal((await probe(url=>url.endsWith("/api/health")?Response.json({ok:false}):local(url),noop,true)).ok,false);
+for (const [expected,response] of [
+  ["cache",()=>Response.json({ok:true})],
+  ["dependency",()=>new Response(null,{status:503})],
+  ["type",()=>new Response("maintenance")],
+  ["contract",()=>Response.json({ok:true,extra:1},{headers:{"Cache-Control":"no-store"}})],
+  ["dependency",()=>new Response("{",{headers:{"Content-Type":"application/json","Cache-Control":"no-store"}})],
+  ["timeout",()=>{throw new DOMException("timed out","TimeoutError")}],
+]) {
+  const report=await probe(url=>url.endsWith("/api/health")?response():local(url),noop,true);
+  assert.equal(report.ok,false);
+  assert.deepEqual(report.result.map(r=>r.checks.length),[1,1,1,3]);
+  assert.equal(report.result.at(-1).checks.at(-1).issue,expected);
+}
 console.log("PASS: live local endpoints, retry, HTTP redirect, content, network and dependency failures");
 
 let owned;

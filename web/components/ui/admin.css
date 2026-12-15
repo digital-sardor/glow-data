@@ -253,8 +253,16 @@ a.board-card:active { transform: scale(var(--press)); }
 .dt { display: grid; gap: 12px; min-width: 0; }
 .dt-tools { display: grid; gap: 12px; }
 .dt-search { position: relative; display: flex; align-items: center; }
-.dt-search svg { position: absolute; left: 12px; width: 18px; height: 18px; color: var(--ink-3); pointer-events: none; }
+.dt-search > svg { position: absolute; left: 12px; width: 18px; height: 18px; color: var(--ink-3); pointer-events: none; }
 .dt-search input { width: 100%; min-height: var(--h-touch); padding: 0 12px 0 38px; border: 1px solid var(--field-line); border-radius: var(--r-md); background: var(--surface); color: var(--ink); font: inherit; font-size: var(--t-body); }
+.dt-search input::-webkit-search-cancel-button { display: none; }
+.dt-search:has(.dt-clear) input { padding-inline-end: 44px; }
+.dt-clear {
+  position: absolute; inset-inline-end: 0; width: 44px; height: 44px; display: grid; place-items: center;
+  color: var(--ink-3); border: none; background: transparent; border-radius: var(--r-md); cursor: pointer;
+}
+.dt-clear svg { width: 16px; height: 16px; }
+.dt-clear:is(:hover,:focus-visible) { color: var(--accent-ink); }
 .dt-search input:focus-visible { outline: var(--ring-field) solid var(--accent-soft-2); border-color: var(--focus); }
 .dt-sets { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .dt-sets .chip .count { margin-left: 2px; }

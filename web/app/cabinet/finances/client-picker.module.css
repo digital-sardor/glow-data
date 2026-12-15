@@ -7,3 +7,8 @@
 .option { padding: 9px 12px; border-radius: var(--r-md); border: 0; font: inherit; color: var(--ink); background: var(--surface); text-align: start; cursor: pointer; overflow-wrap: anywhere; }
 .option:hover { background: var(--surface-2); }
 .option[aria-pressed=true] { color: var(--accent-ink); background: var(--accent-soft); font-weight: var(--fw-control); }
+
+.option > span:first-child { flex: 1; min-width: 0; }
+.detail { color: var(--ink-2); font-size: var(--t-sm); font-variant-numeric: tabular-nums; text-align: end; max-width: 45%; }
+.list { scrollbar-gutter: stable; }
+.option:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }

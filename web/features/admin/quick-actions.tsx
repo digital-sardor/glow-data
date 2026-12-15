@@ -112,9 +112,12 @@ export function QuickActions() {
     <div className="palette-field">
       <Icon name="search" />
       <input ref={input} type="search" value={query} onChange={event => { if (term !== event.target.value.trim()) setReply(null); setQuery(event.target.value); setSelected(""); }} onKeyDown={keys}
-        placeholder="Кабинет, лид, оплата или раздел" aria-label="Кабинет, лид, оплата или раздел" maxLength={120}
+        placeholder="Поиск по панели" aria-label="Кабинет, лид, оплата или раздел" maxLength={120}
         role="combobox" aria-expanded="true" aria-controls="palette-list" aria-activedescendant={items[active] ? "palette-" + items[active].id : undefined}
         autoComplete="off" spellCheck={false} />
+      {query && <button type="button" className="palette-reset" aria-label="Очистить поиск" onClick={() => {
+        setQuery(""); setReply(null); setSelected(""); input.current?.focus();
+      }}>Сбросить</button>}
       <button type="button" className="icon-btn palette-close" aria-label="Закрыть поиск" onClick={close}><Icon name="close" /></button>
     </div>
     {term.length >= 2 && <div role="status" className="palette-status">

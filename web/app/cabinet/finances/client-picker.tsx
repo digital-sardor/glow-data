@@ -1,18 +1,19 @@
 "use client";
 
+import { choiceLabel, type ClientChoice as Choice } from "../../../lib/client-choice";
 import { useMemo, useState } from "react";
 import { Icon, Sheet } from "../../../components/ui";
 import { searchKey } from "../../../lib/translit";
 import styles from "./client-picker.module.css";
 
-type Choice = { id: string; name: string };
 const pageSize = 30;
 
 export function ClientPicker({ clients, selected, onPick }: {
   clients: Choice[]; selected: string | null; onPick: (id: string | null) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const title = clients.find(item => item.id === selected)?.name ?? "Весь кабинет";
+  const current = clients.find(item => item.id === selected);
+  const title = current ? choiceLabel(current) : "Весь кабинет";
   return <div className="period-client-filter">
     <button className={`btn ${styles.trigger}`} type="button" aria-haspopup="dialog" aria-expanded={open}
       aria-label={`По клиенту · ${title}`} onClick={() => setOpen(true)}>
@@ -32,17 +33,18 @@ function Results({ clients, selected, onPick }: {
 }) {
   const [text, setText] = useState("");
   const [limit, setLimit] = useState(pageSize);
-  const index = useMemo(() => clients.map(item => ({ item, lower: item.name.toLowerCase(), latin: searchKey(item.name) })), [clients]);
+  const index = useMemo(() => clients.map(item => ({ item, lower: choiceLabel(item).toLowerCase(), latin: searchKey(item.name) })), [clients]);
   const needle = text.trim().toLowerCase();
   const latin = searchKey(needle);
   const matches = useMemo(() => needle
     ? index.filter(row => row.lower.includes(needle) || (latin && row.latin.includes(latin)))
-    : index, [index, needle, latin]);
+    : selected ? [...index.filter(row => row.item.id === selected), ...index.filter(row => row.item.id !== selected)] : index,
+    [index, needle, latin, selected]);
 
-  function option(id: string | null, label: string) {
+  function option(id: string | null, label: string, detail?: string) {
     return <button type="button" key={id ?? "all"} aria-pressed={id === selected}
       className={styles.option} onClick={() => onPick(id)}>
-      <span>{label}</span>{id === selected && <Icon name="check" />}
+      <span>{label}</span>{detail && <span className={styles.detail}>{detail}</span>}{id === selected && <Icon name="check" />}
     </button>;
   }
   return <div className={styles.results} onKeyDown={e => {
@@ -57,12 +59,25 @@ function Results({ clients, selected, onPick }: {
       <input type="search" data-autofocus="" autoComplete="off" aria-label="Поиск клиента" placeholder="Имя или фамилия"
         value={text} onChange={event => { setText(event.target.value); setLimit(pageSize); }} />
     </div>
-    <div className={styles.status} role="status">{matches.length ? `Найдено: ${matches.length}` : "Совпадений нет. Проверьте имя."}</div>
+    <div className={styles.status} role="status">{matches.length > limit
+      ? `Показано ${limit} из ${matches.length}`
+      : matches.length ? `Найдено: ${matches.length}` : "Совпадений нет. Проверьте имя."}</div>
     <div className={styles.list} key={needle}>
       {!needle && option(null, "Весь кабинет")}
-      {matches.slice(0, limit).map(({ item }) => option(item.id, item.name))}
+      {matches.slice(0, limit).map(({ item }) => option(item.id, item.name, item.detail))}
       {matches.length > limit && <button className="btn btn-ghost btn-block" type="button"
-        onClick={() => setLimit(limit + pageSize)}>Показать ещё {Math.min(pageSize, matches.length - limit)}</button>}
+        onClick={event => {
+          const list = event.currentTarget.parentElement;
+          const firstNew = limit + (needle ? 0 : 1);
+          setLimit(limit + pageSize);
+          requestAnimationFrame(() => {
+            const next = list?.children[firstNew];
+            if (next instanceof HTMLButtonElement && next.isConnected) {
+              next.focus({ preventScroll: true });
+              next.scrollIntoView({ block: "nearest" });
+            }
+          });
+        }}>Показать ещё {Math.min(pageSize, matches.length - limit)}</button>}
     </div>
   </div>;
 }

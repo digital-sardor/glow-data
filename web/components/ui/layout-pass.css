@@ -619,3 +619,16 @@ html .page > .pro-lock + .pro-lock .pro-lock-do small { display: none; }
 .cl-root .directory-warning { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; color: var(--ink-2); margin: 0; }
 @media (min-width: 1000px) { .network-warning { padding-inline: 24px; } }
 .network-warning .banner { font-weight: 520; line-height: 1.45; }
+
+@container fit-box (max-width: 125px) {
+  html body .kpi .kpi-value { font-size: clamp(16px, 16cqi, 20px); }
+  html body .kpi .kpi-value .fit-short { white-space: normal; overflow-wrap: anywhere; }
+}
+@container page (max-width: 400px) {
+  .lrow.balance-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 3px 10px; }
+  .balance-row > :first-child { grid-column: 1; grid-row: 1 / span 2; align-self: center; }
+  .balance-row .lrow-title { display: block; overflow: visible; overflow-wrap: anywhere; }
+  .balance-row .lrow-end { display: contents; }
+  .balance-row .lrow-end .num { grid-column: 2; grid-row: 2; white-space: normal; overflow-wrap: anywhere; font-size: var(--t-sm); }
+  .balance-row .lrow-chev { grid-column: 3; grid-row: 1 / span 2; align-self: center; }
+}

@@ -182,3 +182,12 @@
 .stock-tools > details > summary span { overflow-wrap: normal; hyphens: auto; -webkit-hyphens: auto; }
 /* «Заканчивается» говорится один раз — меткой и полосой; число остатка обычными чернилами (B-069). */
 .st-card-nums > :first-child { color: var(--ink); }
+
+@container fit-box (max-width: 145px) {
+  .st-pulse .cl-pulse-label { min-height: 2lh; }
+  .st-pulse .cl-pulse-value .fit-full { font-size: 0.74em; }
+}
+@media (max-width: 359px) {
+  html body .st-pulse .cl-pulse-tile { padding-inline: 8px; }
+  html body .st-pulse .cl-pulse-value .fit-full { font-size: 1rem; }
+}

@@ -78,7 +78,7 @@ function MoneyList({ items, kind }: { items: { id: string; name: string; balance
   const amount = (item: { balance: string }) => kind === "debt" ? -BigInt(item.balance) : BigInt(item.balance);
   const total = items.reduce((all, item) => all + (kind === "debt" ? -BigInt(item.balance) : BigInt(item.balance)), BigInt(0));
   const row = (item: { id: string; name: string; balance: string }) => <li key={item.id}>
-    <Link prefetch={false} className="lrow" href={`/cabinet/clients/${item.id}#finances`} aria-label={`${item.name}, ${kind === "debt" ? "долг" : "аванс"} ${money(amount(item))}`}>
+    <Link prefetch={false} className="lrow balance-row" href={`/cabinet/clients/${item.id}#finances`} aria-label={`${item.name}, ${kind === "debt" ? "долг" : "аванс"} ${money(amount(item))}`}>
       <Avatar name={item.name} size="sm" />
       <span className="lrow-main"><span className="lrow-title">{item.name}</span></span>
       <span className="lrow-end"><b className={kind === "debt" ? "money-neg num" : "num"} style={kind === "advance" ? { color: "var(--advance)" } : undefined}>{money(amount(item))}</b><Icon name="chevron-right" className="lrow-chev" /></span>
@@ -128,7 +128,7 @@ async function FinancesPage({ searchParams }: { searchParams: Promise<Record<str
         (select min(recorded_on) from glow.expenses where ${includeExpenses} and recorded_on <= glow.business_date())
       ) as first)
       select coalesce(first,glow.business_date())::text as first, first is null as blank from history`;
-    const clients = (await clientChoices(sql)).map(item => ({ id: item.id, name: choiceLabel(item) }));
+    const clients = await clientChoices(sql);
     const read = readPeriod(params, day, first, "this-month", flexible);
     const client = read.state?.client ?? (typeof params.client === "string" ? params.client : null) ?? null;
     if (client !== null && (!identifier(client) || !clients.some(item => item.id === client))) notFound();
@@ -136,7 +136,8 @@ async function FinancesPage({ searchParams }: { searchParams: Promise<Record<str
   });
 
   const { day: today, restored, params } = head;
-  const clientName = head.client ? head.clients.find(item => item.id === head.client)?.name : null;
+  const selectedClient = head.clients.find(item => item.id === head.client);
+  const clientName = selectedClient ? choiceLabel(selectedClient) : null;
   const picker = (state: PeriodState | null, cmp: Range | null) => <div className="period-bar">
     <RestorePeriod restored={restored} path="/cabinet/finances" />
     <PeriodPicker today={today} first={head.first} state={state} compare={cmp} client={head.client}
@@ -169,7 +170,7 @@ async function FinancesPage({ searchParams }: { searchParams: Promise<Record<str
     {picker(state, cmp)}
     {/* При смене клиента нельзя оставлять суммы предыдущего под новым именем. */}
     <Suspense key={head.client ?? "all"} fallback={<Skeleton kind="finances" />}>
-      {body(() => loadFinanceBody({ names: new Map(head.clients.map(c => [c.id, c.name])), page, state, cmp, client: head.client, blank: head.blank, today }))}
+      {body(() => loadFinanceBody({ names: new Map(head.clients.map(c => [c.id, choiceLabel(c)])), page, state, cmp, client: head.client, blank: head.blank, today }))}
     </Suspense>
   </div>;
 }

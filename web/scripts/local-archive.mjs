@@ -1,11 +1,12 @@
 // Зашифрованная копия только локального стенда. Не принимает адресов базы и хранилища.
-import { randomBytes,randomUUID,createCipheriv,createDecipheriv,createHash } from "node:crypto";
+import { randomBytes,randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { readFile,writeFile,mkdir,rename,readdir,appendFile,rm,statfs } from "node:fs/promises";
+import { readFile,mkdir,rename,readdir,appendFile,rm,statfs } from "node:fs/promises";
 import { parseEnv } from "node:util";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import assert from "node:assert/strict";
+import {hash,objectName,each,readPart,writePart,inspectArchive} from "./archive-parts.mjs";
 import { maintenance } from "./admin-local.mjs";
 import { localStorage } from "./local-s3.mjs";
 import { GetObjectCommand,PutObjectCommand,DeleteObjectCommand } from "@aws-sdk/client-s3";
@@ -16,15 +17,13 @@ const envFile=join(root,"infra/.env.local");
 const requested=process.argv[2];
 const action=requested==="due"?"create":requested;
 const isolate = process.argv.includes("--isolate-dangling");
-assert.ok(["create","verify","status"].includes(action));
+assert.ok(["create","verify","status","audit"].includes(action));
 assert.equal(process.env.DEMO_TARGET??"local","local");
 assert.equal(process.env.PHOTO_ENDPOINT,"http://127.0.0.1:54332");
 const {storage,bucket}=localStorage();
 const docker=(tool,args,input)=>execFileSync("docker",["compose","--env-file","infra/.env.local","-f","infra/compose.yaml","exec","-T","db",tool,"-U","postgres",...args],
   {cwd:root,input,maxBuffer:256*1024*1024,stdio:["pipe","pipe","pipe"]});
-const hash=bytes=>createHash("sha256").update(bytes).digest("hex");
 const pattern=/^\d{13}-[0-9a-f-]{36}$/;
-const objectName=i=>"part-"+String(i).padStart(7,"0");
 let phase="prepare";
 let locked=false;
 let key;
@@ -38,21 +37,8 @@ async function loadKey(existing){
   if(!/^[0-9a-f]{64}$/.test(k??""))throw Error("Key unavailable");
   key=Buffer.from(k,"hex");
 }
-async function seal(folder,id,part,bytes){
-  const nonce=randomBytes(12);
-  const cipher=createCipheriv("aes-256-gcm",key,nonce);
-  cipher.setAAD(Buffer.from(id+"/"+part));
-  const encrypted=Buffer.concat([cipher.update(bytes),cipher.final()]);
-  await writeFile(join(folder,part),Buffer.concat([nonce,cipher.getAuthTag(),encrypted]),{mode:0o600,flag:"wx"});
-}
-async function unseal(folder,id,part){
-  const bytes=await readFile(join(folder,part));
-  const decipher=createDecipheriv("aes-256-gcm",key,bytes.subarray(0,12));
-  decipher.setAuthTag(bytes.subarray(12,28));
-  decipher.setAAD(Buffer.from(id+"/"+part));
-  return Buffer.concat([decipher.update(bytes.subarray(28)),decipher.final()]);
-}
-
+const seal=(...args)=>writePart(key,...args);
+const unseal=(...args)=>readPart(key,...args);
 async function rows(sql){
   const [counts]=await sql`select (select count(*) from glow.cabinets) cabinets,
     (select count(*) from glow.clients) clients,(select count(*) from glow.visits) visits,
@@ -65,13 +51,6 @@ async function rows(sql){
     union all select thumbnail_key,null,'thumb' from glow.photos where uploaded_at is not null and thumbnail_prepared_at is not null
     order by key`;
   return {counts:{...counts},objects:objects.map(x=>({...x}))};
-}
-async function each(items,worker){
-  let next=0;
-  const results=await Promise.allSettled(Array.from({length:6},async()=>{
-    for(let i=next++;i<items.length;i=next++)await worker(items[i],i);
-  }));
-  for(const r of results)if(r.status==="rejected")throw r.reason;
 }
 async function read(Key){
   const response=await storage.send(new GetObjectCommand({Bucket:bucket,Key}));
@@ -173,15 +152,30 @@ async function run(){
     locked=true;
   }
   const archives=(await readdir(base)).filter(n=>pattern.test(n)).sort();
+  if(action==="audit"){
+    phase="inventory";
+    await loadKey(true);
+    const records=[];
+    for(const id of archives.reverse()){
+      try{
+        const {ageHours,objects,integrity,verified,ready}=await inspectArchive(key,join(base,id),id);
+        records.push({id,ageHours,objects,integrity,verified,ready});
+      }catch{
+        records.push({id,integrity:false,verified:false,ready:false});
+      }
+    }
+    // Резервный кандидат не должен скрывать проблему последней копии.
+    console.log(JSON.stringify({records,candidate:records.find(r=>r.verified)?.id??null}));
+    if(!records[0]?.ready || records.some(r=>!r.integrity))process.exitCode=1;
+    return;
+  }
   if(requested==="due"){
     const latest=archives.at(-1);
     if(latest && Date.now()-Number(latest.slice(0,13))<86400000){
       await loadKey(true);
       const folder=join(base,latest);
-      await unseal(folder,latest,"manifest");
-      const proof=(await readdir(folder)).find(n=>/^verified-[0-9a-f-]{36}$/.test(n));
-      if(!proof || JSON.parse((await unseal(folder,latest,proof)).toString()).isolated!==0)
-        throw Error("Latest backup needs review");
+      phase="check current archive";
+      if(!(await inspectArchive(key,folder,latest)).ready)throw Error("Latest backup needs review");
       console.log("Current archive verified, no additional copy required");
       return;
     }
@@ -203,12 +197,10 @@ async function run(){
   if(action==="create")await create(id);
   if(action==="status"){
     const folder=join(base,id);
-    await unseal(folder,id,"manifest");
-    const marks=(await readdir(folder)).filter(n=>/^(verified|rehearsed)-[0-9a-f-]{36}$/.test(n));
-    const last=(await Promise.all(marks.map(async n=>JSON.parse((await unseal(folder,id,n)).toString())))).sort((a,b)=>a.at.localeCompare(b.at)).at(-1);
-    const ageHours=Math.floor((Date.now()-Number(id.slice(0,13)))/3600000);
-    console.log(JSON.stringify({id,archives:archives.length,last:last??null,ageHours}));
-    if(!last||last.isolated||ageHours>=24)process.exitCode=1;
+    phase="check parts and restore proof";
+    const status=await inspectArchive(key,folder,id);
+    console.log(JSON.stringify({id,archives:archives.length,...status}));
+    if(!status.ready)process.exitCode=1;
   }else await verify(id);
 }
 try{ await run() }catch(e){

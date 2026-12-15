@@ -1,5 +1,7 @@
 "use client";
 
+import { choiceLabel, type ClientChoice } from "../../../lib/client-choice";
+import { dayMonth } from "../../../lib/dates";
 import { ClientPicker } from "./client-picker";
 import { useCan } from "../../../features/tier/client";
 import { PREF } from "../../../lib/prefs";
@@ -40,6 +42,7 @@ function DayField({ label, aria, value, onValue }: { label: string; aria: string
   return <label className="pp-field"><span aria-hidden="true">{label}</span>
     <span className="pp-input"><input className="input" inputMode="numeric" autoComplete="off" placeholder="ДД.ММ.ГГГГ" maxLength={10}
       aria-label={`${aria}, ДД.ММ.ГГГГ`} aria-invalid={text.length === 10 && !parseDay(text) || undefined} value={text}
+      onBlur={() => { const iso = parseDay(text); if (iso) setText(toText(iso)); }}
       onChange={event => {
         let next = event.target.value.replace(/[^\d.\-/ ]/g, "");
         // Точки ставятся сами: «23112026» → «23.11.2026».
@@ -99,6 +102,20 @@ export function PeriodPicker({ today, first, state, compare, client, prev, next,
   const [focus, setFocus] = useState(today);
   const [view, setView] = useState(monthStart(today, -1));
   const grid = useRef<HTMLDivElement>(null);
+  const presets = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    if (!open) return;
+    const frame = requestAnimationFrame(() => {
+      const bar = presets.current;
+      const selected = bar?.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (!bar || !selected || bar.scrollWidth <= bar.clientWidth) return;
+      const item = selected.getBoundingClientRect();
+      const edge = bar.getBoundingClientRect();
+      if (item.left < edge.left + 16 || item.right > edge.right - 20)
+        bar.scrollLeft += item.left - edge.left + (item.width - edge.width) / 2;
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [open, draft.preset]);
 
   function openPicker() {
     const fresh = initial();
@@ -163,9 +180,15 @@ export function PeriodPicker({ today, first, state, compare, client, prev, next,
   const shownCmp = target === "compare" && live ? live : cmp;
 
   function keys(event: KeyboardEvent<HTMLDivElement>) {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
     const moves: Record<string, number> = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 };
     let nextDay: string | null = null;
     if (event.key in moves) nextDay = addDays(focus, moves[event.key]);
+    else if (event.key === "Home" || event.key === "End") {
+      const weekday = (new Date(focus + "T00:00:00Z").getUTCDay() + 6) % 7;
+      nextDay = addDays(focus, (event.key === "Home" ? 0 : 6) - weekday);
+      if (nextDay > today) nextDay = today;
+    }
     else if (event.key === "PageUp" || event.key === "PageDown")
       nextDay = shiftMonths({ from: focus, to: focus }, event.key === "PageUp" ? -1 : 1).from;
     else if (event.key === "Enter" || event.key === " ") { event.preventDefault(); pick(focus); return; }
@@ -234,10 +257,10 @@ export function PeriodPicker({ today, first, state, compare, client, prev, next,
 
     <Sheet open={open} onClose={() => setOpen(false)} title="Период и сравнение" wide>
       <div className="pp" aria-busy={applying} inert={applying || undefined}>
-        <nav className="pp-presets" aria-label="Готовые периоды">
+        <nav ref={presets} className="pp-presets" aria-label="Готовые периоды">
           {presetList.map(item => <button key={item.key} type="button" className="chip" aria-pressed={draft.preset === item.key}
             onClick={() => setPreset(item.key)}>{item.label}</button>)}
-          <button type="button" className="chip" aria-pressed={draft.preset === "custom"} onClick={() => { setDraft(d => ({ ...d, preset: "custom" })); setTarget("main"); }}>Свои даты</button>
+          <button type="button" className="chip" aria-pressed={draft.preset === "custom"} onClick={() => { setDraft(d => ({ ...d, preset: "custom" })); setAnchor(null); setHover(null); setTarget("main"); }}>Свои даты</button>
         </nav>
 
         <div className="pp-body">
@@ -274,7 +297,7 @@ export function PeriodPicker({ today, first, state, compare, client, prev, next,
                         isCmp && "in-cmp", cmpEdge && "is-cmp-edge"].filter(Boolean).join(" ")}>
                       <button type="button" className={value === today ? "pp-day is-today" : "pp-day"} data-day={value} disabled={future}
                         tabIndex={value === focus ? 0 : -1}
-                        aria-label={`${Number(value.slice(8))} ${months[Number(value.slice(5, 7)) - 1].toLowerCase()}${future ? ", будущее" : ""}${isCmp ? ", сравнение" : ""}`}
+                        aria-label={`${dayMonth(value)} ${value.slice(0, 4)}${future ? ", будущее" : ""}${isCmp ? ", сравнение" : ""}`}
                         onFocus={() => setFocus(value)} onClick={() => { setFocus(value); pick(value); }} onPointerEnter={() => anchor && setHover(value)}>
                         {Number(value.slice(8))}
                       </button>
@@ -293,15 +316,26 @@ export function PeriodPicker({ today, first, state, compare, client, prev, next,
             <span className="switch" aria-hidden="true"><i /></span>
           </button>
           {draft.compareOn && <>
-            <div className="pp-modes" role="radiogroup" aria-label="С чем сравнить">
-              {modes.map(item => <button key={item.key} type="button" role="radio" aria-checked={draft.mode === item.key} className="chip" title={item.hint}
+            <div className="pp-modes" role="radiogroup" aria-label="С чем сравнить"
+              onKeyDown={event => {
+                if (event.altKey || event.ctrlKey || event.metaKey) return;
+                const buttons = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="radio"]'));
+                const index = buttons.indexOf(event.target as HTMLButtonElement);
+                const step = ["ArrowDown","ArrowRight"].includes(event.key) ? 1 : ["ArrowUp","ArrowLeft"].includes(event.key) ? -1 : 0;
+                if (index < 0 || !step) return;
+                event.preventDefault();
+                const next = buttons[(index + step + buttons.length) % buttons.length];
+                next.focus();
+                next.click();
+              }}>
+              {modes.map(item => <button key={item.key} type="button" role="radio" tabIndex={draft.mode === item.key ? 0 : -1} aria-checked={draft.mode === item.key} className="chip" title={item.hint}
                 onClick={() => {
                   setDraft(d => {
                     const previous = compareRange({ ...d, compare: "prev" });
                     return { ...d, mode: item.key, ...(item.key === "custom" && !d.cfrom && previous
                       ? { cfrom: previous.from, cto: previous.to } : {}) };
                   });
-                  setTarget(item.key === "custom" ? "compare" : "main"); setAnchor(null);
+                  setTarget(item.key === "custom" ? "compare" : "main"); setAnchor(null); setHover(null);
                 }}>{item.label}</button>)}
             </div>
             {draft.mode === "custom" && <div className="pp-fields">
@@ -327,7 +361,7 @@ export function PeriodPicker({ today, first, state, compare, client, prev, next,
 }
 
 /** Фильтр по клиенту — рядом с кнопкой периода, а не внутри окна: меняет отчёт сразу. */
-export function ClientFilter({ state, clients, client }: { state: PeriodState; clients: { id: string; name: string }[]; client: string | null }) {
+export function ClientFilter({ state, clients, client }: { state: PeriodState; clients: ClientChoice[]; client: string | null }) {
   const router = useRouter();
   if (!clients.length) return null;
   const pick = (id: string | null) => router.push(periodHref({ ...state, client: id }) + reportSection(!!id), { scroll: false });
@@ -336,7 +370,7 @@ export function ClientFilter({ state, clients, client }: { state: PeriodState; c
     <span className="visually-hidden">По клиенту</span>
     <Select value={client ?? ""} onChange={event => pick(event.target.value || null)}>
       <option value="">Весь кабинет</option>
-      {clients.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+      {clients.map(item => <option key={item.id} value={item.id}>{choiceLabel(item)}</option>)}
     </Select>
   </label>;
 }

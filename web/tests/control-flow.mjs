@@ -280,6 +280,8 @@ await withAdminBrowser(async({context})=>{
     await fill(search,"Чиланзаре","Поиск по названию");
     await capture("directory-search");
     check(await links.count()>0,"Поиск по названию");
+    await search.press("Escape");
+    check(await search.inputValue()==="" && await search.evaluate(e=>e===document.activeElement),"Escape очищает поиск и сохраняет фокус");
     await fill(search,"Нет такого кабинета QXZ","Пустой результат");
     await capture("directory-empty");
     check(await links.count()===0,"Пустая выдача");

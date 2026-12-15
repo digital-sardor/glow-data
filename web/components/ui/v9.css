@@ -937,3 +937,8 @@ html body [data-sonner-toast].glow-feedback[data-mounted="false"] { transform: t
 /* Update foreground with the theme in the same frame as its background. */
 html body .nav-link { transition-property: color, background-color, transform; }
 html body .period-trigger { transition-property: none; }
+
+@media (max-width: 359px) {
+  .wdp .wdp-days { display: flex; flex-wrap: wrap; gap: 6px; margin-inline: 0; }
+  .wdp .wdp-days .wdp-day { flex: 1 0 21%; min-width: 44px; margin: 0; border-radius: var(--r-sm); }
+}

@@ -13,6 +13,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  schedule-status:
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - name: Check the last successful scheduled probe independently of manual runs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          last=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/availability.yml/runs?event=schedule&status=success&per_page=1" --jq '.workflow_runs[0].created_at // empty')
+          if [[ -z "$last" ]] || (( $(date +%s) - $(date -d "$last" +%s) > 3600 )); then
+            echo "::warning::Нет успешной плановой проверки Glow Data за последний час"
+            echo "⚠️ Проверьте расписание availability.yml. Последний успешный плановый запуск — ${last:-отсутствует}." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Последний успешный плановый запуск — $last." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
   cabinet:
     runs-on: ubuntu-latest
     timeout-minutes: 35
@@ -49,6 +67,11 @@ jobs:
           npm run admin:configure
           npm run admin:demo
           npm run demo:cabinet
+      - name: Restore encrypted fixture archive on the disposable runner
+        if: matrix.suite == 'chrome'
+        run: |
+          npm run backup:local
+          npm run backup:status
       - run: npm run typecheck
       - run: npm run build
       - if: matrix.suite == 'webkit'
@@ -73,6 +96,7 @@ jobs:
             TEST_BROWSER=webkit npm run test:workday
           else
             npm run test:quality
+            npm run test:spacing
             npm run test:continuity
             npm run test:restore
             npm run test:restore-demo

@@ -134,3 +134,13 @@
 @container slot (max-width: 96px) {
   .schedule-week .wk-item-time small { display: none; }
 }
+
+@container page (max-width: 360px) {
+  .schedule-week .card-head:has(.schedule-nav) { flex-wrap: wrap; row-gap: 8px; }
+  .schedule-week .card-head > .schedule-nav { flex: 1 0 100%; justify-content: flex-end; }
+  .schedule-week .schedule-nav > :first-child { margin-inline-end: auto; }
+}
+@container page (max-width: 319px) {
+  .schedule-views .schedule-month .ml { margin-inline: min(0px, 50% - 157px); }
+  .schedule-month .ml-grid, .schedule-month .ml-head { gap: 3px 1px; }
+}

@@ -140,7 +140,7 @@ export function Directory({
       <div className={table ? "admin-directory-grid" : undefined}>
         <DataTable
           label="Кабинеты"
-          placeholder="Имя, почта, контакт"
+          placeholder="Поиск кабинета"
           rows={rows}
           rowKey={(c) => c.cabinet_id}
           columns={columns(date, labels)}
@@ -158,7 +158,7 @@ export function Directory({
           compactSelection
           card={(c) => ({
             selectionLabel: labels.label(c),
-            title: <><span className="adm-desktop">{cabinetName(c)}</span><span className="adm-mobile"><Clip strong text={cabinetName(c)} /></span></>,
+            title: cabinetName(c),
             sub: <>
               <span className="adm-desktop">{[labels.detail(c), cabinetHealth(c, date).reasons[0]?.text].filter(Boolean).join(" · ")}</span>
               <span className="adm-mobile adm-directory-detail">{labels.detail(c)}</span>

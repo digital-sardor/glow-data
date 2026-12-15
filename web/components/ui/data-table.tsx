@@ -45,6 +45,10 @@ export function DataTable<T>({ rows, rowKey, columns, sets, search, href, card, 
     setLimit(pageSize);
     setPicked(new Set());
   }
+  function clearSearch() {
+    changeQuery("");
+    searchInput.current?.focus();
+  }
   const menu = useRef<HTMLDetailsElement>(null);
   const [compact, setCompact] = useState(false);
   useEffect(() => {
@@ -106,10 +110,22 @@ export function DataTable<T>({ rows, rowKey, columns, sets, search, href, card, 
 
   return <div className="dt" data-compact-selection={bulk && compactSelection ? (selecting ? "on" : "off") : undefined}>
     <div className="dt-tools">
-      {search && <label className="dt-search"><Icon name="search" /><span className="visually-hidden">Поиск</span>
-        <input ref={searchInput} type="search" value={query} onChange={event => changeQuery(event.target.value)} placeholder={placeholder} /></label>}
-      {bulk && compactSelection && (selecting || shown.length > 0) &&
-        <button type="button" className="btn btn-ghost dt-select-toggle" onClick={() => {
+      {search && <div className="dt-search">
+        <Icon name="search" />
+        <input ref={searchInput} type="search" aria-label="Поиск" value={query}
+          onChange={event => changeQuery(event.target.value)} placeholder={placeholder}
+          onKeyDown={event => {
+            if (event.key !== "Escape" || !query || event.nativeEvent.isComposing) return;
+            event.preventDefault();
+            event.stopPropagation();
+            clearSearch();
+          }} />
+        {query && <button type="button" className="dt-clear" aria-label="Очистить поиск" onClick={clearSearch}>
+          <Icon name="close" />
+        </button>}
+      </div>}
+      {bulk && compactSelection && (selecting || rows.length > 0) &&
+        <button type="button" className="btn btn-ghost dt-select-toggle" disabled={!selecting && !shown.length} onClick={() => {
           if (selecting) setPicked(new Set());
           setSelecting(!selecting);
         }}>{selecting ? "Готово" : "Выбрать"}</button>}
@@ -135,8 +151,8 @@ export function DataTable<T>({ rows, rowKey, columns, sets, search, href, card, 
       ? <div className="dt-bulk" role="region" aria-label="Действия с выбранными"><b>Выбрано {pickedRows.length}</b><div className="row">{bulk(pickedRows, () => setPicked(new Set()))}</div>
         <button type="button" className="btn btn-ghost btn-sm" onClick={() => setPicked(new Set())}>Снять выбор</button></div>
       : <p className="dt-meta" aria-live="polite"><span>{shown.length} {word(shown.length)}{query.trim() ? ` по запросу «${query.trim()}»` : ""}</span>
-          {query.trim() && !shown.length && <button type="button" className="btn btn-sm btn-quiet"
-            onClick={() => { changeQuery(""); searchInput.current?.focus(); }}>Очистить поиск</button>}
+          {query.trim() && !shown.length && matching.length > 0 &&
+            <span>В других наборах есть совпадения. Выберите другой набор выше.</span>}
         </p>}
     {shown.length === 0 ? empty : <div className="dt-frame">
       <div className="dt-table">
