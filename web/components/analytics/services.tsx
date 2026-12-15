@@ -28,6 +28,7 @@ export function ServiceRanking({rows}:{rows:ServiceRow[]}) {
       {metrics.map(m=><button type="button" className="chip" key={m.key} aria-pressed={m.key===key}
         onClick={()=>setKey(m.key)}>{m.title}</button>)}
     </div>
+    <Scenario rows={rows} />
     <ChartSwitch immediate label="услуги" chart={<div>
       <p className={styles.caption} aria-live="polite">{label}</p>
       <ol className={styles.ranks}>
@@ -64,4 +65,36 @@ export function ServiceRanking({rows}:{rows:ServiceRow[]}) {
         <td className="num">{money(value(row,"unit"))}</td></tr>)}</tbody>
     </table>}/>
   </div>;
+}
+
+
+function Scenario({rows}:{rows:ServiceRow[]}) {
+  const [id,setId]=useState("");
+  const [change,setChange]=useState(0);
+  const row=rows.find(r=>r.id===id)??rows[0];
+  if(!row)return null;
+  const delta=Math.round(row.revenue*change/100);
+  const result=row.after+delta;
+  return <details className={styles.scenario}>
+    <summary>Остаток за час и изменение цены</summary>
+    <div>
+      <label>Услуга
+        <select className="input" value={row.id} onChange={e=>{setId(e.target.value);setChange(0)}}>
+          {rows.map(item=><option key={item.id} value={item.id}>{item.name}</option>)}
+        </select>
+      </label>
+      <label>Цена {change>0?"+":""}{change} %
+        <input type="range" min={-30} max={30} step={5} value={change} aria-label="Изменение цены в процентах"
+          aria-valuetext={change+" %"} onChange={e=>setChange(Number(e.target.value))}/>
+      </label>
+      <dl aria-live="polite">
+        <div><dt>За визит</dt><dd>{money(result/row.count)}</dd></div>
+        <div><dt>За час</dt><dd>{row.minutes?money(result*60/row.minutes):"—"}</dd></div>
+        <div><dt>За период</dt><dd data-negative={result<0||undefined}>{money(result)}</dd></div>
+        <div><dt>Изменение</dt><dd>{delta>0?"+":""}{money(delta)}</dd></div>
+      </dl>
+      <p className={styles.caption}>Модель для {row.count} визитов при прежних объёме и расходе препаратов. Прайс не меняется. {row.minutes?"Час рассчитан по длительности записей.":"Для расчёта за час нужна длительность всех записей."}</p>
+      {change!==0 && <button type="button" className="btn btn-quiet" onClick={()=>setChange(0)}>Вернуть исходную цену</button>}
+    </div>
+  </details>;
 }

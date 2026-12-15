@@ -12,7 +12,7 @@ export async function gapSuggestions(sql: TransactionSql, from: string, minutes:
 }
 
 /** Недели проверяем по порядку. Отпуск любой длины пропускаем одним шагом. */
-export async function nextFreeSlot(sql: TransactionSql, from: string, minutes: number, rules: ScheduleRules) {
+export async function nextFreeSlot(sql: TransactionSql, from: string, minutes: number, rules: ScheduleRules, today?:string) {
   const fits = (start: string | null, end: string | null) =>
     !!start && !!end && minutesOf(end) - minutesOf(start) >= minutes;
   const weekly = rules.weekly.some(day => fits(day.from, day.to));
@@ -30,8 +30,17 @@ export async function nextFreeSlot(sql: TransactionSql, from: string, minutes: n
       day = next.start;
     }
     const end = day < "9999-12-25" ? addDays(day, 6) : "9999-12-31";
-    const [slot] = await freeSlots(day, end, minutes, sql);
-    if (slot) return slot;
+    const slots = await freeSlots(day, end, minutes, sql);
+    const first = slots[0];
+    if (first) {
+      if (first.date !== today) return first;
+      // Когда день уже идёт, предлагаем ближайшую четверть часа в том же окне.
+      // Если приём в неё уже не поместится, сохраняем раннее начало.
+      const start = minutesOf(first.time);
+      const rounded = Math.ceil(start / 15) * 15;
+      return slots.find(s => s.date === first.date && minutesOf(s.time) === rounded &&
+        rounded - start < minutes) ?? first;
+    }
     if (end === "9999-12-31") return null;
     day = addDays(end, 1);
   }

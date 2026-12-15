@@ -1,3 +1,5 @@
+import { createHmac } from "node:crypto";
+import { DraftVault } from "../../components/ui/draft-vault";
 import { NetworkState } from "../../components/ui/network-state";
 import { GrowthTools } from "../../features/growth/launcher";
 import { redirect } from "next/navigation";
@@ -19,7 +21,7 @@ import { Banner } from "../../components/ui";
 import { logout } from "../auth-actions";
 
 export default async function CabinetLayout({ children }: { children: ReactNode }) {
-  const account = await inCabinet(async (sql, current) => {
+  const account = await inCabinet(async (sql, current, token) => {
     const [prefs, policy] = await Promise.all([readPrefs(sql), readCabinetPolicy(sql)]);
     const activeClients = accessFor("growthTools", policy.tier, policy.flags) === "open";
     const [[counts], steps, profile] = await Promise.all([
@@ -28,10 +30,10 @@ export default async function CabinetLayout({ children }: { children: ReactNode 
       (select count(*) from glow.clients ${activeClients ? sql`where archived_at is null` : sql``})::int as clients`,
       firstSteps(sql, prefs.get(PREF.financesSeen) === "1"), profileOf(sql),
     ]);
-    return { ...current, counts, policy, hints: prefs.hints, steps, profile };
+    return { ...current, seed:createHmac("sha256",token).update("glow.drafts.v1").digest("hex"), counts, policy, hints: prefs.hints, steps, profile };
   });
   if (!account) redirect(await hadSession() ? "/login?expired=1" : "/login");
-  return <ProfileProvider value={{ tier: account.policy.tier, selfTier: account.policy.self_tier, email: account.email, name: account.profile?.name ?? null, title: account.profile?.title ?? null,
+  return <DraftVault seed={account.seed}><ProfileProvider value={{ tier: account.policy.tier, selfTier: account.policy.self_tier, email: account.email, name: account.profile?.name ?? null, title: account.profile?.title ?? null,
     logout, steps: { done: account.steps.done, total: account.steps.total } }}>
     <FeatureProvider open={openFeatures(account.policy)}><HintsProvider seen={account.hints}><div className="app">
       <a className="skip-link" href="#content">Перейти к содержимому</a>
@@ -47,5 +49,5 @@ export default async function CabinetLayout({ children }: { children: ReactNode 
       <Reveal skip={STREAMED} />
       <Suspense fallback={null}><Toaster /></Suspense>
     </div></HintsProvider></FeatureProvider>
-  </ProfileProvider>;
+  </ProfileProvider></DraftVault>;
 }

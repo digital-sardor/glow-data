@@ -78,3 +78,9 @@
 .search-keys kbd { padding: 1px 6px; border: 1px solid var(--line); border-radius: 5px; }
 .search-keys kbd:not(:first-child, :nth-child(2)) { margin-left: 6px; }
 @media (pointer: coarse) { .search-keys { display: none; } }
+
+.growth-file { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.growth-file .btn { position:relative; overflow: hidden; min-height:44px; }
+.growth-file input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.growth-file .btn:focus-within { outline:2px solid var(--focus); outline-offset:2px; }
+.growth-file p { flex:1 1 220px; }

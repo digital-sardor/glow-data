@@ -28,7 +28,7 @@ export async function Expenses() {
     <Section title="Расходы кабинета" id="expenses" icon="finance">
       <AnchorDetails id="add-expense" className="profit-fold">
         <summary>Добавить расход</summary>
-        <MutationForm submit="Сохранить расход" save={saveExpense} done="Расход сохранён">
+        <MutationForm guardChanges submit="Сохранить расход" save={saveExpense} done="Расход сохранён">
           <input type="hidden" name="key" value={randomUUID()} />
           <Input label="Категория" name="category" list="expense-categories" maxLength={80} required />
           <datalist id="expense-categories">

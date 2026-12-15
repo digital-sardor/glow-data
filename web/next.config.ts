@@ -4,6 +4,12 @@ const config: NextConfig = {
   agentRules: false,
   async headers() {
     return [{
+      source: "/glow-worker.js",
+      headers: [
+        { key: "Cache-Control", value: "no-cache, no-store, must-revalidate" },
+        { key: "Content-Security-Policy", value: "default-src 'none'; connect-src 'self'" },
+      ],
+    }, {
       source: "/:path*",
       headers: [
         { key: "X-Frame-Options", value: "DENY" },

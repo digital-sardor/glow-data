@@ -5,6 +5,8 @@ import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from ".";
 import styles from "../../app/cabinet/navigation.module.css";
+import { useSectionMemory } from "./section-memory";
+import { useCan } from "../../features/tier/client";
 import { GrowthSearchButton } from "../../features/growth/launcher";
 import { ProfileButton } from "./profile-menu";
 
@@ -30,6 +32,21 @@ function Pending() {
 
 export function CabinetNav({ counts }: { counts: { today: number; clients: number } }) {
   const pathname = usePathname();
+  const remember=useSectionMemory();
+  const retention=useCan("retention");
+  const shortcuts=useRef<HTMLUListElement>(null);
+  useEffect(()=>{
+    function navigate(event:KeyboardEvent) {
+      if(event.defaultPrevented || event.isComposing || !event.altKey || event.metaKey || event.ctrlKey || event.shiftKey ||
+        !/^Digit[1-5]$/.test(event.code) || !matchMedia("(min-width: 1200px)").matches ||
+        document.querySelector('dialog[open],[aria-modal="true"],.select-menu,.cal-pop') ||
+        (event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.closest("input,select,textarea"))))return;
+      const link=shortcuts.current?.querySelectorAll("a")[Number(event.code.slice(-1))-1];
+      if(link){event.preventDefault();link.click();}
+    }
+    document.addEventListener("keydown",navigate);
+    return ()=>document.removeEventListener("keydown",navigate);
+  },[]);
   const [intent, setIntent] = useState<string | null>(null);
   const timer = useRef<number | undefined>(undefined);
   function cancelIntent() { window.clearTimeout(timer.current); }
@@ -53,9 +70,9 @@ export function CabinetNav({ counts }: { counts: { today: number; clients: numbe
     <Link prefetch={false} href="/cabinet" className="nav-brand" aria-label="Glow Data, на «Сегодня»" tabIndex={-1}>
       <span className="brand-mark" aria-hidden="true">GD</span><span className="brand-text">Glow Data</span>
     </Link>
-    <ul className="nav-list">
-      {sections.map(section => <li key={section.href}>
-        <Link className="nav-link" href={section.href} prefetch={intent === section.href ? null : false} aria-label={section.label}
+    <ul className="nav-list" ref={shortcuts}>
+      {sections.map((section,idx) => <li key={section.href}>
+        <Link className="nav-link" href={section.href} onNavigate={event=>remember(section.href,event)} prefetch={intent === section.href ? null : false} aria-label={section.label} aria-keyshortcuts={`Alt+${idx+1}`} title={`${section.label} · ⌥ / Alt + ${idx+1}`}
           onPointerEnter={event => { if (event.pointerType === "mouse") prepare(section.href, 100); }}
           onPointerLeave={cancelIntent} onBlur={cancelIntent}
           onFocus={event => { if (event.currentTarget.matches(":focus-visible")) prepare(section.href, 100); }}
@@ -67,6 +84,12 @@ export function CabinetNav({ counts }: { counts: { today: number; clients: numbe
         </Link>
       </li>)}
     </ul>
+    {!task && <div className={styles.fast}>
+      <span>Быстрые действия</span>
+      <Link prefetch={false} href={pathname==="/cabinet" ? "#quick-appointment" : "/cabinet#quick-appointment"}><Icon name="plus"/>Новая запись</Link>
+      <Link prefetch={false} href="/cabinet/clients#new-client"><Icon name="clients"/>Добавить клиента</Link>
+      {retention && <Link prefetch={false} href="/cabinet/retention"><Icon name="send"/>Вернуть клиентов</Link>}
+    </div>}
     {/* «Выйти» и тема — в меню профиля (D-026): на ноутбуке аватар внизу панели, на телефоне — в шапке раздела. */}
     <div className="nav-foot"><GrowthSearchButton /><ProfileButton place="nav" /></div>
   </nav>;

@@ -4,6 +4,7 @@ import { choiceKeys } from "./choice-keys";
 
 import Link from "next/link";
 import { createContext, useActionState, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { clearPrivateDrafts } from "./draft-vault";
 import { clearCloseDrafts, removeExpiredCloseDrafts } from "../../app/cabinet/appointments/close-draft";
 import { saveProfile } from "../../app/cabinet/profile-actions";
 import { Icon, Notice } from ".";
@@ -132,6 +133,7 @@ function ProfileSheet({ open, onClose, profile, mark }: { open: boolean; onClose
         <form action={async () => {
           setLeaving(true);
           try { clearCloseDrafts(localStorage); } catch { /* закрытый режим */ }
+          await Promise.race([clearPrivateDrafts(),new Promise(resolve=>setTimeout(resolve,700))]);
           await profile.logout();
         }}>
           <button type="submit" className="btn btn-primary" disabled={leaving} aria-busy={leaving || undefined}>

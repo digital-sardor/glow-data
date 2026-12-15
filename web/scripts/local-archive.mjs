@@ -6,6 +6,7 @@ import { parseEnv } from "node:util";
 import { fileURLToPath } from "node:url";
 import { join } from "node:path";
 import assert from "node:assert/strict";
+import {mirrorArchive} from "./archive-mirror.mjs";
 import {hash,objectName,each,readPart,writePart,inspectArchive} from "./archive-parts.mjs";
 import { maintenance } from "./admin-local.mjs";
 import { localStorage } from "./local-s3.mjs";
@@ -17,7 +18,7 @@ const envFile=join(root,"infra/.env.local");
 const requested=process.argv[2];
 const action=requested==="due"?"create":requested;
 const isolate = process.argv.includes("--isolate-dangling");
-assert.ok(["create","verify","status","audit"].includes(action));
+assert.ok(["create","verify","status","audit","mirror"].includes(action));
 assert.equal(process.env.DEMO_TARGET??"local","local");
 assert.equal(process.env.PHOTO_ENDPOINT,"http://127.0.0.1:54332");
 const {storage,bucket}=localStorage();
@@ -152,6 +153,14 @@ async function run(){
     locked=true;
   }
   const archives=(await readdir(base)).filter(n=>pattern.test(n)).sort();
+  if(action==="mirror"){
+    const destination=process.argv[3];
+    if(!destination)throw Error("Нужен путь к каталогу на отдельном носителе");
+    phase="verify encrypted copy on separate volume";
+    await loadKey(true);
+    console.log(JSON.stringify(await mirrorArchive({key,base,id:archives.at(-1),destination})));
+    return;
+  }
   if(action==="audit"){
     phase="inventory";
     await loadKey(true);

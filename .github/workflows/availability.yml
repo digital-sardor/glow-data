@@ -1,5 +1,6 @@
 name: Glow Data availability
 on:
+  deployment_status:
   schedule:
     - cron: '8,23,38,53 * * * *'
   workflow_dispatch:
@@ -18,11 +19,13 @@ concurrency:
 
 jobs:
   check:
+    if: github.event_name != 'deployment_status' || (github.event.deployment_status.state == 'success' && github.event.deployment.environment == 'Production')
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
       - uses: actions/checkout@v6
         with:
+          ref: main
           persist-credentials: false
           sparse-checkout: web/scripts/monitor-live.mjs
           sparse-checkout-cone-mode: false

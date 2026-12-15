@@ -1,3 +1,4 @@
+import { loadCabinetPage } from "../../../lib/session";
 import { recordedCosts, nextWeek, type RecordedCosts, type WeekAvailability } from "../../../lib/analytics-operations";
 import { ServiceRanking } from "../../../components/analytics/services";
 import { Availability } from "../../../components/analytics/availability";
@@ -116,12 +117,25 @@ async function AnalyticsPage({ searchParams }: { searchParams: Promise<Record<st
       {picker(state, cmp)}
     </div>
     <Suspense key={periodHref(state, {}, BASE)} fallback={<Skeleton kind="analytics" />}>
-      {body(() => loadAnalyticsBody({ range: { from: state.from, to: state.to }, cmp, today, showCosts, showWeek }))}
+      {body(async () => {
+        const range = { from: state.from, to: state.to };
+        const main = await loadAnalyticsBody({range,cmp,today,showCosts,showWeek});
+        return <>
+          {main}
+          <Suspense fallback={<div aria-busy="true" aria-label="Готовим дополнительные показатели" />}>
+            <AnalyticsExtras date={today} range={range} />
+          </Suspense>
+        </>;
+      })}
     </Suspense>
-    {/* Блоки модулей («Что вернули напоминания», загрузка, «Ещё в Pro») — после главных цифр периода (круг 8, K). */}
-    {await loadSlot({ name: "analytics", context: { date: today, from: state.from, to: state.to, clientId: null } })}
   </div>;
 }
+
+// Выполняется после фиксации основного отчёта. Не держим открытой его транзакцию,
+// пока рассчитываются рекомендации по последним четырём неделям.
+const AnalyticsExtras = loadCabinetPage(async ({date,range}:{date:string;range:Range}) =>
+  loadSlot({name:"analytics",context:{date,...range,clientId:null}})
+);
 
 function Result({ costs, previous, revenue, previousRevenue, range, cmp }: {
   costs: RecordedCosts; previous: RecordedCosts | null; revenue: number;

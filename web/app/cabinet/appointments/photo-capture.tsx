@@ -80,7 +80,7 @@ export function PhotoCapture({ appointmentId, initial = "before", initialPhotos,
   if (compact) return <Stack>
     <ul className="photo-strip">
       <li className="photo-add photo-add-wide">
-        <input id={inputId} type="file" accept="image/*" capture="environment" onChange={capture} disabled={locked}
+        <input id={inputId} type="file" accept="image/*" onChange={capture} disabled={locked}
           aria-label="Снять или выбрать фото" aria-describedby={hintId} />
         <label htmlFor={inputId}>
           {busy ? <span className="spinner" /> : <span className="camera-target"><Icon name="face" weight="duotone" /><Icon name="camera" /></span>}
@@ -96,7 +96,7 @@ export function PhotoCapture({ appointmentId, initial = "before", initialPhotos,
   return <Stack>
     {settings}
     <div className="file-drop">
-      <input id={inputId} type="file" accept="image/*" capture="environment" onChange={capture} disabled={locked} aria-describedby={hintId} />
+      <input id={inputId} type="file" accept="image/*" onChange={capture} disabled={locked} aria-describedby={hintId} />
       <label className="file-drop-face" htmlFor={inputId}>
         <span className="file-icon">{busy ? <span className="spinner" /> : <Icon name="camera" />}</span>
         <span><strong>Снять или выбрать фото</strong><span className="field-hint" id={hintId}>

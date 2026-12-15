@@ -309,7 +309,7 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
               <NoteActions pinned={note.pinned} pin={pinClientNote.bind(null, id, note.id, !note.pinned)} remove={deleteClientNote.bind(null, id, note.id)} />
             </li>)}</ShowMore></ul>}
             <Disclosure summary="Заметка" icon="plus" quiet>
-              <MutationForm save={addClientNote.bind(null, id)} submit="Сохранить заметку" done="Заметка сохранена">
+              <MutationForm guardChanges save={addClientNote.bind(null, id)} submit="Сохранить заметку" done="Заметка сохранена">
                 <Field label="Текст заметки"><textarea name="body" maxLength={1000} required placeholder="Что важно помнить о клиенте" /></Field>
                 <label className="cl-checkline"><input type="checkbox" name="pinned" /> Закрепить сверху</label>
               </MutationForm>
@@ -358,7 +358,7 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
             {await loadSlot({ name: "client", where: key => key === "referrals", context: { date: data.clock.day, clientId: id } })}
             {c.notes && <p className="client-notes"><Icon name="edit" />{c.notes}</p>}
             <Disclosure summary="Редактировать карточку" icon="edit" quiet>
-              <MutationForm save={saveClientProfile.bind(null, id)} submit="Сохранить карточку" variant="primary">
+              <MutationForm guardChanges save={saveClientProfile.bind(null, id)} submit="Сохранить карточку" variant="primary">
                 <ClientProfileFields client={{ ...c, channel: c.channel }} tags={data.tags} />
               </MutationForm>
             </Disclosure>

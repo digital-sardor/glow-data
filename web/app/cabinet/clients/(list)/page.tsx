@@ -56,7 +56,7 @@ async function ClientsPage({ searchParams }: { searchParams: Promise<Record<stri
     {/* «Новый клиент» — по кнопке в шапке, листом (на ноутбуке — окном), а не формой внизу страницы. */}
     <HashSheet hash="#new-client" title="Новый клиент">
       <p className="sheet-lead">Хватит имени. Остальное можно добавить потом.</p>
-      <MutationForm save={saveClientProfile.bind(null, null)} submit="Добавить клиента" variant="primary" icon="check" block>
+      <MutationForm guardChanges save={saveClientProfile.bind(null, null)} submit="Добавить клиента" variant="primary" icon="check" block>
         <ClientProfileFields tags={data.tags} compact />
       </MutationForm>
     </HashSheet>

@@ -6,21 +6,21 @@ import { HideSteps } from "./first-steps-hide";
 /* «Начните за 5 шагов» (D-032): лента над расписанием, пока шаги не пройдены. Шаги отмечаются сами — по данным кабинета.
    Тексты — из отчёта U (раздел 3.2), «клиентка» заменена на «клиент». */
 const items = [
-  { key: "stock", title: "Добавьте препарат на склад", text: "Название, серия с упаковки, срок годности и цена закупки. Тогда на приёме препарат выбирается в одно касание.", href: "/cabinet/stock#receive", action: "Добавить препарат" },
   { key: "client", title: "Запишите первого клиента", text: "Достаточно имени, времени и услуги. Телефон и заметки можно добавить позже.", href: "#quick-appointment", action: "Записать первого клиента" },
+  { key: "stock", title: "Добавьте препарат на склад", text: "Название, серия с упаковки, срок годности и цена закупки. Тогда на приёме препарат выбирается в одно касание.", href: "/cabinet/stock#receive", action: "Добавить препарат" },
   { key: "visit", title: "Проведите приём", text: "Откройте запись, поставьте цену, выберите препарат и сколько потратили, снимите фото «до». «Завершить» — остальное посчитается само.", href: null, action: "Открыть запись" },
   { key: "agreement", title: "Договоритесь о следующем визите", text: "При закрытии приёма выберите «через 3–4 недели» — клиент появится в «Договорённостях» на «Сегодня», и вы не забудете напомнить.", href: null, action: null },
   { key: "finances", title: "Загляните в «Финансы»", text: "Сколько заработали, кто должен и сколько осталось после расходов на препараты.", href: "/cabinet/finances", action: "Открыть «Финансы»" },
 ] as const;
 
-export function FirstStepsCard({ steps, appointmentHref }: { steps: FirstSteps; appointmentHref: string | null }) {
+export function FirstStepsCard({ steps, appointmentHref, importing }: { steps: FirstSteps; appointmentHref: string | null; importing?: boolean }) {
   const next = items.find(item => !steps[item.key]);
   const done = steps.done === steps.total;
   return <section className="card first-steps" aria-labelledby="first-steps-title" data-testid="first-steps">
     <header className="first-steps-head">
       <div>
         <h2 id="first-steps-title">{done ? "Все 5 шагов пройдены" : "Начните за 5 шагов"}</h2>
-        <p>{done ? "Кабинет готов к работе. Ленту можно снова открыть из профиля." : "Это займёт около 5 минут. Каждый шаг отмечается сам, когда вы его сделали."}</p>
+        <p>{done ? "Кабинет готов к работе. Ленту можно снова открыть из профиля." : "Шаги отмечаются автоматически. Можно начать с любой задачи."}</p>
       </div>
       <HideSteps />
     </header>
@@ -37,7 +37,15 @@ export function FirstStepsCard({ steps, appointmentHref }: { steps: FirstSteps; 
           <div>
             <b>{item.title}{ok && <span className="visually-hidden"> — сделано</span>}</b>
             {item === next && <p>{item.text}</p>}
-            {item === next && href && item.action && <Link prefetch={false} className="btn btn-sm btn-primary" href={href}>{item.action}</Link>}
+            {item.key === "client" && !ok && <div className="start-actions">
+              <Link className="btn btn-primary" href="#quick-appointment" prefetch={false}><Icon name="plus"/>Записать первого клиента</Link>
+              {importing && <Link className="btn" href="/cabinet/growth/import" prefetch={false}>Импорт клиентов</Link>}
+            </div>}
+            {!ok && steps.client && item.key === "visit" && !appointmentHref &&
+              <Link prefetch={false} className="btn btn-sm" href="#quick-appointment">Создать запись</Link>}
+            {!ok && steps.visit && item.key === "agreement" &&
+              <Link prefetch={false} className="btn btn-sm" href="/cabinet/clients">Выбрать клиента</Link>}
+            {!ok && item.key !== "client" && href && item.action && <Link prefetch={false} className={item === next && steps.client ? "btn btn-sm btn-primary" : "btn btn-sm"} href={href}>{item.action}</Link>}
           </div>
         </li>;
       })}

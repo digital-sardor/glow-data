@@ -50,7 +50,7 @@ export function CameraEditor({
     setAdded(list => [...list, photo]);
     setMessage(photo.angle ? "Кадр сохранён · " + photo.angle : "Кадр сохранён");
     setChosen(null);
-  }, reportUpload);
+  }, reportUpload, "camera");
   const busy = upload.phase === "uploading";
   const locked = upload.phase !== "idle";
   function stop() {

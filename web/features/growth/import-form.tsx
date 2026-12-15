@@ -2,6 +2,7 @@
 
 import { useRef, useState, useTransition } from "react";
 import { Button, Field, Notice, Tag } from "../../components/ui";
+import { contactText } from "./contact-file";
 import { importTextLimit } from "./import-data";
 import { reviewImport, saveImport } from "./start-actions";
 
@@ -27,6 +28,20 @@ export function ImportForm() {
     const start = lines.slice(0, line - 1).reduce((sum, part) => sum + part.length + 1, 0);
     field.focus();
     field.setSelectionRange(start, start + (lines[line - 1]?.length ?? 0));
+  }
+
+  async function loadFile(field: HTMLInputElement) {
+    const file=field.files?.[0];
+    field.value="";
+    if(!file)return;
+    if(file.size>256000){setError("Файл слишком большой. Выберите до 100 строк в CSV или TXT.");return;}
+    try{
+      const content=new TextDecoder("utf-8",{fatal:true}).decode(await file.arrayBuffer());
+      const next=contactText(content);
+      if(next.length>importTextLimit)throw new Error("Список слишком длинный.");
+      if(!input.current || input.current.value.trim())return;
+      setText(next); setRows([]); setError(""); setSaved(null);
+    }catch(e){setError(e instanceof TypeError ? "Сохраните файл в кодировке UTF-8." : e instanceof Error ? e.message : "Файл не прочитан.");}
   }
 
   function submit() {
@@ -55,6 +70,11 @@ export function ImportForm() {
   }
 
   return <form className="stack" onSubmit={event => { event.preventDefault(); submit(); }}>
+    {!text.trim() && <div className="growth-file">
+      <label className="btn"><input type="file" accept=".csv,.tsv,.txt" disabled={busy}
+        onChange={event=>void loadFile(event.currentTarget)} />Выбрать файл</label>
+      <p className="field-hint">CSV, TSV или TXT · до 100 строк. Столбцы «Имя» и «Телефон». Используйте только учебные контакты.</p>
+    </div>}
     <Field label="Список клиентов" hint="Каждый клиент с новой строки. Между именем и телефоном поставьте пробел или запятую. До 100 строк.">
       <textarea ref={input} name="contacts" rows={6} maxLength={importTextLimit} value={text} disabled={busy} required
         onChange={event => { setText(event.target.value); setRows([]); setError(""); setSaved(null); }} />

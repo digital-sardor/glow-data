@@ -84,6 +84,8 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
 
   const close = useCallback(() => {
     if (closeTimer.current !== null) return;
+    if (panel.current?.querySelector("form[data-unsaved]") &&
+      !window.confirm("В форме остались несохранённые изменения. Закрыть без сохранения?")) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { onClose(); return; }
     setLeaving(true);
     closeTimer.current = window.setTimeout(() => {

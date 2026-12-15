@@ -1,0 +1,275 @@
+{
+  "environment": "local only",
+  "waves": [
+    {
+      "size": 100,
+      "sessions": 100,
+      "requests": 100,
+      "errors": 0,
+      "windowMs": 10000,
+      "wall": 9945,
+      "peak": 2,
+      "perSecond": 10,
+      "median": 50,
+      "p95": 72,
+      "max": 119,
+      "queueP95": 3
+    },
+    {
+      "size": 500,
+      "sessions": 500,
+      "requests": 500,
+      "errors": 0,
+      "windowMs": 10000,
+      "wall": 10001,
+      "peak": 3,
+      "perSecond": 50,
+      "median": 18,
+      "p95": 26,
+      "max": 49,
+      "queueP95": 1
+    },
+    {
+      "size": 1000,
+      "sessions": 1000,
+      "requests": 1000,
+      "errors": 0,
+      "windowMs": 10000,
+      "wall": 10010,
+      "peak": 12,
+      "perSecond": 100,
+      "median": 20,
+      "p95": 59,
+      "max": 120,
+      "queueP95": 1
+    },
+    {
+      "size": 100,
+      "sessions": 100,
+      "requests": 100,
+      "errors": 0,
+      "windowMs": 0,
+      "wall": 456,
+      "peak": 48,
+      "perSecond": 219,
+      "median": 194,
+      "p95": 242,
+      "max": 262,
+      "queueP95": 250
+    },
+    {
+      "size": 500,
+      "sessions": 500,
+      "requests": 500,
+      "errors": 0,
+      "windowMs": 0,
+      "wall": 2344,
+      "peak": 48,
+      "perSecond": 213,
+      "median": 212,
+      "p95": 305,
+      "max": 323,
+      "queueP95": 2004
+    },
+    {
+      "size": 1000,
+      "sessions": 1000,
+      "requests": 1000,
+      "errors": 0,
+      "windowMs": 0,
+      "wall": 4433,
+      "peak": 48,
+      "perSecond": 226,
+      "median": 202,
+      "p95": 289,
+      "max": 344,
+      "queueP95": 4104
+    }
+  ],
+  "performance": [
+    {
+      "port": "3352",
+      "route": "today",
+      "median": {
+        "ready": 431,
+        "ttfb": 80,
+        "bytes": 330828,
+        "nodes": 632
+      },
+      "samples": [
+        {
+          "ready": 449,
+          "ttfb": 86,
+          "bytes": 330828,
+          "nodes": 632
+        },
+        {
+          "ready": 431,
+          "ttfb": 80,
+          "bytes": 330828,
+          "nodes": 632
+        },
+        {
+          "ready": 423,
+          "ttfb": 77,
+          "bytes": 330828,
+          "nodes": 632
+        }
+      ]
+    },
+    {
+      "port": "3352",
+      "route": "clients",
+      "median": {
+        "ready": 433,
+        "ttfb": 77,
+        "bytes": 109217,
+        "nodes": 927
+      },
+      "samples": [
+        {
+          "ready": 433,
+          "ttfb": 87,
+          "bytes": 109217,
+          "nodes": 927
+        },
+        {
+          "ready": 439,
+          "ttfb": 77,
+          "bytes": 109217,
+          "nodes": 927
+        },
+        {
+          "ready": 423,
+          "ttfb": 75,
+          "bytes": 109217,
+          "nodes": 927
+        }
+      ]
+    },
+    {
+      "port": "3352",
+      "route": "stock",
+      "median": {
+        "ready": 377,
+        "ttfb": 45,
+        "bytes": 163412,
+        "nodes": 702
+      },
+      "samples": [
+        {
+          "ready": 420,
+          "ttfb": 80,
+          "bytes": 163412,
+          "nodes": 702
+        },
+        {
+          "ready": 377,
+          "ttfb": 45,
+          "bytes": 163412,
+          "nodes": 702
+        },
+        {
+          "ready": 360,
+          "ttfb": 40,
+          "bytes": 163412,
+          "nodes": 702
+        }
+      ]
+    },
+    {
+      "port": "3352",
+      "route": "finances",
+      "median": {
+        "ready": 402,
+        "ttfb": 63,
+        "bytes": 420362,
+        "nodes": 858
+      },
+      "samples": [
+        {
+          "ready": 385,
+          "ttfb": 49,
+          "bytes": 420362,
+          "nodes": 858
+        },
+        {
+          "ready": 402,
+          "ttfb": 63,
+          "bytes": 420362,
+          "nodes": 858
+        },
+        {
+          "ready": 418,
+          "ttfb": 80,
+          "bytes": 420362,
+          "nodes": 858
+        }
+      ]
+    },
+    {
+      "port": "3352",
+      "route": "analytics",
+      "median": {
+        "ready": 389,
+        "ttfb": 55,
+        "bytes": 133302,
+        "nodes": 684,
+        "prices": 44
+      },
+      "samples": [
+        {
+          "ready": 390,
+          "ttfb": 55,
+          "bytes": 133302,
+          "nodes": 684,
+          "prices": 44
+        },
+        {
+          "ready": 389,
+          "ttfb": 57,
+          "bytes": 133302,
+          "nodes": 684,
+          "prices": 43
+        },
+        {
+          "ready": 389,
+          "ttfb": 55,
+          "bytes": 133302,
+          "nodes": 684,
+          "prices": 44
+        }
+      ]
+    }
+  ],
+  "checks": {
+    "site": {
+      "ok": true,
+      "pages": 4
+    },
+    "schedule": {
+      "ok": false,
+      "lastTwo": []
+    },
+    "cloudDatabase": {
+      "ok": false,
+      "listed": 0,
+      "physical": false,
+      "pitr": false
+    },
+    "photoMetadata": {
+      "ok": true,
+      "privateBucket": true,
+      "missing": 0,
+      "sizeUnknown": 0,
+      "sizeMismatch": 0,
+      "duplicateKeys": 0
+    },
+    "local": {
+      "ok": true,
+      "archives": 3,
+      "verified": 2
+    },
+    "independentCloudRestore": "notVerified"
+  }
+}

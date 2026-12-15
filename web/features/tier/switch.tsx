@@ -13,7 +13,7 @@ export function TierSwitch({ tier, editable = true }: { tier: Tier; editable?: b
   return <form action={submit} className="stack-sm" aria-label="Версия кабинета" aria-busy={pending}>
     <KitTierSwitch key={tier} submit compact defaultValue={tier} disabled={pending} about={{
       basic: { line: "Записи, клиенты, препараты и деньги кабинета." },
-      pro: { line: "Базовые функции и подробная аналитика кабинета." },
+      pro: { line: "План дня, возврат клиентов, прибыль и аналитика услуг." },
     }} />
     {error && <Notice error>{error}</Notice>}
   </form>;

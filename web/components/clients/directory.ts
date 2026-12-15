@@ -135,7 +135,7 @@ export function readState(params: Record<string, string | undefined>): State {
       last: pick(params.last, lastRanges, ""), money: pick(params.money, moneyRanges, ""),
       flags: list(params.flag).filter((flag): flag is Flag => flagList.some(item => item.id === flag)),
     },
-    cols: params.cols !== undefined ? list(params.cols).filter((col): col is Col => columns.some(item => item.id === col)) : defaultCols,
+    cols: params.cols !== undefined ? [...new Set(list(params.cols).filter((col): col is Col => columns.some(item => item.id === col)))] : defaultCols,
     dense: params.dense === "1",
   };
 }

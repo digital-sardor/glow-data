@@ -1,3 +1,4 @@
+import { InstallHelp } from "./install";
 import { loadCabinetPage } from "../../../lib/session";
 import styles from "./settings.module.css";
 import { accessFor } from "../../../lib/features";
@@ -40,10 +41,11 @@ async function SettingsPage() {
     </> })));
   return <div className={`page ${styles.settings}`}>
     <PageHeader title="Настройки" back="/cabinet" backLabel="На сегодня" actions={<ProfileButton place="head" />} />
-    <SettingsGroups groups={groups} footer={
+    <SettingsGroups groups={groups} footer={<>
+      <InstallHelp />
       <Section id="version" title="Версия кабинета" description={editable ? "Во время тестирования версию можно менять в любой момент." : "Версию меняет владелец Glow Data."}>
         <TierSwitch tier={tier} editable={editable} />
-      </Section>} />
+      </Section></>} />
   </div>;
 }
 

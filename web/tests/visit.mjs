@@ -38,7 +38,19 @@ try {
   page.on("response", response => {
     if (response.url().startsWith("http://127.0.0.1:54332/") && response.request().method() === "PUT") upload = response;
   });
+  await page.getByLabel("Снять или выбрать фото").waitFor({state:"attached"});
+  await page.waitForLoadState("networkidle");
+  await page.context().setOffline(true);
+  await page.waitForFunction(()=>!navigator.onLine);
   await page.getByLabel("Снять или выбрать фото").setInputFiles(file);
+  await page.getByText(/Снимок остался в открытой форме/).waitFor();
+  assert.ok(!upload,"До возврата сети отправки нет");
+  await page.context().setOffline(false);
+  await page.waitForFunction(()=>navigator.onLine);
+  await page.reload({waitUntil:"networkidle"});
+  await page.getByText(/Остался незавершённый снимок/).waitFor();
+  assert.ok(!upload,"Повтор после перезагрузки только вручную");
+  await page.getByRole("button",{name:"Повторить загрузку",exact:true}).click();
   await page.locator(".ui-notice").getByText(/Фото «До» сохранено — следующее снимем как «После»/).waitFor();
   assert.equal(await page.getByLabel("Тип фото", { exact: true }).inputValue(), "after", "после «до» полоса сама переходит на «после»");
   await page.locator(".toast").getByText("Фото «До» сохранено").waitFor();

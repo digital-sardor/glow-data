@@ -1,4 +1,6 @@
 import assert from "node:assert/strict";
+import {mirrorArchive} from "../scripts/archive-mirror.mjs";
+import {mkdir,rename,readdir} from "node:fs/promises";
 import {randomBytes,randomUUID} from "node:crypto";
 import {mkdtemp,rm,writeFile,readFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
@@ -28,6 +30,21 @@ try {
     await assert.rejects(check());
     await writeFile(path,original);
   }
+  const root=await mkdtemp(join(tmpdir(),"glow-rehearsal-"));
+  try{
+    const base=join(root,"source"),destination=join(root,"storage");
+    await mkdir(base);await mkdir(destination);
+    await rename(dir,join(base,id));
+    try{
+      await writeFile(join(base,id,"excluded.txt"),"should not be copied");
+      await assert.rejects(mirrorArchive({key,base,id,destination}));
+      const params={key,base,id,destination,requireVolume:false};
+      assert.deepEqual(await mirrorArchive(params),{objects:1,verified:true});
+      assert.ok(!(await readdir(join(destination,id))).includes("excluded.txt"));
+      await assert.rejects(mirrorArchive(params));
+      assert.equal((await inspectArchive(key,join(destination,id),id)).ready,true);
+    }finally{await rename(join(base,id),dir)}
+  }finally{await rm(root,{recursive:true,force:true})}
   await put("rehearsed-"+randomUUID(),JSON.stringify({at:new Date(now+1),isolated:1}));
   assert.equal((await check(now+1)).ready,false);
   console.log("PASS archive integrity, missing part, age, key, binding, incomplete restore");

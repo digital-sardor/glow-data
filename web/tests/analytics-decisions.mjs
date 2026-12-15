@@ -56,6 +56,15 @@ await withTestCabinet("analytics-decisions",async user=>{
     const panel=page.locator("#panel-services");
     const top=panel.getByTestId("service-rank").first();
     await top.waitFor();
+    const calc=panel.locator("details").filter({hasText:"Остаток за час и изменение цены"});
+    await calc.locator("summary").click();
+    await calc.locator("select").selectOption({label:"Первая"});
+    await calc.locator('input[type=range]').press("ArrowRight");
+    const change=await calc.locator("dd").last().innerText();
+    assert.equal(change.replace(/\D/g,""),"22500","5 % от 450000 за две процедуры");
+    assert.equal(await calc.locator("dd").nth(1).innerText(),"—","Не подставляем длительность из прайса вместо фактической");
+    await calc.getByRole("button",{name:"Вернуть исходную цену"}).click();
+    await calc.locator("summary").click();
     assert.equal(await top.locator("b").textContent(),"Первая");
     for(const label of ["Остаток","За визит","Визиты"]){
       await panel.getByRole("button",{name:label,exact:true}).click();

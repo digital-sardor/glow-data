@@ -873,3 +873,12 @@ html body .cl-card .cl-numbers > div { border: 1px solid var(--line); background
   .cl-root:not(.st-root) .cl-tools .btn .cl-tool-label { display: none; }
   .cl-root .cl-row :is(.lrow-title, .lrow-sub) { overflow-wrap: anywhere; }
 }
+
+.cl-paging { display:flex; align-items:center; justify-content:space-between; gap:8px; padding-bottom:10px; border-bottom:1px solid var(--line-soft); font-size:var(--t-sm); color:var(--ink-3); font-variant-numeric:tabular-nums; }
+.cl-column-settings > div { display:grid; grid-template-columns:minmax(0,1fr) 82px 44px 44px; align-items:center; gap:8px; margin-block:8px; font-size:var(--t-sm); }
+.cl-column-settings .input { min-width:0; padding-inline:7px; }
+.cl-column-settings > div > span { overflow-wrap:anywhere; }
+@media (max-width:390px) {
+  .cl-column-settings > div { grid-template-columns:minmax(0,1fr) 44px 44px; }
+  .cl-column-settings > div > span { grid-column:1/-1; }
+}

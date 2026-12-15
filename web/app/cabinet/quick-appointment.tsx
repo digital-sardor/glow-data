@@ -1,5 +1,6 @@
 "use client";
 
+import { useDraftVault, useLeaveGuard } from "../../components/ui/draft-vault";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Field, Icon, initials, Input, Row } from "../../components/ui";
@@ -49,11 +50,24 @@ export function QuickAppointment({ save, clients, services, day, time, client, s
   busy: Busy; today: string; now?: string; reliability?: Reliability[];
 }) {
   const [open, setOpen] = useState(false);
-  // Краткое закрытие листа не стирает ввод. Имена и телефоны остаются только в памяти экрана.
+  const vault=useDraftVault();
   const draft = useRef<BookingDraft | null>(null);
   const [generation, setGeneration] = useState(0);
   const search = useSearchParams().toString();
-  useEffect(() => { draft.current = null; }, [stamp, search]);
+  const params=new URLSearchParams(search);
+  const storageKey=["booking",params.get("day"),params.get("client"),params.get("time"),params.get("minutes")].join("/");
+  const [ready,setReady]=useState<string|null>(null);
+  useEffect(()=>{
+    let current=true;
+    draft.current=null;
+    if(!vault){setReady(storageKey);return;}
+    void vault.read<BookingDraft>(storageKey).then(result=>{
+      if(!current)return;
+      draft.current=result?.details??null;
+      setReady(storageKey);
+    }).catch(()=>{if(current)setReady(storageKey)});
+    return ()=>{current=false};
+  },[storageKey,vault]);
   const sync = useCallback(() => setOpen(window.location.hash === HASH), []);
 
   useEffect(() => {
@@ -74,17 +88,32 @@ export function QuickAppointment({ save, clients, services, day, time, client, s
     if (window.location.hash === HASH) history.replaceState(null, "", window.location.pathname + window.location.search);
   }, []);
 
-  return <Sheet open={open} onClose={close} title="Записать клиента">
-    <QuickForm draft={draft} reset={() => { draft.current = null; setGeneration(n => n + 1); }}
-      key={`${generation}-${open}-${day}-${time}-${suggestedMinutes ?? ""}-${client ?? ""}`} save={save} clients={clients} services={services} day={day} time={time} client={client} busy={busy} today={today} now={now} rules={rules} suggestedMinutes={suggestedMinutes} reliability={reliability} />
+  async function submit(previous:FormState,fields:FormData){
+    try {
+      return await save(previous,fields);
+    } catch(error) {
+      const digest=error && typeof error==="object" && "digest" in error ? String(error.digest) : "";
+      if(digest.startsWith("NEXT_REDIRECT") && digest.includes("booked=")){
+        draft.current=null;
+        await vault?.drop(storageKey);
+      }
+      throw error;
+    }
+  }
+  return <Sheet open={open && ready===storageKey} onClose={close} title="Записать клиента">
+    <QuickForm draft={draft} storageKey={storageKey} reset={() => { draft.current = null; void vault?.drop(storageKey); setGeneration(n => n + 1); }}
+      key={`${generation}-${open}-${day}-${time}-${suggestedMinutes ?? ""}-${client ?? ""}`} save={submit} clients={clients} services={services} day={day} time={time} client={client} busy={busy} today={today} now={now} rules={rules} suggestedMinutes={suggestedMinutes} reliability={reliability} />
   </Sheet>;
 }
 
-function QuickForm({ draft, reset, save, clients, services, day: initialDay, time: initialTime, client, busy, today, now, rules, suggestedMinutes, reliability }: {
-  draft: { current: BookingDraft | null }; reset: () => void;
+function QuickForm({ draft, storageKey, reset, save, clients, services, day: initialDay, time: initialTime, client, busy, today, now, rules, suggestedMinutes, reliability }: {
+  draft: { current: BookingDraft | null }; storageKey:string; reset: () => void;
   save: (state: FormState, data: FormData) => Promise<FormState>; clients: ClientChoice[]; services: BookingService[]; rules: ScheduleRules | null; suggestedMinutes?: number;
   day: string; time: string; client?: string; busy: Busy; today: string; now: string; reliability: Reliability[];
 }) {
+  const vault=useDraftVault();
+  const [persistence,setPersistence]=useState<"empty"|"pending"|"saved"|"memory">("empty");
+  useLeaveGuard(persistence==="memory"||persistence==="pending");
   const [saved] = useState(() => draft.current);
   const preset = clients.find(item => item.id === client) ?? null;
   const [chosen, setChosen] = useState(saved ? clients.find(c => c.id === saved.chosen) ?? null : preset);
@@ -109,7 +138,18 @@ function QuickForm({ draft, reset, save, clients, services, day: initialDay, tim
     const dirty = text || phone || service || chosen !== preset || day !== initialDay || time !== initialTime
       || duration !== (suggestedMinutes?.toString() ?? "");
     draft.current = dirty ? { chosen: chosen?.id ?? null, text, phone, service, duration, day, time, bookingKey } : null;
-  }, [draft, text, phone, service, chosen, preset, day, time, duration, bookingKey, initialDay, initialTime, suggestedMinutes]);
+    let current=true;
+    if(!draft.current){
+      setPersistence("empty");
+      void vault?.drop(storageKey);
+    }else if(!vault)setPersistence("memory");
+    else{
+      setPersistence("pending");
+      void vault.put(storageKey,draft.current).then(()=>{if(current)setPersistence("saved")})
+        .catch(()=>{if(current)setPersistence("memory")});
+    }
+    return ()=>{current=false};
+  }, [draft, text, phone, service, chosen, preset, day, time, duration, bookingKey, initialDay, initialTime, suggestedMinutes,vault,storageKey]);
   const listId = useId();
 
   const { rows, checking, refresh } = useAvailability(day, initialDay, busy);
@@ -182,11 +222,15 @@ function QuickForm({ draft, reset, save, clients, services, day: initialDay, tim
         <button type="button" className="btn btn-sm btn-quiet" onClick={reset}>Начать заново</button>
       </div>;
   return <MutationForm before={resume && <div className="resume-foot">{resume}</div>} save={save} submit="Записать" variant="primary" icon="check" block sheetActions feedback="booking" disabled={checking} done={`Записана: ${chosen ? choiceLabel(chosen) : text.trim()}, ${bookingDate(day) ?? day} · ${time}`}>
+    {persistence==="memory" && <p className="field-hint field-warn" role="status">Черновик только в памяти. Не обновляйте страницу.</p>}
     <input type="hidden" name="bookingKey" value={bookingKey} />
-    <div className="booking-group">
+    <div className="booking-group" data-draft-state={persistence}>
       {resume && <div className="resume-top">{resume}</div>}
       <div className={chosen ? "field ui-field combo is-chosen" : "field ui-field combo"}>
-        <label htmlFor={chosen ? undefined : listId + "-input"}>Клиент</label>
+        <div className={styles.clientLabel}>
+          <label htmlFor={chosen ? undefined : listId + "-input"}>Клиент</label>
+          {!saved && <span className={styles.draftStatus}>{persistence==="saved"?"Черновик сохранён":persistence==="pending"?"Сохраняем…":""}</span>}
+        </div>
         {chosen ? <div className="combo-chosen">
           <span className="avatar avatar-sm" aria-hidden="true">{initials(chosen.name)}</span>
           <span className="combo-chosen-text"><b>{chosen.name}</b><small>{chosen.detail ?? "Выбран существующий клиент"}</small></span>

@@ -29,7 +29,7 @@ export function PhotoViewer({ photos, start, back }: { photos: ViewerPhoto[]; st
   useEffect(() => { root.current?.focus({ preventScroll: true }); }, []);
   const photo = photos[index];
 
-  const close = useCallback(() => router.push(back), [router, back]);
+  const close = useCallback(() => router.replace(back), [router, back]);
   const go = useCallback((step: -1 | 1) => {
     setIndex(current => {
       const next = current + step;

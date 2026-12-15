@@ -17,6 +17,7 @@ import { ActionLink, Disclosure, Empty, Icon, Money, PageHeader, Section, Tag } 
 import { ProfileButton } from "../../../components/ui/profile-menu";
 import { businessClock, cabinet, dateText, validDay, windowText } from "../../../lib/practice";
 import { quickAppointment, resolveAgreement } from "../actions";
+import { WeekStrip } from "../week-strip";
 import { QuickAppointment } from "../quick-appointment";
 import { DayJump } from "../day-jump";
 import { firstSteps } from "../../../lib/first-steps";
@@ -90,7 +91,7 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
     const minutes = scheduleOn && typeof requestedMinutes === "string" && /^[1-9]\d{0,2}$/.test(requestedMinutes) ? Number(requestedMinutes) : 0;
     const bookingMinutes = minutes > 0 && minutes <= 720 ? minutes : undefined;
     const startDay = day < clock.day ? clock.day : day;
-    const next = !explicitTime && rules ? await nextFreeSlot(sql, startDay, bookingMinutes ?? defaultDuration, rules) : null;
+    const next = !explicitTime && rules ? await nextFreeSlot(sql, startDay, bookingMinutes ?? defaultDuration, rules, clock.day) : null;
     const bookingDay = explicitTime ? day : next?.date ?? day;
     const hasHours = !!rules && (rules.weekly.some(row => row.from && row.to) || rules.exceptions.some(row => row.kind === "hours"));
     const bookingTime = explicitTime ?? next?.time ?? (hasHours ? "" : nextSlot(clock.time));
@@ -100,7 +101,7 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
       select a.id from glow.appointments a where a.status = 'booked' and not exists (select from glow.visits v where v.appointment_id = a.id)
       order by abs(a.scheduled_on - ${clock.day}::date), a.scheduled_at limit 1`;
     return readFields({
-      clock, day, monday, bookingDay, bookingTime, bookingMinutes, dayPlan, steps, stepsHidden, rules, openAppointment: open ? `/cabinet/appointments/${open.id}` : null,
+      clock, day, monday, bookingDay, bookingTime, bookingMinutes, free: next && await can("scheduleGaps",sql) ? next : null, dayPlan, steps, stepsHidden, rules, openAppointment: open ? `/cabinet/appointments/${open.id}` : null,
       clients: clientChoices(sql, archive),
       money: totalsFor(sql, null, day, day),
       services: bookingCatalog(sql),
@@ -199,7 +200,8 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
     <ul className="appts enter-list">{data.appointments.map((appointment, index) => {
       const state = index === nextIndex ? "next" : states[index];
       const balance = BigInt(appointment.balance);
-      return <li key={appointment.id}>
+      const previewId="preview-"+appointment.id;
+      return <li key={appointment.id} className={navStyles.appointmentRow}>
         <Link prefetch={false} className="appt" data-state={state} href={`/cabinet/appointments/${appointment.id}`}
           aria-label={`${appointment.time} · ${appointment.name}`}
           aria-description={[appointment.service, appointment.price && `${BigInt(appointment.price).toLocaleString("ru-RU")} сум`,
@@ -224,6 +226,24 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
               <Tag>Записан</Tag>}
           </span>
         </Link>
+        <button className={navStyles.showPreview} type="button" popoverTarget={previewId}
+          title="Детали записи" aria-label={`Детали записи · ${appointment.name} · ${appointment.time}`}><Icon name="more"/></button>
+        <aside className={navStyles.preview} id={previewId} popover="auto" aria-label="Детали записи">
+          <header><span>{dateText(day)} · {appointment.time}{appointment.minutes && `–${endTime(appointment.time,appointment.minutes)}`}</span>
+            <button type="button" className="icon-btn" aria-label="Закрыть детали" popoverTarget={previewId} popoverTargetAction="hide"><Icon name="close"/></button>
+          </header>
+          <h2>{appointment.name}</h2>
+          <p>{appointment.service || "Без услуги"}</p>
+          <dl>
+            <div><dt>Статус</dt><dd>{appointment.visit_id?"Завершён":appointment.confirmed?"Подтверждён":"Записан"}</dd></div>
+            <div><dt>Цена услуги</dt><dd>{appointment.price===null?"Не указана":BigInt(appointment.price).toLocaleString("ru-RU")+" сум"}</dd></div>
+            <div><dt>{balance<ZERO?"Долг":balance>ZERO?"Аванс":"Баланс"}</dt>
+              <dd data-result={balance<ZERO?"loss":undefined}>{(balance<ZERO?-balance:balance).toLocaleString("ru-RU")} сум</dd></div>
+          </dl>
+          <Link className="btn btn-primary" href={`/cabinet/appointments/${appointment.id}`} prefetch={false}>Открыть приём</Link>
+          <Link className="btn" href={`/cabinet/clients/${appointment.client_id}`} prefetch={false}>Карточка клиента</Link>
+          {!appointment.visit_id && <Link className="btn btn-quiet" href={`/cabinet/appointments/${appointment.id}#move-booking`} prefetch={false}>Перенести запись</Link>}
+        </aside>
       </li>;
     })}</ul>
   </> : data.steps.client ? <Empty icon="today" title="На этот день записей пока нет.">Нажмите «Записать клиента» — запись появится в списке по времени.</Empty>
@@ -250,7 +270,7 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
           className={data.rules ? undefined : "only-wide"}><span>Записать<span className={navStyles.bookingWord}> клиента</span></span></ActionLink>
         <ProfileButton place="head" />
       </>}>
-      {view === "day" && <><nav className="week" aria-label="Неделя">
+      {view === "day" && <><WeekStrip day={day} today={clock.day}>
         {weekdays.map((label, index) => {
           const date = addDays(data.monday, index);
           const count = counts.get(date) ?? 0;
@@ -262,15 +282,23 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
             <span className="week-count" aria-hidden="true">{count || "–"}</span>
           </Link>;
         })}
-      </nav>
+      </WeekStrip>
       <div className={`week-nav ${navStyles.weekNav} ${data.rules ? navStyles.alternateDate : ""}`}>
-        <Link prefetch={false} className="icon-btn" href={`/cabinet?day=${addDays(data.monday, -7)}`} aria-label="Прошлая неделя"><Icon name="chevron-left" /></Link>
-        <Link prefetch={false} className="icon-btn" href={`/cabinet?day=${addDays(data.monday, 7)}`} aria-label="Следующая неделя"><Icon name="chevron-right" /></Link>
+        <Link prefetch={false} className="icon-btn" href={`/cabinet?day=${addDays(day, -7)}`} aria-label="Прошлая неделя"><Icon name="chevron-left" /></Link>
+        <Link prefetch={false} className="icon-btn" href={`/cabinet?day=${addDays(day, 7)}`} aria-label="Следующая неделя"><Icon name="chevron-right" /></Link>
         <DayJump day={day} />
         {!isToday && <Link prefetch={false} className="link-quiet" href="/cabinet">К сегодняшнему дню</Link>}
       </div></>}
     </PageHeader>
     {toolbar && <div className="agenda-toolbar">{toolbar}</div>}
+    {view==="day" && isToday && data.steps.visit && <section className={navStyles.brief} aria-label="Сводка дня">
+      <a href="#day-bookings"><span>Осталось приёмов</span><b>{openBookings.length}</b></a>
+      <a href="#agreements"><span>Пора написать</span><b>{dueAgreements.length}</b></a>
+      {data.free && <Link prefetch={false} href="#quick-appointment" aria-label={`Свободное окно · ${dateText(bookingDay)} ${bookingTime}`}>
+        <span>{bookingDay===day?"Ближайшее окно":dateText(bookingDay)}</span><b>{bookingTime} ↗</b>
+      </Link>}
+    </section>}
+    {showSteps && <FirstStepsCard steps={data.steps} appointmentHref={data.openAppointment} importing={await can("growthStart")} />}
     {content}
 
     {view === "day" && (data.appointments.length > 0 || BigInt(data.money.revenue) !== ZERO ||
@@ -285,7 +313,6 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
         </dl>
       </Section>}
 
-    {showSteps && <FirstStepsCard steps={data.steps} appointmentHref={data.openAppointment} />}
     {stepsLine && <FirstStepsLine steps={data.steps} />}
     {view === "day" && <div className="cols cols-flow">
       <div className="col">

@@ -23,6 +23,7 @@ export type DayAction = {
   button: string;
   person?: string;
   occasion?: string;
+  candidateId?: string;
   photoId?: string | null;
   thumbHash?: string | null;
 };
@@ -72,6 +73,7 @@ export const dayPlan = cache((date: string) =>
         title: label(item),
         person: item.name,
         occasion: item.kind,
+        candidateId: item.kind==="repeat" || item.kind==="cancelled" || item.kind==="long" ? item.clientId : undefined,
         photoId: photoByClient.get(item.clientId)?.id,
         thumbHash: photoByClient.get(item.clientId)?.hash,
         reason: [labels[item.kind], item.detail || item.serviceName].filter(Boolean).join(" · "),
@@ -136,7 +138,8 @@ export const dayPlan = cache((date: string) =>
           id: "buy-" + item.productId,
           kind: "buy",
           title: item.name,
-          reason: `Купить ${formatQty(item.buyMilli, item.unit)} до ${dateText(list.until)}. В наличии ${formatQty(item.availableMilli, item.unit)}.`,
+          reason: `Купить ${formatQty(item.buyMilli, item.unit)} до ${dateText(list.until)}. В наличии ${formatQty(item.availableMilli, item.unit)}.` +
+            (item.planned ? ` По нормам хватит на ${item.covered} из ${item.planned} запланированных приёмов.` : ""),
           amount: estimates.get(item.productId),
           amountLabel: "по прошлому приходу",
           href: "/cabinet/stock#stock2-stockForecast",

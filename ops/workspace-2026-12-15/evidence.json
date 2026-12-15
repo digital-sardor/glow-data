@@ -1,0 +1,570 @@
+{
+  "readRounds": [
+    {
+      "cycle": 1,
+      "requests": 150,
+      "p95": 244,
+      "duration": 674
+    },
+    {
+      "cycle": 2,
+      "requests": 150,
+      "p95": 215,
+      "duration": 643
+    },
+    {
+      "cycle": 3,
+      "requests": 150,
+      "p95": 223,
+      "duration": 688
+    },
+    {
+      "cycle": 4,
+      "requests": 150,
+      "p95": 236,
+      "duration": 712
+    },
+    {
+      "cycle": 5,
+      "requests": 150,
+      "p95": 282,
+      "duration": 885
+    },
+    {
+      "cycle": 6,
+      "requests": 150,
+      "p95": 214,
+      "duration": 664
+    },
+    {
+      "cycle": 7,
+      "requests": 150,
+      "p95": 229,
+      "duration": 707
+    },
+    {
+      "cycle": 8,
+      "requests": 150,
+      "p95": 217,
+      "duration": 703
+    },
+    {
+      "cycle": 9,
+      "requests": 150,
+      "p95": 217,
+      "duration": 672
+    },
+    {
+      "cycle": 10,
+      "requests": 150,
+      "p95": 221,
+      "duration": 662
+    },
+    {
+      "cycle": 11,
+      "requests": 150,
+      "p95": 232,
+      "duration": 692
+    },
+    {
+      "cycle": 12,
+      "requests": 150,
+      "p95": 223,
+      "duration": 696
+    },
+    {
+      "cycle": 13,
+      "requests": 150,
+      "p95": 221,
+      "duration": 673
+    },
+    {
+      "cycle": 14,
+      "requests": 150,
+      "p95": 239,
+      "duration": 726
+    },
+    {
+      "cycle": 15,
+      "requests": 150,
+      "p95": 210,
+      "duration": 669
+    },
+    {
+      "cycle": 16,
+      "requests": 150,
+      "p95": 218,
+      "duration": 670
+    },
+    {
+      "cycle": 17,
+      "requests": 150,
+      "p95": 283,
+      "duration": 846
+    },
+    {
+      "cycle": 18,
+      "requests": 150,
+      "p95": 227,
+      "duration": 667
+    },
+    {
+      "cycle": 19,
+      "requests": 150,
+      "p95": 236,
+      "duration": 720
+    },
+    {
+      "cycle": 20,
+      "requests": 150,
+      "p95": 234,
+      "duration": 693
+    },
+    {
+      "cycle": 21,
+      "requests": 150,
+      "p95": 265,
+      "duration": 842
+    },
+    {
+      "cycle": 22,
+      "requests": 150,
+      "p95": 228,
+      "duration": 700
+    },
+    {
+      "cycle": 23,
+      "requests": 150,
+      "p95": 216,
+      "duration": 681
+    },
+    {
+      "cycle": 24,
+      "requests": 150,
+      "p95": 257,
+      "duration": 801
+    },
+    {
+      "cycle": 25,
+      "requests": 150,
+      "p95": 221,
+      "duration": 681
+    },
+    {
+      "cycle": 26,
+      "requests": 150,
+      "p95": 295,
+      "duration": 860
+    },
+    {
+      "cycle": 27,
+      "requests": 150,
+      "p95": 237,
+      "duration": 750
+    },
+    {
+      "cycle": 28,
+      "requests": 150,
+      "p95": 221,
+      "duration": 701
+    },
+    {
+      "cycle": 29,
+      "requests": 150,
+      "p95": 296,
+      "duration": 898
+    },
+    {
+      "cycle": 30,
+      "requests": 150,
+      "p95": 217,
+      "duration": 688
+    },
+    {
+      "cycle": 31,
+      "requests": 150,
+      "p95": 274,
+      "duration": 813
+    },
+    {
+      "cycle": 32,
+      "requests": 150,
+      "p95": 218,
+      "duration": 673
+    },
+    {
+      "cycle": 33,
+      "requests": 150,
+      "p95": 247,
+      "duration": 722
+    },
+    {
+      "cycle": 34,
+      "requests": 150,
+      "p95": 218,
+      "duration": 684
+    },
+    {
+      "cycle": 35,
+      "requests": 150,
+      "p95": 217,
+      "duration": 675
+    },
+    {
+      "cycle": 36,
+      "requests": 150,
+      "p95": 219,
+      "duration": 702
+    },
+    {
+      "cycle": 37,
+      "requests": 150,
+      "p95": 195,
+      "duration": 617
+    },
+    {
+      "cycle": 38,
+      "requests": 150,
+      "p95": 203,
+      "duration": 623
+    },
+    {
+      "cycle": 39,
+      "requests": 150,
+      "p95": 233,
+      "duration": 707
+    },
+    {
+      "cycle": 40,
+      "requests": 150,
+      "p95": 202,
+      "duration": 621
+    },
+    {
+      "cycle": 41,
+      "requests": 150,
+      "p95": 199,
+      "duration": 627
+    },
+    {
+      "cycle": 42,
+      "requests": 150,
+      "p95": 205,
+      "duration": 651
+    },
+    {
+      "cycle": 43,
+      "requests": 150,
+      "p95": 215,
+      "duration": 669
+    },
+    {
+      "cycle": 44,
+      "requests": 150,
+      "p95": 204,
+      "duration": 644
+    },
+    {
+      "cycle": 45,
+      "requests": 150,
+      "p95": 214,
+      "duration": 634
+    },
+    {
+      "cycle": 46,
+      "requests": 150,
+      "p95": 204,
+      "duration": 624
+    },
+    {
+      "cycle": 47,
+      "requests": 150,
+      "p95": 224,
+      "duration": 646
+    },
+    {
+      "cycle": 48,
+      "requests": 150,
+      "p95": 200,
+      "duration": 619
+    },
+    {
+      "cycle": 49,
+      "requests": 150,
+      "p95": 197,
+      "duration": 617
+    },
+    {
+      "cycle": 50,
+      "requests": 150,
+      "p95": 196,
+      "duration": 608
+    },
+    {
+      "cycle": 51,
+      "requests": 150,
+      "p95": 223,
+      "duration": 647
+    },
+    {
+      "cycle": 52,
+      "requests": 150,
+      "p95": 199,
+      "duration": 618
+    },
+    {
+      "cycle": 53,
+      "requests": 150,
+      "p95": 212,
+      "duration": 640
+    },
+    {
+      "cycle": 54,
+      "requests": 150,
+      "p95": 220,
+      "duration": 650
+    },
+    {
+      "cycle": 55,
+      "requests": 150,
+      "p95": 219,
+      "duration": 625
+    },
+    {
+      "cycle": 56,
+      "requests": 150,
+      "p95": 224,
+      "duration": 632
+    },
+    {
+      "cycle": 57,
+      "requests": 150,
+      "p95": 206,
+      "duration": 633
+    },
+    {
+      "cycle": 58,
+      "requests": 150,
+      "p95": 200,
+      "duration": 610
+    },
+    {
+      "cycle": 59,
+      "requests": 150,
+      "p95": 208,
+      "duration": 622
+    },
+    {
+      "cycle": 60,
+      "requests": 150,
+      "p95": 211,
+      "duration": 642
+    }
+  ],
+  "navigation": [
+    {
+      "cycle": 1,
+      "heapMB": 7.9,
+      "nodes": 1761,
+      "listeners": 626
+    },
+    {
+      "cycle": 2,
+      "heapMB": 8.5,
+      "nodes": 1761,
+      "listeners": 626
+    },
+    {
+      "cycle": 3,
+      "heapMB": 8.9,
+      "nodes": 1761,
+      "listeners": 626
+    },
+    {
+      "cycle": 4,
+      "heapMB": 9.1,
+      "nodes": 1761,
+      "listeners": 626
+    },
+    {
+      "cycle": 5,
+      "heapMB": 9.3,
+      "nodes": 1761,
+      "listeners": 626
+    },
+    {
+      "cycle": 6,
+      "heapMB": 9.4,
+      "nodes": 1761,
+      "listeners": 626
+    },
+    {
+      "cycle": 7,
+      "heapMB": 9.4,
+      "nodes": 1761,
+      "listeners": 626
+    },
+    {
+      "cycle": 8,
+      "heapMB": 9.5,
+      "nodes": 1761,
+      "listeners": 626
+    }
+  ],
+  "intermediateBuild": [
+    {
+      "port": "3351",
+      "route": "today",
+      "median": {
+        "ready": 402,
+        "ttfb": 63,
+        "bytes": 362984,
+        "nodes": 779
+      },
+      "samples": [
+        {
+          "ready": 402,
+          "ttfb": 45,
+          "bytes": 362984,
+          "nodes": 779
+        },
+        {
+          "ready": 409,
+          "ttfb": 65,
+          "bytes": 362984,
+          "nodes": 779
+        },
+        {
+          "ready": 402,
+          "ttfb": 63,
+          "bytes": 362984,
+          "nodes": 779
+        }
+      ]
+    },
+    {
+      "port": "3351",
+      "route": "clients",
+      "median": {
+        "ready": 395,
+        "ttfb": 55,
+        "bytes": 109399,
+        "nodes": 927
+      },
+      "samples": [
+        {
+          "ready": 395,
+          "ttfb": 55,
+          "bytes": 109399,
+          "nodes": 927
+        },
+        {
+          "ready": 399,
+          "ttfb": 62,
+          "bytes": 109399,
+          "nodes": 927
+        },
+        {
+          "ready": 375,
+          "ttfb": 38,
+          "bytes": 109399,
+          "nodes": 927
+        }
+      ]
+    },
+    {
+      "port": "3351",
+      "route": "stock",
+      "median": {
+        "ready": 372,
+        "ttfb": 38,
+        "bytes": 163594,
+        "nodes": 702
+      },
+      "samples": [
+        {
+          "ready": 372,
+          "ttfb": 38,
+          "bytes": 163594,
+          "nodes": 702
+        },
+        {
+          "ready": 372,
+          "ttfb": 38,
+          "bytes": 163594,
+          "nodes": 702
+        },
+        {
+          "ready": 395,
+          "ttfb": 58,
+          "bytes": 163594,
+          "nodes": 702
+        }
+      ]
+    },
+    {
+      "port": "3351",
+      "route": "finances",
+      "median": {
+        "ready": 377,
+        "ttfb": 43,
+        "bytes": 420544,
+        "nodes": 858
+      },
+      "samples": [
+        {
+          "ready": 377,
+          "ttfb": 40,
+          "bytes": 420544,
+          "nodes": 858
+        },
+        {
+          "ready": 377,
+          "ttfb": 43,
+          "bytes": 420544,
+          "nodes": 858
+        },
+        {
+          "ready": 398,
+          "ttfb": 60,
+          "bytes": 420544,
+          "nodes": 858
+        }
+      ]
+    },
+    {
+      "port": "3351",
+      "route": "analytics",
+      "median": {
+        "ready": 372,
+        "ttfb": 43,
+        "bytes": 134282,
+        "nodes": 684,
+        "prices": 42
+      },
+      "samples": [
+        {
+          "ready": 384,
+          "ttfb": 51,
+          "bytes": 134282,
+          "nodes": 684,
+          "prices": 42
+        },
+        {
+          "ready": 372,
+          "ttfb": 43,
+          "bytes": 134282,
+          "nodes": 684,
+          "prices": 53
+        },
+        {
+          "ready": 371,
+          "ttfb": 40,
+          "bytes": 134282,
+          "nodes": 684,
+          "prices": 41
+        }
+      ]
+    }
+  ]
+}

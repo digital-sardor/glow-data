@@ -1,6 +1,6 @@
 import type { TransactionSql } from "postgres";
 
-export type StockNeed = { productId: string; name: string; unit: string; availableMilli: number; needMilli: number; minMilli: number; buyMilli: number };
+export type StockNeed = { productId: string; name: string; unit: string; availableMilli: number; needMilli: number; covered: number; planned: number; minMilli: number; buyMilli: number };
 
 /** На даты записей расходуем виртуальные остатки в порядке срока. К воскресенью
  * должен остаться установленный минимум. Открытые флаконы — отдельные порции. */
@@ -20,8 +20,10 @@ export async function shoppingList(sql: TransactionSql, day: string) {
   const items: StockNeed[] = products.map(p => {
     const stock = portions.filter(row => row.product_id === p.id).map(row => ({ day: row.expiry, left:Number(row.milli) }));
     const availableMilli = stock.reduce((sum,row) => sum + row.left,0);
-    let needMilli = 0, buyMilli = 0;
+    let needMilli = 0, buyMilli = 0, covered=0, planned=0;
     for (const booking of appointments.filter(row => row.product_id === p.id)) {
+      if(!booking.milli)continue;
+      planned++;
       let missing = Number(booking.milli);
       needMilli += missing;
       for (const portion of stock) {
@@ -31,12 +33,13 @@ export async function shoppingList(sql: TransactionSql, day: string) {
         missing -= used;
         if (!missing) break;
       }
+      if(!missing)covered++;
       buyMilli += missing;
     }
     const endStock = stock.reduce((sum,row) => sum + (row.day >= period.until ? row.left : 0),0);
     const minMilli = Number(p.minimum);
     buyMilli += Math.max(0,minMilli-endStock);
-    return {productId:p.id,name:p.name,unit:p.unit,availableMilli,needMilli,minMilli,buyMilli};
+    return {productId:p.id,name:p.name,unit:p.unit,availableMilli,needMilli,minMilli,buyMilli,covered,planned};
   });
   return { until:period.until, unknown:appointments.filter(row => !row.product_id).length, items };
 }

@@ -48,6 +48,9 @@ function SearchLinks({ title, entries, close }: {
 export default function SearchDialog({ keyboard, onClose }: { keyboard: boolean; onClose: () => void }) {
   const expenses = useCan("expenses");
   const services = useCan("services");
+  const retention = useCan("retention");
+  const schedule = useCan("schedule");
+  const growth = useCan("growthTools");
   const [query, setQuery] = useState("");
   const [reply, setReply] = useState<{ term: string; matches: SearchResult[]; failed?: boolean } | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -55,7 +58,13 @@ export default function SearchDialog({ keyboard, onClose }: { keyboard: boolean;
   const current = reply?.term === term ? reply : null;
   const matches = current?.matches ?? [];
   const normalized = term.toLocaleLowerCase("ru");
-  const quick = actions.filter(item => (!item.expense || expenses) && (term.length < 2 || item.name.toLocaleLowerCase("ru").includes(normalized)));
+  const extra = [
+    {name:"Импорт клиентов",href:"/cabinet/growth/import",icon:"clients" as const},
+    ...(schedule ? [{name:"Открыть неделю",href:"/cabinet?view=week",icon:"today" as const}] : []),
+    ...(growth ? [{name:"Архив клиентов",href:"/cabinet/growth/archive",icon:"clients" as const}] : []),
+    ...(retention ? [{name:"Кому пора написать",href:"/cabinet/retention",icon:"send" as const}] : []),
+  ];
+  const quick = [...actions,...extra.map(item=>({...item,expense:false}))].filter(item => (!item.expense || expenses) && (term.length < 2 || item.name.toLocaleLowerCase("ru").includes(normalized)));
   const pages = term.length >= 2 ? sections.filter(item => (!item.services || services) && item.name.toLocaleLowerCase("ru").includes(normalized)) : [];
   const resultCount = matches.length + quick.length + pages.length;
 
@@ -85,6 +94,7 @@ export default function SearchDialog({ keyboard, onClose }: { keyboard: boolean;
     const target = event.target as HTMLElement;
     const field = root.querySelector<HTMLInputElement>('input[type="search"]');
     const links = [...root.querySelectorAll<HTMLAnchorElement>("a.lrow")];
+    if(event.key==="Escape" && query){ event.preventDefault();event.stopPropagation();setQuery("");setReply(null);field?.focus();return; }
     if (event.key === "Enter" && field === target && term.length >= 2 && links.length) {
       event.preventDefault();
       links[0].click();

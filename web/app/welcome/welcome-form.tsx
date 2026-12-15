@@ -12,7 +12,7 @@ export function WelcomeForm({ children }: { children: ReactNode }) {
       <div className="auth-brand"><span className="brand-mark" aria-hidden="true">GD</span>Glow Data</div>
       <div className="stack-sm">
         <h1>Как вас зовут?</h1>
-        <p className="small muted">Кабинет создан. Имя будет в меню профиля. Название кабинета — по желанию, его можно поменять позже.</p>
+        <p className="small muted">Ваше имя появится в профиле. Затем можно записать первого клиента и настроить расписание.</p>
       </div>
       <form action={action} className="stack" aria-busy={pending} {...russianValidity}>
         <div className="field">
@@ -22,7 +22,7 @@ export function WelcomeForm({ children }: { children: ReactNode }) {
         <div className="field">
           <label htmlFor="cabinet_title">Название кабинета</label>
           <input id="cabinet_title" name="cabinet_title" autoComplete="organization" maxLength={60} aria-describedby="cabinet-hint" placeholder="Кабинет на Чиланзаре" />
-          <p className="field-hint" id="cabinet-hint">Можно оставить пустым.</p>
+          <p className="field-hint" id="cabinet-hint">Необязательно. Можно изменить позже.</p>
         </div>
         {children}
         {state.error && <Notice error>{state.error}</Notice>}

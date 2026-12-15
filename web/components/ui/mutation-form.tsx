@@ -6,13 +6,24 @@ import { createContext, useContext, useState, startTransition, useActionState, u
 import type { FormState } from "../../lib/practice";
 import { sample } from "../../lib/runtime-events";
 import { Icon, Notice, type IconName } from ".";
+import { useLeaveGuard } from "./draft-vault";
 import { russianValidity } from "./validity";
 import { confirmRedirect, showFeedback, SuccessMark } from "./toast";
 
 const ResultError = createContext("");
 export const useResultError = () => useContext(ResultError);
 
-export function MutationForm({ children, submit, save, disabled = false, variant = "secondary", icon, dock = false, block = false, sheetActions = false, before, done, back, onSubmitStart, feedback, canSubmit }: {
+function formSnapshot(form:HTMLFormElement){
+  return JSON.stringify(Array.from(form.elements).flatMap(field=>{
+    if(field instanceof HTMLInputElement && ["radio","checkbox"].includes(field.type))
+      return [String(field.checked)];
+    if(field instanceof HTMLInputElement && field.type==="hidden")return [];
+    return field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement
+      ? [field.value] : [];
+  }));
+}
+
+export function MutationForm({ children, submit, save, disabled = false, variant = "secondary", icon, dock = false, block = false, sheetActions = false, before, done, back, onSubmitStart, feedback, canSubmit, guardChanges = false }: {
   children: ReactNode;
   submit: string;
   save: (state: FormState, data: FormData) => Promise<FormState>;
@@ -33,6 +44,7 @@ export function MutationForm({ children, submit, save, disabled = false, variant
   back?: { href: string; label: string };
   onSubmitStart?: () => void;
   canSubmit?: () => boolean;
+  guardChanges?: boolean;
 }) {
   const router = useRouter();
   // Обрыв сети или сбой сервера при сохранении не роняет экран в «Что-то пошло не так»: форма и введённое остаются,
@@ -58,6 +70,29 @@ export function MutationForm({ children, submit, save, disabled = false, variant
   }, [save, done, feedback]);
   const [state, action, pending] = useActionState(safeSave, { error: "" });
   const [edited, setEdited] = useState(false);
+  const [changed,setChanged]=useState(false);
+  const formRef=useRef<HTMLFormElement>(null);
+  const initial=useRef("");
+  useEffect(()=>{
+    if(guardChanges && formRef.current)initial.current=formSnapshot(formRef.current);
+  },[guardChanges]);
+  const unsaved=guardChanges && changed && !pending && !state.saved;
+  useLeaveGuard(unsaved);
+  useEffect(()=>{
+    if(!unsaved)return;
+    function guard(event:MouseEvent){
+      if(event.defaultPrevented || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey)return;
+      const link=event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
+      if(!link || link.target==="_blank" || link.download || link.origin!==location.origin ||
+        (link.pathname===location.pathname && link.search===location.search))return;
+      if(!confirm("В форме остались несохранённые изменения. Выйти без сохранения?")){
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }
+    document.addEventListener("click",guard,true);
+    return ()=>document.removeEventListener("click",guard,true);
+  },[unsaved]);
   const [blocked, setBlocked] = useState(false);
   useEffect(() => {
     if (!blocked) return;
@@ -101,7 +136,10 @@ export function MutationForm({ children, submit, save, disabled = false, variant
     {state.saved ? <SuccessMark /> : pending ? <span className="spinner" aria-hidden="true" /> : icon && <Icon name={icon} />}
     {state.saved ? "Сохранено" : pending ? "Сохраняем…" : submit}
   </button>;
-  return <form className={sheetActions ? "ui-stack sheet-action-form" : "ui-stack"} action={action} onSubmit={submitForm} aria-busy={pending} inert={pending || undefined} {...russianValidity} onChange={() => { if (error) setEdited(true); }}>
+  return <form ref={formRef} data-unsaved={unsaved || undefined} className={sheetActions ? "ui-stack sheet-action-form" : "ui-stack"} action={action} onSubmit={submitForm} aria-busy={pending} inert={pending || undefined} {...russianValidity} onChange={event => {
+    if(error)setEdited(true);
+    if(guardChanges)setChanged(initial.current!==formSnapshot(event.currentTarget));
+  }}>
     <ResultError.Provider value={error ?? ""}>
       {sheetActions ? <div className="sheet-fields ui-stack">{children}</div> : children}
     </ResultError.Provider>

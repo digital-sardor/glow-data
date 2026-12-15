@@ -21,7 +21,7 @@ export const monthIn = ["январе", "феврале", "марте", "апр�
 export const weekdayNames = ["понедельник", "вторник", "среда", "четверг", "пятница", "суббота", "воскресенье"];
 export const weekdayShort = ["Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
 
-type VisitRow = { id: string; client: string; day: string; hour: number | null; price: number; cost: number; service: string | null };
+type VisitRow = { minutes: number | null; id: string; client: string; day: string; hour: number | null; price: number; cost: number; service: string | null };
 
 export type MonthRow = {
   month: string; label: string; full: string; /** «в ноябре 2026» */ inFull: string; partial: boolean;
@@ -32,7 +32,7 @@ export type MonthRow = {
 export type Tier = { key: "low" | "mid" | "high"; label: string; visits: number };
 export type DayRow = { day: number; visits: number; revenue: number; months: number };
 export type PartRow = { label: string; visits: number; revenue: number; days: number };
-export type ServiceRow = { id: string; name: string; count: number; revenue: number; avg: number | null; cost: number; after: number };
+export type ServiceRow = { minutes: number | null; id: string; name: string; count: number; revenue: number; avg: number | null; cost: number; after: number };
 export type SourceRow = { label: string; fresh: number; clients: number; revenue: number };
 
 export type Hypothesis = {
@@ -83,7 +83,7 @@ export function hypothesisFor(visits: { day: string; price: number }[], range: R
 }
 
 async function visitsIn(sql: TransactionSql, range: Range) {
-  const rows = await sql<{ id: string; client: string; day: string; hour: number | null; price: string; cost: string; service: string | null }[]>`
+  const rows = await sql<{ minutes:number|null; id: string; client: string; day: string; hour: number | null; price: string; cost: string; service: string | null }[]>`
     with selected as materialized (
       select id,client_id,visited_on,appointment_id from glow.visits where visited_on between ${range.from} and ${range.to}
     ), prices as (
@@ -94,7 +94,7 @@ async function visitsIn(sql: TransactionSql, range: Range) {
       select visit_id, sum(-amount_delta_sum) as cost
       from glow.stock2_movements m join selected v on v.id=m.visit_id where m.recorded_on<=${range.to} group by visit_id
     )
-    select v.id, v.client_id as client, v.visited_on::text as day, extract(hour from a.scheduled_at)::int as hour,
+    select v.id, a.duration_minutes as minutes, v.client_id as client, v.visited_on::text as day, extract(hour from a.scheduled_at)::int as hour,
       coalesce(p.price, 0)::text as price, coalesce(c.cost, 0)::text as cost, coalesce(p.service, a.service_id) as service
     from selected v
     left join glow.appointments a on a.id = v.appointment_id
@@ -318,7 +318,8 @@ export async function analyticsFor(sql: TransactionSql, range: Range, today: str
   const serviceRows = new Map<string, ServiceRow>();
   for (const visit of visits) {
     const id = visit.service ?? "none";
-    const row = serviceRows.get(id) ?? { id, name: serviceName.get(id) ?? "Без услуги", count: 0, revenue: 0, avg: null, cost: 0, after: 0 };
+    const row = serviceRows.get(id) ?? { id, minutes:0, name: serviceName.get(id) ?? "Без услуги", count: 0, revenue: 0, avg: null, cost: 0, after: 0 };
+    row.minutes = row.minutes!==null && visit.minutes && visit.minutes>0 ? row.minutes+visit.minutes : null;
     row.count++; row.revenue += visit.price; row.cost += visit.cost; row.after = row.revenue - row.cost; row.avg = Math.round(row.revenue / row.count);
     serviceRows.set(id, row);
   }

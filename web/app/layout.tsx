@@ -17,6 +17,9 @@ const manrope = localFont({
 
 export const metadata: Metadata = {
   title: { default: "Glow Data", template: "%s · Glow Data" },
+  applicationName: "Glow Data",
+  appleWebApp: { capable: true, title: "Glow Data", statusBarStyle: "default" },
+  icons: { apple: [{ url: "/gd-180.png", sizes: "180x180", type: "image/png" }] },
   robots: { index: false, follow: false },
 };
 

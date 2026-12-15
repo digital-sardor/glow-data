@@ -36,6 +36,12 @@ try{
     assert.equal(await service.inputValue(),"Уход");
     assert.equal(await sheet.locator("[name=bookingKey]").inputValue(),key);
     assert.equal(await sheet.getByLabel("Время записи").inputValue(),"12:45");
+    await sheet.locator('[data-draft-state="saved"]').waitFor();
+    await p.reload({waitUntil:"networkidle"});
+    await sheet.getByText("Черновик восстановлен").filter({visible:true}).waitFor();
+    assert.equal(await field.inputValue(),"Учебная Мария");
+    assert.equal(await service.inputValue(),"Уход");
+    assert.equal(await sheet.locator("[name=bookingKey]").inputValue(),key);
     await capture("restored");
     if (width === 911) assert.ok(await sheet.getByLabel("Время записи").evaluate(el=>{
       const r=el.getBoundingClientRect();
@@ -52,6 +58,9 @@ try{
     await hit(open);
     await field.waitFor();
     assert.equal(await field.inputValue(),"");
+    await p.goto("/cabinet#quick-appointment",{waitUntil:"networkidle"});
+    await field.waitFor();
+    assert.equal(await field.inputValue(),"","После записи старый черновик удалён");
     await p.goto("/cabinet/clients?view=list&q=Учебная",{waitUntil:"networkidle"});
     const rows=p.locator(".cl-row");
     await hit(p.getByRole("button",{name:/Показать ещё/}));

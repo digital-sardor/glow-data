@@ -73,8 +73,26 @@ export function ClientsWorkspace({ rows, pulse, first, tags, initial }: {
   const [sheet, setSheet] = useState<"" | "filters" | "display" | "tag">("");
   // У листов есть явная кнопка подтверждения. Любой другой способ закрытия отменяет черновик.
   const [draft, setDraft] = useState(state);
+  const [widths,setWidths]=useState<Partial<Record<Col,number>>>({});
+  const [draftWidths,setDraftWidths]=useState(widths);
+  useEffect(()=>{
+    try {
+      const data=JSON.parse(localStorage.getItem("glow.clients.widths")??"{}");
+      const valid:Partial<Record<Col,number>>={};
+      for(const col of columns) if(Number.isInteger(data[col.id]) && data[col.id]>=110 && data[col.id]<=420) valid[col.id]=data[col.id];
+      setWidths(valid);
+    } catch { /* При выключенном хранилище используем автоширину. */ }
+  },[]);
+  function reorder(i:number,delta:number){
+    const list=[...draft.cols];
+    const to=i+delta;
+    if(to<0||to>=list.length)return;
+    [list[to],list[i]]=[list[i],list[to]];
+    setDraft(current=>({...current,cols:list}));
+  }
   function beginSheet(kind: "filters" | "display") {
     setDraft(state);
+    setDraftWidths(widths);
     setSheet(kind);
   }
   const editDraft = (part: Partial<State>) => setDraft(current => ({ ...current, ...part }));
@@ -174,6 +192,23 @@ export function ClientsWorkspace({ rows, pulse, first, tags, initial }: {
   const shownId = (open && (directory.preview?.id === open || shown.some(c => c.id === open)) ? open : null) ?? (peekMode === "side" ? shown[0]?.id ?? null : null);
   const openClient = shownId ? shown.find(c => c.id === shownId) ?? directory.preview : null;
   const peekable = peekMode !== null;
+  const order = useMemo(()=>grouped.flatMap(group=>group.rows.map(row=>row.id)),[grouped]);
+  const position=shownId ? order.indexOf(shownId) : -1;
+  function stepClient(delta:number) {
+    const id=order[position+delta];
+    if(!id || position<0)return;
+    setOpen(id);
+    requestAnimationFrame(()=>{
+      const link=document.querySelector<HTMLElement>(`.cl-main a[href="/cabinet/clients/${id}"]`);
+      link?.scrollIntoView({block:"nearest",inline:"nearest"});
+      document.querySelector(".cl-aside, .cl-drawer")?.scrollTo(0,0);
+    });
+  }
+  const paging=position>=0 && order.length>1 ? <div className="cl-paging" role="group" aria-label="Переключение клиентов">
+    <button type="button" className="icon-btn" disabled={position===0} aria-label="Предыдущий клиент" onClick={()=>stepClient(-1)}><Icon name="chevron-left"/></button>
+    <span aria-live="polite">{position+1} из {order.length}{order.length<total?" загруженных":""}</span>
+    <button type="button" className="icon-btn" disabled={position+1===order.length} aria-label="Следующий клиент" onClick={()=>stepClient(1)}><Icon name="chevron-right"/></button>
+  </div>:null;
   const nFilters = filterCount(state.f);
   function applyFilters() {
     if (!sameFilters(state.f, draft.f)) patch({ f: draft.f });
@@ -181,6 +216,10 @@ export function ClientsWorkspace({ rows, pulse, first, tags, initial }: {
   }
   function applyDisplay() {
     const { sort, desc, group, dense, cols } = draft;
+    const normalized=Object.fromEntries(Object.entries(draftWidths).filter(([,n])=>Number.isFinite(n))
+      .map(([id,n])=>[id,Math.max(110,Math.min(420,Math.round(n!)))]));
+    setWidths(normalized);
+    try {localStorage.setItem("glow.clients.widths",JSON.stringify(normalized))} catch {}
     patch({ sort, desc, group, dense, cols });
     setSheet("");
   }
@@ -360,7 +399,7 @@ export function ClientsWorkspace({ rows, pulse, first, tags, initial }: {
           {pulse.total ? "Проверьте написание или ослабьте фильтры." : "Запишите клиента на «Сегодня» — карточка создастся сама. Или нажмите «Новый клиент» вверху."}
         </Empty>
           : view === "table" ? <>
-            <ClientTable remote={!!first} ids={selectedIds} rows={grouped} state={state} sort={sort} open={open} selecting={selecting} picked={picked}
+            <ClientTable widths={widths} remote={!!first} ids={selectedIds} rows={grouped} state={state} sort={sort} open={open} selecting={selecting} picked={picked}
               onSort={id => patch(nextOrder(state, sort, id))}
               onPick={toggle} onPickAll={ids => setPicked(current => ids.every(id => current.has(id)) ? new Set() : new Set(ids))}
               onRow={rowClick} />
@@ -373,11 +412,11 @@ export function ClientsWorkspace({ rows, pulse, first, tags, initial }: {
         {directory.loading && !directory.failed && <p role="status">Загружаем ещё…</p>}
       </section>
       {peekMode === "side" && openClient && <aside className="cl-aside" aria-label={`Клиент: ${openClient.name}`}>
-        <ClientPeek c={openClient} />
+        <ClientPeek paging={paging} c={openClient} />
       </aside>}
     </div>}
     {!waiting && peekMode === "drawer" && openClient && <aside className="cl-drawer" aria-label={`Клиент: ${openClient.name}`}>
-      <ClientPeek c={openClient} onClose={() => setOpen(null)} />
+      <ClientPeek paging={paging} c={openClient} onClose={() => setOpen(null)} />
     </aside>}
 
     {selecting && !waiting && <div className="cl-bulk" role="region" aria-label="Действия с выбранными">
@@ -433,10 +472,26 @@ export function ClientsWorkspace({ rows, pulse, first, tags, initial }: {
         </FilterGroup>
         <FilterGroup title="Колонки таблицы">
           {columns.map(col => <MultiChip key={col.id} value={col.id} label={col.label} list={draft.cols}
-            set={next => editDraft({ cols: columns.map(c => c.id).filter(id => (next as string[]).includes(id)) })} />)}
+            set={next => editDraft({ cols: [...new Set(next as Col[])] })} />)}
         </FilterGroup>
+        {draft.cols.length>0 && <details className="disclosure cl-column-settings">
+          <summary>Порядок и ширина колонок</summary>
+          <p className="field-hint">Задайте минимальную ширину в пикселях для компьютера. Пустое поле — автоматически.</p>
+          {draft.cols.map((id,i)=>{
+            const label=columns.find(c=>c.id===id)!.label;
+            return <div key={id}>
+              <span>{label}</span>
+              <input type="number" className="input" min={110} max={420} step={10} placeholder="Авто"
+                aria-label={`Ширина · ${label}`} value={draftWidths[id]??""}
+                onChange={e=>setDraftWidths({...draftWidths,[id]:e.target.value?Number(e.target.value):undefined})}
+                onBlur={()=>{const value=draftWidths[id];if(value!==undefined)setDraftWidths({...draftWidths,[id]:Math.max(110,Math.min(420,Math.round(value)))})}}/>
+              <button type="button" className="icon-btn" aria-label={`Левее · ${label}`} disabled={!i} onClick={()=>reorder(i,-1)}><Icon name="chevron-up"/></button>
+              <button type="button" className="icon-btn" aria-label={`Правее · ${label}`} disabled={i===draft.cols.length-1} onClick={()=>reorder(i,1)}><Icon name="chevron-down"/></button>
+            </div>;
+          })}
+        </details>}
         <div className="cl-sheet-foot">
-          <button type="button" className="btn" onClick={() => editDraft({ sort: "", desc: false, group: "none", dense: false, cols: defaultCols })}>Как было</button>
+          <button type="button" className="btn" onClick={() => {setDraftWidths({});editDraft({sort:"",desc:false,group:"none",dense:false,cols:defaultCols})}}>Как было</button>
           <button type="button" className="btn btn-primary" onClick={applyDisplay}>Готово</button>
         </div>
       </div>
@@ -493,7 +548,9 @@ function ClientCards({ groups, seg, open, selecting, picked, onRow, pageSize }: 
   const [limit, setLimit] = useState(15);
   useEffect(() => { setLimit(pageSize ?? 15); }, [groups, pageSize]);
   const total = groups.reduce((n, group) => n + group.rows.length, 0);
-  let remaining = pageSize ? limit : total;
+  const selectedIndex=open ? groups.flatMap(group=>group.rows).findIndex(c=>c.id===open) : -1;
+  const displayed=pageSize ? Math.max(limit,selectedIndex+1) : total;
+  let remaining = displayed;
   const visible = groups.flatMap(group => {
     if (remaining <= 0) return [];
     const rows = group.rows.slice(0, remaining);
@@ -522,8 +579,8 @@ function ClientCards({ groups, seg, open, selecting, picked, onRow, pageSize }: 
       </Link>
     </li>)}</ul>
   </div>)}
-    {pageSize && <MoreRows remaining={total - limit} step={pageSize} automatic={pageSize !== 15}
-      show={() => setLimit(limit + pageSize)} />}
+    {pageSize && <MoreRows remaining={total - displayed} step={pageSize} automatic={pageSize !== 15}
+      show={() => setLimit(displayed + pageSize)} />}
   </div>;
 }
 
@@ -532,15 +589,15 @@ function nextOrder(state: State, current: Sort, by: Sort) {
   return { sort: by, desc: current === by && !state.desc };
 }
 
-function ClientTable({ remote, ids, rows, state, sort, open, selecting, picked, onSort, onPick, onPickAll, onRow }: {
-  remote: boolean; ids: string[]; rows: { key: string; label: string; rows: ClientSummary[]; size: number }[]; state: State; sort: Sort; open: string | null;
+function ClientTable({ widths, remote, ids, rows, state, sort, open, selecting, picked, onSort, onPick, onPickAll, onRow }: {
+  widths: Partial<Record<Col,number>>; remote: boolean; ids: string[]; rows: { key: string; label: string; rows: ClientSummary[]; size: number }[]; state: State; sort: Sort; open: string | null;
   selecting: boolean; picked: Set<string>; onSort: (id: Sort) => void; onPick: (id: string) => void;
   onPickAll: (ids: string[]) => void; onRow: (event: MouseEvent, id: string) => void;
 }) {
   const [localLimit, setLimit] = useState(100);
   const limit = remote ? Infinity : localLimit;
   let remaining = limit;
-  const cols = columns.filter(col => state.cols.includes(col.id));
+  const cols = [...new Set(state.cols)].map(id=>columns.find(col=>col.id===id)!);
   const all = ids;
   const allPicked = all.length > 0 && all.every(id => picked.has(id));
   const direction = (by: Sort) => {
@@ -621,7 +678,7 @@ function ClientTable({ remote, ids, rows, state, sort, open, selecting, picked, 
         </th>
         {cols.map(col => {
           const by = "sort" in col ? col.sort : undefined;
-          return <th key={col.id} data-num={"num" in col || undefined} aria-sort={by && direction(by)}>
+          return <th key={col.id} style={{minWidth:widths[col.id]}} data-num={"num" in col || undefined} aria-sort={by && direction(by)}>
             {by ? sortButton(by, col.label) : col.label}
           </th>;
         })}
@@ -716,9 +773,10 @@ export function ContactLinks({ phone, channel }: { phone: string; channel: strin
 }
 
 /* ---------- быстрый просмотр справа ---------- */
-function ClientPeek({ c, onClose }: { c: ClientSummary; onClose?: () => void }) {
+function ClientPeek({ c, onClose, paging }: { paging: ReactNode; c: ClientSummary; onClose?: () => void }) {
   const balance = Number(c.balance);
-  return <div className="card cl-peek" key={c.id}>
+  return <div className="card cl-peek">
+    {paging}
     <div className="cl-peek-head">
       <span className="cl-avatar"><Avatar name={c.name} size="lg" photoId={c.avatarPhoto} thumbHash={c.avatarHash} /><i className="cl-dot" data-status={c.status} /></span>
       <div className="cl-peek-title">

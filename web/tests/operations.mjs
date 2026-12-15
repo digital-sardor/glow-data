@@ -93,6 +93,11 @@ await withAdminBrowser(async({context,report})=>{
       const amounts=await p.locator(".capacity-output dd").allTextContents();
       assert.equal(amounts[1].replace(/\D/g,""),"1100000");
       assert.equal(amounts[2].replace(/\D/g,""),"2200");
+      await p.getByText("Оценить расходы на облако",{exact:true}).click();
+      const cloud=p.locator(".capacity details .capacity-output dd");
+      assert.equal((await cloud.last().innerText()).replace(/\D/g,""),"4926");
+      await p.getByRole("group",{name:"Количество кабинетов"}).getByRole("button",{name:/1\s*000/}).click();
+      assert.equal((await cloud.last().innerText()).replace(/\D/g,""),"7815");
       await capture(p,"system-"+width);
       if(shots){
         await p.locator(".capacity").evaluate(el=>el.scrollIntoView({block:"center"}));

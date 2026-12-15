@@ -94,9 +94,17 @@ jobs:
             TEST_BROWSER=webkit npm run test:control-flow
             TEST_BROWSER=webkit npm run test:directory-pages
             TEST_BROWSER=webkit npm run test:workday
+            TEST_BROWSER=webkit npm run test:installed
+            TEST_BROWSER=webkit npm run test:private-drafts
           else
             npm run test:quality
             npm run test:spacing
+            npm run test:installed
+            npm run test:csp
+            npm run test:private-drafts
+            npm run test:advisor
+            npm run test:desktop-journey
+            npm run test:repeat-navigation
             npm run test:continuity
             npm run test:restore
             npm run test:restore-demo

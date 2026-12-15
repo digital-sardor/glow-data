@@ -13,6 +13,8 @@ assert.notEqual(process.env.DEMO_TARGET,"cloud");
 const size=Number(process.env.CABINET_COUNT ?? 20);
 assert.ok([20,50].includes(size));
 const mixed=process.env.MIXED==="1";
+const rounds=Number(process.env.CABINET_ROUNDS??1);
+assert.ok(Number.isInteger(rounds)&&rounds>=1&&rounds<=100);
 const sessions=[];
 const timings=[];
 const browser=await browserForTest();
@@ -71,8 +73,19 @@ async function mixedWave(){
 }
 async function prepare(index) {
   if(index===size) {
-    for(const offset of [0,50,100])await wave(offset);
+    const start=performance.now();
+    for(let cycle=0;cycle<rounds;cycle++){
+      const at=performance.now();
+      for(const session of sessions){session.seen.clear();session.revision=undefined;}
+      const from=timings.length;
+      for(const offset of [0,50,100])await wave(offset);
+      const batch=timings.slice(from).sort((a,b)=>a-b);
+      if(rounds>1)console.log(JSON.stringify({cycle:cycle+1,requests:batch.length,
+        p95:batch[Math.ceil(.95*batch.length)-1],duration:Math.round(performance.now()-at)}));
+      if(cycle+1<rounds)await new Promise(done=>setTimeout(done,Math.max(0,3000-(performance.now()-at))));
+    }
     if(mixed)await mixedWave();
+    console.log("Нагрузка, мс",Math.round(performance.now()-start));
     return;
   }
   await withTestCabinet("concurrent-"+index,async user=>{
@@ -104,6 +117,6 @@ async function prepare(index) {
 try{
   await prepare(0);
   timings.sort((a,b)=>a-b);
-  assert.equal(timings.length,size*3);
-  console.log({requests:timings.length,medianMs:timings[Math.ceil(size*1.5)-1],p95Ms:timings[Math.ceil(size*3*.95)-1],maxMs:timings.at(-1)});
+  assert.equal(timings.length,size*3*rounds);
+  console.log({requests:timings.length,medianMs:timings[Math.ceil(timings.length*.5)-1],p95Ms:timings[Math.ceil(timings.length*.95)-1],maxMs:timings.at(-1)});
 }finally{storage.destroy();await browser.close()}

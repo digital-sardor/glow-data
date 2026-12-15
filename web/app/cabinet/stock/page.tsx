@@ -22,7 +22,7 @@ async function StockPage({ searchParams }: { searchParams: Promise<Record<string
   const known = data.productNames.find(product => product.name === receive);
 
   const fractional = await can("stock2");
-  const form = <MutationForm save={receiveBatch} done="Приход записан" submit="Записать приход" variant="primary" icon="check"
+  const form = <MutationForm guardChanges save={receiveBatch} done="Приход записан" submit="Записать приход" variant="primary" icon="check"
       sheetActions={data.batches.length > 0} block={data.batches.length > 0}>
       {data.batches.length > 0 && <p className="muted small">Новая партия или докупка той же серии. Приход не правится — ошибку исправляет обратная запись.</p>}
       <input type="hidden" name="receiptKey" value={randomUUID()} />

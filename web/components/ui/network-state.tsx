@@ -7,6 +7,10 @@ import { Banner } from ".";
 export function NetworkState() {
   const [offline,setOffline]=useState(false);
   useEffect(()=>{
+    if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator && window.isSecureContext) {
+      void navigator.serviceWorker.register("/glow-worker.js", {scope:"/", updateViaCache:"none"})
+        .catch(() => { /* Кабинет остаётся доступным в обычной вкладке. */ });
+    }
     function disconnected() { setOffline(true); sample("offline"); }
     function connected() { setOffline(false); flushRuntime(); }
     function error(e: ErrorEvent | PromiseRejectionEvent) {
