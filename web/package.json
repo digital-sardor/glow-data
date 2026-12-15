@@ -46,7 +46,7 @@
     "backup:status": "node --env-file=.env.local scripts/local-archive.mjs status",
     "test:continuity": "node tests/archive-parts.mjs && node --env-file=.env.local tests/continuity.mjs",
     "test:restore": "node --env-file=.env.local tests/restore-drill.mjs",
-    "test:installed": "node --env-file=.env.local tests/installed.mjs && node --env-file=.env.local tests/native-start.mjs",
+    "test:installed": "node --env-file=.env.local tests/installed.mjs && node --env-file=.env.local tests/native-start.mjs && node --env-file=.env.local tests/worker-navigation.mjs",
     "test:ramp": "node --env-file=.env.local scripts/perf/ramp.mjs",
     "test:cabinets": "node --env-file=.env.local scripts/perf/cabinets.mjs",
     "test:parallel": "node --env-file=.env.local scripts/perf/parallel.mjs",

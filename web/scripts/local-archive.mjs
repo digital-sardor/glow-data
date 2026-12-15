@@ -65,6 +65,17 @@ async function create(id){
     phase="snapshot";
     const meta=await source.begin("isolation level repeatable read read only",async sql=>{
       const [{token}]=await sql`select pg_export_snapshot() token`;
+      // Historical archives can contain orphan admin records. Stop before
+      // publishing a new snapshot that PostgreSQL cannot restore.
+      phase="check cabinet references";
+      for (const table of ["flags", "cabinet_notes"]) {
+        const [check]=await sql`select exists(
+          select 1 from ${sql("admin."+table)} a where a.cabinet_id is not null
+          and not exists(select 1 from glow.cabinets c where c.id=a.cabinet_id)
+        ) as orphan`;
+        assert.equal(check.orphan,false,"Missing cabinet reference in admin."+table);
+      }
+      phase="snapshot";
       const state=await rows(sql);
       const dump=docker("pg_dump",["-Fc","--snapshot="+token,"-d","glow"]);
       await seal(tmp,id,"database",dump);
