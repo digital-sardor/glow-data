@@ -12,14 +12,24 @@ async function check(page, name, selector, sizes = widths) {
   await page.evaluate(()=>document.fonts.ready);
   for (const width of sizes) {
     await page.setViewportSize({ width, height: 900 });
-    await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+    // Проверяем установившуюся ширину после смены брейкпоинта и загрузки шрифтов.
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+      for(let i=0;i<3;i++)await frame();
+    });
     const errors=await page.evaluate(name=>{
       const issues=[];
       const rect=node=>node.getBoundingClientRect();
       const visible=s=>Array.from(document.querySelectorAll(s)).filter(e=>rect(e).width>0 && rect(e).height>0);
       const same=(a,b,msg)=>{if(Math.abs(a-b)>1.1) issues.push([msg,a,b])};
       const center=e=>rect(e).top+rect(e).height/2;
-      if(document.documentElement.scrollWidth>innerWidth+1) issues.push("Горизонтальный выход страницы");
+      const docWidth=document.documentElement.scrollWidth;
+      if(docWidth>innerWidth+1) {
+        const outside=visible("body *").filter(el=>rect(el).right>innerWidth+1)
+          .slice(0,8).map(el=>[el.tagName,el.getAttribute("class"),Math.ceil(rect(el).right)]);
+        issues.push(["Горизонтальный выход страницы",innerWidth,docWidth,outside]);
+      }
       for(const row of visible(".kpis > .kpi, .kpi-strip > div, .kpi-strip > a, .an-answer:not([data-text])")){
         const caption=row.querySelector("dt"), amount=row.querySelector(".kpi-value,.strip-value,.an-big");
         if(!caption || !amount || rect(amount).height===0) continue;

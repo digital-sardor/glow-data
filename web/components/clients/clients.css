@@ -862,3 +862,14 @@ html body .cl-card .cl-numbers > div { border: 1px solid var(--line); background
 .cl-root[data-dense] .cl-ledger-row { padding-block: 10px; gap: 6px; }
 .cl-root[data-dense] .cl-ledger-cells { row-gap: 6px; }
 .cl-root[data-dense] .cl-ledger-value small { display: none; }
+
+/* При переходе с широкой таблицы на телефон размер колонки задаёт экран.
+   Нативное поле поиска и длинные имена не должны растягивать сетку. */
+@container page (max-width: 699px) {
+  .cl-root:not(.st-root), .cl-root .cl-body:not([data-peek]) { grid-template-columns: minmax(0, 1fr); }
+  .cl-root:not(.st-root) > .cl-toolbar, .cl-root .cl-main,
+  .cl-root .cl-search input, .cl-root .cl-rows, .cl-root .cl-row-end { min-width: 0; }
+  .cl-root:not(.st-root) .cl-tools .btn { width: 44px; padding-inline: 0; }
+  .cl-root:not(.st-root) .cl-tools .btn .cl-tool-label { display: none; }
+  .cl-root .cl-row :is(.lrow-title, .lrow-sub) { overflow-wrap: anywhere; }
+}
