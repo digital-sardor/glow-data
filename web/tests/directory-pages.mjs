@@ -17,7 +17,7 @@ await withDemoCabinet("pages",async(user,id)=>{
     on conflict(cabinet_id,key) do update set value=excluded.value`);
   const b=await browserForTest();
   try{
-    const p=await b.newPage({baseURL:base.href, ...localTLS(base),viewport:mobile?{width:390,height:750}:{width:1093,height:540},isMobile:mobile,hasTouch:mobile,locale:"ru-RU"});
+    const p=await b.newPage({serviceWorkers:"block",baseURL:base.href, ...localTLS(base),viewport:mobile?{width:390,height:750}:{width:1093,height:540},isMobile:mobile,hasTouch:mobile,locale:"ru-RU"});
     const errors=[];
     p.on("pageerror",e=>errors.push(e.name));
     p.setDefaultTimeout(12000);
@@ -110,10 +110,23 @@ await withDemoCabinet("pages",async(user,id)=>{
     await p.getByText(/Список изменился/).waitFor();
     assert.equal(await rows.count(),50);
     const search=p.getByLabel("Поиск клиента");
-    await p.route("**"+url,r=>r.abort(),{times:1});
-    await search.fill("Учебный 0526");
-    await hit(btn(p,"Повторить"));
+    // Test the real network transition separately from the intercepted HTTP response below.
+    const failedSearch=p.waitForEvent("requestfailed",req=>
+      new URL(req.url()).pathname===url && req.method()==="POST" &&
+      new URLSearchParams(req.postDataJSON().key).get("q")==="Учебный 0526");
+    await p.context().setOffline(true);
+    try {
+      await Promise.all([failedSearch,search.fill("Учебный 0526")]);
+      await btn(p,"Повторить").waitFor();
+    } finally {
+      await p.context().setOffline(false);
+    }
+    // The online event retries automatically. A server error needs a manual retry.
     await rows.getByText("Учебный 0526",{exact:true}).waitFor();
+    await p.route("**"+url,r=>r.fulfill({status:503,body:""}),{times:1});
+    await search.fill("Учебный 0524");
+    await hit(btn(p,"Повторить"));
+    await rows.getByText("Учебный 0524",{exact:true}).waitFor();
     await search.fill("Учебный 0003");
     await p.waitForTimeout(170);
     await search.fill("Учебный 0525");

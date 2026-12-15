@@ -97,6 +97,10 @@ jobs:
             TEST_BROWSER=webkit npm run test:installed
             TEST_BROWSER=webkit npm run test:private-drafts
           else
+            export ADMIN_TEST_BUILD_DIR="$RUNNER_TEMP/admin-build"
+            mkdir -p "$ADMIN_TEST_BUILD_DIR"
+            cp -R .next public package.json next.config.ts "$ADMIN_TEST_BUILD_DIR/"
+            ln -s "$PWD/node_modules" "$ADMIN_TEST_BUILD_DIR/node_modules"
             npm run test:quality
             npm run test:spacing
             npm run test:installed
