@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import {queueThumbnail} from "./thumbnail-queue";
 import { thumbHashToDataURL } from "thumbhash";
 import type { ImgHTMLAttributes } from "react";
 
@@ -20,28 +21,40 @@ export function PhotoPreview({ id, hash, full, alt, style, unavailable, ...props
   const path = `/api/records/photos/${id}${full ? "" : "?size=thumb"}`;
   const image = useRef<HTMLImageElement>(null);
   const [waiting,setWaiting]=useState<string|null>(null);
+  const [requested,setRequested]=useState<string|null>(null);
+  const release=useRef<(()=>void)|undefined>(undefined);
   useEffect(()=>{
     const node=image.current;
-    if(!node || !hash || failed===path || node.complete)return;
+    if(!node || failed===path)return;
     let timer:ReturnType<typeof setTimeout>|undefined;
-    function show(){
-      timer=setTimeout(()=>{if(!node?.complete)setWaiting(path)},100);
-    }
-    const observer=typeof IntersectionObserver==="undefined"?null:new IntersectionObserver(entries=>{
+    let started=false;
+    const show=()=>{
+      if(started)return;
+      started=true;
+      if(hash)timer=setTimeout(()=>{if(!node.complete || !node.currentSrc)setWaiting(path)},100);
+      if(!full)release.current=queueThumbnail(()=>setRequested(path));
+    };
+    const observer=typeof IntersectionObserver==="undefined" || full ? null : new IntersectionObserver(entries=>{
       if(entries.some(e=>e.isIntersecting)){observer?.disconnect();show()}
     },{rootMargin:"160px"});
     if(observer)observer.observe(node);
     else show();
-    return ()=>{observer?.disconnect();clearTimeout(timer)};
-  },[hash,path,failed]);
+    return ()=>{
+      observer?.disconnect();
+      clearTimeout(timer);
+      release.current?.();
+      release.current=undefined;
+    };
+  },[path,full,failed]);
   // Do not embed large data URLs for off-screen thumbnails in the server document.
   const needed=waiting===path || failed===path;
   const preview = useMemo(() => needed ? placeholder(hash) : undefined, [hash,needed]);
   if (failed === path && !preview) {
     return unavailable ? <span className="photo-unavailable">Снимок недоступен</span> : null;
   }
-  return <img {...props} ref={image} onLoad={event=>{setWaiting(null); props.onLoad?.(event)}} alt={alt} draggable={false} decoding="async" loading={full ? undefined : "lazy"}
-    src={failed === path ? preview : path} onError={() => setFailed(path)}
+  const ready=full || requested===path;
+  return <img {...props} key={path} ref={image} onLoad={event=>{release.current?.();setWaiting(null);props.onLoad?.(event)}} alt={alt} draggable={false} decoding="async"
+    src={failed === path ? preview : ready ? path : undefined} onError={() => {release.current?.();setFailed(path)}}
     style={{ ...style, backgroundImage: preview ? `url("${preview}")` : undefined,
       backgroundSize: "cover", backgroundPosition: "center" }} />;
 }

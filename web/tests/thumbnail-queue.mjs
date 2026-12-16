@@ -1,0 +1,15 @@
+import assert from "node:assert/strict";
+import {queueThumbnail} from "../components/ui/thumbnail-queue.ts";
+const started=[];
+const jobs=Array.from({length:18},(_,i)=>queueThumbnail(()=>started.push(i)));
+assert.deepEqual(started,[0,1,2]);
+jobs[3]();jobs[1]();jobs[1]();
+assert.deepEqual(started,[0,1,2,4]);
+for(const done of jobs)done();
+assert.equal(started.length,17);
+const next=[];
+const end=[1,2,3,4].map(i=>queueThumbnail(()=>next.push(i)));
+assert.deepEqual(next,[1,2,3]);
+end.forEach(done=>done());
+assert.equal(next.length,4);
+console.log("PASS bounded thumbnail queue, cancellation, duplicate release, reuse");

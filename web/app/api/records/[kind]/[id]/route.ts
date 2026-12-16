@@ -11,7 +11,7 @@ export async function GET(request: Request, context: { params: Promise<{ kind: s
   if (kind === "photos") {
     const thumbnail = url.searchParams.get("size") === "thumb";
     const unsigned = !url.search || (thumbnail && url.searchParams.size === 1);
-    const photo = await inCabinet(async (sql, _account, session) => {
+    const lookup = () => inCabinet(async (sql, _account, session) => {
       const [row] = await sql<ThumbnailSource[]>`select object_key, thumbnail_key, content_type, byte_size,
         thumbnail_prepared_at is not null as prepared, thumbnail_failed_at is not null as failed
         from glow.photos where id = ${id} and uploaded_at is not null`;
@@ -20,6 +20,17 @@ export async function GET(request: Request, context: { params: Promise<{ kind: s
       if (!validPhotoQuery(id, url.searchParams, session)) return null;
       return { row };
     });
+    // Retry only the read, never a write or a denied access. Every attempt rechecks the session.
+    const busy=(error:unknown)=>error instanceof Error && /EMAXCONN|too many clients|CONNECT_TIMEOUT/i.test(error.message);
+    const photo=await lookup().catch(async error=>{
+      if(!busy(error))throw error;
+      await new Promise(resolve=>setTimeout(resolve,300+Math.random()*350));
+      return lookup().catch(second=>{
+        if(!busy(second))throw second;
+        return undefined;
+      });
+    });
+    if (photo===undefined) return Response.json({error:"Попробуйте позже"},{status:503,headers:{...headers,"Retry-After":"3"}});
     if (photo?.location) return new Response(null, { status: 307, headers: { ...headers, Location: photo.location } });
     const row = photo?.row;
     if (!row) return missing();

@@ -13,7 +13,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test:csp": "node --env-file=.env.local tests/csp.mjs",
     "test:auth-limits": "node --env-file=.env.local tests/auth-limits.mjs",
-    "test:isolation": "node --env-file=.env.local tests/isolation.mjs",
+    "test:isolation": "node --experimental-strip-types tests/thumbnail-queue.mjs && node --env-file=.env.local tests/isolation.mjs",
     "test:domain": "sh tests/domain.sh",
     "test:schedule": "node --env-file=.env.local tests/schedule.mjs",
     "admin:configure": "node scripts/admin-configure.mjs",
