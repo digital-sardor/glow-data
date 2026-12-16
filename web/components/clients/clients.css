@@ -837,7 +837,13 @@ html body .cl-root .cl-seg-more { display: none; }
   }
   .cl-toolbar-segments .cl-seg-more svg { width:18px; height:18px; }
 }
-@container page (min-width: 370px) and (max-width:499px) {
+/* Leave space for multi-digit counts and the 44px expand button on Pro. */
+@container page (min-width:329px) and (max-width:389px) {
+  html body .cl-root .cl-toolbar-segments:not([data-more]) > .chip[data-seg] {
+    padding-inline:6px; gap:4px;
+  }
+}
+@container page (min-width: 390px) and (max-width:499px) {
   .cl-toolbar-segments .cl-due-prefix { display:inline; }
   .cl-toolbar-segments .cl-due-verb { display:inline; text-transform:none; }
 }

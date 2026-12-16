@@ -46,6 +46,19 @@ try {
     const segments=p.getByRole("group",{name:"Сегменты"});
     const more=segments.locator(".cl-seg-more:visible");
     await fits(more);
+    if(width>=375){
+      const aligned=await segments.evaluate(group=>{
+        const counters=[...group.querySelectorAll(".chip[data-seg] .count")];
+        const original=counters.map(el=>el.textContent);
+        try{
+          for(const el of counters)el.textContent="26";
+          const buttons=[...group.querySelectorAll(".chip")].filter(el=>el.getClientRects().length);
+          const top=buttons[0].getBoundingClientRect().top;
+          return buttons.every(el=>Math.abs(el.getBoundingClientRect().top-top)<1);
+        }finally{counters.forEach((el,i)=>{el.textContent=original[i]})}
+      });
+      assert.ok(aligned,"Expand button moved to its own row at "+width);
+    }
     await more.tap();
     const booked=segments.locator('[data-seg="booked"]');
     await booked.tap();
