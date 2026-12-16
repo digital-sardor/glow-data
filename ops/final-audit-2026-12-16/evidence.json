@@ -1,0 +1,606 @@
+{
+  "date": "2026-12-16",
+  "version": "f05fec8",
+  "cloud": {
+    "402": {
+      "states": 66,
+      "pageLoads": 36,
+      "checks": [
+        "landing",
+        "register",
+        "admin-login",
+        "login",
+        "today",
+        "booking",
+        "tomorrow",
+        "week",
+        "month",
+        "clients",
+        "filters",
+        "table",
+        "board",
+        "gallery",
+        "client",
+        "client-1",
+        "client-2",
+        "client-3",
+        "client-4",
+        "client-5",
+        "history-photos",
+        "closed",
+        "stock",
+        "stock-views",
+        "receive",
+        "finance",
+        "compare",
+        "finance-10",
+        "finance-11",
+        "finance-12",
+        "finance-13",
+        "finance-14",
+        "analytics",
+        "monthly",
+        "analytics-15",
+        "analytics-16",
+        "analytics-17",
+        "analytics-18",
+        "analytics-19",
+        "analytics-20",
+        "retention",
+        "settings",
+        "services",
+        "tools",
+        "archive",
+        "windows",
+        "price",
+        "import",
+        "updates",
+        "feedback",
+        "plan",
+        "dark-home",
+        "dark-clients",
+        "dark-stock",
+        "dark-finances",
+        "dark-analytics"
+      ],
+      "httpErrors": 0,
+      "jsErrors": 0,
+      "overflow": 0
+    },
+    "440": {
+      "states": 66,
+      "pageLoads": 36,
+      "checks": [
+        "landing",
+        "register",
+        "admin-login",
+        "login",
+        "today",
+        "booking",
+        "tomorrow",
+        "week",
+        "month",
+        "clients",
+        "filters",
+        "table",
+        "board",
+        "gallery",
+        "client",
+        "client-1",
+        "client-2",
+        "client-3",
+        "client-4",
+        "client-5",
+        "history-photos",
+        "closed",
+        "stock",
+        "stock-views",
+        "receive",
+        "finance",
+        "compare",
+        "finance-10",
+        "finance-11",
+        "finance-12",
+        "finance-13",
+        "finance-14",
+        "analytics",
+        "monthly",
+        "analytics-15",
+        "analytics-16",
+        "analytics-17",
+        "analytics-18",
+        "analytics-19",
+        "analytics-20",
+        "retention",
+        "settings",
+        "services",
+        "tools",
+        "archive",
+        "windows",
+        "price",
+        "import",
+        "updates",
+        "feedback",
+        "plan",
+        "dark-home",
+        "dark-clients",
+        "dark-stock",
+        "dark-finances",
+        "dark-analytics"
+      ],
+      "httpErrors": 0,
+      "jsErrors": 0,
+      "overflow": 0
+    },
+    "1093": {
+      "states": 67,
+      "pageLoads": 36,
+      "checks": [
+        "landing",
+        "register",
+        "admin-login",
+        "login",
+        "today",
+        "booking",
+        "tomorrow",
+        "week",
+        "month",
+        "clients",
+        "filters",
+        "table",
+        "board",
+        "gallery",
+        "client",
+        "client-1",
+        "client-2",
+        "client-3",
+        "client-4",
+        "client-5",
+        "history-photos",
+        "closed",
+        "stock",
+        "stock-views",
+        "receive",
+        "finance",
+        "compare",
+        "finance-10",
+        "finance-11",
+        "finance-12",
+        "finance-13",
+        "finance-14",
+        "analytics",
+        "monthly",
+        "analytics-15",
+        "analytics-16",
+        "analytics-17",
+        "analytics-18",
+        "analytics-19",
+        "analytics-20",
+        "retention",
+        "settings",
+        "services",
+        "tools",
+        "archive",
+        "windows",
+        "price",
+        "import",
+        "updates",
+        "feedback",
+        "plan",
+        "dark-home",
+        "dark-clients",
+        "dark-stock",
+        "dark-finances",
+        "dark-analytics"
+      ],
+      "httpErrors": 0,
+      "jsErrors": 0,
+      "overflow": 0
+    },
+    "1728": {
+      "states": 66,
+      "pageLoads": 36,
+      "checks": [
+        "landing",
+        "register",
+        "admin-login",
+        "login",
+        "today",
+        "booking",
+        "tomorrow",
+        "week",
+        "month",
+        "clients",
+        "filters",
+        "table",
+        "board",
+        "gallery",
+        "client",
+        "client-1",
+        "client-2",
+        "client-3",
+        "client-4",
+        "client-5",
+        "history-photos",
+        "closed",
+        "stock",
+        "stock-views",
+        "receive",
+        "finance",
+        "compare",
+        "finance-10",
+        "finance-11",
+        "finance-12",
+        "finance-13",
+        "finance-14",
+        "analytics",
+        "monthly",
+        "analytics-15",
+        "analytics-16",
+        "analytics-17",
+        "analytics-18",
+        "analytics-19",
+        "analytics-20",
+        "retention",
+        "settings",
+        "services",
+        "tools",
+        "archive",
+        "windows",
+        "price",
+        "import",
+        "updates",
+        "feedback",
+        "plan",
+        "dark-home",
+        "dark-clients",
+        "dark-stock",
+        "dark-finances",
+        "dark-analytics"
+      ],
+      "httpErrors": 0,
+      "jsErrors": 0,
+      "overflow": 0
+    }
+  },
+  "localOwner": {
+    "402": [
+      "overview",
+      "accounts",
+      "account",
+      "billing",
+      "money",
+      "system",
+      "product",
+      "activation",
+      "messages",
+      "sales",
+      "log",
+      "search"
+    ],
+    "440": [
+      "overview",
+      "accounts",
+      "account",
+      "billing",
+      "money",
+      "system",
+      "product",
+      "activation",
+      "messages",
+      "sales",
+      "log",
+      "search"
+    ],
+    "1093": [
+      "overview",
+      "accounts",
+      "account",
+      "billing",
+      "money",
+      "system",
+      "product",
+      "activation",
+      "messages",
+      "sales",
+      "log",
+      "search"
+    ],
+    "1728": [
+      "overview",
+      "accounts",
+      "account",
+      "billing",
+      "money",
+      "system",
+      "product",
+      "activation",
+      "messages",
+      "sales",
+      "log",
+      "search"
+    ]
+  },
+  "largeCabinet": {
+    "release": "d8d753a",
+    "clients": 2000,
+    "timingsMs": {
+      "booking-402": {
+        "typed": 73,
+        "matchVisible": 765
+      },
+      "finance-402": {
+        "typed": 55,
+        "matchVisible": 404
+      },
+      "booking-440": {
+        "typed": 79,
+        "matchVisible": 428
+      },
+      "finance-440": {
+        "typed": 39,
+        "matchVisible": 241
+      },
+      "booking-1093": {
+        "typed": 106,
+        "matchVisible": 345
+      },
+      "finance-1093": {
+        "typed": 65,
+        "matchVisible": 316
+      },
+      "booking-1728": {
+        "typed": 100,
+        "matchVisible": 248
+      },
+      "finance-1728": {
+        "typed": 60,
+        "matchVisible": 436
+      }
+    },
+    "temporaryAccountsAfter": 0
+  },
+  "photoScroll": {
+    "402": {
+      "galleryTiles": 62,
+      "sampled": 16,
+      "successfulPhotoResponsesAcrossViews": 65,
+      "errors": []
+    },
+    "440": {
+      "galleryTiles": 62,
+      "sampled": 16,
+      "successfulPhotoResponsesAcrossViews": 65,
+      "errors": []
+    },
+    "1728": {
+      "galleryTiles": 62,
+      "sampled": 16,
+      "successfulPhotoResponsesAcrossViews": 63,
+      "errors": []
+    },
+    "1093": {
+      "galleryTiles": 62,
+      "sampled": 16,
+      "successfulPhotoResponsesAcrossViews": 70,
+      "errors": []
+    }
+  },
+  "logs": {
+    "summary": true,
+    "all": 0,
+    "capacity": 0,
+    "photos": 0
+  },
+  "readiness": {
+    "site": {
+      "ok": true,
+      "pages": 11,
+      "retries": 0,
+      "failed": []
+    },
+    "schedule": {
+      "ok": false,
+      "stuck": false,
+      "gapMinutes": null,
+      "lastTwo": [
+        {
+          "ageMinutes": 445,
+          "conclusion": "success"
+        }
+      ]
+    },
+    "cloudDatabase": {
+      "ok": false,
+      "ageHours": null,
+      "listed": 0,
+      "physical": false,
+      "pitr": false
+    },
+    "photoMetadata": {
+      "ok": true,
+      "privateBucket": true,
+      "expected": 1212,
+      "stored": 1216,
+      "extra": 4,
+      "testFixtures": 4,
+      "unlinked": 4,
+      "unlinkedOver24h": 4,
+      "extraOver24h": 4,
+      "missing": 0,
+      "sizeUnknown": 0,
+      "sizeMismatch": 0,
+      "duplicateKeys": 0
+    },
+    "local": {
+      "ok": true,
+      "archives": 5,
+      "ageHours": 6,
+      "verified": 4,
+      "damaged": 0
+    },
+    "offsite": {
+      "ok": true,
+      "ageHours": 5,
+      "count": 1,
+      "rehearsed": true
+    },
+    "watch": {
+      "ok": true,
+      "active": true,
+      "runs": 2,
+      "mirrorPassed": 2,
+      "backupPassed": 2,
+      "passed": 2,
+      "ageSeconds": 30,
+      "gapSeconds": 300,
+      "errors24h": 0
+    },
+    "mirror": {
+      "ok": true,
+      "copies": 1,
+      "age": 299,
+      "files": 1167,
+      "unlinked": 4,
+      "uniqueUnlinked": 2,
+      "duplicatesOfLinked": 0,
+      "fixtureFiles": 4,
+      "restored": true,
+      "nightAge": null
+    },
+    "fullProjectFailover": "notVerified",
+    "blockers": [
+      "schedule",
+      "cloudDatabase",
+      "nightlyBackup",
+      "fullProjectFailover"
+    ]
+  },
+  "probe": {
+    "utc": "2026-12-16T10:20:35.436Z",
+    "ok": true,
+    "result": [
+      {
+        "path": "/",
+        "checks": [
+          {
+            "status": 200,
+            "ms": 798,
+            "issue": null
+          }
+        ]
+      },
+      {
+        "path": "/login",
+        "checks": [
+          {
+            "status": 200,
+            "ms": 735,
+            "issue": null
+          }
+        ]
+      },
+      {
+        "path": "/admin/login",
+        "checks": [
+          {
+            "status": 200,
+            "ms": 784,
+            "issue": null
+          }
+        ]
+      },
+      {
+        "path": "/api/health",
+        "checks": [
+          {
+            "status": 200,
+            "ms": 1015,
+            "issue": null
+          }
+        ]
+      },
+      {
+        "path": "/api/health/backup",
+        "checks": [
+          {
+            "status": 200,
+            "ms": 494,
+            "issue": null
+          }
+        ]
+      },
+      {
+        "path": "/api/health/recovery",
+        "checks": [
+          {
+            "status": 200,
+            "ms": 902,
+            "issue": null
+          }
+        ]
+      },
+      {
+        "path": "/manifest.webmanifest",
+        "checks": [
+          {
+            "status": 200,
+            "ms": 489,
+            "issue": null
+          }
+        ]
+      },
+      {
+        "path": "/glow-worker.js",
+        "checks": [
+          {
+            "status": 200,
+            "ms": 492,
+            "issue": null
+          }
+        ]
+      },
+      {
+        "path": "/gd-180.png",
+        "checks": [
+          {
+            "status": 200,
+            "ms": 489,
+            "issue": null
+          }
+        ]
+      },
+      {
+        "path": "/gd-192.png",
+        "checks": [
+          {
+            "status": 200,
+            "ms": 487,
+            "issue": null
+          }
+        ]
+      },
+      {
+        "path": "/gd-512.png",
+        "checks": [
+          {
+            "status": 200,
+            "ms": 495,
+            "issue": null
+          }
+        ]
+      }
+    ]
+  },
+  "archive": {
+    "ok": true,
+    "created": false,
+    "bytes": 26115425,
+    "tables": 94,
+    "rows": 5761,
+    "files": 1167,
+    "links": 140,
+    "differences": 0,
+    "dangling": 0
+  }
+}
