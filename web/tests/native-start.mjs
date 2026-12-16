@@ -40,6 +40,21 @@ try {
   await submit.tap();
   await p.getByText(/Добавлено|добавлен/).first().waitFor();
   assert.equal(await count(),1);
+  await p.goto("/cabinet",{waitUntil:"networkidle"});
+  const next=steps.locator('li[aria-current="step"]');
+  await next.getByRole("link",{name:"Создать запись"}).tap();
+  await p.getByRole("dialog",{name:"Записать клиента"}).waitFor();
+  await p.keyboard.press("Escape");
+  const clientId=await user.inCabinet(async sql=>{
+    const [client]=await sql`select id from glow.clients`;
+    await sql`insert into glow.visits(client_id,visited_on) values(${client.id},glow.business_date())`;
+    return client.id;
+  });
+  await p.goto("/cabinet",{waitUntil:"networkidle"});
+  const follow=next.getByRole("link",{name:"Добавить напоминание"});
+  assert.equal(await follow.getAttribute("href"),"/cabinet/clients/"+clientId+"#agreements");
+  await follow.tap();
+  await p.locator("#agreements").getByRole("button",{name:"Добавить договорённость"}).waitFor();
   await p.goto("/cabinet/settings",{waitUntil:"networkidle"});
   await p.getByText("Установить Glow Data",{exact:true}).tap();
   await shot("install",p.getByText("На iPhone",{exact:true}));

@@ -32,9 +32,12 @@ export function PhotoPreview({ id, hash, full, alt, style, unavailable, ...props
       if(started)return;
       started=true;
       if(hash)timer=setTimeout(()=>{if(!node.complete || !node.currentSrc)setWaiting(path)},100);
-      if(!full)release.current=queueThumbnail(()=>setRequested(path));
+      // Оригиналы нужны только у видимой пары. До гидратации ошибка загрузки
+      // не попала бы в обработчик, а спрятанная вкладка скачала бы вторую копию.
+      if(full)setRequested(path);
+      else release.current=queueThumbnail(()=>setRequested(path));
     };
-    const observer=typeof IntersectionObserver==="undefined" || full ? null : new IntersectionObserver(entries=>{
+    const observer=typeof IntersectionObserver==="undefined" ? null : new IntersectionObserver(entries=>{
       if(entries.some(e=>e.isIntersecting)){observer?.disconnect();show()}
     },{rootMargin:"160px"});
     if(observer)observer.observe(node);
@@ -45,16 +48,16 @@ export function PhotoPreview({ id, hash, full, alt, style, unavailable, ...props
       release.current?.();
       release.current=undefined;
     };
-  },[path,full,failed]);
+  },[path,full,failed,hash]);
   // Do not embed large data URLs for off-screen thumbnails in the server document.
   const needed=waiting===path || failed===path;
   const preview = useMemo(() => needed ? placeholder(hash) : undefined, [hash,needed]);
-  if (failed === path && !preview) {
+  if (failed === path && (full || !preview)) {
     return unavailable ? <span className="photo-unavailable">Снимок недоступен</span> : null;
   }
-  const ready=full || requested===path;
+  const ready=requested===path;
   return <img {...props} key={path} ref={image} onLoad={event=>{release.current?.();setWaiting(null);props.onLoad?.(event)}} alt={alt} draggable={false} decoding="async"
-    src={failed === path ? preview : ready ? path : undefined} onError={() => {release.current?.();setFailed(path)}}
+    src={failed === path ? preview : ready ? path : undefined} onError={event => {release.current?.();setFailed(path);props.onError?.(event)}}
     style={{ ...style, backgroundImage: preview ? `url("${preview}")` : undefined,
       backgroundSize: "cover", backgroundPosition: "center" }} />;
 }

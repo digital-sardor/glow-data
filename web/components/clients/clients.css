@@ -949,3 +949,24 @@ html body .cl-table .cl-column-scroll button:disabled { opacity:.45; cursor:defa
 html body .cl-table .cl-column-scroll button:not(:disabled):hover { color:var(--accent-ink);border-color:var(--accent-soft-2); }
 html body .cl-table .cl-column-scroll button svg { width:16px; height:16px; }
 @media (pointer:coarse) { html body .cl-table .cl-column-scroll button { width:44px; height:44px; } }
+
+.cl-ba-steps { display:grid; grid-template-columns:repeat(3,1fr); gap:4px; width:min(100%,448px); margin-inline:auto; }
+.cl-ba-steps button { min-height:44px; border:0; padding:4px; font-size:var(--t-sm); font-weight:550; color:var(--ink-2); background:transparent; border-radius:var(--r-md); }
+.cl-ba-steps button[aria-pressed=true] { background:var(--accent-soft); color:var(--accent-ink); }
+.cl-ba-retry { display:grid; place-content:center; justify-items:center; text-align:center; gap:12px; min-height:180px; background:var(--surface-2); border-radius:var(--r-lg); padding:16px; }
+.cl-ba-stage:has(input:is([value="0"],[value="100"])) .cl-ba-line { visibility:hidden; }
+.cl-ba-range { touch-action:pan-y; }
+.cl-ba-pick { scroll-snap-type:x proximity; overscroll-behavior-x:contain; }
+.cl-ba-pick .cl-ba-thumb { scroll-snap-align:start; min-height:44px; }
+@media (pointer:coarse) {
+  .cl-ba .cl-seg button { min-height:44px; }
+}
+.cl-ba-side { touch-action:pan-y pinch-zoom; }
+@media (prefers-reduced-motion:no-preference) {
+  .cl-ba-side img[src] { animation:cl-pair-arrive 160ms var(--e-out); }
+  @keyframes cl-pair-arrive { from { opacity:.62; transform:scale(.995); } }
+}
+@container page (min-width:1000px) {
+  .cl-photo-hero .cl-ba:has(.cl-ba-stage) > .cl-ba-steps { grid-column:1; grid-row:3; }
+  .cl-photo-hero .cl-ba:has(.cl-ba-stage) > .cl-ba-pick { grid-column:2; grid-row:2 / span 2; }
+}

@@ -20,6 +20,7 @@ import { quickAppointment, resolveAgreement } from "../actions";
 import { WeekStrip } from "../week-strip";
 import { QuickAppointment } from "../quick-appointment";
 import { DayJump } from "../day-jump";
+import { ExpiryReminder } from "../../../features/tier/subscription";
 import { firstSteps } from "../../../lib/first-steps";
 import { PREF, readPrefs } from "../../../lib/prefs";
 import { totalsFor } from "../../../lib/balances";
@@ -105,10 +106,16 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
     const bookingTime = explicitTime ?? next?.time ?? (hasHours ? "" : nextSlot(clock.time));
     const monday = addDays(day, -((new Date(day + "T00:00:00Z").getUTCDay() + 6) % 7));
     const steps = await firstSteps(sql, financesSeen);
-    const [open] = steps.visit ? [] : await sql<{ id: string }[]>`
+    const guide = !stepsHidden || askSteps === "1";
+    const [open] = !guide || steps.visit ? [] : await sql<{ id: string }[]>`
       select a.id from glow.appointments a where a.status = 'booked' and not exists (select from glow.visits v where v.appointment_id = a.id)
-      order by abs(a.scheduled_on - ${clock.day}::date), a.scheduled_at limit 1`;
+      order by (a.scheduled_on < ${clock.day}::date), abs(a.scheduled_on - ${clock.day}::date), a.scheduled_at, a.id limit 1`;
+    const [recent] = guide && steps.visit && !steps.agreement ? await sql<{ client_id: string }[]>`
+      select v.client_id from glow.visits v join glow.clients c on c.id=v.client_id
+      left join glow.appointments a on a.id=v.appointment_id
+      where c.archived_at is null order by v.visited_on desc, a.scheduled_at desc nulls last, v.id limit 1` : [];
     return readFields({
+      agreementClient: recent?.client_id,
       clock, day, monday, bookingDay, bookingTime, bookingMinutes, priorId:prior?.id, free: next && await can("scheduleGaps",sql) ? next : null, dayPlan, steps, stepsHidden, rules, openAppointment: open ? `/cabinet/appointments/${open.id}` : null,
       clients: clientChoices(sql, archive),
       money: totalsFor(sql, null, day, day),
@@ -255,12 +262,10 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
       </li>;
     })}</ul>
   </> : data.steps.client ? <Empty icon="today" title="На этот день записей пока нет.">Нажмите «Записать клиента» — запись появится в списке по времени.</Empty>
-    : <Empty icon="today" title="Тут будет ваш день.">Запишите первого клиента — он появится здесь по времени. Начать можно с кнопки «Записать клиента».</Empty>;
-  // Лента видна сама, пока не пройдены шаги по данным; одна только метка «Финансов» (она живёт в браузере) ленту не возвращает.
-  const workLeft = !(data.steps.stock && data.steps.client && data.steps.visit && data.steps.agreement);
-  const showSteps = (workLeft && !data.stepsHidden) || askSteps === "1";
-  // Строка «Первые шаги N из 5» — только пока есть работа по данным (находка T1-24): метка «Финансов» одна её не держит.
-  const stepsLine = !showSteps && workLeft;
+    : <p className="small muted">Здесь появятся записи в порядке приёма.</p>;
+  const workLeft = data.steps.done < data.steps.total;
+  const showSteps = (view === "day" && isToday && workLeft && !data.stepsHidden) || askSteps === "1";
+  const stepsLine = view === "day" && isToday && !showSteps && workLeft;
 
   // Панель дня имеет собственную сетку. Карточки ниже всегда занимают
   // положенную им ширину, даже если уведомления или график отключены.
@@ -312,7 +317,8 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
       </Link>}
     </section>}
     </div>
-    {showSteps && <FirstStepsCard steps={data.steps} appointmentHref={data.openAppointment} importing={await can("growthStart")} />}
+    {isToday && view === "day" && <ExpiryReminder />}
+    {showSteps && <FirstStepsCard steps={data.steps} appointmentHref={data.openAppointment} agreementClient={data.agreementClient} importing={await can("growthStart")} />}
     {content}
 
     {view === "day" && (data.appointments.length > 0 || BigInt(data.money.revenue) !== ZERO ||

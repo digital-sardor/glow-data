@@ -46,3 +46,47 @@ export async function nextWeek(sql: TransactionSql, today: string) {
 }
 export type RecordedCosts = Awaited<ReturnType<typeof recordedCosts>>;
 export type WeekAvailability = Awaited<ReturnType<typeof nextWeek>>;
+
+// Срез текущего месяца. Дата кабинета передана отчётом, время — по Ташкенту.
+// Пересекающиеся отмены и занятые заново интервалы не оцениваем дважды.
+export async function monthPipeline(sql: TransactionSql, today: string) {
+  const [row] = await sql<{
+    earned:string; planned:string; missing:number; upcoming:number; cancelled:number; absent:number;
+    replaced:number; ambiguous:number; unpriced:number; vacant:string; firstDay:string|null;
+  }[]>`
+    with period as (
+      select ${today}::date as d, date_trunc('month',${today}::date)::date as first,
+        (date_trunc('month',${today}::date)+interval '1 month - 1 day')::date as last,
+        (now() at time zone 'Asia/Tashkent')::time as clock
+    ), slots as materialized (
+      select a.id,a.status,a.scheduled_on as day,a.visit_id,
+        a.scheduled_on>p.d or (a.scheduled_on=p.d and a.scheduled_at>=p.clock) as future,
+        tsrange(a.scheduled_on+a.scheduled_at,
+          a.scheduled_on+a.scheduled_at+make_interval(mins=>coalesce(a.duration_minutes,a.service_minutes,60)),'[)') as span,
+        case when a.visit_id is null then coalesce(step.estimate_sum,
+          glow.service_price_on(coalesce(a.service_id,step.service_id),a.scheduled_on)) end as price
+      from period p cross join lateral glow.scheduled_rows(p.first,p.last) a
+      join glow.appointments booking on booking.id=a.id
+      left join glow.plan_steps step on step.id=booking.plan_step_id
+    ), lost as (
+      select s.*,exists(select from slots r where r.status='booked' and r.span && s.span) as taken,
+        exists(select from slots r where r.id<>s.id and r.status<>'booked' and r.span && s.span) as overlap
+      from slots s where s.status in ('cancelled','no_show') and not s.future and s.visit_id is null
+    ), pending as (
+      select * from slots where status='booked' and future and visit_id is null
+    )
+    select (select coalesce(sum(amount_sum),0)::text from glow.charges,period where recorded_on between first and d) as earned,
+      (select coalesce(sum(price),0)::text from pending) as planned,
+      (select count(*)::int from pending where price is null) as missing,
+      (select count(*)::int from pending) as upcoming,
+      (select min(day)::text from pending where price is null) as "firstDay",
+      count(*) filter(where status='cancelled')::int as cancelled,
+      count(*) filter(where status='no_show')::int as absent,
+      count(*) filter(where taken)::int as replaced,
+      count(*) filter(where not taken and overlap)::int as ambiguous,
+      count(*) filter(where not taken and not overlap and price is null)::int as unpriced,
+      coalesce(sum(price) filter(where not taken and not overlap),0)::text as vacant
+    from lost`;
+  return row;
+}
+export type Pipeline = Awaited<ReturnType<typeof monthPipeline>>;

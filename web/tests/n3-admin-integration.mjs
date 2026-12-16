@@ -24,7 +24,8 @@ await isolatedPanel(async({app,owner,fixture,start})=>{
   const baseURL=await start();
   const browser=await chromium.launch({channel:"chrome"});
   try {
-    const page=await browser.newPage({baseURL,viewport:{width:375,height:812}});
+    const context=await browser.newContext({baseURL,viewport:{width:375,height:812}});
+    const page=await context.newPage();
     page.setDefaultTimeout(45000);
     const password=randomBytes(24).toString("hex"), email=randomUUID()+"@example.test";
     await page.goto("/register");
@@ -61,6 +62,25 @@ await isolatedPanel(async({app,owner,fixture,start})=>{
     await page.getByRole("button",{name:"Сохранить сообщение"}).click();
     await page.getByText("Сообщение сохранено в кабинете.").waitFor();
     assert.equal((await read("messages")).inbox.find(m=>m.cabinet_id===cab).body,"Учебное сообщение в панель");
+    const pro = "/cabinet/pro";
+    const second = await page.context().newPage();
+    await Promise.all([page,second].map(async tab=>{
+      await tab.goto(pro,{waitUntil:"networkidle"});
+      await tab.getByRole("heading",{name:/Пробный период до/}).waitFor();
+      await tab.getByLabel("Тариф для заявки").selectOption("pro");
+    }));
+    await Promise.all([page,second].map(async tab=>{
+      await tab.getByRole("button",{name:"Оставить заявку"}).click();
+      await tab.getByText(/Заявка у владельца/).waitFor({timeout:12000});
+    }));
+    await second.close();
+    const applications=(await read("messages")).inbox.filter(m=>m.cabinet_id===cab && m.body.startsWith("Подписка Glow Data"));
+    assert.equal(applications.length,1,"две вкладки — одна заявка");
+    assert.match(applications[0].body,/Pro$/);
+    assert.equal((await read("cabinet",cab)).tier,"basic");
+    await change("inbox",{cabinet_id:cab,id:applications[0].id,status:"resolved"});
+    await page.reload();
+    await page.getByRole("button",{name:"Оставить заявку"}).waitFor();
     await change("flag",{feature:"growthTools",enabled:false});
     await change("flag",{feature:"growthTools",cabinet_id:cab,enabled:true});
     await page.goto("/cabinet/growth/new");
@@ -68,11 +88,18 @@ await isolatedPanel(async({app,owner,fixture,start})=>{
     await change("flag",{feature:"growthTools",cabinet_id:cab,enabled:false});
     const hidden=await page.goto("/cabinet/growth/new");
     assert.ok(hidden.status()===404 || !await page.getByText("Опубликованная новость",{exact:true}).count());
+    await page.goto(pro);
+    assert.equal(await page.getByRole("button",{name:"Оставить заявку"}).count(),0);
     await change("settings",{downgrade_expired:true});
     await change("subscription",{cabinet_id:cab,tier:"pro",status:"active",paid_until:"2000-01-01"});
     await page.goto("/cabinet/settings");
     await page.getByText("Базовая",{exact:true}).first().waitFor();
-    await change("subscription",{cabinet_id:cab,tier:"pro",status:"active",paid_until:"2099-01-01"});
+    await page.goto(pro);
+    await page.getByText("Сейчас доступна базовая версия").waitFor();
+    await page.getByRole("heading",{name:/Подписка закончилась/}).waitFor();
+    await change("subscription",{cabinet_id:cab,tier:"pro",status:"active",paid_until:"2099-01-01",agreed_price_sum:123456,billing_months:3});
+    await page.goto(pro);
+    await page.getByText(/123\s456 сум за 3 месяца/).first().waitFor();
     await page.goto("/cabinet/settings");
     await page.getByText("Pro",{exact:true}).first().waitFor();
     const calendarToken=randomBytes(32).toString("hex");

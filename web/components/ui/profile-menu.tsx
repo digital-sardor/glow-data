@@ -161,6 +161,9 @@ function ProfileSheet({ open, onClose, profile, mark }: { open: boolean; onClose
       <div className="profile-group">
         <span className="profile-label">Версия кабинета</span>
         <TierSwitch tier={profile.tier} editable={profile.selfTier} />
+        <Link prefetch={false} className="profile-item" href="/cabinet/pro" onClick={onClose}>
+          <Icon name="sparkle" /><span>Подписка и тарифы</span><Icon name="chevron-right" className="profile-item-end" />
+        </Link>
       </div>
       <Link prefetch={false} className="profile-item" href="/cabinet/settings" onClick={onClose}>
         <Icon name="gear" /><span>Настройки</span><Icon name="chevron-right" className="profile-item-end" />

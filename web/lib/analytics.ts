@@ -331,6 +331,10 @@ export async function analyticsFor(sql: TransactionSql, range: Range, today: str
   }));
 
   return {
+    durationSamples: [30,60,90].map(minutes=>{
+      const cases = visits.filter(visit=>visit.minutes===minutes);
+      return { minutes, n:cases.length, total:cases.reduce((sum, visit)=>sum+visit.price,0) };
+    }),
     visits: visits.length, clientsSeen: revenueByClient.size,
     // Те же определения, что у periodTotals. Выручка по дате начисления, чек по визитам.
     totals: {

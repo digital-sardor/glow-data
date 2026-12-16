@@ -110,7 +110,9 @@ try {
   await page.locator("[data-sonner-toast]").getByText(/Записана: Вымышленная клиентка возврата.*10:00/).waitFor();
 
   // Закрытие приёма: черновик переживает перезагрузку (U № 8), цена 0 — только с подтверждением (U № 3).
-  await booking.click();
+  const nextStep = steps.locator('[aria-current="step"]');
+  assert.equal(await nextStep.getByRole("link",{name:"Открыть запись"}).getAttribute("href"),"/cabinet/appointments/"+bookedId);
+  await nextStep.getByRole("link",{name:"Открыть запись"}).click();
   await page.waitForURL(url => url.pathname === "/cabinet/appointments/" + bookedId);
   const appointmentId = new URL(page.url()).pathname.split("/").at(-1);
   assert.match(appointmentId, /^[a-f0-9-]{36}$/);
@@ -140,6 +142,7 @@ try {
   assert.equal(await page.evaluate(key => localStorage.getItem(key), `glow-close-draft:${appointmentId}`), null, "черновик стёрт");
   await page.goto("/cabinet");
   assert.match(await steps.locator(".first-steps-count").innerText(), /3 из 5/, "клиент, приём и договорённость отмечены сами");
+  assert.equal(await nextStep.getByRole("link").getAttribute("href"),"/cabinet/finances");
   // «Скрыть ленту» — вместо блока строка «Первые шаги 3 из 5», по ней лента раскрывается снова.
   await steps.getByRole("button", { name: /Скрыть ленту/ }).click();
   await page.getByTestId("first-steps-line").filter({ hasText: "3 из 5" }).waitFor();

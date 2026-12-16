@@ -45,6 +45,7 @@ async function SettingsPage() {
       <InstallHelp />
       <Section id="version" title="Версия кабинета" description={editable ? "Во время тестирования версию можно менять в любой момент." : "Версию меняет владелец Glow Data."}>
         <TierSwitch tier={tier} editable={editable} />
+        <ActionLink href="/cabinet/pro" variant="ghost">Подписка и тарифы</ActionLink>
       </Section></>} />
   </div>;
 }

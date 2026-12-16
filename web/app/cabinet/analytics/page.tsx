@@ -1,5 +1,6 @@
 import { loadCabinetPage } from "../../../lib/session";
-import { recordedCosts, nextWeek, type RecordedCosts, type WeekAvailability } from "../../../lib/analytics-operations";
+import { MonthPipeline } from "../../../components/analytics/pipeline";
+import { monthPipeline, recordedCosts, nextWeek, type RecordedCosts, type WeekAvailability } from "../../../lib/analytics-operations";
 import { ServiceRanking } from "../../../components/analytics/services";
 import { Availability } from "../../../components/analytics/availability";
 import decisions from "../../../components/analytics/decisions.module.css";
@@ -59,8 +60,8 @@ async function AnalyticsPage({ searchParams }: { searchParams: Promise<Record<st
       <BasicAnalytics />
     </div>;
   }
-  const [profit, expenses, capacity, gaps, schedule] = await Promise.all([
-    can("profit"), can("expenses"), can("capacity"), can("scheduleGaps"), can("schedule")
+  const [profit, expenses, capacity, gaps, schedule, forecast, retention] = await Promise.all([
+    can("profit"), can("expenses"), can("capacity"), can("scheduleGaps"), can("schedule"), can("forecast"), can("retention")
   ]);
   const showCosts = profit && expenses;
   const showWeek = capacity && gaps && schedule;
@@ -98,6 +99,7 @@ async function AnalyticsPage({ searchParams }: { searchParams: Promise<Record<st
   if (head.blank) return <div className={`page ${styles.screen}`}>
     <RestorePeriod restored={restored} path={BASE} />
     <PageHeader title="Аналитика" subtitle="Ответы о вашем кабинете по месяцам, дням и услугам" actions={<ProfileButton place="head" />} />
+    {forecast && schedule && <MonthPipeline today={today} data={await cabinet(sql=>monthPipeline(sql,today))} />}
     {await loadSlot({ name: "analytics", context: { date: today, from: head.state?.from ?? today, to: head.state?.to ?? today, clientId: null } })}
     <section className="card"><Empty icon="bars" title="Аналитика появится после первых приёмов">
       Здесь будет видно, в какие месяцы и дни приходят чаще, какие процедуры берут дороже и кто возвращается. Считается по завершённым приёмам.
@@ -120,8 +122,10 @@ async function AnalyticsPage({ searchParams }: { searchParams: Promise<Record<st
     <Suspense key={periodHref(state, {}, BASE)} fallback={<Skeleton kind="analytics" />}>
       {body(async () => {
         const range = { from: state.from, to: state.to };
-        const main = await loadAnalyticsBody({range,cmp,today,showCosts,showWeek});
+        const main = await loadAnalyticsBody({range,cmp,today,showCosts,showWeek,retention});
+        const outlook = forecast && schedule && state.to === today ? await cabinet(sql=>monthPipeline(sql,today)) : null;
         return <>
+          {outlook && <MonthPipeline today={today} data={outlook} />}
           {main}
           <Suspense fallback={<div aria-busy="true" aria-label="Готовим дополнительные показатели" />}>
             <AnalyticsExtras date={today} range={range} />
@@ -181,8 +185,8 @@ function Result({ costs, previous, revenue, previousRevenue, range, cmp }: {
   </details>;
 }
 
-async function loadAnalyticsBody({ range, cmp, today, showCosts, showWeek }: {
-  range: Range; cmp: Range | null; today: string; showCosts: boolean; showWeek: boolean;
+async function loadAnalyticsBody({ range, cmp, today, showCosts, showWeek, retention }: {
+  range: Range; cmp: Range | null; today: string; showCosts: boolean; showWeek: boolean; retention: boolean;
 }) {
   const { data, now, before, costs, previous, week } = await cabinet(async sql => {
     const [data,before,costs,previous,week] = await Promise.all([
@@ -226,7 +230,7 @@ async function loadAnalyticsBody({ range, cmp, today, showCosts, showWeek }: {
       <PricesBlock data={data} />
       <MonthPartBlock data={data} />
       <WeekBlock data={data} upcoming={week} />
-      <ClientsBlock data={data} today={today} />
+      <ClientsBlock data={data} today={today} retention={retention} />
       <ServicesBlock data={data} />
     </Tabs>
   </>;
@@ -422,7 +426,7 @@ function WeekBlock({ data, upcoming }: { data: Analytics; upcoming: WeekAvailabi
   const top = ranked.filter(row => row.rate === ranked[0]?.rate);
   const bottom = ranked.filter(row => row.rate === ranked.at(-1)?.rate);
   return <Section title="Дни недели и часы" icon="heat" description="Закрытые визиты по времени начала записи" className="an-block">
-    {upcoming && <Availability week={upcoming} />}
+    {upcoming && <Availability week={upcoming} samples={data.durationSamples} />}
     <h3>Визиты за выбранный период</h3>
     {data.visits > data.timedVisits && <p className="an-q">На карте показано {data.timedVisits} из {visitsText(data.visits)}. Визиты без времени входят только в итоги дня.</p>}
     <ChartSwitch label="дни недели" chart={<Heat caption="Визиты по дням недели и часам" rowHead="День" unit="count"
@@ -442,7 +446,7 @@ function WeekBlock({ data, upcoming }: { data: Analytics; upcoming: WeekAvailabi
   </Section>;
 }
 
-function ClientsBlock({ data, today }: { data: Analytics; today: string }) {
+function ClientsBlock({ data, today, retention }: { data: Analytics; today: string; retention: boolean }) {
   const rows = data.months;
   const top = data.topShare;
   const cohort = data.acquisition;
@@ -480,6 +484,7 @@ function ClientsBlock({ data, today }: { data: Analytics; today: string }) {
       </div>
       <div className="an-sub">
         <h3>Кого пора вернуть</h3>
+        {retention && data.lapsed.length > 0 && <ActionLink href="/cabinet/retention?reason=long" variant="ghost" icon="send">Открыть очередь напоминаний</ActionLink>}
         <p className="an-q">На {dateText(today)} нет записи и визита {LAPSED_DAYS}+ дней. Сумма за всё время.</p>
         {data.lapsed.length ? <ul className="an-list">{data.lapsed.slice(0, 5).map(item => <li key={item.id}>
           <span><Link prefetch={false} href={`/cabinet/clients/${item.id}`}>{item.name}</Link><small>последний визит {dateText(item.last)} · {visitsText(item.visits)}</small></span>

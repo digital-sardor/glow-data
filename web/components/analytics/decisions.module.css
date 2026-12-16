@@ -52,7 +52,9 @@
   .controls button { flex: 1 0 auto; justify-content: center; padding-inline: 8px; }
 }
 @container page (max-width: 455px) {
-  .ranking .controls { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .ranking .controls { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap:6px; }
+  .ranking .controls button { grid-column:span 2; padding-inline:3px; font-size:var(--t-sm); }
+  .ranking .controls button:nth-last-child(-n+2) { grid-column:span 3; }
   .parts { grid-template-columns: minmax(0,1fr); gap: 8px; }
   .parts > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 52%); align-items: baseline; gap: 8px; }
   .parts dt { text-wrap: balance; }

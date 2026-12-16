@@ -8,9 +8,10 @@ import {dayMonth} from "../../lib/dates";
 import styles from "./decisions.module.css";
 
 const duration=(minutes:number)=>[Math.floor(minutes/60)?Math.floor(minutes/60)+" ч":"",minutes%60?minutes%60+" мин":""].filter(Boolean).join(" ")||"0 мин";
-export function Availability({week}:{week:WeekAvailability}){
+export function Availability({week,samples}:{week:WeekAvailability; samples:{minutes:number;n:number;total:number}[]}){
   const [minutes,setMinutes]=useState(60);
   const choice=week.choices.find(c=>c.minutes===minutes)!;
+  const sample=samples.find(s=>s.minutes===minutes);
   const load=week.total?Math.round((week.total-week.available)/week.total*100):null;
   return <section className={styles.next} aria-label="Ближайшие окна">
     <div className={styles.rankHead}><h3>Ближайшие 7 дней</h3>
@@ -25,6 +26,9 @@ export function Availability({week}:{week:WeekAvailability}){
       <div aria-live="polite">
         {choice.slots.length ? <>
           <p className={styles.caption}>Свободных промежутков на {minutes} мин и дольше — {choice.count}. Выберите начало записи.</p>
+          {sample && sample.n >= 5 && sample.total>0 ?
+            <p className={styles.caption}>По одному приёму в каждом окне — около <b>{Math.round(sample.total*choice.count/sample.n).toLocaleString("ru-RU")} сум</b> выручки. Средний чек за {sample.n} визитов по {minutes} мин в выбранном периоде. В прогноз не включено.</p>
+            : <p className={styles.caption}>Для оценки выручки нужно от пяти визитов на {minutes} мин с положительным средним чеком.</p>}
           <div className={styles.slots}>{choice.slots.map(slot=>
             <Link key={slot.date+slot.start} href={quickLink(slot.date,slot.start,minutes)} prefetch={false}>
               <span>{dayMonth(slot.date)}</span><b>{slot.start}–{slot.end}</b>

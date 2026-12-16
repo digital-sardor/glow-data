@@ -15,15 +15,23 @@ export function BeforeAfter({ pairs }: { pairs: PhotoPair[] }) {
   const [index, setIndex] = useState(0);
   const [pos, setPos] = useState(50);
   const [mode, setMode] = useState<"curtain" | "side">("curtain");
-  const pair = pairs[index];
+  const [retry,setRetry] = useState(0);
+  const [failure,setFailure] = useState("");
+  const swipe = useRef<{ x:number; y:number; id:number } | null>(null);
+  const strip = useRef<HTMLDivElement>(null);
+  const selectedIndex = pairs[index] ? index : 0;
+  const pair = pairs[selectedIndex];
   if (!pair) return null;
+  const pairKey = pair.before.id + pair.after.id + ":" + retry + mode;
+  const failed = failure === pairKey;
+  const imageProps = { full:true, onError:()=>setFailure(pairKey) };
   function keys(event: KeyboardEvent<HTMLInputElement>) {
     if (event.key === "Home") { event.preventDefault(); setPos(0); }
     if (event.key === "End") { event.preventDefault(); setPos(100); }
   }
   return <div className="cl-ba">
     <div className="cl-ba-bar">
-      <div className="cl-ba-meta">
+      <div className="cl-ba-meta" aria-live="polite">
         <b>{dateText(pair.day)}</b>
         <small>{[pair.service, pair.before.angle].filter(Boolean).join(" · ") || "Ракурс не указан"}</small>
       </div>
@@ -32,19 +40,45 @@ export function BeforeAfter({ pairs }: { pairs: PhotoPair[] }) {
         <button type="button" aria-pressed={mode === "side"} onClick={() => setMode("side")}><Icon name="columns" />Рядом</button>
       </div>
     </div>
-    {mode === "curtain" ? <div className="cl-ba-stage" style={{ "--pos": `${pos}%` } as CSSProperties}>
-      <PhotoPreview id={pair.after.id} hash={pair.after.thumbHash} full alt={`После, ${dateText(pair.day)}`} />
-      <PhotoPreview className="cl-ba-before" id={pair.before.id} hash={pair.before.thumbHash} full alt={`До, ${dateText(pair.day)}`} />
+    {failed ? <div className="cl-ba-retry" role="status">
+      <span>Не удалось загрузить оба снимка. Проверьте связь.</span>
+      <button className="btn" type="button" onClick={()=>setRetry(n=>n+1)}>Загрузить снова</button>
+    </div> : mode === "curtain" ? <div key={pairKey} className="cl-ba-stage" style={{ "--pos": `${pos}%` } as CSSProperties}>
+      <PhotoPreview id={pair.after.id} hash={pair.after.thumbHash} {...imageProps} alt={`После, ${dateText(pair.day)}`} />
+      <PhotoPreview className="cl-ba-before" id={pair.before.id} hash={pair.before.thumbHash} {...imageProps} alt={`До, ${dateText(pair.day)}`} />
       <span className="cl-ba-line" aria-hidden="true"><i><Icon name="compare" /></i></span>
-      <em className="cl-ba-label cl-ba-l">До · {dateShort(pair.day)}</em><em className="cl-ba-label cl-ba-r">После · {dateShort(pair.day)}</em>
+      {pos >= 40 && <em className="cl-ba-label cl-ba-l">До · {dateShort(pair.day)}</em>}
+      {pos <= 60 && <em className="cl-ba-label cl-ba-r">После · {dateShort(pair.day)}</em>}
       <input className="cl-ba-range" type="range" min={0} max={100} step={1} value={pos} onKeyDown={keys}
         onChange={event => setPos(Number(event.target.value))} aria-label="Шторка: сколько показать фото «до»" aria-valuetext={`До — ${pos}%`} />
-    </div> : <div className="cl-gpair cl-ba-side">
-      <span className="cl-gimg"><PhotoPreview id={pair.before.id} hash={pair.before.thumbHash} full alt={`До, ${dateText(pair.day)}`} /><em>До · {dateShort(pair.day)}</em></span>
-      <span className="cl-gimg"><PhotoPreview id={pair.after.id} hash={pair.after.thumbHash} full alt={`После, ${dateText(pair.day)}`} /><em>После · {dateShort(pair.day)}</em></span>
+    </div> : <div key={pairKey} className="cl-gpair cl-ba-side"
+      onPointerDown={event=>{
+        const { clientX:x, clientY:y, pointerId:id }=event;
+        // Оставляем края экрана для навигации Safari и не перехватываем щипок.
+        swipe.current=event.pointerType==="touch" && event.isPrimary && x>24 && x<window.innerWidth-24 ? {x,y,id} : null;
+      }}
+      onPointerCancel={()=>{swipe.current=null;}}
+      onPointerUp={event=>{
+        const start=swipe.current;
+        swipe.current=null;
+        if(!start || start.id!==event.pointerId)return;
+        const dx=event.clientX-start.x,dy=event.clientY-start.y;
+        if(Math.abs(dx)<48 || Math.abs(dx)<Math.abs(dy)*1.5)return;
+        const next=selectedIndex+(dx<0 ? 1 : -1);
+        if(!pairs[next])return;
+        setIndex(next);
+        setPos(50);
+        strip.current?.children[next]?.scrollIntoView({block:"nearest",inline:"nearest"});
+      }}>
+      <span className="cl-gimg"><PhotoPreview id={pair.before.id} hash={pair.before.thumbHash} {...imageProps} alt={`До, ${dateText(pair.day)}`} /><em>До · {dateShort(pair.day)}</em></span>
+      <span className="cl-gimg"><PhotoPreview id={pair.after.id} hash={pair.after.thumbHash} {...imageProps} alt={`После, ${dateText(pair.day)}`} /><em>После · {dateShort(pair.day)}</em></span>
     </div>}
-    {pairs.length > 1 && <div className="cl-ba-pick" role="group" aria-label="Визит для сравнения">
-      {pairs.map((item, i) => <button key={item.day + item.before.id} type="button" className="cl-ba-thumb" aria-pressed={i === index}
+    {!failed && mode === "curtain" && <div className="cl-ba-steps" role="group" aria-label="Положение шторки">
+      {([100,50,0] as const).map(value=><button type="button" key={value} aria-pressed={pos===value}
+        onClick={()=>setPos(value)}>{value===100 ? "Только до" : value===0 ? "Только после" : "Поровну"}</button>)}
+    </div>}
+    {pairs.length > 1 && <div ref={strip} className="cl-ba-pick" role="group" aria-label="Визит для сравнения">
+      {pairs.map((item, i) => <button key={item.day + item.before.id} type="button" className="cl-ba-thumb" aria-pressed={i === selectedIndex}
         onClick={() => { setIndex(i); setPos(50); }} aria-label={`Сравнить ${dateText(item.day)}`}>
         <PhotoPreview id={item.after.id} hash={item.after.thumbHash} alt="" />
         <span>{dateShort(item.day)}</span>

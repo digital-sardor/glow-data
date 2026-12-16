@@ -116,6 +116,11 @@ export function PhotoViewer({ photos, start, back }: { photos: ViewerPhoto[]; st
 
   function up(event: ReactPointerEvent) {
     pointers.current.delete(event.pointerId);
+    if (event.type === "pointercancel") {
+      gesture.current = null;
+      setDrag(null);
+      return;
+    }
     const g = gesture.current;
     if (pointers.current.size > 0) {
       // Из щипка остался один палец — дальше он двигает увеличенный снимок.

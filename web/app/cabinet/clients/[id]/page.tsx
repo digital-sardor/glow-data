@@ -276,7 +276,7 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
 
 
 
-          {pairs.length > 0 && <Section title="До и после" icon="compare" className="cl-photo-hero" description="Последний визит с парой фото. Тяните шторку или выберите другой визит.">
+          {pairs.length > 0 && <Section title="До и после" icon="compare" className="cl-photo-hero" description="Тяните шторку или выберите другой визит.">
                   <BeforeAfter pairs={pairs.slice(0, 8)} />
                 </Section>}
 
@@ -401,7 +401,7 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
 
       {/* ---------- Фото ---------- */}
       <div className="stack">
-        {pairs.length > 0 && <Section title="Сравнить до и после" icon="compare" description="Шторка: тяните ползунок. Внизу — другие визиты.">
+        {pairs.length > 0 && <Section title="Сравнить до и после" icon="compare" description="Тяните шторку или смотрите снимки рядом.">
           <BeforeAfter pairs={pairs} />
         </Section>}
         <Section title="Все фото" icon="image" count={photos.length}

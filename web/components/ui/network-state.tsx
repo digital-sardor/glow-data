@@ -78,12 +78,18 @@ export function NetworkState() {
       const cause="reason" in e ? e.reason : e.error;
       if (cause?.name!=="AbortError" && !String(cause?.digest ?? "").startsWith("NEXT_")) sample("script");
     }
-    function hidden(){if (document.visibilityState==="hidden") flushRuntime();}
+    // При возврате из фона Safari может пропустить событие online/offline.
+    function syncNetwork(){setOffline(navigator.onLine===false);}
+    function hidden(){
+      if (document.visibilityState==="hidden") flushRuntime();
+      else syncNetwork();
+    }
     if (navigator.onLine===false) disconnected();
     const nav=performance.getEntriesByType("navigation")[0];
     if (nav && new URL(nav.name).pathname.startsWith("/cabinet") && performance.now()-nav.startTime<60000) {
       sample("navigation",nav.startTime);
     }
+    window.addEventListener("pageshow",syncNetwork);
     window.addEventListener("online",connected);
     window.addEventListener("offline",disconnected);
     window.addEventListener("error",error);
@@ -92,6 +98,7 @@ export function NetworkState() {
     document.addEventListener("visibilitychange",hidden);
     return ()=>{
       stopInstall?.();
+      window.removeEventListener("pageshow",syncNetwork);
       window.removeEventListener("online",connected);
       window.removeEventListener("offline",disconnected);
       window.removeEventListener("error",error);

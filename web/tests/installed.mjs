@@ -39,6 +39,9 @@ try {
       assert.equal(data.display,"standalone");
       assert.equal(data.start_url,"/cabinet");
       for(const icon of data.icons)assert.equal((await p.request.get(icon.src)).headers()["content-type"],"image/png");
+      const appleIcon=await p.locator('link[rel="apple-touch-icon"]').first().getAttribute("href");
+      assert.equal(appleIcon,"/gd-180.png");
+      assert.equal((await p.request.get(appleIcon)).headers()["content-type"],"image/png");
       const week=p.getByRole("navigation",{name:"Неделя"});
       if(cdp&&phone){
         const box=await week.boundingBox();
@@ -83,7 +86,15 @@ try {
         assert.deepEqual(await p.evaluate(()=>caches.keys()),[]);
         await snap("offline");
         await ctx.setOffline(false);
-        await p.getByRole("link",{name:"Открыть кабинет"}).click();
+        await p.getByRole("link",{name:"Повторить переход"}).click();
+        await p.locator(".cl-rows").first().waitFor();
+        assert.equal(new URL(p.url()).pathname,"/cabinet/clients");
+        // Chromium does not always apply display-mode through CDP.
+        // Model the Home Screen signal independently of the safe-area check.
+        await p.addInitScript(()=>Object.defineProperty(navigator,"standalone",{value:true}));
+        await p.goto("/cabinet/settings",{waitUntil:"networkidle"});
+        assert.equal(await p.getByText("Установить Glow Data",{exact:true}).count(),0);
+        await p.goto("/cabinet");
         await week.waitFor();
       }
       assert.deepEqual(errors,[]);

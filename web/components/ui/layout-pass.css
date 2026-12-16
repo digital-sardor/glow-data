@@ -632,3 +632,8 @@ html .page > .pro-lock + .pro-lock .pro-lock-do small { display: none; }
   .balance-row .lrow-end .num { grid-column: 2; grid-row: 2; white-space: normal; overflow-wrap: anywhere; font-size: var(--t-sm); }
   .balance-row .lrow-chev { grid-column: 3; grid-row: 1 / span 2; align-self: center; }
 }
+
+.install-guide { list-style:decimal; margin:0; padding-inline-start:1.5em; display:grid; gap:10px; }
+.install-guide li { padding-inline-start:4px; line-height:1.5; }
+.install-guide li::marker { color:var(--accent-ink); font-weight:600; }
+@media (max-width:600px) { .install-desktop { display:none; } }

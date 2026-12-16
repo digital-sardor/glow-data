@@ -12,6 +12,7 @@ import { slots as retention } from "../retention/slots";
 import { slots as profit } from "../profit/slots";
 import { slots as dayplan } from "../dayplan/slots";
 import type { ModuleSlots, SlotProps } from "./slots";
+import { Subscription } from "./subscription";
 import { TierSwitch } from "./switch";
 import type { ProMetric } from "./gate";
 
@@ -34,7 +35,8 @@ async function lockedMetrics(requests: { name: keyof SlotProps; context: unknown
 /* «Что даёт Pro» (K, круг 4): одна страница вместо закрытых карточек на каждом экране.
    Каждая строка — закрытая функция и настоящее число этого кабинета; внизу — переключатель версии. */
 export async function ProPage() {
-  const { tier, flags, self_tier: editable } = await currentCabinetPolicy();
+  const policy = await currentCabinetPolicy();
+  const { tier, flags, self_tier: editable } = policy;
   const clock = await inCabinet(async sql => {
     const [row] = await sql<{ today: string; first: string }[]>`
       select glow.business_date()::text as today, date_trunc('month', glow.business_date())::date::text as first`;
@@ -62,7 +64,8 @@ export async function ProPage() {
   const rows = [...grouped.values()];
   return <div className="page">
     <PageHeader title="Что даёт Pro" back="/cabinet" backLabel="Сегодня"
-      subtitle={tier === "pro" ? "У вас Pro: всё ниже открыто. Цифры — из вашего кабинета" : "Цифры — из вашего кабинета"} />
+      subtitle={tier === "pro" ? "Сейчас доступна версия Pro" : "Сейчас доступна базовая версия"} />
+    <Subscription policy={policy} />
     {rows.length > 0 && <Section title={tier === "pro" ? "Что даёт Pro сейчас" : "Что откроется сразу"}>
       <ul className="list pro-page-list">{rows.map(({ features: keys, metric }) =>
         <li key={keys[0]} className="lrow">

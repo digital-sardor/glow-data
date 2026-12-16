@@ -4,7 +4,13 @@ import { cabinet } from "./practice";
 import type { FeatureKey } from "./features";
 
 type Tier = "basic" | "pro";
+export type Plan = { price: string | null; months: number };
 export type CabinetPolicy = {
+  plans?: Record<Tier, Plan>;
+  subscription?: (Plan & {
+    tier: Tier; status: "active" | "trial" | "cancelled" | "overdue";
+    until: string | null; days: number | null; downgrade: boolean;
+  }) | null;
   tier: Tier;
   self_tier: boolean;
   blocked: boolean;

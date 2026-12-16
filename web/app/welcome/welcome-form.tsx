@@ -5,14 +5,15 @@ import { Notice } from "../../components/ui";
 import { welcome } from "../cabinet/profile-actions";
 import { russianValidity } from "../../components/ui/validity";
 
-export function WelcomeForm({ children }: { children: ReactNode }) {
+export function WelcomeForm({ children, trial }: { children: ReactNode; trial: string | null }) {
   const [state, action, pending] = useActionState(welcome, { error: "" });
   return <main className="auth">
     <div className="auth-card">
       <div className="auth-brand"><span className="brand-mark" aria-hidden="true">GD</span>Glow Data</div>
       <div className="stack-sm">
         <h1>Как вас зовут?</h1>
-        <p className="small muted">Ваше имя появится в профиле. Затем можно записать первого клиента и настроить расписание.</p>
+        <p className="small muted">Имя появится в профиле. Дальше вы сможете записать первого клиента.</p>
+        {trial && <p className="small">{trial}</p>}
       </div>
       <form action={action} className="stack" aria-busy={pending} {...russianValidity}>
         <div className="field">

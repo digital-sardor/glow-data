@@ -10,16 +10,17 @@ const metrics = [
   { key:"revenue", title:"Выручка", caption:"Начислено за визиты" },
   { key:"after", title:"Остаток", caption:"После препаратов за период" },
   { key:"unit", title:"За визит", caption:"После препаратов в среднем за визит" },
+  { key:"hour", title:"За час", caption:"После препаратов за час по длительности записей. Общие расходы не вычтены." },
   { key:"count", title:"Визиты", caption:"Количество визитов" },
 ] as const;
 type Metric = typeof metrics[number]["key"];
 const money=(n:number)=>fullNumber(Math.round(n))+" сум";
-const value=(row:ServiceRow,key:Metric)=>key==="unit" ? row.after/row.count : row[key];
+const value=(row:ServiceRow,key:Metric)=>key==="hour" ? row.after*60/Number(row.minutes) : key==="unit" ? row.after/row.count : row[key];
 
 export function ServiceRanking({rows}:{rows:ServiceRow[]}) {
   const [key,setKey]=useState<Metric>("revenue");
   const label=metrics.find(m=>m.key===key)!.caption;
-  const ranked=[...rows].sort((a,b)=>value(b,key)-value(a,key)||b.count-a.count||a.name.localeCompare(b.name,"ru"));
+  const ranked=rows.filter(row=>key!=="hour" || !!row.minutes).sort((a,b)=>value(b,key)-value(a,key)||b.count-a.count||a.name.localeCompare(b.name,"ru"));
   const values=ranked.map(r=>value(r,key));
   const low=Math.min(0,values.at(-1)??0), high=Math.max(0,values[0]??0);
   const span=high-low||1, zero=-low/span*100;
@@ -28,6 +29,9 @@ export function ServiceRanking({rows}:{rows:ServiceRow[]}) {
       {metrics.map(m=><button type="button" className="chip" key={m.key} aria-pressed={m.key===key}
         onClick={()=>setKey(m.key)}>{m.title}</button>)}
     </div>
+    {key==="hour" && ranked.length<rows.length && <p className={styles.caption} role="status">
+      Не хватает данных о длительности. Скрыто услуг — {rows.length-ranked.length} из {rows.length}.
+    </p>}
     <Scenario rows={rows} />
     <ChartSwitch immediate label="услуги" chart={<div>
       <p className={styles.caption} aria-live="polite">{label}</p>
@@ -55,14 +59,14 @@ export function ServiceRanking({rows}:{rows:ServiceRow[]}) {
     </div>} table={<table className="tbl">
       <caption className={styles.caption}>{label} · по убыванию</caption>
       <thead><tr><th>Услуга</th>
-        {([["count","Визитов"],["revenue","Выручка"],["avg","Средняя цена"],["cost","Препараты"],["after","Остаток"],["unit","Остаток за визит"]] as const)
+        {([["count","Визитов"],["revenue","Выручка"],["avg","Средняя цена"],["cost","Препараты"],["after","Остаток"],["unit","Остаток за визит"],["hour","Остаток за час"]] as const)
           .map(([k,title])=><th key={k} className="num" aria-sort={key===k?"descending":undefined}>{title}</th>)}
       </tr></thead>
       <tbody>{ranked.map(row=><tr key={row.id}><td>{row.name}</td>
         <td className="num">{row.count}</td><td className="num">{money(row.revenue)}</td>
         <td className="num">{row.avg===null?"—":money(row.avg)}</td><td className="num">{money(row.cost)}</td>
         <td className="num" data-negative={row.after<0 || undefined}>{money(row.after)}</td>
-        <td className="num">{money(value(row,"unit"))}</td></tr>)}</tbody>
+        <td className="num">{money(value(row,"unit"))}</td><td className="num">{row.minutes ? money(value(row,"hour")) : "—"}</td></tr>)}</tbody>
     </table>}/>
   </div>;
 }

@@ -7,7 +7,7 @@ import { withTestCabinet } from "./helpers/n2-cabinet.mjs";
 import { authenticate, base, browserForTest } from "./local.mjs";
 import { uzbekTemplates } from "../features/retention/uzbek.ts";
 import { defaultTemplates, messageLink, renderTemplate } from "../features/retention/messages.ts";
-import { summarizeQueue } from "../features/retention/queue.ts";
+import { contactCount, contactGroups, summarizeQueue } from "../features/retention/queue.ts";
 
 const phone = "+998 (90) 000-00-00";
 const testDate = "2026-12-26";
@@ -81,6 +81,19 @@ async function seed(sql) {
   return { today: calendar.today, course, repeat, control, cancelled, long, birthday, debt, booked, active, repeatVisit, serviceId: service.id, plainServiceId: plainService.id };
 }
 
+const sample = [
+  {clientId:"1",name:"Алёна",serviceName:"Уход",kind:"repeat",amount:100},
+  {clientId:"1",name:"Алёна",serviceName:null,kind:"debt",amount:50},
+  {clientId:"2",name:"Анна",serviceName:null,kind:"debt",amount:25},
+];
+assert.equal(contactCount(sample),2);
+assert.equal(contactCount(sample.slice(1)),2);
+assert.deepEqual(summarizeQueue(sample),{count:1,priced:1,total:100,debt:75});
+const groups=(filter,search="")=>contactGroups(sample,["repeat","debt"],filter,search);
+assert.deepEqual(groups("all").visible.flatMap(g=>g.rows),[sample[0],sample[2]]);
+assert.deepEqual(groups("debt","АЛЕНА").visible[0].rows,[sample[1]]);
+assert.equal(groups("all"," уход ").clients.size,1);
+
 async function checkQueue(user, id) {
   await user.inCabinet(async sql => {
     const rows = await sql`select client_id, kind, due::text, amount::text from glow.retention_due(${testDate})`;
@@ -123,6 +136,18 @@ async function checkBrowser(user, id) {
     }
     await entry.click();
     await page.waitForURL("**/cabinet/retention");
+    const search = page.getByPlaceholder("Имя или услуга");
+    await search.fill("Нет совпадений 777");
+    await page.getByRole("button",{name:"Сбросить поиск и фильтр"}).click();
+    await search.fill("гулнора сейчас");
+    const matches = page.locator('button[aria-label^="Написать:"]');
+    assert.equal(await matches.count(),1);
+    await matches.click();
+    const booking = page.getByRole("dialog").getByRole("link",{name:"Записать клиента"});
+    assert.equal(await booking.getAttribute("href"),"/cabinet?client="+id.active+"#quick-appointment");
+    await booking.click();
+    await page.getByRole("dialog",{name:"Записать клиента"}).getByText("Выбран существующий клиент").waitFor({timeout:10000});
+    await page.goto("/cabinet/retention",{waitUntil:"networkidle"});
     for (const width of [375, 440, 768, 1440]) {
       if (width === 1440) {
         const desktop = await browser.newContext({ baseURL: base.href, viewport: { width, height: 900 } });

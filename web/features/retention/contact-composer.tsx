@@ -11,9 +11,10 @@ import { channelNames, labels, messageHref, phoneDigits, renderTemplate, type Ch
   type Localization, type MessageKey, type Templates } from "./messages";
 import { uzbekReview } from "./uzbek";
 
-export default function ContactComposer({ row, alternatives = [], templates, windows, campaignId, children }: {
+export default function ContactComposer({ row, alternatives = [], templates, windows, serviceWindows, campaignId, children }: {
   row: ContactItem;
   alternatives?: ContactItem[];
+  serviceWindows?: Record<string, Localization>;
   templates: Templates;
   windows?: Localization;
   campaignId?: string;
@@ -22,8 +23,8 @@ export default function ContactComposer({ row, alternatives = [], templates, win
   const [channel, setChannel] = useState<Channel>(row.channel === "whatsapp" ? "whatsapp" : "telegram");
   const [language, setLanguage] = useState<Language>("ru");
   const [opened, setOpened] = useState<{ id: string; key: MessageKey; channel: Channel } | null>(null);
-  const drafts = [row, ...alternatives].map(({ kind, amount }) => ({
-    key: kind, label: labels[kind], text: renderTemplate(templates[kind][language], { name: row.name, amount, windows: windows?.[language], language }),
+  const drafts = [row, ...alternatives].map(({ kind, amount, serviceName }) => ({
+    key: kind, label: labels[kind], text: renderTemplate(templates[kind][language], { name: row.name, amount, windows: (serviceName && serviceWindows ? serviceWindows[serviceName] : windows)?.[language], language }),
   }));
   return <Stack>
     <div className="chips chips-row" role="group" aria-label="Мессенджер">

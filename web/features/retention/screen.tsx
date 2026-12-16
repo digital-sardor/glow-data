@@ -11,7 +11,7 @@ import { saveTemplate } from "./actions";
 import { dueList, readContact, readDue, readTemplates, retentionPreview } from "./data";
 import { careKeys, channelNames, labels, reasons, type Language, type MessageKey, type Templates } from "./messages";
 import { ContactPreference, Queue } from "./queue-ui";
-import { summarizeQueue } from "./queue";
+import { contactCount, summarizeQueue } from "./queue";
 import { messageWindows, touchJournal } from "./care";
 import { uzbekReview } from "./uzbek";
 import { Campaigns, RetentionCare, RetentionResults, RetentionSources, OutcomeForm } from "./growth";
@@ -24,19 +24,20 @@ function about(value: number) {
   return unit === "сум" ? `${number}\u00a0сум` : `${number}\u00a0${unit}\u00a0сум`;
 }
 
-export async function loadRetentionPage() {
+export async function loadRetentionPage(initialReason?: "long") {
   const data = await inCabinet(async sql => {
     const rows = await readDue(sql);
     return { rows, templates: await readTemplates(sql), windows: await messageWindows(sql, rows.map(row => row.serviceName)) };
   });
   if (!data) return null;
   const summary = summarizeQueue(data.rows);
+  const count = contactCount(data.rows);
   // Сводка одной строкой; дальше вкладки: первая отвечает «кому написать сегодня», забота и источники — касанием.
-  const parts = [`${summary.count} ${plural(summary.count, "клиентка", "клиентки", "клиенток")}`];
+  const parts = [`${count} ${plural(count, "клиентка", "клиентки", "клиенток")}`];
   if (summary.priced > 0) parts.push(`по прайсу около ${about(summary.total)}`);
   if (summary.debt > 0) parts.push(`долг ${about(summary.debt)}`);
-  const tabs: TabSpec[] = [{ id: "queue", label: "Кому написать", count: summary.count }];
-  const panels = [<Queue key="queue" {...data} />];
+  const tabs: TabSpec[] = [{ id: "queue", label: "Кому написать", count: count }];
+  const panels = [<Queue initialReason={initialReason} key={initialReason ?? "queue"} {...data} />];
   const [followup, campaigns, referrals] = await Promise.all([can("followup"), can("campaigns"), can("referrals")]);
   if (followup || campaigns) {
     tabs.push({ id: "care", label: "Забота", anchors: ["retention-care", "retention-campaigns"] });
@@ -77,13 +78,14 @@ export async function RetentionToday({ date }: { date: string }) {
   if (await can("dayplan")) return null;
   const rows = await dueList(date);
   const summary = summarizeQueue(rows);
+  const count = contactCount(rows);
   // На «Сегодня» — одна строка-сводка со ссылкой: сам список живёт на «Вернуть», а «Кому написать» уже есть выше (круг 4).
   const parts = [];
   if (summary.priced > 0) parts.push(`по прайсу около ${about(summary.total)}`);
   if (summary.debt > 0) parts.push(`долг ${about(summary.debt)}`);
-  return <Section title="Вернуть" icon="send" count={summary.count}
+  return <Section title="Вернуть" icon="send" count={count}
     action={<ActionLink href="/cabinet/retention" variant="ghost" size="sm">Открыть список</ActionLink>}>
-    <p className="muted small">{rows.length ? (parts.length ? parts.join(" · ") : `${summary.count} ${plural(summary.count, "клиентка", "клиентки", "клиенток")}`) : "Пока некому напомнить."}</p>
+    <p className="muted small">{rows.length ? (parts.length ? parts.join(" · ") : `${count} ${plural(count, "клиентка", "клиентки", "клиенток")}`) : "Пока некому напомнить."}</p>
   </Section>;
 }
 

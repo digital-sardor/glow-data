@@ -1129,7 +1129,28 @@ set search_path=pg_catalog,pg_temp as $$
   left join admin.blocks b on b.cabinet_id=cab where cab is not null
 $$;
 create or replace function glow.panel_policy() returns jsonb language sql stable security definer
-set search_path=pg_catalog,pg_temp as $$select admin.policy_for(glow.current_cabinet())$$;
+set search_path=pg_catalog,pg_temp as $$
+  select admin.policy_for(cab.id) || jsonb_build_object(
+    'plans', (select jsonb_object_agg(tier,jsonb_build_object('price',price_sum::text,'months',period_months)) from admin.tariffs),
+    'subscription', case when s.cabinet_id is not null then jsonb_build_object(
+      'tier',s.tier,'status',s.status,'until',term.ends,'days',term.ends-glow.business_date(),
+      'downgrade',st.downgrade_expired,'price',coalesce(s.agreed_price_sum,t.price_sum)::text,
+      'months',coalesce(s.billing_months,t.period_months)) end)
+  from (select glow.current_cabinet() id) cab cross join admin.settings st
+  left join admin.subscriptions s on s.cabinet_id=cab.id
+  left join admin.tariffs t on t.tier=s.tier
+  cross join lateral (select case s.status when 'trial' then s.trial_until when 'active' then s.paid_until end ends) term
+$$;
+
+-- Только состояние собственной заявки. Заметки владельца и переписка других кабинетов закрыты.
+create or replace function glow.subscription_pending() returns boolean language sql stable security definer
+set search_path=pg_catalog,pg_temp as $$
+  select exists(select from glow.developer_feedback f left join admin.inbox_states i using(cabinet_id,id)
+    where f.cabinet_id=glow.current_cabinet() and f.body like 'Подписка Glow Data · %'
+      and i.status is distinct from 'resolved')
+$$;
+revoke all on function glow.subscription_pending() from public;
+grant execute on function glow.subscription_pending() to glow_app;
 create or replace function glow.schedule_calendar_events(p_digest text) returns jsonb
 language sql stable security definer set search_path = pg_catalog as $$
   select jsonb_build_object('tier', p.policy->>'tier', 'rule', p.policy->'flags'->'calendar', 'events', coalesce((
