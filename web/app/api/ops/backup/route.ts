@@ -2,6 +2,7 @@ import {timingSafeEqual,randomUUID} from "node:crypto";
 import {get,list,put,del} from "@vercel/blob";
 import {GetObjectCommand,S3Client} from "@aws-sdk/client-s3";
 import postgres from "postgres";
+import {requiresNewSnapshot} from "../../../../lib/mirror-policy";
 import {replicate,drill} from "../../../../lib/cloud-mirror";
 import {decode,encode,digest,inventory,maxBytes,type Section,type Snapshot} from "../../../../lib/recovery-format";
 
@@ -72,7 +73,7 @@ export async function GET(request:Request){
       const rehearsed=!!proof && proof.pathname===prev.pathname+".verified";
       return reply({ok:rehearsed && age!==null && age>=0 && age<36,ageHours:age,count:history.length,rehearsed});
     }
-    const reuse=mode==="verify" || (prev && Date.now()-prev.uploadedAt.getTime()<12*3600000);
+    const reuse=mode==="verify" || (prev && !requiresNewSnapshot(night,Date.now()-prev.uploadedAt.getTime()));
     let path=prev?.pathname,expected:string|undefined;
     if(!reuse){
       stage="snapshot";
@@ -100,13 +101,14 @@ export async function GET(request:Request){
     const [result]=await db`select gd_ops.rehearse_v1(${payload}::text::jsonb) as report`;
     const report=result?.report;
     if(!report || report.tables<8 || report.differences!==0 || report.dangling!==0 || report.links<1)throw Error();
-    stage="mirror";
-    await replicate(path,data,night && !reuse);
     stage="proof";
     if(!blobs.some(b=>b.pathname===path+".verified")){
       await put(path+".verified",JSON.stringify({time:new Date().toISOString(),digest:digest(data)}),
         {access:"private",contentType:"application/json",addRandomSuffix:false});
     }
+    // A secondary outage must not invalidate a successfully verified primary.
+    stage="mirror";
+    await replicate(path,data,night && !reuse);
     // Only this job's snapshots older than 14 days, and only after a successful new rehearsal.
     if(!reuse){
       stage="retention";

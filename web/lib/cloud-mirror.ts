@@ -1,3 +1,4 @@
+import {mirrorHealthy} from "./mirror-policy";
 import postgres from "postgres";
 import {decode,digest,inventory,type Snapshot} from "./recovery-format";
 
@@ -25,9 +26,8 @@ export async function mirrorState(){
   try{
     const [r]=await db`select gd_vault.status() as s`;
     const {copies,age,nightAge,restored}=r.s;
-    const due=Date.now()>=Date.parse("2026-12-16T22:00:00Z");
     const automatic=Number.isInteger(nightAge)&&nightAge>=0&&nightAge<2160;
-    return {ok:copies>0 && Number.isInteger(age)&&age>=0&&age<2160&&(!due||automatic),copies,age,nightAge,automatic,restored};
+    return {ok:mirrorHealthy({copies,age,nightAge}),copies,age,nightAge,automatic,restored};
   }finally{await db.end({timeout:2})}
 }
 
@@ -79,7 +79,11 @@ export async function drill(key:Buffer,importOnce:boolean){
     }
     const known=new Set(index.flatMap((e,i)=>links.has(e.name)?[saved.files[i].sha256]:[]));
     const extra=index.flatMap((e,i)=>links.has(e.name)?[]:[saved.files[i].sha256]);
-    const counts={unlinked:extra.length,uniqueUnlinked:new Set(extra).size,duplicatesOfLinked:extra.filter(h=>known.has(h)).length};
+    const fixtureFiles=extra.filter(hash=>[
+      "966650bb24e26fc644cc0aa53463fcebead3003e103ba9973cc8b83474da6b73",
+      "6c4d8524bef3d53a5f9de9d86c431d47a3cf81b300fadc97b5dc3fac50dfba4c"
+    ].includes(hash)).length;
+    const counts={fixtureFiles,unlinked:extra.length,uniqueUnlinked:new Set(extra).size,duplicatesOfLinked:extra.filter(h=>known.has(h)).length};
     if(!importOnce)return {ok:true,files:index.length,...counts,...await db`select gd_vault.status() as s`.then(r=>r[0].s)};
     stage="mirror-files";
     const files=await restoreFiles(saved);

@@ -8,7 +8,7 @@ export async function backupCheck(mode="status"){
   const data=await response.json();
   if(!response.ok || data.ok!==true)return {ok:false,status:response.status,stage:stageNames.has(data.stage)?data.stage:"unverified",code:/^[0-9A-Z]{5}$/.test(data.code)?data.code:undefined};
   if(mode==="mirror" || mode==="drill"){
-    const fields=mode==="mirror"?["copies","age","files","unlinked","uniqueUnlinked","duplicatesOfLinked"]:["tables","rows","links","differences","clients","visits","payments","files","unlinked","uniqueUnlinked","duplicatesOfLinked"];
+    const fields=mode==="mirror"?["copies","age","files","unlinked","uniqueUnlinked","duplicatesOfLinked","fixtureFiles"]:["tables","rows","links","differences","clients","visits","payments","files","unlinked","uniqueUnlinked","duplicatesOfLinked","fixtureFiles"];
     const result={ok:true};
     for(const field of fields){
       if(!Number.isSafeInteger(data[field])||data[field]<0)throw Error("Invalid summary");

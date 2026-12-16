@@ -16,6 +16,7 @@ const input = await new Promise(resolve => {
 const cell = value => value === null || value === undefined ? "" : typeof value === "object" ? JSON.stringify(value) : String(value);
 
 if (/set local role glow_app/i.test(input)) {
+  if(ref!=="omvegxoyyvfyorehybag")throw Error("For another target use its dedicated maintenance client.");
   const url = process.env.CLOUD_APP_DATABASE_URL;
   if (!url) throw new Error("CLOUD_APP_DATABASE_URL is required");
   const { default: postgres } = await import("postgres");
