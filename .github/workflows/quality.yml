@@ -75,6 +75,7 @@ jobs:
           npm run backup:status
           npm run test:detached-archive
           npm run test:roundtrip
+          node ../infra/test-recovery-audit.mjs
       - run: npm run typecheck
       - run: npm run build
       - if: matrix.suite == 'webkit'
