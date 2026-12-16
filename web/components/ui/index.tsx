@@ -35,7 +35,7 @@ export function Button({ children, variant, size, icon, block, className, ...pro
 }
 
 // Закрытые страницы с данными клиента запрашиваем только после явного перехода.
-const privateRoute = (href: string) => href.startsWith("/cabinet") || href.startsWith("/medical/");
+const privateRoute = (href: string) => href.startsWith("/cabinet") || href.startsWith("/medical/") || href === "/admin" || href.startsWith("/admin/");
 export function ActionLink({ href, children, variant, size, icon, block, className, ...props }: AnchorHTMLAttributes<HTMLAnchorElement> & {
   href: string; children: ReactNode; variant?: Variant; size?: Size; icon?: IconName; block?: boolean;
 }) {
