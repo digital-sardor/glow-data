@@ -1,5 +1,6 @@
 import {randomBytes,createCipheriv,createDecipheriv,createHash} from "node:crypto";
-import {readFile,writeFile,readdir} from "node:fs/promises";
+import {writeFile,readdir,open} from "node:fs/promises";
+import {constants} from "node:fs";
 import {join} from "node:path";
 import assert from "node:assert/strict";
 
@@ -13,7 +14,13 @@ export async function writePart(key,folder,id,part,bytes){
   await writeFile(join(folder,part),Buffer.concat([nonce,cipher.getAuthTag(),encrypted]),{mode:0o600,flag:"wx"});
 }
 export async function readPart(key,folder,id,part){
-  const bytes=await readFile(join(folder,part));
+  const handle=await open(join(folder,part),constants.O_RDONLY|constants.O_NOFOLLOW|constants.O_NONBLOCK);
+  let bytes;
+  try{
+    const info=await handle.stat();
+    assert.ok(info.isFile() && info.size>=28);
+    bytes=await handle.readFile();
+  }finally{await handle.close()}
   const decipher=createDecipheriv("aes-256-gcm",key,bytes.subarray(0,12));
   decipher.setAuthTag(bytes.subarray(12,28));
   decipher.setAAD(Buffer.from(id+"/"+part));

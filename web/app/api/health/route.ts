@@ -24,10 +24,13 @@ async function probe() {
 
 export async function GET(){
   const now=Date.now();
-  if(!current || current.until<=now) current={until:now+30000,ok:probe()};
+  if (!current || current.until <= now) {
+    // Single in-flight check even when a dependency takes the full timeout.
+    const entry = {until: Infinity, ok: probe()};
+    current = entry;
+    void entry.ok.then(ok => { entry.until = Date.now() + (ok ? 5000 : 2000); });
+  }
   const entry=current;
   const ok=await entry.ok;
-  // Повтор через три секунды должен увидеть восстановление зависимости.
-  if (!ok) entry.until=Math.min(entry.until,Date.now()+2000);
   return Response.json({ok},{status:ok?200:503,headers:{"Cache-Control":"no-store","X-Robots-Tag":"noindex"}});
 }

@@ -1,0 +1,169 @@
+{
+  "date": "2026-12-16",
+  "baseline": "9c52296",
+  "baselineLocal": [
+    {
+      "name": "storage",
+      "down": {
+        "status": 503,
+        "elapsed": 30355,
+        "requests": 61
+      },
+      "up": {
+        "status": 200,
+        "elapsed": 2019,
+        "requests": 5
+      }
+    },
+    {
+      "name": "database",
+      "down": {
+        "status": 503,
+        "elapsed": 30332,
+        "requests": 61
+      },
+      "up": {
+        "status": 200,
+        "elapsed": 2023,
+        "requests": 5
+      }
+    }
+  ],
+  "candidateLocal": [
+    {
+      "name": "storage",
+      "down": {
+        "status": 503,
+        "elapsed": 5087,
+        "requests": 11
+      },
+      "concurrentFailures": 16,
+      "up": {
+        "status": 200,
+        "elapsed": 2042,
+        "requests": 5
+      }
+    },
+    {
+      "name": "database",
+      "down": {
+        "status": 503,
+        "elapsed": 5068,
+        "requests": 11
+      },
+      "concurrentFailures": 16,
+      "up": {
+        "status": 200,
+        "elapsed": 2044,
+        "requests": 5
+      }
+    }
+  ],
+  "restoreLocal": {
+    "verified": true,
+    "isolated": 0,
+    "copy": false,
+    "elapsedMs": 6100,
+    "clients": "474",
+    "visits": "4255",
+    "originals": 1603,
+    "thumbnails": 1064
+  },
+  "copyLocal": {
+    "unchanged": true,
+    "missingRejected": true,
+    "verified": true,
+    "elapsedMs": 6240,
+    "clients": "474",
+    "visits": "4255",
+    "files": 2667,
+    "separateVolume": false,
+    "ageHours": 0
+  },
+  "demoLocal": {
+    "clients": 35,
+    "visits": 412,
+    "charges": 412,
+    "payments": 420,
+    "photosVerified": 1,
+    "restoreAndCheckMs": 666,
+    "totals": true,
+    "isolation": true
+  },
+  "localRows": {
+    "cloud": false,
+    "ok": true,
+    "tables_checked": 94,
+    "rows_checked": 16782,
+    "differences": 0,
+    "references_checked": 140,
+    "dangling": 0,
+    "required_tables": 8,
+    "unvalidated": 0
+  },
+  "remoteRows": {
+    "cloud": true,
+    "ok": true,
+    "tables_checked": 94,
+    "rows_checked": 5761,
+    "differences": 0,
+    "references_checked": 140,
+    "dangling": 0,
+    "required_tables": 8,
+    "unvalidated": 0
+  },
+  "readiness": {
+    "site": {
+      "ok": true,
+      "pages": 9,
+      "retries": 0,
+      "failed": []
+    },
+    "schedule": {
+      "ok": false,
+      "stuck": false,
+      "gapMinutes": null,
+      "lastTwo": [
+        {
+          "ageMinutes": 78,
+          "conclusion": "success"
+        }
+      ]
+    },
+    "cloudDatabase": {
+      "ok": false,
+      "ageHours": null,
+      "listed": 0,
+      "physical": false,
+      "pitr": false
+    },
+    "photoMetadata": {
+      "ok": false,
+      "privateBucket": true,
+      "expected": 1163,
+      "stored": 1167,
+      "extra": 4,
+      "unlinked": 4,
+      "unlinkedOver24h": 4,
+      "extraOver24h": 4,
+      "missing": 0,
+      "sizeUnknown": 0,
+      "sizeMismatch": 0,
+      "duplicateKeys": 0
+    },
+    "local": {
+      "ok": true,
+      "archives": 5,
+      "ageHours": 0,
+      "verified": 4,
+      "damaged": 0
+    },
+    "independentCloudRestore": "notVerified",
+    "blockers": [
+      "schedule",
+      "cloudDatabase",
+      "photoMetadata",
+      "independentCloudRestore"
+    ]
+  }
+}

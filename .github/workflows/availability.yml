@@ -12,6 +12,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 concurrency:
   group: availability
@@ -27,13 +28,16 @@ jobs:
         with:
           ref: main
           persist-credentials: false
-          sparse-checkout: web/scripts/monitor-live.mjs
+          sparse-checkout: |
+            web/scripts/monitor-live.mjs
+            web/scripts/check-schedule.mjs
+            web/scripts/reliability-checks.mjs
           sparse-checkout-cone-mode: false
       - name: Check guest pages without login
         env:
-          DEEP: "${{ inputs.dependencies || vars.GLOW_HEALTH_ENABLED == 'true' }}"
+          DEEP: "${{ github.event_name == 'schedule' || github.event_name == 'deployment_status' || inputs.dependencies || vars.GLOW_HEALTH_ENABLED == 'true' }}"
         run: |
-          args=()
+          args=(--assets)
           if [[ "$DEEP" == "true" ]]; then args+=(--deep); fi
           result=0
           node web/scripts/monitor-live.mjs "${args[@]}" > "$RUNNER_TEMP/probe.json" || result=$?
@@ -52,3 +56,8 @@ jobs:
           if (!report.ok || (process.env.DEEP==="true" && !report.result.some(r=>r.path==="/api/health"))) process.exitCode=1;
           NODE
           exit "$result"
+      - name: Report missing scheduled checks separately
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node web/scripts/check-schedule.mjs

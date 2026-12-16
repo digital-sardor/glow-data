@@ -1,4 +1,12 @@
 {
   "framework": "nextjs",
-  "regions": ["fra1"]
+  "regions": [
+    "fra1"
+  ],
+  "crons": [
+    {
+      "path": "/api/ops/backup",
+      "schedule": "15 20 * * *"
+    }
+  ]
 }

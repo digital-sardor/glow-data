@@ -1,16 +1,17 @@
 // Зашифрованная копия только локального стенда. Не принимает адресов базы и хранилища.
 import { randomBytes,randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { readFile,mkdir,rename,readdir,appendFile,rm,statfs } from "node:fs/promises";
+import { readFile,mkdir,rename,readdir,appendFile,rm,statfs,lstat,realpath,stat } from "node:fs/promises";
 import { parseEnv } from "node:util";
 import { fileURLToPath } from "node:url";
-import { join } from "node:path";
+import { join,basename,sep } from "node:path";
 import assert from "node:assert/strict";
 import {mirrorArchive} from "./archive-mirror.mjs";
 import {hash,objectName,each,readPart,writePart,inspectArchive} from "./archive-parts.mjs";
 import { maintenance } from "./admin-local.mjs";
 import { localStorage } from "./local-s3.mjs";
-import { GetObjectCommand,PutObjectCommand,DeleteObjectCommand } from "@aws-sdk/client-s3";
+import {restoreObjects} from "./restore-objects.mjs";
+import { GetObjectCommand } from "@aws-sdk/client-s3";
 
 const root=fileURLToPath(new URL("../../",import.meta.url));
 const base=join(root,"infra/.data/backups");
@@ -18,7 +19,7 @@ const envFile=join(root,"infra/.env.local");
 const requested=process.argv[2];
 const action=requested==="due"?"create":requested;
 const isolate = process.argv.includes("--isolate-dangling");
-assert.ok(["create","verify","status","audit","mirror"].includes(action));
+assert.ok(["create","verify","status","audit","mirror","verify-copy"].includes(action));
 assert.equal(process.env.DEMO_TARGET??"local","local");
 assert.equal(process.env.PHOTO_ENDPOINT,"http://127.0.0.1:54332");
 const {storage,bucket}=localStorage();
@@ -93,9 +94,10 @@ async function create(id){
   }catch(e){await rm(tmp,{recursive:true,force:true});throw e}
   finally{await source.end()}
 }
-async function verify(id){
+async function verify(id,copy){
+  const start=Date.now();
   phase="authenticate";
-  const folder=join(base,id);
+  const folder=copy??join(base,id);
   const meta=JSON.parse((await unseal(folder,id,"manifest")).toString());
   assert.equal(meta.format,1);
   const dump=await unseal(folder,id,"database");
@@ -141,23 +143,33 @@ async function verify(id){
       });
     }finally{await restored.end()}
     phase="restore objects";
-    await each(meta.objects,async(item,i)=>{
-      const bytes=await unseal(folder,id,objectName(i));
-      assert.equal(hash(bytes),item.sha);
-      const Key="drill/"+name+"/"+item.key;
-      try{
-        await storage.send(new PutObjectCommand({Bucket:bucket,Key,Body:bytes}));
-        assert.equal(hash(await read(Key)),item.sha);
-      }finally{await storage.send(new DeleteObjectCommand({Bucket:bucket,Key}))}
-    });
-    await seal(folder,id,(isolated?"rehearsed-":"verified-")+randomUUID(),Buffer.from(JSON.stringify({at:new Date().toISOString(),isolated})));
-    console.log(JSON.stringify({id,verified:!isolated,isolated,clients:meta.counts.clients,visits:meta.counts.visits,
+    await restoreObjects(storage,name,meta.objects,i=>unseal(folder,id,objectName(i)));
+    if(!copy)await seal(folder,id,(isolated?"rehearsed-":"verified-")+randomUUID(),Buffer.from(JSON.stringify({at:new Date().toISOString(),isolated})));
+    console.log(JSON.stringify({id,verified:!isolated,isolated,copy:!!copy,elapsedMs:Date.now()-start,clients:meta.counts.clients,visits:meta.counts.visits,
        originals:meta.objects.filter(o=>o.kind==="original").length,thumbnails:meta.objects.filter(o=>o.kind==="thumb").length}));
   }finally{
     try{if(created)await db.unsafe("drop database "+name)}finally{await db.end()}
   }
 }
 async function run(){
+  if(action==="verify-copy"){
+    phase="check read-only archive";
+    const path=process.argv[3];
+    assert.ok(path && !isolate && process.argv.length===4);
+    assert.ok((await lstat(path)).isDirectory());
+    const folder=await realpath(path);
+    const id=basename(folder);
+    assert.ok(pattern.test(id));
+    assert.ok(!folder.startsWith(base+sep));
+    await loadKey(true);
+    // A detached copy is read-only. Never fall back to a file from the original.
+    const status=await inspectArchive(key,folder,id);
+    assert.ok(status.verified);
+    const separateVolume=(await stat(folder)).dev!==(await stat(root)).dev;
+    await verify(id,folder);
+    console.log(JSON.stringify({separateVolume,ageHours:status.ageHours}));
+    return;
+  }
   await mkdir(base,{recursive:true,mode:0o700});
   if(action==="create"){
     await mkdir(join(base,".creating"),{mode:0o700});
@@ -224,7 +236,7 @@ async function run(){
   }else await verify(id);
 }
 try{ await run() }catch(e){
-  if(e.stderr) {
+  if(e.stderr && action!=="verify-copy") {
     const reason=e.stderr.toString().split("\n").find(line=>line.includes("ERROR:"));
     if(reason)console.error(reason.split("ERROR:").pop().replace(/'[^']*'/g,"…").slice(0,110));
   }

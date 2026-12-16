@@ -1,0 +1,110 @@
+import {timingSafeEqual,randomUUID} from "node:crypto";
+import {get,list,put,del} from "@vercel/blob";
+import {GetObjectCommand,S3Client} from "@aws-sdk/client-s3";
+import postgres from "postgres";
+import {decode,encode,digest,inventory,maxBytes,type Section,type Snapshot} from "../../../../lib/recovery-format";
+
+export const dynamic="force-dynamic";
+export const maxDuration=300;
+const prefix="glow/v1/";
+const day=86400000;
+const reply=(body:object,status=200)=>Response.json(body,{status,headers:{"Cache-Control":"private, no-store","X-Robots-Tag":"noindex"}});
+const auth=(value:string|null)=>{
+  const secret=process.env.CRON_SECRET;
+  if(!secret || secret.length<32 || !value)return false;
+  const want=Buffer.from("Bearer "+secret),got=Buffer.from(value);
+  return want.length===got.length && timingSafeEqual(want,got);
+};
+
+async function collect(sections:Section[]){
+  const entries=inventory(sections);
+  const env=process.env;
+  if(env.PHOTO_BUCKET!=="demo-photos" || !env.PHOTO_ENDPOINT?.startsWith("https://") || !env.PHOTO_ACCESS_KEY || !env.PHOTO_SECRET_KEY)throw Error();
+  const s3=new S3Client({endpoint:env.PHOTO_ENDPOINT,region:env.PHOTO_REGION,forcePathStyle:true,maxAttempts:3,
+    credentials:{accessKeyId:env.PHOTO_ACCESS_KEY,secretAccessKey:env.PHOTO_SECRET_KEY}});
+  const files:Snapshot["files"]=[];
+  let next=0,failed=false;
+  try{
+    await Promise.all(Array.from({length:10},async()=>{
+      while(!failed && next<entries.length){
+        const i=next++,entry=entries[i];
+        try{
+          const r=await s3.send(new GetObjectCommand({Bucket:env.PHOTO_BUCKET,Key:entry.name}),{abortSignal:AbortSignal.timeout(20000)});
+          if(r.ContentLength!==Number(entry.size) || !r.Body)throw Error();
+          const bytes=Buffer.from(await r.Body.transformToByteArray());
+          if(bytes.length!==Number(entry.size))throw Error();
+          files[i]={sha256:digest(bytes),data:bytes.toString("base64")};
+        }catch{failed=true}
+      }
+    }));
+    if(failed)throw Error();
+    return files;
+  }finally{s3.destroy()}
+}
+
+export async function GET(request:Request){
+  if(!auth(request.headers.get("authorization")))return reply({ok:false},401);
+  let stage="config";
+  const env=process.env;
+  if(!env.GD_SNAPSHOT_URL || !env.BLOB_READ_WRITE_TOKEN || !env.GD_RECOVERY_KEY?.match(/^[a-f0-9]{64}$/))return reply({ok:false,stage},503);
+  const key=Buffer.from(env.GD_RECOVERY_KEY,"hex");
+  const db=postgres(env.GD_SNAPSHOT_URL,{ssl:"require",prepare:false,max:1,connect_timeout:12,onnotice(){}});
+  try{
+    stage="list";
+    const {blobs,hasMore}=await list({prefix,limit:100});
+    if(hasMore)throw Error();
+    const history=blobs.filter(b=>/^glow\/v1\/\d{13}-[a-f0-9-]{36}\.enc$/.test(b.pathname))
+      .sort((a,b)=>b.uploadedAt.getTime()-a.uploadedAt.getTime());
+    const mode=new URL(request.url).searchParams.get("mode");
+    const prev=history[0];
+    if(mode==="status"){
+      const age=prev?Math.floor((Date.now()-prev.uploadedAt.getTime())/3600000):null;
+      const proof=prev && (await list({prefix:prev.pathname+".verified",limit:1})).blobs[0];
+      const rehearsed=!!proof && proof.pathname===prev.pathname+".verified";
+      return reply({ok:rehearsed && age!==null && age>=0 && age<36,ageHours:age,count:history.length,rehearsed});
+    }
+    const reuse=mode==="verify" || (prev && Date.now()-prev.uploadedAt.getTime()<12*3600000);
+    let path=prev?.pathname,expected:string|undefined;
+    if(!reuse){
+      stage="snapshot";
+      const sections=await db<Section[]>`select section,payload from gd_ops.snapshot_v1()`;
+      stage="files";
+      const files=await collect(sections);
+      stage="encrypt";
+      path=prefix+Date.now()+"-"+randomUUID()+".enc";
+      const body=encode({version:1,date:new Date().toISOString(),sections,files},key,path);
+      if(body.length>maxBytes || blobs.reduce((a,b)=>a+b.size,body.length)>850000000)throw Error();
+      expected=digest(body);
+      stage="store";
+      await put(path,body,{access:"private",contentType:"application/octet-stream",addRandomSuffix:false,multipart:true});
+    }
+    stage="readback";
+    if(!path)throw Error();
+    const copy=await get(path,{access:"private",useCache:false});
+    if(copy?.statusCode!==200)throw Error();
+    const data=Buffer.from(await new Response(copy.stream).arrayBuffer());
+    if(expected && expected!==digest(data))throw Error();
+    stage="decrypt";
+    const saved=decode(data,key,path);
+    stage="rehearsal";
+    const payload=JSON.stringify(Object.fromEntries(saved.sections.map(s=>[s.section,s.payload])));
+    const [result]=await db`select gd_ops.rehearse_v1(${payload}::jsonb) as report`;
+    const report=result?.report;
+    if(!report || report.tables<8 || report.differences!==0 || report.dangling!==0 || report.links<1)throw Error();
+    stage="proof";
+    if(!blobs.some(b=>b.pathname===path+".verified")){
+      await put(path+".verified",JSON.stringify({time:new Date().toISOString(),digest:digest(data)}),
+        {access:"private",contentType:"application/json",addRandomSuffix:false});
+    }
+    // Only this job's snapshots older than 14 days, and only after a successful new rehearsal.
+    if(!reuse){
+      stage="retention";
+      const old=history.slice(2).filter(b=>Date.now()-b.uploadedAt.getTime()>14*day);
+      const expired=new Set(old.flatMap(b=>[b.pathname,b.pathname+".verified"]));
+      if(old.length)await del(blobs.filter(b=>expired.has(b.pathname)).map(b=>b.url));
+    }
+    return reply({ok:true,created:!reuse,date:saved.date,bytes:data.length,files:saved.files.length,
+      tables:report.tables,rows:report.rows,links:report.links,differences:report.differences,dangling:report.dangling});
+  }catch{return reply({ok:false,stage},503)}
+  finally{await db.end({timeout:2}).catch(()=>{})}
+}

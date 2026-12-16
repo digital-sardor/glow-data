@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {mirrorArchive} from "../scripts/archive-mirror.mjs";
-import {mkdir,rename,readdir} from "node:fs/promises";
+import {mkdir,rename,readdir,symlink,unlink} from "node:fs/promises";
 import {randomBytes,randomUUID} from "node:crypto";
 import {mkdtemp,rm,writeFile,readFile} from "node:fs/promises";
 import {tmpdir} from "node:os";
@@ -30,6 +30,12 @@ try {
     await assert.rejects(check());
     await writeFile(path,original);
   }
+  const file=join(dir,objectName(0));
+  await rename(file,file+".real");
+  await symlink(file+".real",file);
+  await assert.rejects(check());
+  await unlink(file);
+  await rename(file+".real",file);
   const root=await mkdtemp(join(tmpdir(),"glow-rehearsal-"));
   try{
     const base=join(root,"source"),destination=join(root,"storage");
