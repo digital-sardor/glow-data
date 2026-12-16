@@ -2,6 +2,7 @@ import {timingSafeEqual,randomUUID} from "node:crypto";
 import {get,list,put,del} from "@vercel/blob";
 import {GetObjectCommand,S3Client} from "@aws-sdk/client-s3";
 import postgres from "postgres";
+import {replicate,drill} from "../../../../lib/cloud-mirror";
 import {decode,encode,digest,inventory,maxBytes,type Section,type Snapshot} from "../../../../lib/recovery-format";
 
 export const dynamic="force-dynamic";
@@ -46,8 +47,17 @@ export async function GET(request:Request){
   if(!auth(request.headers.get("authorization")))return reply({ok:false},401);
   let stage="config";
   const env=process.env;
-  if(!env.GD_SNAPSHOT_URL || !env.BLOB_READ_WRITE_TOKEN || !env.GD_RECOVERY_KEY?.match(/^[a-f0-9]{64}$/))return reply({ok:false,stage},503);
+  if(!env.GD_RECOVERY_KEY?.match(/^[a-f0-9]{64}$/))return reply({ok:false,stage},503);
   const key=Buffer.from(env.GD_RECOVERY_KEY,"hex");
+  const mode=new URL(request.url).searchParams.get("mode");
+  const night=mode===null && request.headers.get("user-agent")?.startsWith("vercel-cron/")===true;
+  if(mode==="drill" || mode==="mirror"){
+    try{
+      const result=await drill(key,mode==="drill");
+      return reply(result,result.ok?200:503);
+    }catch{return reply({ok:false,stage:"mirror-connect"},503)}
+  }
+  if(!env.GD_SNAPSHOT_URL || !env.BLOB_READ_WRITE_TOKEN)return reply({ok:false,stage},503);
   const db=postgres(env.GD_SNAPSHOT_URL,{ssl:"require",prepare:false,max:1,connect_timeout:12,onnotice(){}});
   try{
     stage="list";
@@ -55,7 +65,6 @@ export async function GET(request:Request){
     if(hasMore)throw Error();
     const history=blobs.filter(b=>/^glow\/v1\/\d{13}-[a-f0-9-]{36}\.enc$/.test(b.pathname))
       .sort((a,b)=>b.uploadedAt.getTime()-a.uploadedAt.getTime());
-    const mode=new URL(request.url).searchParams.get("mode");
     const prev=history[0];
     if(mode==="status"){
       const age=prev?Math.floor((Date.now()-prev.uploadedAt.getTime())/3600000):null;
@@ -91,6 +100,8 @@ export async function GET(request:Request){
     const [result]=await db`select gd_ops.rehearse_v1(${payload}::text::jsonb) as report`;
     const report=result?.report;
     if(!report || report.tables<8 || report.differences!==0 || report.dangling!==0 || report.links<1)throw Error();
+    stage="mirror";
+    await replicate(path,data,night && !reuse);
     stage="proof";
     if(!blobs.some(b=>b.pathname===path+".verified")){
       await put(path+".verified",JSON.stringify({time:new Date().toISOString(),digest:digest(data)}),

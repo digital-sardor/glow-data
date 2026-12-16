@@ -31,7 +31,7 @@ for(const size of [180,192,512]){
 assets.set("/glow-worker.js",[await readFile(new URL("../public/glow-worker.js",import.meta.url)),"application/javascript"]);
 assets.set("/manifest.webmanifest",[JSON.stringify({start_url:"/cabinet",display:"standalone",icons:[{src:"/gd-192.png"},{src:"/gd-512.png"}]}),"application/manifest+json"]);
 const html='Рабочий кабинет косметолога href="/cabinet" href="/register" Вход в Glow Data name="email" type="password" Вход владельца id="owner-email" id="owner-code"';
-for(const broken of [null,"/api/health/backup",...assets.keys()]){
+for(const broken of [null,"/api/health/backup","/api/health/recovery",...assets.keys()]){
   const result=await probe(url=>{
     const path=new URL(url).pathname;
     if(path.startsWith("/api/health"))return Response.json({ok:path!==broken},{headers:{"Cache-Control":"no-store"}});
@@ -39,7 +39,7 @@ for(const broken of [null,"/api/health/backup",...assets.keys()]){
     return new Response(path===broken?"{}":data,{headers:{"Content-Type":type}});
   },async()=>{},true,true);
   assert.equal(result.ok,broken===null);
-  assert.equal(result.result.length,10);
+  assert.equal(result.result.length,11);
   for(const r of result.result)assert.equal(r.checks.length,r.path===broken?3:1);
 }
 console.log("PASS scheduled history, backup age, fallback, manifest, worker and icons");

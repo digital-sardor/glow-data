@@ -38,6 +38,7 @@
     "monitor:live": "node scripts/monitor-live.mjs",
     "cloud:backup": "node --env-file=.env.local scripts/cloud-backup.mjs run",
     "cloud:verify": "node --env-file=.env.local scripts/cloud-backup.mjs verify",
+    "cloud:mirror": "node --env-file=.env.local scripts/cloud-backup.mjs mirror",
     "cloud:watch": "node scripts/cloud-watch.mjs",
     "ops:readiness": "node --env-file=.env.local scripts/readiness.mjs",
     "cloud:integrity": "node scripts/cloud-integrity.mjs",

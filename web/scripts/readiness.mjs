@@ -16,7 +16,7 @@ async function json(cmd,args){
 async function checked(fn){
   try{return await fn()}catch{return {ok:false,status:"unavailable"}}
 }
-const [site,schedule,cloud,files,local,offsite,watch]=await Promise.all([
+const [site,schedule,cloud,files,local,offsite,watch,mirror]=await Promise.all([
   checked(async()=>{const result=await probe(fetch,undefined,true,true);return {ok:result.ok,pages:result.result.length,retries:result.result.filter(r=>r.checks.length>1).length,failed:result.result.filter(r=>r.checks.at(-1).issue).map(r=>r.path)}}),
   checked(async()=>{
     const data=await json("gh",["api","repos/digital-sardor/glow-data/actions/workflows/availability.yml/runs?event=schedule&per_page=8"]);
@@ -33,11 +33,14 @@ const [site,schedule,cloud,files,local,offsite,watch]=await Promise.all([
   }),
   checked(()=>backupCheck()),
   checked(()=>json(process.execPath,["scripts/cloud-watch.mjs"])),
+  checked(()=>backupCheck("mirror")),
 ]);
 // A local drill does not establish that the remote system can be recovered.
-const report={site,schedule,cloudDatabase:cloud,photoMetadata:files,local,offsite,watch};
+const report={site,schedule,cloudDatabase:cloud,photoMetadata:files,local,offsite,watch,mirror};
 const blockers=Object.keys(report).filter(k=>!report[k].ok);
 const automatedChecksPassed=blockers.length===0;
+if(!mirror.restored)blockers.push("restoreDrill");
+if(!Number.isInteger(mirror.nightAge)||mirror.nightAge>=2160)blockers.push("nightlyBackup");
 blockers.push("fullProjectFailover");
 console.log(JSON.stringify({...report,fullProjectFailover:"notVerified",blockers}));
 process.exitCode=automatedChecksPassed?2:1;
