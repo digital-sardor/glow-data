@@ -39,9 +39,13 @@ const privateRoute = (href: string) => href.startsWith("/cabinet") || href.start
 export function ActionLink({ href, children, variant, size, icon, block, className, ...props }: AnchorHTMLAttributes<HTMLAnchorElement> & {
   href: string; children: ReactNode; variant?: Variant; size?: Size; icon?: IconName; block?: boolean;
 }) {
-  return <Link className={buttonClass(variant, size, block, className)} prefetch={privateRoute(href) ? false : undefined} href={href} {...props}>
-    {icon && <Icon name={icon} />}{children}
-  </Link>;
+  const content = <>{icon && <Icon name={icon} />}{children}</>;
+  const classes = buttonClass(variant, size, block, className);
+  // Object URLs represent local files. A router prefetch turns their UUID into a spurious page request.
+  if (props.download != null || href.startsWith("blob:")) {
+    return <a className={classes} href={href} {...props}>{content}</a>;
+  }
+  return <Link className={classes} prefetch={privateRoute(href) ? false : undefined} href={href} {...props}>{content}</Link>;
 }
 
 export function Field({ label, children, hint }: { label: string; children: ReactElement<{ id?: string; "aria-describedby"?: string }>; hint?: ReactNode }) {

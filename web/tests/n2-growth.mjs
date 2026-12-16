@@ -151,6 +151,11 @@ async function verifyShare(page, owner) {
       values (${client.id}, ${service.id}, glow.business_date() + 1, '10:00', 60)`;
   });
   let accessible = false;
+  const unexpected=[];
+  page.on("request",req=>{
+    const url=new URL(req.url());
+    if(url.searchParams.has("_rsc") && /^\/[0-9a-f-]{36}$/i.test(url.pathname))unexpected.push("blob-prefetch");
+  });
   for (const path of paths) {
     const response = await page.goto(path);
     if (requireOpen) assert.equal(response?.status(), 200);
@@ -164,6 +169,9 @@ async function verifyShare(page, owner) {
         await page.goto(path);
         const downloadLink = page.getByRole("link", { name: /Скачать PNG/ }).first();
         await downloadLink.waitFor();
+        assert.ok((await downloadLink.getAttribute("href")).startsWith("blob:"));
+        assert.ok(await downloadLink.getAttribute("download"));
+        assert.deepEqual(unexpected,[],"PNG download triggered a page prefetch");
         const words = await page.evaluate(() => window.growthCanvasText);
         assert.ok(words.length);
         assert.ok(!words.some(word => /Дилноза|901112345|Услуга без цены/.test(word)));
