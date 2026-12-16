@@ -1,0 +1,153 @@
+{
+  "date": "2026-12-16",
+  "release": "d753e53",
+  "restore": {
+    "tables": 94,
+    "rows": 5761,
+    "links": 140,
+    "differences": 0,
+    "clients": 70,
+    "visits": 824,
+    "payments": 840,
+    "files": 1167,
+    "sessions": 0,
+    "missingOriginals": 0,
+    "missingThumbnails": 0,
+    "disabledUserTriggers": 0,
+    "importPoliciesRemaining": 0,
+    "importAllowed": false,
+    "anonymousRead": false
+  },
+  "isolation": {
+    "cabinets": 2,
+    "matches": 2,
+    "foreignPhotos": 0,
+    "clientsSeen": 70
+  },
+  "checks": {
+    "github": 49726596962,
+    "availability": 49726706142,
+    "webkit": "4m33s",
+    "chrome": "9m55s",
+    "privateAssignment": "confirmed",
+    "privateDrill": "closed"
+  },
+  "cron": {
+    "enabled": true,
+    "definitions": [
+      {
+        "path": "/api/ops/backup",
+        "schedule": "15 20 * * *"
+      }
+    ]
+  },
+  "verification": {
+    "ok": true,
+    "created": false,
+    "bytes": 26115425,
+    "tables": 94,
+    "rows": 5761,
+    "files": 1167,
+    "links": 140,
+    "differences": 0,
+    "dangling": 0
+  },
+  "browser": [
+    "activated 402 1",
+    "webkit 402 clients 402",
+    "PASS webkit 402 guest, owner login page, demo login, 5 sections",
+    "activated 440 1",
+    "webkit 440 clients 440",
+    "PASS webkit 440 guest, owner login page, demo login, 5 sections",
+    "activated 1093 1",
+    "chromium 1093 clients 1093",
+    "PASS chromium 1093 guest, owner login page, demo login, 5 sections",
+    "activated 1728 1",
+    "chromium 1728 clients 1728",
+    "PASS chromium 1728 guest, owner login page, demo login, 5 sections"
+  ],
+  "readiness": {
+    "site": {
+      "ok": true,
+      "pages": 11,
+      "retries": 0,
+      "failed": []
+    },
+    "schedule": {
+      "ok": false,
+      "stuck": false,
+      "gapMinutes": null,
+      "lastTwo": [
+        {
+          "ageMinutes": 161,
+          "conclusion": "success"
+        }
+      ]
+    },
+    "cloudDatabase": {
+      "ok": false,
+      "ageHours": null,
+      "listed": 0,
+      "physical": false,
+      "pitr": false
+    },
+    "photoMetadata": {
+      "ok": true,
+      "privateBucket": true,
+      "expected": 1163,
+      "stored": 1167,
+      "extra": 4,
+      "testFixtures": 4,
+      "unlinked": 4,
+      "unlinkedOver24h": 4,
+      "extraOver24h": 4,
+      "missing": 0,
+      "sizeUnknown": 0,
+      "sizeMismatch": 0,
+      "duplicateKeys": 0
+    },
+    "local": {
+      "ok": true,
+      "archives": 5,
+      "ageHours": 1,
+      "verified": 4,
+      "damaged": 0
+    },
+    "offsite": {
+      "ok": true,
+      "ageHours": 1,
+      "count": 1,
+      "rehearsed": true
+    },
+    "watch": {
+      "ok": true,
+      "active": true,
+      "runs": 2,
+      "mirrorPassed": 2,
+      "backupPassed": 2,
+      "passed": 2,
+      "ageSeconds": 85,
+      "gapSeconds": 299,
+      "errors24h": 0
+    },
+    "mirror": {
+      "ok": true,
+      "copies": 1,
+      "age": 15,
+      "files": 1167,
+      "unlinked": 4,
+      "uniqueUnlinked": 2,
+      "duplicatesOfLinked": 0,
+      "fixtureFiles": 4,
+      "restored": true,
+      "nightAge": null
+    },
+    "fullProjectFailover": "notVerified",
+    "blockers": [
+      "schedule",
+      "cloudDatabase",
+      "nightlyBackup",
+      "fullProjectFailover"
+    ]
+  }
+}
