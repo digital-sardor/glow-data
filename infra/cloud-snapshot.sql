@@ -36,6 +36,9 @@ declare
   document jsonb;
 begin
   if session_user <> 'gd_snapshot' then raise exception 'maintenance role required'; end if;
+  -- The initial sender could pass a JSON string. Decode only one extra layer.
+  if jsonb_typeof(snapshot)='string' then snapshot:=(snapshot#>>'{}')::jsonb; end if;
+  if jsonb_typeof(snapshot) is distinct from 'object' then raise exception 'invalid document'; end if;
   for t in select c.oid, c.relname, ns.nspname from pg_class c
     join pg_namespace ns on ns.oid=c.relnamespace
     where ns.nspname in ('glow','admin') and c.relkind in ('r','p') and not c.relispartition

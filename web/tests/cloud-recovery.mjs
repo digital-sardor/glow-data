@@ -1,3 +1,4 @@
+import {readFileSync} from "node:fs";
 import assert from "node:assert/strict";
 import {randomBytes,randomUUID} from "node:crypto";
 import {encode,decode,digest,inventory} from "../lib/recovery-format.ts";
@@ -22,3 +23,6 @@ assert.throws(()=>decode(encode(snapshot,key,path),key,path));
 sections[8].payload="[]";
 assert.throws(()=>inventory(sections));
 console.log("PASS encrypted snapshot, exact large integers, key/path binding, corrupted file, missing source");
+
+// postgres.js serializes a string parameter for jsonb twice unless it is explicitly text.
+assert.match(readFileSync(new URL("../app/api/ops/backup/route.ts",import.meta.url),"utf8"),/rehearse_v1\(\$\{payload\}::text::jsonb\)/);

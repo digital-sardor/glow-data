@@ -4,6 +4,9 @@ import { withTestCabinet } from "./helpers/n2-cabinet.mjs";
 import { base, query } from "./local.mjs";
 
 assert.notEqual(process.env.DEMO_TARGET,"cloud");
+const denied=await fetch(new URL("/api/ops/backup",base),{headers:{Authorization:"Bearer invalid"}});
+assert.equal(denied.status,401);
+assert.deepEqual(await denied.json(),{ok:false});
 const now=await fetch(new URL("/api/health",base));
 assert.equal(now.status,200);
 assert.deepEqual(await now.json(),{ok:true});

@@ -88,7 +88,7 @@ export async function GET(request:Request){
     const saved=decode(data,key,path);
     stage="rehearsal";
     const payload=JSON.stringify(Object.fromEntries(saved.sections.map(s=>[s.section,s.payload])));
-    const [result]=await db`select gd_ops.rehearse_v1(${payload}::jsonb) as report`;
+    const [result]=await db`select gd_ops.rehearse_v1(${payload}::text::jsonb) as report`;
     const report=result?.report;
     if(!report || report.tables<8 || report.differences!==0 || report.dangling!==0 || report.links<1)throw Error();
     stage="proof";

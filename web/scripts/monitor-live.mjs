@@ -34,9 +34,9 @@ export async function probe(fetcher=fetch, pause=delay, deep=false, assets=false
   // Повторяем только сбойный адрес. Остальные проверки не ждут его таймаута.
   const pages=[...targets];
   if(deep) pages.push(["/api/health"]);
-  if(assets) pages.push(...files.map(path=>[path]));
+  if(assets) pages.push(["/api/health/backup"],...files.map(path=>[path]));
   const result=await Promise.all(pages.map(async ([path,title,markers])=>{
-    const health=path==="/api/health";
+    const health=path==="/api/health" || path==="/api/health/backup";
     const checks=[];
     for(let n=0;n<3;n++) {
       if(n) await pause(n*3000);
