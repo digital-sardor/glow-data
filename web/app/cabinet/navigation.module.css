@@ -104,3 +104,25 @@ a > .sidebarCount:global(.count) { display: none; }
   .preview dd { text-align:right; font-weight:570; font-variant-numeric:tabular-nums; }
   .preview dd[data-result="loss"] { color:var(--bad); }
 }
+
+.brief b { display:inline-flex; align-items:center; gap:4px; }
+.brief b svg { width:16px; height:16px; }
+@container page (max-width: 659px) {
+  .brief a { padding:10px 12px; gap:4px; grid-template-columns:minmax(0,1fr); }
+  .brief b { font-size:1.125rem; line-height:1.3; }
+}
+@container page (max-width: 359px) {
+  .brief a { padding-inline:8px; }
+}
+
+.otherDay a { display:none; }
+@media (max-width:699px) {
+  /* The desktop week-navigation row is hidden beside the schedule on phones. */
+  .otherDay { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; }
+  .otherDay a {
+    display:inline-flex; align-items:center; justify-content:center; min-height:44px;
+    font-size:var(--t-sm); font-weight:var(--fw-control); color:var(--accent-ink);
+    padding-inline:10px; text-decoration:none; border-radius:var(--r-btn-sm);
+  }
+  .otherDay a:active { background:var(--accent-soft); }
+}

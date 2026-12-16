@@ -18,7 +18,7 @@ import { CompareBars, Donut, LineChart, Sparkline, StackedBars } from "../../../
 import { totalsFor, type Totals } from "../../../lib/balances";
 import { stockLosses } from "../../../features/profit/data";
 import { ClientFilter, PeriodPicker, RememberPeriod, RestorePeriod } from "./period-picker";
-import { clientChoices, choiceLabel } from "../../../lib/client-choice";
+import { clientChoices, choiceLabel, inlineChoiceLimit } from "../../../lib/client-choice";
 import { Suspense } from "react";
 import { Skeleton } from "../../../components/ui/skeleton";
 import { SeenFinances } from "./seen";
@@ -144,7 +144,7 @@ async function FinancesPage({ searchParams }: { searchParams: Promise<Record<str
       prev={state ? (() => { const s = shiftPeriod(state, -1, today); return s ? periodHref(s) : null; })() : null}
       next={state ? (() => { const s = shiftPeriod(state, 1, today); return s ? periodHref(s) : null; })() : null} />
     {state && <p className="period-caption" data-testid="compare-line">{compareCaption(state, cmp, today, true)}</p>}
-    {state && <ClientFilter state={state} clients={[...head.clients]} client={head.client} />}
+    {state && <ClientFilter state={state} clients={head.clients.length>inlineChoiceLimit ? null : [...head.clients]} selectedLabel={clientName} client={head.client} />}
     {state && <RememberPeriod prefKey={PREF.financesPeriod} saved={head.saved} query={periodHref({ ...state, client: null }).split("?")[1] ?? ""} />}
   </div>;
 
@@ -329,14 +329,14 @@ async function loadFinanceBody({ names, page, state, cmp, client, blank, today }
           const delta = !previous || noCompare ? null : perDay ? comparisonChange(value / nowLength, before / cmpLength) : comparisonChange(value, before);
           const sumDelta = perDay ? comparisonChange(value, before) : null;
           const good = delta === null || kpi.good === null || delta.percent === 0 ? undefined : (delta.percent > 0) === (kpi.good === "up");
-          return <div className={`kpi${index === 0 ? " kpi-key" : ""}`} key={kpi.id}>
+          return <div className={`kpi${index === 0 ? " kpi-key" : ""}`} key={kpi.id} data-metric={kpi.id} data-positive={value>0 || undefined}>
             <dt><span className="kpi-dot" style={{ background: kpi.color }} />{kpi.label}</dt>
             <dd>
               {/* Целиком, если помещается («33 700 000 сум»); в узкой плитке — коротко, и тогда точная сумма строкой ниже. */}
               <p className="kpi-value" data-result={value < 0 ? "loss" : undefined}><FitMoney value={value} unit={tileUnit} rounded /></p>
               <p className="kpi-exact" data-testid={kpi.id} data-fit="">{money(totals[kpi.key])}</p>
               <p className={kpi.id === "after-costs" ? `kpi-note ${styles.costNote}` : "kpi-note"}>{kpi.id === "after-costs" ?
-                <>Списания препаратов · <span data-testid="costs">{money(totals.costs)}</span>
+                <>Списания препаратов{" "}<span data-testid="costs">{money(totals.costs)}</span>
                   {data.losses !== 0 && <><br />Из них потери · <span data-testid="stock-losses">{money(data.losses)}</span></>}</> : kpi.note}</p>
               {previous && !noCompare && (value !== 0 || before !== 0) && <p className="kpi-delta" data-good={good === undefined ? undefined : String(good)} data-testid={`${kpi.id}-delta`}>
                 {delta === null ? (before === 0 ? "было 0" : `было ${compactMoney(before)}`) : <><Icon name={delta.percent > 0 ? "arrow-up-right" : delta.percent < 0 ? "arrow-down-right" : "arrow-right"} />
@@ -353,7 +353,17 @@ async function loadFinanceBody({ names, page, state, cmp, client, blank, today }
           </div>;
         })}
       </dl>
-      {/* Итоги строкой в той же единице; точная сумма — для чтения с экрана и на ноутбуке. */}
+      {previous && cmp && !noCompare && <Disclosure quiet summary="Сравнить суммы" icon="bars" id="period-amounts">
+        <div className={styles.compare} role="region" aria-label="Суммы за два периода">
+          <div className={styles.dates}><span>{nowText}</span><span>{cmpText}</span></div>
+          {kpis.map(item=><div className={styles.line} key={item.id}>
+            <strong>{item.label}</strong>
+            <span><span className="visually-hidden">{nowText} </span>{money(totals[item.key])}</span>
+            <span><span className="visually-hidden">{cmpText} </span>{money(previous[item.key])}</span>
+          </div>)}
+          {unequal && <p className="small muted">Периоды разной длины. Здесь суммы за весь период, в карточках выше — изменение потоков в среднем за день.</p>}
+        </div>
+      </Disclosure>}
 
     </section>
 

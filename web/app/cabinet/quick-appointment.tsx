@@ -1,7 +1,8 @@
 "use client";
 
+import { ChoiceLoader } from "../../components/clients/choice-loader";
 import { useDraftVault, useLeaveGuard } from "../../components/ui/draft-vault";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { Field, Icon, initials, Input, Row } from "../../components/ui";
 import { DateInput, Sheet } from "../../components/ui/pickers";
@@ -41,10 +42,10 @@ function bookingDate(day: string) {
    ведёт на #quick-appointment, и форма открывается листом снизу (на ноутбуке — окном по центру).
    Поле «Клиент» одно: при вводе видны совпадения среди клиентов (и по латинице), выбор не создаёт дубль (находка U № 1).
    Пересечение по времени и прошлая дата — предупреждения, не запрет (№ 5, № 6). */
-export function QuickAppointment({ save, clients, services, day, time, client, stamp, busy, today, now = "00:00", rules, suggestedMinutes, reliability = [] }: {
+export function QuickAppointment({ repeatService, save, clients, services, day, time, client, stamp, busy, today, now = "00:00", rules, suggestedMinutes, reliability = [] }: {
   save: (state: FormState, data: FormData) => Promise<FormState>;
-  clients: ClientChoice[]; services: BookingService[]; rules: ScheduleRules | null; suggestedMinutes?: number;
-  day: string; time: string; client?: string;
+  clients: ClientChoice[] | null; services: BookingService[]; rules: ScheduleRules | null; suggestedMinutes?: number;
+  day: string; time: string; client?: string; repeatService?:string;
   /** Меняется после новой записи (день и число записей): лист закрывается сам. */
   stamp: string;
   busy: Busy; today: string; now?: string; reliability?: Reliability[];
@@ -55,7 +56,8 @@ export function QuickAppointment({ save, clients, services, day, time, client, s
   const [generation, setGeneration] = useState(0);
   const search = useSearchParams().toString();
   const params=new URLSearchParams(search);
-  const storageKey=["booking",params.get("day"),params.get("client"),params.get("time"),params.get("minutes")].join("/");
+  const router=useRouter();
+  const storageKey=["booking",params.get("day"),params.get("client"),params.get("time"),params.get("minutes")].join("/") + (params.has("repeat") ? "/repeat/"+params.get("repeat") : "");
   const [ready,setReady]=useState<string|null>(null);
   useEffect(()=>{
     let current=true;
@@ -85,8 +87,13 @@ export function QuickAppointment({ save, clients, services, day, time, client, s
 
   const close = useCallback(() => {
     setOpen(false);
-    if (window.location.hash === HASH) history.replaceState(null, "", window.location.pathname + window.location.search);
-  }, []);
+    const url=new URL(window.location.href);
+    if(url.searchParams.has("repeat")){
+      url.searchParams.delete("client");
+      url.searchParams.delete("repeat");
+      router.replace(url.pathname+url.search,{scroll:false});
+    } else if (window.location.hash === HASH) history.replaceState(null, "", window.location.pathname + window.location.search);
+  }, [router]);
 
   async function submit(previous:FormState,fields:FormData){
     try {
@@ -101,13 +108,13 @@ export function QuickAppointment({ save, clients, services, day, time, client, s
     }
   }
   return <Sheet open={open && ready===storageKey} onClose={close} title="Записать клиента">
-    <QuickForm draft={draft} storageKey={storageKey} reset={() => { draft.current = null; void vault?.drop(storageKey); setGeneration(n => n + 1); }}
-      key={`${generation}-${open}-${day}-${time}-${suggestedMinutes ?? ""}-${client ?? ""}`} save={submit} clients={clients} services={services} day={day} time={time} client={client} busy={busy} today={today} now={now} rules={rules} suggestedMinutes={suggestedMinutes} reliability={reliability} />
+    <ChoiceLoader inline={clients} purpose="booking" waitForSelection={!!client || !!draft.current?.chosen}>{(choices,feedback)=><QuickForm directoryStatus={feedback} initialService={client ? repeatService : undefined} draft={draft} storageKey={storageKey} reset={() => { draft.current = null; void vault?.drop(storageKey); setGeneration(n => n + 1); }}
+      key={`${generation}-${open}-${day}-${time}-${suggestedMinutes ?? ""}-${client ?? ""}`} save={submit} clients={choices} services={services} day={day} time={time} client={client} busy={busy} today={today} now={now} rules={rules} suggestedMinutes={suggestedMinutes} reliability={reliability} />}</ChoiceLoader>
   </Sheet>;
 }
 
-function QuickForm({ draft, storageKey, reset, save, clients, services, day: initialDay, time: initialTime, client, busy, today, now, rules, suggestedMinutes, reliability }: {
-  draft: { current: BookingDraft | null }; storageKey:string; reset: () => void;
+function QuickForm({ directoryStatus, initialService="", draft, storageKey, reset, save, clients, services, day: initialDay, time: initialTime, client, busy, today, now, rules, suggestedMinutes, reliability }: {
+  directoryStatus:React.ReactNode; initialService?:string; draft: { current: BookingDraft | null }; storageKey:string; reset: () => void;
   save: (state: FormState, data: FormData) => Promise<FormState>; clients: ClientChoice[]; services: BookingService[]; rules: ScheduleRules | null; suggestedMinutes?: number;
   day: string; time: string; client?: string; busy: Busy; today: string; now: string; reliability: Reliability[];
 }) {
@@ -124,7 +131,7 @@ function QuickForm({ draft, storageKey, reset, save, clients, services, day: ini
   const nameInput = useRef<HTMLInputElement>(null);
   const changeButton = useRef<HTMLButtonElement>(null);
   const [listOpen, setListOpen] = useState(false);
-  const [service, setService] = useState(saved?.service ?? "");
+  const [service, setService] = useState(saved?.service ?? initialService);
   const [duration, setDuration] = useState(saved?.duration ?? suggestedMinutes?.toString() ?? "");
   const selectedService = matchBookingService(services, service);
   const serviceMinutes = selectedService?.minutes ?? 60;
@@ -135,7 +142,7 @@ function QuickForm({ draft, storageKey, reset, save, clients, services, day: ini
   const [time, setTime] = useState(saved?.time ?? initialTime);
   const [bookingKey] = useState(() => saved?.bookingKey ?? browserUuid());
   useEffect(() => {
-    const dirty = text || phone || service || chosen !== preset || day !== initialDay || time !== initialTime
+    const dirty = text || phone || service !== initialService || chosen !== preset || day !== initialDay || time !== initialTime
       || duration !== (suggestedMinutes?.toString() ?? "");
     draft.current = dirty ? { chosen: chosen?.id ?? null, text, phone, service, duration, day, time, bookingKey } : null;
     let current=true;
@@ -149,7 +156,7 @@ function QuickForm({ draft, storageKey, reset, save, clients, services, day: ini
         .catch(()=>{if(current)setPersistence("memory")});
     }
     return ()=>{current=false};
-  }, [draft, text, phone, service, chosen, preset, day, time, duration, bookingKey, initialDay, initialTime, suggestedMinutes,vault,storageKey]);
+  }, [draft, text, phone, service, initialService, chosen, preset, day, time, duration, bookingKey, initialDay, initialTime, suggestedMinutes,vault,storageKey]);
   const listId = useId();
 
   const { rows, checking, refresh } = useAvailability(day, initialDay, busy);
@@ -161,6 +168,7 @@ function QuickForm({ draft, storageKey, reset, save, clients, services, day: ini
   const options = useMemo(() => {
     const q = service.trim().toLowerCase();
     if (!q) return services.slice(0, 3);
+    if (selectedService?.name.toLowerCase()===q) return [];
     const key = searchKey(q);
     const result: BookingService[] = [];
     for (const item of services) {
@@ -168,7 +176,7 @@ function QuickForm({ draft, storageKey, reset, save, clients, services, day: ini
       if (result.length === 3) break;
     }
     return result;
-  }, [service, services]);
+  }, [service, services, selectedService]);
 
   const query = clientNameKey(text);
   const index = useMemo(() => clients.map(item => ({
@@ -221,7 +229,9 @@ function QuickForm({ draft, storageKey, reset, save, clients, services, day: ini
         <span role="status">Черновик восстановлен</span>
         <button type="button" className="btn btn-sm btn-quiet" onClick={reset}>Начать заново</button>
       </div>;
-  return <MutationForm before={resume && <div className="resume-foot">{resume}</div>} save={save} submit="Записать" variant="primary" icon="check" block sheetActions feedback="booking" disabled={checking} done={`Записана: ${chosen ? choiceLabel(chosen) : text.trim()}, ${bookingDate(day) ?? day} · ${time}`}>
+  return <MutationForm before={resume && <div className="resume-foot">{resume}</div>} save={save} submit="Записать" variant="primary" icon="check" block sheetActions feedback="booking" disabled={checking || !!directoryStatus} done={`Записана: ${chosen ? choiceLabel(chosen) : text.trim()}, ${bookingDate(day) ?? day} · ${time}`}>
+    {initialService && !saved && chosen===preset && service===initialService &&
+      <div className="repeat-preset"><Icon name="refresh" />Услуга из прошлого визита. Проверьте дату и время.</div>}
     {persistence==="memory" && <p className="field-hint field-warn" role="status">Черновик только в памяти. Не обновляйте страницу.</p>}
     <input type="hidden" name="bookingKey" value={bookingKey} />
     <div className="booking-group" data-draft-state={persistence}>
@@ -235,6 +245,7 @@ function QuickForm({ draft, storageKey, reset, save, clients, services, day: ini
           <span className="avatar avatar-sm" aria-hidden="true">{initials(chosen.name)}</span>
           <span className="combo-chosen-text"><b>{chosen.name}</b><small>{chosen.detail ?? "Выбран существующий клиент"}</small></span>
           <button type="button" className="btn btn-sm btn-quiet" ref={changeButton} onClick={() => {
+            if (initialService && service===initialService) setService("");
             setChosen(null); setActive(-1);
             requestAnimationFrame(() => nameInput.current?.focus());
           }}>Другой</button>
@@ -253,7 +264,7 @@ function QuickForm({ draft, storageKey, reset, save, clients, services, day: ini
               <Icon name="clients" /><span>{item.name}</span>{item.detail && <small>{item.detail}</small>}<Icon name="chevron-right" />
             </li>)}
           </ul>}
-          {exact.length > 0 ? <div className={styles.duplicate}>
+          {directoryStatus ?? (exact.length > 0 ? <div className={styles.duplicate}>
             {!confirmNew && (showList
               ? <p className="field-hint" role="status">{exact.length > 1 ? "Совпадают имена. Выберите нужную карточку." : "Такой клиент уже есть в списке."}</p>
               : <button type="button" className="btn btn-sm" onClick={() => nameInput.current?.focus()}>Показать совпадения</button>)}
@@ -262,9 +273,9 @@ function QuickForm({ draft, storageKey, reset, save, clients, services, day: ini
           </div> : <p className="field-hint">
             {matches.length ? "Выберите клиента из списка или введите имя нового."
               : query.length >= 2 ? "Новая карточка появится вместе с записью." : "Найдите клиента или создайте нового."}
-          </p>}
+          </p>)}
         </>}
-        {!chosen && (query.length > 0 || phone || confirmNew) && (!exact.length || confirmNew || phone) && <div className="field ui-field">
+        {!directoryStatus && !chosen && (query.length > 0 || phone || confirmNew) && (!exact.length || confirmNew || phone) && <div className="field ui-field">
           <label htmlFor={listId + "-phone"}>Телефон новой клиентки</label>
           <input id={listId + "-phone"} name="phone" type="tel" inputMode="tel" autoComplete="off" maxLength={32} value={phone}
             onChange={event => setPhone(event.target.value)} title="Введите от 5 до 15 цифр."

@@ -1,6 +1,8 @@
 "use client";
 
 import "./analytics.css";
+import {Icon} from "../ui";
+import type {MonthRow} from "../../lib/analytics";
 import { ColumnStack } from "../ui/column-stack";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { Legend, monotonePath } from "../ui/charts";
@@ -82,7 +84,8 @@ function Tip({ x, y, width, title, rows }: { x: number; y: number; width: number
 }
 
 /** Столбики: stack — составные, percent — 100 %, single — один ряд. Линия (line) — вторая ось справа. */
-export function Columns({ columns, keys, unit, mode = "stack", line, height = 220, caption, mark, explainPartial = true }: {
+export function Columns({ selected, pick, columns, keys, unit, mode = "stack", line, height = 220, caption, mark, explainPartial = true }: {
+  selected?:number; pick?:(n:number)=>void;
   columns: { label: string; full: string; values: number[]; partial?: boolean; missing?: boolean }[];
   keys: { label: string; color: string }[];
   unit: Unit; mode?: "stack" | "percent"; height?: number; caption: string; explainPartial?: boolean;
@@ -90,7 +93,12 @@ export function Columns({ columns, keys, unit, mode = "stack", line, height = 22
   /** Подписать столбик (лучший месяц и т. п.): индекс и текст. */ mark?: { index: number; text: string } | null;
 }) {
   const [ref, width] = useWidth(640);
-  const [hover, setHover] = useHover(ref);
+  const [hover, setTip] = useHover(ref);
+  const setHover=(value:number|null)=>{
+    if (value!==null) pick?.(value);
+    // The month reader already gives both exact values. Avoid covering bars with a duplicate tooltip.
+    if(!pick) setTip(value);
+  };
   const pad = { l: 40, r: line ? 44 : 10, t: 16, b: 26 };
   const totals = columns.map(column => column.values.reduce((all, value) => all + value, 0));
   const shown = columns.map((column, index) => mode === "percent"
@@ -120,10 +128,11 @@ export function Columns({ columns, keys, unit, mode = "stack", line, height = 22
 
   return <div className="chart">
     <div className="report-title">{keys.length === 1 && <i style={{ background: keys[0].color }} />}{caption}
+      {selected!==undefined && columns[selected] && <strong className="month-value">{fmt(columns[selected].values[0],unit)}</strong>}
       {partial && explainPartial && <small>Светлее · часть месяца</small>}</div>
     {(keys.length > 1 || line) && <Legend items={[...keys.map(key => ({ label: key.label, color: key.color })),
       ...(line ? [{ label: line.label, color: line.color, kind: "line" as const }] : [])]} />}
-    <div className="chart-stage" ref={ref} data-hover={hover !== null ? "" : undefined} {...keysFor(columns.length, hover, setHover)}>
+    <div className="chart-stage" ref={ref} data-hover={hover !== null ? "" : undefined} {...keysFor(columns.length, selected ?? hover, setHover)}>
       <svg viewBox={`0 0 ${width} ${height}`} width={width} height={height} role="img" aria-label={caption}
         onPointerLeave={event => event.pointerType === "mouse" && setHover(null)}>
         <g className="chart-grid">{ticks.map(tick => <line key={tick} x1={pad.l} x2={width - pad.r} y1={zero - y(tick)} y2={zero - y(tick)} />)}</g>
@@ -136,9 +145,10 @@ export function Columns({ columns, keys, unit, mode = "stack", line, height = 22
         {columns.map((column, index) => {
           const slices = shown[index].map((value, i) => ({ height: y(value), fill: keys[i]?.color ?? "var(--s1)" }));
           const cx = pad.l + slot * index + (slot - bar) / 2;
-          return <g key={index} className={column.partial ? "chart-bar is-partial" : "chart-bar"} data-active={hover === index ? "" : undefined}
-            onPointerEnter={() => setHover(index)} onPointerDown={() => setHover(index)}>
-            <rect x={pad.l + slot * index} y={pad.t} width={slot} height={plot} fill="transparent" />
+          return <g key={index} className={column.partial ? "chart-bar is-partial" : "chart-bar"} data-active={hover === index ? "" : undefined} data-month-picked={selected===index || undefined}
+            onPointerEnter={event => { if(!pick || event.pointerType==="mouse")setHover(index); }}
+            onPointerDown={() => {if(!pick)setHover(index)}} onClick={() => {if(pick)setHover(index)}}>
+            <rect x={pad.l + slot * index} y={pad.t} width={slot} height={plot} fill={selected===index?"var(--surface-3)":"transparent"} rx={4} />
             {column.missing && <text x={cx + bar / 2} y={zero - 6} textAnchor="middle" fill="var(--ink-3)">–</text>}
             <ColumnStack x={cx} baseline={zero} width={bar} slices={slices} index={index} />
             {negative[index] < 0 && <ColumnStack x={cx} baseline={zero} width={bar} down index={index}
@@ -198,4 +208,33 @@ export function Heat({ rows, cols, unit, caption, rowHead }: {
       <span className="heat-scale" aria-hidden="true">меньше <i /> больше</span>
     </figcaption>
   </figure>;
+}
+
+type PeriodPoint = Pick<MonthRow,"month"|"label"|"full"|"clients"|"revenue"|"partial">;
+
+export function MonthlyCharts({rows}:{rows:PeriodPoint[]}){
+  const [index,pick]=useState(()=>Math.max(0,rows.length-1));
+  const row=rows[index];
+  if(!row)return <p className="chart-empty">За период нет данных.</p>;
+  const series=(key:"clients"|"revenue")=>rows.map(r=>({
+    label:r.label,full:r.full,values:[r[key]],partial:r.partial,
+  }));
+  return <div className="month-inspector">
+    <div className="month-reader" role="group" aria-label="Месяц на графиках">
+      <button className="icon-btn" type="button" aria-label="Предыдущий месяц на графиках"
+        disabled={index===0} onClick={()=>pick(index-1)}><Icon name="chevron-left"/></button>
+      <span aria-live="polite" aria-atomic="true"><b>{row.full}</b>
+        <small>{row.partial ? "Неполный месяц" : "Полный месяц"}</small>
+        <span className="visually-hidden">Клиенты {row.clients}, выручка {fmt(row.revenue,"sum")}</span>
+      </span>
+      <button className="icon-btn" type="button" aria-label="Следующий месяц на графиках"
+        disabled={index===rows.length-1} onClick={()=>pick(index+1)}><Icon name="chevron-right"/></button>
+    </div>
+    <div className="an-pair">
+      <Columns caption="Клиенты" unit="count" explainPartial={false} height={170}
+        selected={index} pick={pick} columns={series("clients")} keys={[{label:"Клиентов",color:"var(--s1)"}]}/>
+      <Columns caption="Выручка" unit="sum" explainPartial={false} height={170}
+        selected={index} pick={pick} columns={series("revenue")} keys={[{label:"Выручка",color:"var(--income)"}]}/>
+    </div>
+  </div>;
 }

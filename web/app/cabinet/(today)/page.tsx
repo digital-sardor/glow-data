@@ -1,5 +1,5 @@
 import { readFields } from "../../../lib/read-fields";
-import { clientChoices, choiceLabel } from "../../../lib/client-choice";
+import { inlineChoiceLimit, clientChoices, choiceLabel } from "../../../lib/client-choice";
 import { bookingTimes } from "../../../lib/book-appointment";
 import { loadCabinetPage } from "../../../lib/session";
 import { DaySection } from "./day-section";
@@ -15,7 +15,7 @@ import Link from "next/link";
 import { Reveal } from "../../../components/ui/reveal";
 import { ActionLink, Disclosure, Empty, Icon, Money, PageHeader, Section, Tag } from "../../../components/ui";
 import { ProfileButton } from "../../../components/ui/profile-menu";
-import { businessClock, cabinet, dateText, validDay, windowText } from "../../../lib/practice";
+import { businessClock, cabinet, dateText, identifier, validDay, windowText } from "../../../lib/practice";
 import { quickAppointment, resolveAgreement } from "../actions";
 import { WeekStrip } from "../week-strip";
 import { QuickAppointment } from "../quick-appointment";
@@ -76,8 +76,8 @@ const nextSlot = (time: string) => {
   return `${String(Math.floor(total / 60)).padStart(2, "0")}:${String(total % 60).padStart(2, "0")}`;
 };
 
-async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: string; client?: string; steps?: string; time?: string; minutes?: string; view?: string }> }) {
-  const { day: requested, client: preset, steps: askSteps, time: requestedTime, minutes: requestedMinutes, view: requestedView } = await searchParams;
+async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: string; client?: string; repeat?: string; steps?: string; time?: string; minutes?: string; view?: string }> }) {
+  const { day: requested, client: preset, repeat, steps: askSteps, time: requestedTime, minutes: requestedMinutes, view: requestedView } = await searchParams;
   const data = await cabinet(async sql => {
     const [prefs, clock, archive, scheduleOn, withReliability, dayPlan] = await Promise.all([
       readPrefs(sql), businessClock(sql), can("growthTools", sql), can("schedule", sql), can("clientReliability", sql), can("dayplan", sql),
@@ -89,9 +89,17 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
     const day = typeof requested === "string" && validDay(requested) ? requested : clock.day;
     const explicitTime = scheduleOn && typeof requestedTime === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(requestedTime) ? requestedTime : null;
     const minutes = scheduleOn && typeof requestedMinutes === "string" && /^[1-9]\d{0,2}$/.test(requestedMinutes) ? Number(requestedMinutes) : 0;
+    // Bind a repeat to a non-reversed charge for this client in the active cabinet.
+    const [prior] = typeof preset==="string" && identifier(preset) && typeof repeat==="string" && identifier(repeat)
+      ? await sql<{id:string;minutes:number|null}[]>`
+          select s.id,s.minutes from glow.charges c join glow.services s on s.id=c.service_id
+          join glow.visits v on v.id=c.visit_id
+          where c.id=${repeat} and v.client_id=${preset} and c.reversal_of is null
+            and not exists(select from glow.charges r where r.reversal_of=c.id)` : [];
     const bookingMinutes = minutes > 0 && minutes <= 720 ? minutes : undefined;
+    const slotMinutes = bookingMinutes ?? prior?.minutes ?? defaultDuration;
     const startDay = day < clock.day ? clock.day : day;
-    const next = !explicitTime && rules ? await nextFreeSlot(sql, startDay, bookingMinutes ?? defaultDuration, rules, clock.day) : null;
+    const next = !explicitTime && rules ? await nextFreeSlot(sql, startDay, slotMinutes, rules, clock.day) : null;
     const bookingDay = explicitTime ? day : next?.date ?? day;
     const hasHours = !!rules && (rules.weekly.some(row => row.from && row.to) || rules.exceptions.some(row => row.kind === "hours"));
     const bookingTime = explicitTime ?? next?.time ?? (hasHours ? "" : nextSlot(clock.time));
@@ -101,7 +109,7 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
       select a.id from glow.appointments a where a.status = 'booked' and not exists (select from glow.visits v where v.appointment_id = a.id)
       order by abs(a.scheduled_on - ${clock.day}::date), a.scheduled_at limit 1`;
     return readFields({
-      clock, day, monday, bookingDay, bookingTime, bookingMinutes, free: next && await can("scheduleGaps",sql) ? next : null, dayPlan, steps, stepsHidden, rules, openAppointment: open ? `/cabinet/appointments/${open.id}` : null,
+      clock, day, monday, bookingDay, bookingTime, bookingMinutes, priorId:prior?.id, free: next && await can("scheduleGaps",sql) ? next : null, dayPlan, steps, stepsHidden, rules, openAppointment: open ? `/cabinet/appointments/${open.id}` : null,
       clients: clientChoices(sql, archive),
       money: totalsFor(sql, null, day, day),
       services: bookingCatalog(sql),
@@ -264,7 +272,11 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
 
   return <div className="page agenda">
     <Reveal />
-    <PageHeader title={isToday ? "Сегодня" : "Расписание"} subtitle={longDate(day)}
+    <PageHeader title={isToday ? "Сегодня" : "Расписание"} subtitle={!isToday && data.rules && view === "day"
+      ? <span className={navStyles.otherDay}>{longDate(day)}
+          <Link href="/cabinet" prefetch={false} aria-label="Вернуться к сегодняшнему дню">Сегодня</Link>
+        </span>
+      : longDate(day)}
       actions={<>
         <ActionLink href="#quick-appointment" variant="primary" size="sm" icon="plus" aria-label="Записать клиента"
           className={data.rules ? undefined : "only-wide"}><span>Записать<span className={navStyles.bookingWord}> клиента</span></span></ActionLink>
@@ -290,14 +302,16 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
         {!isToday && <Link prefetch={false} className="link-quiet" href="/cabinet">К сегодняшнему дню</Link>}
       </div></>}
     </PageHeader>
+    <div className="agenda-controls">
     {toolbar && <div className="agenda-toolbar">{toolbar}</div>}
-    {view==="day" && isToday && data.steps.visit && <section className={navStyles.brief} aria-label="Сводка дня">
-      <a href="#day-bookings"><span>Осталось приёмов</span><b>{openBookings.length}</b></a>
-      <a href="#agreements"><span>Пора написать</span><b>{dueAgreements.length}</b></a>
+    {view==="day" && isToday && data.steps.visit && <section className={`${navStyles.brief} day-brief`} aria-label="Сводка дня">
+      <a href="#day-bookings"><span>Ещё приёмов</span><b>{openBookings.length}</b></a>
+      <a href="#agreements"><span>Написать</span><b>{dueAgreements.length}</b></a>
       {data.free && <Link prefetch={false} href="#quick-appointment" aria-label={`Свободное окно · ${dateText(bookingDay)} ${bookingTime}`}>
-        <span>{bookingDay===day?"Ближайшее окно":dateText(bookingDay)}</span><b>{bookingTime} ↗</b>
+        <span>{bookingDay===day?"Свободно":dateText(bookingDay)}</span><b>{bookingTime}<Icon name="arrow-up-right" /></b>
       </Link>}
     </section>}
+    </div>
     {showSteps && <FirstStepsCard steps={data.steps} appointmentHref={data.openAppointment} importing={await can("growthStart")} />}
     {content}
 
@@ -349,7 +363,8 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
       </div>
     </div>}
     {await loadSlot({ name: "todayEnd", context: { date: day } })}
-    <QuickAppointment key={`${day}-${bookingTime}-${bookingMinutes ?? ""}-${preset ?? ""}`} suggestedMinutes={bookingMinutes} save={quickAppointment} clients={[...data.clients]} services={[...data.services]} rules={data.rules}
+    <QuickAppointment repeatService={data.services.find(s=>s.id===data.priorId)?.name}
+      key={`${day}-${bookingTime}-${bookingMinutes ?? ""}-${preset ?? ""}-${data.priorId ?? ""}`} suggestedMinutes={bookingMinutes} save={quickAppointment} clients={data.clients.length>inlineChoiceLimit ? null : [...data.clients]} services={[...data.services]} rules={data.rules}
       day={bookingDay} time={bookingTime} client={data.clients.some(item => item.id === preset) ? preset : undefined}
       stamp={`${day}:${data.appointments.length}`} busy={[...data.busy]} today={clock.day} now={clock.time} reliability={data.reliability} />
     {!data.rules && <div className="dock only-narrow-block">

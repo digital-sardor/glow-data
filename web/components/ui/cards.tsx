@@ -66,6 +66,7 @@ export function NowCard({ when, status, name, service, facts, action, aside, wai
         <h2>{clientHref ? <Link href={clientHref} prefetch={false} className="now-client-link">{name}</Link> : name}</h2>
         <p>{service}</p>
       </div>
+      {clientHref && <Icon name="chevron-right" className="now-open-client" />}
     </div>
     <ul className="now-facts">{facts.map((fact, index) => <li key={index} data-tone={fact.tone}><Icon name={fact.icon} /><span>{fact.text}</span></li>)}</ul>
     <div className="now-do">{action}{aside}</div>

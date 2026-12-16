@@ -1,6 +1,6 @@
 import { ActionLink, Disclosure, Empty, Input, PageHeader, Section } from "../../components/ui";
 import { KpiStrip } from "../../components/ui/insight";
-import { readAdmin } from "./data";
+import { readDashboard } from "./data";
 import { RenewalFields } from "./renewal-fields";
 import { endsWithin } from "./owner-metrics";
 import { ServiceMoney } from "./service-money";
@@ -22,11 +22,7 @@ import {
 } from "./model";
 
 export async function BillingScreen({ params }: { params: Record<string, string | undefined> }) {
-  const [b, ov, cabs] = await Promise.all([
-    readAdmin<Billing>("payments"),
-    readAdmin<Overview>("overview"),
-    readAdmin<Cabinet[]>("cabinets"),
-  ]);
+  const {payments:b,overview:ov,cabinets:cabs} = await readDashboard("payments","overview","cabinets");
   const renewCabinet = cabs.find(c => c.cabinet_id === params.cabinet);
   const date = today(),
     m = ov.metrics;

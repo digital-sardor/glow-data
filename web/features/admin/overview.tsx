@@ -8,7 +8,7 @@ import { OwnerStart } from "./owner-start";
 import { AdminForm } from "./form";
 import { TaskActions } from "./task-actions";
 import { Frame, ListRow } from "./parts";
-import { readAdmin } from "./data";
+import { readDashboard } from "./data";
 import {
   cabinetUrl,
   cabinetLabels,
@@ -83,13 +83,8 @@ export function Activation({ f }: { f: Overview["funnel"] }) {
   );
 }
 export async function OverviewScreen() {
-  const [data, billing, sales, cabs, inbox] = await Promise.all([
-    readAdmin<Overview>("overview"),
-    readAdmin<Billing>("payments"),
-    readAdmin<Sales>("sales"),
-    readAdmin<Cabinet[]>("cabinets"),
-    readAdmin<Inbox>("messages"),
-  ]);
+  const {overview:data,payments:billing,sales,cabinets:cabs,messages:inbox} =
+    await readDashboard("overview","payments","sales","cabinets","messages");
   const labels = cabinetLabels(cabs);
   const m = data.metrics;
   const leads = new Map(sales.leads.map((l) => [l.id, l.name])),

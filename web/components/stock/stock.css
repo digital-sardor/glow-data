@@ -191,3 +191,14 @@
   html body .st-pulse .cl-pulse-tile { padding-inline: 8px; }
   html body .st-pulse .cl-pulse-value .fit-full { font-size: 1rem; }
 }
+
+.st-pulse .cl-pulse-label { display:flex; align-items:center; justify-content:space-between; gap:5px; }
+.st-pulse .cl-pulse-label .icon { width:16px; height:16px; flex:none; color:var(--ink-3); }
+.st-pulse .cl-pulse-tile[aria-pressed=true] .cl-pulse-label .icon { color:var(--accent-ink); }
+.st-pulse .is-action:not([aria-pressed=true]):has([data-tone="warn"]) { background:color-mix(in srgb,var(--warn-soft) 62%,var(--surface)); border-color:var(--warn-line); }
+.st-pulse .is-action:not([aria-pressed=true]):has([data-tone="bad"]) { background:var(--bad-soft); border-color:var(--bad-line); }
+@container page (max-width:699px) {
+  html body .cl-root.st-root .st-pulse { gap:10px; }
+  html body .cl-root.st-root .st-pulse .cl-pulse-tile { gap:6px; padding:14px 12px; }
+  html body .cl-root.st-root .st-pulse .cl-pulse-note { line-height:1.4; }
+}

@@ -31,6 +31,7 @@ await withTestCabinet("picker",async user=>{
       const sheet=p.getByRole("dialog",{name:"По клиенту"});
       const input=sheet.getByRole("searchbox");
       await input.waitFor();
+      await sheet.locator("button[aria-pressed]").first().waitFor();
       await capture("list");
       const opts=sheet.locator("button[aria-pressed]");
       assert.equal(await opts.count(),31);

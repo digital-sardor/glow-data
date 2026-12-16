@@ -1,5 +1,6 @@
 import type { TransactionSql } from "postgres";
 
+export const inlineChoiceLimit = 100;
 export type ClientChoice = { id: string; name: string; detail?: string };
 export const clientNameKey = (name: string) => name.trim().replace(/\s+/g, " ").toLowerCase();
 export const choiceLabel = (client: ClientChoice) => client.detail ? `${client.name} · ${client.detail}` : client.name;

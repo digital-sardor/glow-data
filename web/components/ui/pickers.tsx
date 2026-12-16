@@ -77,13 +77,13 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
   /** Шире на ноутбуке: окно выбора периода с двумя месяцами. */ wide?: boolean }) {
   const panel = useRef<HTMLDivElement>(null);
   const opener = useRef<Element | null>(null);
-  const drag = useRef<{ id: number; y: number; t: number; dy: number } | null>(null);
+  const drag = useRef<{ id: number; x: number; y: number; t: number; dy: number; axis: "x"|"y"|null } | null>(null);
   const closeTimer = useRef<number | null>(null);
   const [leaving, setLeaving] = useState(false);
   const headingId = useId();
 
   const close = useCallback(() => {
-    if (closeTimer.current !== null) return;
+    if (closeTimer.current !== null || panel.current?.querySelector('form[aria-busy="true"]')) return;
     if (panel.current?.querySelector("form[data-unsaved]") &&
       !window.confirm("В форме остались несохранённые изменения. Закрыть без сохранения?")) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) { onClose(); return; }
@@ -168,13 +168,19 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
   function down(event: PointerEvent) {
     if (event.pointerType === "mouse" || !event.isPrimary || drag.current || leaving ||
         (event.target as Element).closest("button,a,input")) return;
-    drag.current = { id: event.pointerId, y: event.clientY, t: performance.now(), dy: 0 };
+    drag.current = { id: event.pointerId, x:event.clientX, y: event.clientY, t: performance.now(), dy: 0, axis:null };
     (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
   }
   function move(event: PointerEvent) {
     if (drag.current?.id !== event.pointerId || !panel.current) return;
     const dy = event.clientY - drag.current.y;
+    const dx=event.clientX-drag.current.x;
+    if(!drag.current.axis && Math.max(Math.abs(dx),Math.abs(dy))>=8)
+      drag.current.axis=Math.abs(dy)>Math.abs(dx)*1.2?"y":"x";
+    if(drag.current.axis!=="y")return;
     drag.current.dy = dy;
+    if(window.matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+    panel.current.parentElement?.style.setProperty("--sheet-dim",String(Math.max(.32,1-Math.max(0,dy)/panel.current.offsetHeight)));
     panel.current.style.transition = "none";
     panel.current.style.transform = `translateY(${dy > 0 ? dy : dy * 0.2}px)`;
   }
@@ -183,9 +189,10 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
     const { dy, t } = drag.current;
     drag.current = null;
     const speed = dy / Math.max(1, performance.now() - t);
+    panel.current.parentElement?.style.removeProperty("--sheet-dim");
     panel.current.style.transition = "";
     panel.current.style.transform = "";
-    if (event.type === "pointerup" && (dy > panel.current.offsetHeight * 0.35 || (dy > 16 && speed > 0.5))) close();
+    if (event.type === "pointerup" && (dy > panel.current.offsetHeight * 0.35 || (dy > 44 && speed > 0.55))) close();
   }
 
   return createPortal(<div className={cx("sheet-layer", leaving && "is-leaving")} onKeyDown={keys}>

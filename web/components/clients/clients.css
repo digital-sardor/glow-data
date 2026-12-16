@@ -821,7 +821,32 @@ html body .cl-root .cl-toolbar-segments {
   flex-wrap: wrap; padding: 0; margin: 0; overflow: visible; mask-image: none; -webkit-mask-image: none;
 }
 html body .cl-root .cl-seg-more { display: none; }
-@container page (max-width: 899px) {
+@container page (max-width: 499px) {
+  html body .cl-root .cl-toolbar-segments { gap: 6px; }
+  html body .cl-root .cl-toolbar-segments:not([data-more]) > .chip:nth-child(n+4):not([aria-pressed="true"], .cl-seg-more) { display: none; }
+  html body .cl-root .cl-toolbar-segments > .chip { min-height: 44px; padding-inline: 8px; gap: 5px; }
+  .cl-toolbar-segments .cl-due-prefix { display:none; }
+  .cl-toolbar-segments .cl-due-verb { display:inline-block; text-transform:capitalize; }
+  html body .cl-root .cl-toolbar-segments .count { min-width: 18px; padding-inline: 3px; }
+  html body .cl-root .cl-seg-more[data-limit="3"] { display: inline-flex; justify-content: center; }
+  html body .cl-root .cl-toolbar-segments:not([data-more]) .cl-seg-more[data-limit="3"] {
+    width: 44px; padding: 0; margin-inline-start:auto;
+  }
+  .cl-toolbar-segments:not([data-more]) .cl-seg-more[data-limit="3"] span {
+    position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap;
+  }
+  .cl-toolbar-segments .cl-seg-more svg { width:18px; height:18px; }
+}
+@container page (min-width: 370px) and (max-width:499px) {
+  .cl-toolbar-segments .cl-due-prefix { display:inline; }
+  .cl-toolbar-segments .cl-due-verb { display:inline; text-transform:none; }
+}
+@container page (max-width: 328px) {
+  html body .cl-root .cl-toolbar-segments:not([data-more]) { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  html body .cl-root .cl-toolbar-segments:not([data-more]) .cl-seg-more[data-limit="3"] { width:100%; }
+  .cl-toolbar-segments:not([data-more]) .cl-seg-more[data-limit="3"] span { position:static; width:auto; height:auto; clip-path:none; }
+}
+@container page (min-width: 500px) and (max-width: 899px) {
   html body .cl-root .cl-toolbar-segments:not([data-more]) > .chip:nth-child(n+5):not([aria-pressed="true"], .cl-seg-more) { display: none; }
   html body .cl-root .cl-seg-more[data-limit="4"] { display: inline-flex; }
 }
@@ -882,3 +907,39 @@ html body .cl-card .cl-numbers > div { border: 1px solid var(--line); background
   .cl-column-settings > div { grid-template-columns:minmax(0,1fr) 44px 44px; }
   .cl-column-settings > div > span { grid-column:1/-1; }
 }
+
+/* A booked client has three actions. Keep the visit prominent and the call within reach. */
+@container page (max-width:520px) {
+  html body .cl-hero .page-head:has(.cl-card-meta) { gap:8px; }
+  html body .cl-hero .cl-card-meta { row-gap:4px; }
+  html body .cl-hero .cl-card-meta .cl-tag { font-weight:500; padding-inline:8px; }
+  html body .cl-hero .cl-card-meta .cl-tag::before { inset-block:9px; border-radius:7px; }
+  html body .cl-hero .cl-card-meta .cl-card-rhythm { flex-basis:100%; line-height:1.45; }
+  html body .cl-hero .page-actions:has(> :nth-child(3)) { grid-template-columns:44px minmax(0,1.25fr) minmax(0,1fr); }
+  html body .cl-hero .page-actions:has(> :nth-child(3)) > .btn { padding-inline:5px; white-space:normal; text-align:center; }
+  html body .cl-hero .page-actions:has(> :nth-child(3)) .act-compact .act-label { display:none; }
+}
+@container page (max-width:359px) {
+  .cl-hero .page-actions:has(> :nth-child(3)) > .btn:not(.act-compact) .icon { display:none; }
+}
+
+html body .cl-root .cl-tools .cl-density-toggle { display:none; }
+@container page (min-width:900px) {
+  html body .cl-root .cl-tools .cl-density-toggle { display:inline-flex; justify-content:center; width:40px; padding:0; }
+  html body .cl-root .cl-density-toggle[aria-pressed=true] { background:var(--accent-soft); color:var(--accent-ink); border-color:var(--accent-soft-2); }
+  .cl-table-wrap { scrollbar-gutter:stable; scroll-padding-block-start:48px; }
+}
+
+.choice-loading { min-height:min(55dvh,440px); align-content:start; }
+.choice-loading .skel { display:grid; gap:12px; }
+.choice-loading .skel i:nth-child(even) { width:78%; }
+/* A standard mouse can now reach the rightmost columns without a trackpad. */
+.cl-column-scroll:not([hidden]) { float:right; display:inline-flex; align-items:center; gap:3px; }
+html body .cl-table .cl-column-scroll button {
+  width:32px; height:32px; display:inline-grid; place-items:center; color:var(--ink-2);
+  border:1px solid var(--line); background:var(--surface); border-radius:7px;
+}
+html body .cl-table .cl-column-scroll button:disabled { opacity:.45; cursor:default; }
+html body .cl-table .cl-column-scroll button:not(:disabled):hover { color:var(--accent-ink);border-color:var(--accent-soft-2); }
+html body .cl-table .cl-column-scroll button svg { width:16px; height:16px; }
+@media (pointer:coarse) { html body .cl-table .cl-column-scroll button { width:44px; height:44px; } }

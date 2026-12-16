@@ -17,13 +17,13 @@ export type DtColumn<T> = {
 };
 export type DtSet<T> = { key: string; label: string; test: (row: T) => boolean; sort?: { key: string; dir: "asc" | "desc" }; saved?: boolean };
 
-export function DataTable<T>({ rows, rowKey, columns, sets, search, href, card, label, noun = ["строка", "строки", "строк"], onSetChange, onSaveSet, empty, pageSize = 25, bulk, compactSelection = false, placeholder = "Имя, кабинет, почта или город", visibleSets = 6 }: {
+export function DataTable<T>({ rows, rowKey, columns, sets, search, href, card, label, mode, noun = ["строка", "строки", "строк"], onSetChange, onSaveSet, empty, pageSize = 25, bulk, compactSelection = false, placeholder = "Имя, кабинет, почта или город", visibleSets = 6 }: {
   rows: T[]; rowKey: (row: T) => string; columns: DtColumn<T>[];
   /** Первый набор — «Все». */ sets: DtSet<T>[];
   /** Текст, по которому ищет поле поиска. */ search?: (row: T) => string;
   href?: (row: T, activeKey: string) => string;
   /** Вид строки на телефоне. */ card: (row: T) => { title: ReactNode; sub: ReactNode; end?: ReactNode; facts?: ReactNode[]; selectionLabel?: string };
-  label: string; noun?: [string, string, string];
+  mode?: ReactNode; label: string; noun?: [string, string, string];
   onSetChange?: (key: string) => void;
   onSaveSet?: (set: { filter: string; sort: { key: string; dir: "asc" | "desc" } | null; query: string }) => void;
   empty?: ReactNode;
@@ -40,6 +40,35 @@ export function DataTable<T>({ rows, rowKey, columns, sets, search, href, card, 
   const [limit, setLimit] = useState(pageSize);
   const [sort, setSort] = useState<{ key: string; dir: "asc" | "desc" } | null>(active?.sort ?? null);
   const searchInput = useRef<HTMLInputElement>(null);
+  const directory = useRef<HTMLDivElement>(null);
+  useEffect(()=>{
+    function find(event:KeyboardEvent){
+      const input=searchInput.current;
+      if(event.key!=="/" || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.altKey ||
+         !input?.getClientRects().length || document.querySelector('[role="dialog"][aria-modal="true"]') ||
+         (event.target instanceof Element && event.target.closest("input,textarea,select,[contenteditable]")))return;
+      event.preventDefault();
+      input.focus();
+      input.select();
+    }
+    document.addEventListener("keydown",find);
+    return ()=>document.removeEventListener("keydown",find);
+  },[]);
+  function moveToRow(event:import("react").KeyboardEvent<HTMLDivElement>){
+    if(event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||event.nativeEvent.isComposing)return;
+    if(event.key!=="ArrowDown"&&event.key!=="ArrowUp")return;
+    const target=event.target;
+    if(target!==searchInput.current && !(target instanceof Element && target.matches("a.dt-link,a.dt-card")))return;
+    const links=Array.from(directory.current?.querySelectorAll<HTMLAnchorElement>("a.dt-link,a.dt-card")??[])
+      .filter(a=>a.getClientRects().length);
+    if(!links.length)return;
+    const i=links.indexOf(target as HTMLAnchorElement);
+    event.preventDefault();
+    if(event.key==="ArrowUp" && i===0){searchInput.current?.focus();return}
+    const link=i<0 ? (event.key==="ArrowDown"?links[0]:links.at(-1)) : links[i+(event.key==="ArrowDown"?1:-1)];
+    link?.focus({preventScroll:true});
+    link?.scrollIntoView({block:"nearest",inline:"nearest"});
+  }
   function changeQuery(value: string) {
     setQuery(value);
     setLimit(pageSize);
@@ -108,11 +137,12 @@ export function DataTable<T>({ rows, rowKey, columns, sets, search, href, card, 
   const moreSets = sets.filter(item => !mainSets.includes(item));
   const changed = query.trim() !== "" || (sort && (sort.key !== active?.sort?.key || sort.dir !== active?.sort?.dir));
 
-  return <div className="dt" data-compact-selection={bulk && compactSelection ? (selecting ? "on" : "off") : undefined}>
+  return <div className="dt" ref={directory} onKeyDown={moveToRow} data-compact-selection={bulk && compactSelection ? (selecting ? "on" : "off") : undefined}>
     <div className="dt-tools">
+      {mode}
       {search && <div className="dt-search">
         <Icon name="search" />
-        <input ref={searchInput} type="search" aria-label="Поиск" value={query}
+        <input ref={searchInput} type="search" aria-label="Поиск" aria-keyshortcuts="/" value={query}
           onChange={event => changeQuery(event.target.value)} placeholder={placeholder}
           onKeyDown={event => {
             if (event.key !== "Escape" || !query || event.nativeEvent.isComposing) return;
@@ -120,6 +150,7 @@ export function DataTable<T>({ rows, rowKey, columns, sets, search, href, card, 
             event.stopPropagation();
             clearSearch();
           }} />
+        {!query && <kbd className="dt-key" aria-hidden="true">/</kbd>}
         {query && <button type="button" className="dt-clear" aria-label="Очистить поиск" onClick={clearSearch}>
           <Icon name="close" />
         </button>}

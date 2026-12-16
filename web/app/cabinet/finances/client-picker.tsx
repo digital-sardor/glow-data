@@ -1,5 +1,6 @@
 "use client";
 
+import { ChoiceLoader } from "../../../components/clients/choice-loader";
 import { choiceLabel, type ClientChoice as Choice } from "../../../lib/client-choice";
 import { useMemo, useState } from "react";
 import { Icon, Sheet } from "../../../components/ui";
@@ -8,27 +9,27 @@ import styles from "./client-picker.module.css";
 
 const pageSize = 30;
 
-export function ClientPicker({ clients, selected, onPick }: {
-  clients: Choice[]; selected: string | null; onPick: (id: string | null) => void;
+export function ClientPicker({ selectedLabel, selected, onPick }: {
+  selectedLabel: string|null; selected: string | null; onPick: (id: string | null) => void;
 }) {
   const [open, setOpen] = useState(false);
-  const current = clients.find(item => item.id === selected);
-  const title = current ? choiceLabel(current) : "Весь кабинет";
+  const title = selectedLabel ?? "Весь кабинет";
   return <div className="period-client-filter">
     <button className={`btn ${styles.trigger}`} type="button" aria-haspopup="dialog" aria-expanded={open}
       aria-label={`По клиенту · ${title}`} onClick={() => setOpen(true)}>
       <span>{title}</span><Icon name="chevron-down" />
     </button>
     <Sheet open={open} title="По клиенту" onClose={() => setOpen(false)}>
-      {open && <Results clients={clients} selected={selected} onPick={id => {
+      <ChoiceLoader inline={null} purpose="finance">{(clients,feedback)=><Results feedback={feedback} clients={clients} selected={selected} onPick={id => {
         setOpen(false);
         if (id !== selected) onPick(id);
-      }} />}
+      }} />}</ChoiceLoader>
     </Sheet>
   </div>;
 }
 
-function Results({ clients, selected, onPick }: {
+function Results({ clients, selected, onPick, feedback }: {
+  feedback:React.ReactNode;
   clients: Choice[]; selected: string | null; onPick: (id: string | null) => void;
 }) {
   const [text, setText] = useState("");
@@ -59,6 +60,7 @@ function Results({ clients, selected, onPick }: {
       <input type="search" data-autofocus="" autoComplete="off" aria-label="Поиск клиента" placeholder="Имя или фамилия"
         value={text} onChange={event => { setText(event.target.value); setLimit(pageSize); }} />
     </div>
+    {feedback ? <div className={styles.list}>{feedback}</div> : <>
     <div className={styles.status} role="status">{matches.length > limit
       ? `Показано ${limit} из ${matches.length}`
       : matches.length ? `Найдено: ${matches.length}` : "Совпадений нет. Проверьте имя."}</div>
@@ -79,5 +81,6 @@ function Results({ clients, selected, onPick }: {
           });
         }}>Показать ещё {Math.min(pageSize, matches.length - limit)}</button>}
     </div>
+    </>}
   </div>;
 }

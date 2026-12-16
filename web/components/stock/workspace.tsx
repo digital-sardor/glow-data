@@ -273,9 +273,13 @@ export function StockWorkspace({ data: source, initial, form }: { data: StockOve
   const expired = liveBatches.filter(b => until(today, b) < 0);
   const tiles: { id: string; label: string; value: string; money?: number; note: string; seg?: Segment; tone?: "warn" | "bad" }[] = [
     { id: "value", label: "Остаток на складе", value: "", money: total, note: `${productsText(products.filter(p => p.quantity > 0).length)} · ${batchesText(liveBatches.length)}${expiredValue ? ` · без просрочки на ${sum(expiredValue)}` : ""}` },
-    { id: "low", label: "Заканчивается", value: String(low), note: low ? "хватит меньше чем на 30 дней" : "по расходу за 90 дней", seg: "low", tone: low ? "warn" : undefined },
-    { id: "soon", label: "Срок скоро", value: String(soon.length), note: expired.length ? `и ${expired.length} просрочено` : soon.length ? `на ${sum(soon.reduce((a, b) => a + b.value, 0))}` : "нет партий до 90 дней",
-      seg: expired.length && !soon.length ? "expired" : "soon", tone: expired.length ? "bad" : soon.length ? "warn" : undefined },
+    { id: "low", label: "Заканчивается", value: String(low), note: low ? "хватит меньше чем на 30 дней" : "по расходу за 90 дней", seg: low ? "low" : undefined, tone: low ? "warn" : undefined },
+    expired.length
+      ? { id: "soon", label: "Просрочено", value: String(expired.length),
+          note: soon.length ? `Ещё ${batchesText(soon.length)} · до 90 дней` : `на ${sum(expiredValue)}`, seg:"expired", tone:"bad" }
+      : { id:"soon", label:"Истекает срок", value:String(soon.length),
+          note: soon.length ? `за 90 дней · ${sum(soon.reduce((a,b)=>a+b.value,0))}` : "нет партий до 90 дней",
+          seg:soon.length ? "soon" : undefined, tone:soon.length ? "warn" : undefined },
     { id: "spent", label: "Расход за 30 дней", value: "", money: data.spent30, note: data.spentBefore30 ? `до этого ${sum(data.spentBefore30)}` : "по себестоимости" },
   ];
 
@@ -300,13 +304,18 @@ export function StockWorkspace({ data: source, initial, form }: { data: StockOve
     <div className="cl-pulse st-pulse" role="list" aria-label="Сводка по складу">
       {tiles.map(tile => {
         const body = <>
-          <span className="cl-pulse-label">{tile.label}</span>
+          <span className="cl-pulse-label">{tile.label}{tile.seg && <Icon name={seg===tile.seg ? "check" : "arrow-down"} />}</span>
           <b className="cl-pulse-value" data-tone={tile.tone}>{tile.money !== undefined ? <FitMoney value={tile.money} /> : tile.value}</b>
           <span className="cl-pulse-note">{tile.note}</span>
         </>;
         return <div role="listitem" key={tile.id} className="cl-pulse-cell" data-testid={`stock-tile-${tile.id}`}>
           {tile.seg ? <button type="button" className="cl-pulse-tile is-action" aria-pressed={seg === tile.seg}
-            onClick={() => { setOpen(null); setSeg(seg === tile.seg ? "all" : tile.seg!); }}>{body}</button>
+            onClick={() => {
+              const clear=seg===tile.seg && !q.trim();
+              setOpen(null); setQ("");
+              if (!clear) setView(tile.seg==="low" ? "products" : "expiry");
+              setSeg(clear ? "all" : tile.seg!);
+            }}>{body}</button>
             : <div className="cl-pulse-tile">{body}</div>}
         </div>;
       })}

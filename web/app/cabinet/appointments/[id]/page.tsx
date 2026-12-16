@@ -93,9 +93,11 @@ async function AppointmentPage({ params, searchParams }: { params: Promise<{ id:
     visitId: appointment.visit, status: appointment.status };
   const advancedCamera = await can("coursePhotos");
   const photoTools = advancedCamera ? await loadSlot({ name: current ? "appointment" : "appointmentFields", where: key => key === "coursePhotos", context: slotContext }) : undefined;
-  const previous = last && <Section className="prev-visit" title="Прошлый визит" icon="clock">
-    <VisitDetails visit={last} back={`/cabinet/appointments/${id}`} />
+  const previous = last && <Section className="prev-visit" title="Прошлый визит" icon="clock" action={<span className="visit-date">{dateText(last.day)}</span>}>
+    <VisitDetails visit={last} showDate={false} back={`/cabinet/appointments/${id}`} />
   </Section>;
+  const nextVisitDay = data.agreement?.from && data.agreement.from > appointment.today ? data.agreement.from : null;
+  const repeatable = current?.services.filter(service => !service.reversed) ?? [];
   const clientPath = `/cabinet/clients/${appointment.client_id}`;
   const advance = BigInt(balance.advance), debt = BigInt(balance.debt);
   return <div className={`page ${styles.appointment}`}>
@@ -140,6 +142,8 @@ async function AppointmentPage({ params, searchParams }: { params: Promise<{ id:
           {appointment.step && <p data-testid="finished-step"><Tag tone="good" icon="check">Шаг {appointment.step} · Сделано</Tag></p>}
           {data.agreement && <Banner tone="accent" icon="agreement">{data.agreement.note} · {windowText(data.agreement.from, data.agreement.to)}</Banner>}
           {debt > ZERO && <ActionLink href={`${clientPath}?pay=1#payment`} variant="secondary" icon="cash" block>Принять оплату долга</ActionLink>}
+          <ActionLink href={`/cabinet?client=${appointment.client_id}${nextVisitDay ? "&day="+nextVisitDay : ""}${repeatable.length === 1 ? "&repeat="+repeatable[0].id : ""}#quick-appointment`}
+            variant="primary" icon="plus" block>Записать снова</ActionLink>
           <div className="links-row">
             <ActionLink href={`${clientPath}#finances`} size="sm" variant="quiet" icon="finance">Деньги клиента</ActionLink>
             <ActionLink href={`${clientPath}#plans`} size="sm" variant="quiet" icon="plan">План клиента</ActionLink>

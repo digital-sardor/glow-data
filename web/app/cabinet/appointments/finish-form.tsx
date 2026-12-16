@@ -83,6 +83,38 @@ export function FinishForm({ save, cabinetId, appointmentId, requestKey, service
   const [noStorage, setNoStorage] = useState(false);
   const [inputVersion, setInputVersion] = useState(0);
   const [revision, setRevision] = useState(0);
+  const paymentTitle = useRef<HTMLHeadingElement>(null);
+  const photoTitle = useRef<HTMLHeadingElement>(null);
+  const [atPayment, setAtPayment] = useState(false);
+  useEffect(() => {
+    const title = paymentTitle.current;
+    if (!title) return;
+    // Keep the return action available even after scrolling beyond payment.
+    const small = window.matchMedia("(max-width:699px)");
+    let frame = 0;
+    function measure() {
+      frame = 0;
+      if (paymentTitle.current && small.matches) {
+        setAtPayment(paymentTitle.current.getBoundingClientRect().top < window.innerHeight * .55);
+      }
+    }
+    // An instantaneous scroll can skip the whole observed region, especially
+    // with reduced motion. Measure the destination once per animation frame.
+    function update() {
+      if (!frame && small.matches) frame = requestAnimationFrame(measure);
+    }
+    update();
+    window.addEventListener("scroll",update,{passive:true});
+    window.addEventListener("resize",update);
+    const resize = new ResizeObserver(update);
+    resize.observe(title.closest("form") ?? title);
+    return () => {
+      window.removeEventListener("scroll",update);
+      window.removeEventListener("resize",update);
+      resize.disconnect();
+      cancelAnimationFrame(frame);
+    };
+  }, []);
   const rawDraft = useRef<string | null>(null);
   const generation = useRef<string | null>(null);
   const storageKey = draftKey(cabinetId, appointmentId);
@@ -232,6 +264,12 @@ export function FinishForm({ save, cabinetId, appointmentId, requestKey, service
   const editor = { service: serviceName, discount: amounts.discount, batch, quantity, apply: applyPreset };
   return <Section title="Закрытие приёма" id="finish" icon="clipboard" className={`close-card ${layout.editor}`}>
       <MutationForm save={save} submit="Завершить" feedback="visit" canSubmit={currentVersion} disabled={!draftReady || !!conflict || photoPhase !== "idle" || unavailableBatch} variant="primary" icon="check" dock
+        dockShortcut={<button className={`btn btn-lg ${layout.toPayment}`} type="button" onClick={() => {
+          const title = atPayment ? photoTitle.current : paymentTitle.current;
+          if (!title) return;
+          title.focus({preventScroll:true});
+          title.scrollIntoView({block:"start",behavior:window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
+        }}><Icon name={atPayment ? "arrow-up" : "finance"} />{atPayment ? "К фото" : "К оплате"}</button>}
         before={<div className="close-total" data-prior-debt={debt > 0 || undefined} aria-live="polite">
           <div className="close-total-main">
             <span>{!amounts.price.trim() ? "Укажите цену" : discountWrong ? "Проверьте скидку"
@@ -279,7 +317,7 @@ export function FinishForm({ save, cabinetId, appointmentId, requestKey, service
         <div className="close-main">
         {/* Чистовик (A-043): фото первым блоком — «до» снимают до процедуры. После «до» полоса сама переходит на «после». */}
         <section id="visit-photos" className="form-group form-group-first" aria-label="Фото текущего приёма">
-          <h3>Фото</h3>
+          <h3 className={layout.paymentTitle} ref={photoTitle} tabIndex={-1}>Фото</h3>
           <PhotoOptions advanced={photoTools} appointmentId={appointmentId} initialPhotos={photos} onPhase={setPhotoPhase} compact />
         </section>
         <VisitEditorContext.Provider value={editor}>{fields}</VisitEditorContext.Provider>
@@ -363,7 +401,7 @@ export function FinishForm({ save, cabinetId, appointmentId, requestKey, service
         </div>
 
         <div className="form-group">
-          <h3>Оплата</h3>
+          <h3 className={layout.paymentTitle} ref={paymentTitle} tabIndex={-1}>Оплата</h3>
           {debt > 0 ? <p className="advance-line" data-debt=""><Icon name="debt" /><span>Долг до приёма <b>{sum(debt)}</b>. Учтён в итоге.</span>
           </p> : available > 0 ? <p className="advance-line"><Icon name="advance" />
             <span>{fromAdvance > 0 ? <>Из аванса спишется <b>{sum(fromAdvance)}</b> · {advance} → {sum(available - fromAdvance)}</> : <>Аванс {advance}. Для этой процедуры он не используется.</>}</span></p>

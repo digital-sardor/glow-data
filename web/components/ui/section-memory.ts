@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import { usePathname, useRouter } from "next/navigation";
 
-const routes = ["/cabinet/clients","/cabinet/stock","/cabinet/analytics","/cabinet/finances"];
+const routes = ["/cabinet","/cabinet/clients","/cabinet/stock","/cabinet/analytics","/cabinet/finances"];
 type Position={url:string;top:number;left:number;inside:number};
 
 // Только память открытой вкладки. Поиск и фильтры не пишем в хранилище.
@@ -55,6 +55,10 @@ export function useSectionMemory(){
       const table=document.querySelector(".cl-table-wrap");
       const params=new URLSearchParams(location.search);
       for(const name of ["receive","new","edit","payment","booked"])params.delete(name);
+      // Return to the day being reviewed without replaying a booking or client preset.
+      if(pathname==="/cabinet"){
+        for(const field of Array.from(params.keys()))if(field!=="day" && field!=="view")params.delete(field);
+      }
       const selected=document.querySelector(".tabs[role=tablist] [aria-selected=true]")?.getAttribute("href");
       const hash=selected && /^#[a-z0-9-]+$/.test(selected)?selected:"";
       positions.current.set(pathname,{url:pathname+(params.size?"?"+params:"")+hash,

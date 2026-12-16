@@ -361,11 +361,11 @@ export function PeriodPicker({ today, first, state, compare, client, prev, next,
 }
 
 /** Фильтр по клиенту — рядом с кнопкой периода, а не внутри окна: меняет отчёт сразу. */
-export function ClientFilter({ state, clients, client }: { state: PeriodState; clients: ClientChoice[]; client: string | null }) {
+export function ClientFilter({ state, clients, client, selectedLabel }: { state: PeriodState; selectedLabel:string|null; clients: ClientChoice[]|null; client: string | null }) {
   const router = useRouter();
-  if (!clients.length) return null;
+  if (clients?.length===0) return null;
   const pick = (id: string | null) => router.push(periodHref({ ...state, client: id }) + reportSection(!!id), { scroll: false });
-  if (clients.length > 100) return <ClientPicker clients={clients} selected={client} onPick={pick} />;
+  if (!clients) return <ClientPicker selectedLabel={selectedLabel} selected={client} onPick={pick} />;
   return <label className="ui-field period-client-filter">
     <span className="visually-hidden">По клиенту</span>
     <Select value={client ?? ""} onChange={event => pick(event.target.value || null)}>

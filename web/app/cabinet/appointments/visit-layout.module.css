@@ -12,3 +12,21 @@
 .fullPayment > div { display: flex; flex-wrap: wrap; gap: 8px; }
 .fullPayment > div > button { flex: 1 0 auto; padding-inline: 8px; justify-content: center; min-height: 40px; }
 @media (pointer: coarse) { .fullPayment > div > button { min-height: 44px; } }
+
+/* Keep the one-handed jump separate from the irreversible submit action. */
+.paymentTitle { scroll-margin-block-start: max(20px, env(safe-area-inset-top)); }
+.editor .toPayment:global(.btn) { display: none; }
+@media (max-width: 699px) {
+  .editor :global(.form-actions-row) { display:grid; grid-template-columns:minmax(0, 4fr) minmax(0, 6fr); gap:10px; }
+  .editor .toPayment:global(.btn) { display:inline-flex; gap:7px; padding-inline:6px; }
+  .editor :global(.form-actions-row) > button:global(.btn-lg) { padding-inline:6px; min-width:0; white-space:normal; }
+  .editor .fullPayment > div { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; }
+  .editor .fullPayment > div > button { padding-inline:3px; border-radius:var(--r-btn-sm); }
+  .editor :global(.form-actions-row) > button { min-height:48px; justify-content:center; }
+  .editor .paymentTitle:focus { outline:none; color:var(--accent-ink); }
+  .editor .paymentTitle:focus-visible { outline:2px solid var(--focus); outline-offset:3px; }
+}
+@media (max-width: 359px) {
+  .editor .fullPayment > div { grid-template-columns:1fr; }
+  .editor .toPayment svg { display:none; }
+}

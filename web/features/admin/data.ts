@@ -21,3 +21,22 @@ export function changeAdmin(operation: AdminOperation, values: Record<string, Va
     return row.id as string | null;
   });
 }
+
+type DashboardData = {
+  overview: import("./model").Overview;
+  payments: import("./model").Billing;
+  sales: import("./model").Sales;
+  cabinets: import("./model").Cabinet[];
+  messages: import("./model").Inbox;
+  product: import("./model").Product;
+};
+
+// One identity check, connection and PostgreSQL statement snapshot for a composed page.
+export function readDashboard<const Sections extends readonly (keyof DashboardData)[]>(...sections:Sections) {
+  return inAdmin(async sql => {
+    const rows=await sql<{ section:keyof DashboardData; result:unknown }[]>`
+      select name as section, admin.report(name,null::uuid) as result
+      from unnest(${[...sections]}::text[]) as selected(name)`;
+    return Object.fromEntries(rows.map(row=>[row.section,row.result])) as Pick<DashboardData,Sections[number]>;
+  });
+}

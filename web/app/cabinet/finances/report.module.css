@@ -24,3 +24,36 @@
 
 .screen :global(.kpi) .costNote { display: block; -webkit-line-clamp: unset; line-clamp: unset; overflow: visible; }
 .cashParts dd :global(.unit) { white-space: normal; }
+
+.screen .costNote > span { display:block; color:var(--ink-2); font-variant-numeric:tabular-nums; }
+.screen [data-metric="after-costs"][data-positive] :global(.kpi-value) { color:var(--gain); }
+.screen [data-metric="period-advance"][data-positive] :global(.kpi-value) { color:var(--advance); }
+@container page (max-width:699px) {
+  .screen :global(.kpis) { gap:10px; }
+  .screen :global(.kpi-block .kpi-key) {
+    background:linear-gradient(108deg,var(--surface-2),color-mix(in srgb,var(--s1) 8%,var(--surface)));
+    border-color:color-mix(in srgb,var(--s1) 14%,var(--line-soft));
+  }
+  .screen :global(.kpi-block .kpi-key .kpi-value) { font-variant-numeric:tabular-nums; }
+  .screen :global(.kpi:not(.kpi-key) dt) { line-height:1.3; text-wrap:balance; }
+  .screen :global(.kpi:not(.kpi-key) dd) { align-content:start; }
+  .screen :global(.kpi .kpi-note) { line-height:1.4; }
+}
+
+.compare { font-size:var(--t-sm); font-variant-numeric:tabular-nums; }
+.dates,.line { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:4px 14px; align-items:baseline; }
+.dates { color:var(--ink-2); font-size:var(--t-xs); padding-bottom:10px; }
+.line { padding:10px 0; border-top:1px solid var(--line-soft); }
+.line strong { grid-column:1/-1; color:var(--ink-2); font-weight:500; font-size:var(--t-xs); }
+.line > span { font-weight:620; overflow-wrap:anywhere; }
+.line > span:last-child { color:var(--ink-3); font-weight:500; }
+.dates span:last-child,.line span:last-child { text-align:end; }
+@container page (min-width:700px) {
+  .dates,.line { grid-template-columns:minmax(0,1fr) repeat(2,minmax(0,1fr)); }
+  .dates > span:first-child { grid-column:2; }
+  .line strong { grid-column:1; font-size:var(--t-sm); }
+  .line > span,.dates > span { text-align:end; }
+}
+.screen :global(#period-amounts) { margin-top:12px; }
+.screen :global(#period-amounts) > summary { min-height:44px; }
+.screen :global(.kpi-block .kpis .kpi .kpi-note) { display:block; -webkit-line-clamp:unset; line-clamp:unset; overflow:visible; }

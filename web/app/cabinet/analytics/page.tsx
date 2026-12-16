@@ -17,6 +17,7 @@ import { ActionLink, Empty, FitMoney, Icon, Notice, PageHeader, Section, Tag } f
 import { ValueBars } from "../../../components/ui/charts";
 import { Skeleton } from "../../../components/ui/skeleton";
 import { Tabs } from "../../../components/ui/tabs";
+import { MonthlyCharts } from "../../../components/analytics/charts";
 import { ChartSwitch, Columns, Heat } from "../../../components/analytics/chart-switch";
 import { PeriodPicker, RememberPeriod, RestorePeriod } from "../finances/period-picker";
 import { notFound } from "next/navigation";
@@ -316,14 +317,7 @@ function MonthsBlock({ data }: { data: Analytics }) {
   return <Section title="Динамика по месяцам" icon="bars" description={rows.some(row => row.partial)
     ? <span className="month-key">Светлые столбцы показывают данные за часть месяца.</span> : "Каждый клиент учитывается один раз в месяц."} className="an-block">
     {/* Две величины с разными единицами — два графика друг под другом, а не две шкалы на одном (находка T1-22, правило книги). */}
-    <ChartSwitch label="месяцы" chart={<div className="an-pair">
-      <Columns caption="Клиенты" unit="count" explainPartial={false} height={170}
-        columns={rows.map(row => ({ label: row.label, full: row.full, values: [row.clients], partial: row.partial }))}
-        keys={[{ label: "Клиентов", color: "var(--s1)" }]} />
-      <Columns caption="Выручка" unit="sum" explainPartial={false} height={170}
-        columns={rows.map(row => ({ label: row.label, full: row.full, values: [row.revenue], partial: row.partial }))}
-        keys={[{ label: "Выручка", color: "var(--income)" }]} />
-    </div>}
+    <ChartSwitch label="месяцы" chart={<MonthlyCharts key={rows.map(r=>r.month).join()} rows={rows.map(({month,label,full,clients,revenue,partial})=>({month,label,full,clients,revenue,partial}))} />}
       table={<table className="tbl"><thead><tr><th>Месяц</th><th className="num">Клиентов</th><th className="num">Новых</th><th className="num">Визитов</th>
         <th className="num">Выручка</th><th className="num">Касса</th><th className="num">Средний чек</th><th className="num">На клиента</th></tr></thead>
         <tbody>{rows.map(row => <tr key={row.month} data-month={row.month.slice(0, 7)}><td>{row.full}{row.partial ? " · неполный" : ""}</td>

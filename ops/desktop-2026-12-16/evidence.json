@@ -1,0 +1,262 @@
+{
+  "throttled": [
+    {
+      "port": "3369",
+      "route": "today",
+      "rounds": 5,
+      "metrics": {
+        "transfer": 80645,
+        "document": 569,
+        "dom": 575,
+        "picker": 68,
+        "match": 87,
+        "directory": 0
+      }
+    },
+    {
+      "port": "3376",
+      "route": "today",
+      "rounds": 5,
+      "metrics": {
+        "transfer": 29945,
+        "document": 363,
+        "dom": 364,
+        "picker": 59,
+        "match": 364,
+        "directory": 50545
+      }
+    },
+    {
+      "port": "3369",
+      "route": "finance",
+      "rounds": 5,
+      "metrics": {
+        "transfer": 88352,
+        "document": 472,
+        "dom": 478,
+        "picker": 55,
+        "match": 75,
+        "directory": 0
+      }
+    },
+    {
+      "port": "3376",
+      "route": "finance",
+      "rounds": 5,
+      "metrics": {
+        "transfer": 36795,
+        "document": 442,
+        "dom": 444,
+        "picker": 55,
+        "match": 369,
+        "directory": 50545
+      }
+    }
+  ],
+  "local": [
+    {
+      "port": "3376",
+      "route": "today",
+      "median": {
+        "ready": 401,
+        "ttfb": 62,
+        "bytes": 170685,
+        "nodes": 784
+      },
+      "samples": [
+        {
+          "ready": 401,
+          "ttfb": 62,
+          "bytes": 170685,
+          "nodes": 784
+        },
+        {
+          "ready": 386,
+          "ttfb": 43,
+          "bytes": 170685,
+          "nodes": 784
+        },
+        {
+          "ready": 408,
+          "ttfb": 67,
+          "bytes": 170685,
+          "nodes": 784
+        }
+      ]
+    },
+    {
+      "port": "3376",
+      "route": "clients",
+      "median": {
+        "ready": 403,
+        "ttfb": 64,
+        "bytes": 110002,
+        "nodes": 930
+      },
+      "samples": [
+        {
+          "ready": 414,
+          "ttfb": 66,
+          "bytes": 110002,
+          "nodes": 930
+        },
+        {
+          "ready": 403,
+          "ttfb": 64,
+          "bytes": 110002,
+          "nodes": 930
+        },
+        {
+          "ready": 385,
+          "ttfb": 40,
+          "bytes": 110002,
+          "nodes": 930
+        }
+      ]
+    },
+    {
+      "port": "3376",
+      "route": "stock",
+      "median": {
+        "ready": 362,
+        "ttfb": 47,
+        "bytes": 163900,
+        "nodes": 704
+      },
+      "samples": [
+        {
+          "ready": 379,
+          "ttfb": 61,
+          "bytes": 163900,
+          "nodes": 704
+        },
+        {
+          "ready": 362,
+          "ttfb": 47,
+          "bytes": 163900,
+          "nodes": 704
+        },
+        {
+          "ready": 361,
+          "ttfb": 42,
+          "bytes": 163900,
+          "nodes": 704
+        }
+      ]
+    },
+    {
+      "port": "3376",
+      "route": "finances",
+      "median": {
+        "ready": 392,
+        "ttfb": 57,
+        "bytes": 235617,
+        "nodes": 901
+      },
+      "samples": [
+        {
+          "ready": 382,
+          "ttfb": 45,
+          "bytes": 235617,
+          "nodes": 901
+        },
+        {
+          "ready": 394,
+          "ttfb": 57,
+          "bytes": 235617,
+          "nodes": 901
+        },
+        {
+          "ready": 392,
+          "ttfb": 57,
+          "bytes": 235617,
+          "nodes": 901
+        }
+      ]
+    },
+    {
+      "port": "3376",
+      "route": "analytics",
+      "median": {
+        "ready": 393,
+        "ttfb": 57,
+        "bytes": 133535,
+        "nodes": 698,
+        "prices": 54
+      },
+      "samples": [
+        {
+          "ready": 395,
+          "ttfb": 60,
+          "bytes": 133535,
+          "nodes": 698,
+          "prices": 52
+        },
+        {
+          "ready": 393,
+          "ttfb": 57,
+          "bytes": 133535,
+          "nodes": 698,
+          "prices": 56
+        },
+        {
+          "ready": 387,
+          "ttfb": 53,
+          "bytes": 133535,
+          "nodes": 698,
+          "prices": 54
+        }
+      ]
+    }
+  ],
+  "navigation": [
+    {
+      "cycle": 1,
+      "heapMB": 8,
+      "nodes": 1765,
+      "listeners": 636
+    },
+    {
+      "cycle": 2,
+      "heapMB": 8.5,
+      "nodes": 1765,
+      "listeners": 636
+    },
+    {
+      "cycle": 3,
+      "heapMB": 8.9,
+      "nodes": 1765,
+      "listeners": 636
+    },
+    {
+      "cycle": 4,
+      "heapMB": 9,
+      "nodes": 1765,
+      "listeners": 636
+    },
+    {
+      "cycle": 5,
+      "heapMB": 9.3,
+      "nodes": 1765,
+      "listeners": 636
+    },
+    {
+      "cycle": 6,
+      "heapMB": 9.4,
+      "nodes": 1765,
+      "listeners": 636
+    },
+    {
+      "cycle": 7,
+      "heapMB": 9.4,
+      "nodes": 1765,
+      "listeners": 636
+    },
+    {
+      "cycle": 8,
+      "heapMB": 9.5,
+      "nodes": 1765,
+      "listeners": 636
+    }
+  ]
+}

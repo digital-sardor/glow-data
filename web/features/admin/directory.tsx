@@ -1,6 +1,6 @@
 "use client";
 import { ownerGroups, endsWithin } from "./owner-metrics";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ActionLink, Disclosure, Empty, Input, PageHeader, Sheet, Tag } from "../../components/ui";
 import { DataTable, type DtColumn, type DtSet } from "../../components/ui/data-table";
 import {
@@ -64,6 +64,14 @@ export function Directory({
 }) {
   const labels = useMemo(() => cabinetLabels(rows), [rows]);
   const [table, setTable] = useState(false);
+  const [dense,setDense]=useState(false);
+  useEffect(()=>{
+    try{setDense(localStorage.getItem("glow.directory.compact")==="1")}catch{}
+  },[]);
+  function toggleDensity(){
+    setDense(!dense);
+    try{localStorage.setItem("glow.directory.compact",dense?"0":"1")}catch{}
+  }
   const [spec, setSpec] = useState<FilterSpec | null>(null);
   const base: DtSet<Cabinet>[] = [
     { key: "all", label: "Все", test: () => true, sort: { key: "reg", dir: "desc" } },
@@ -124,12 +132,16 @@ export function Directory({
         title="Кабинеты"
         subtitle={"Всего " + rows.length + " · работали за неделю " + rows.filter((c) => c.health === "active").length}
         actions={
+          <>
+          <button type="button" onClick={toggleDensity} className="btn btn-sm directory-density" aria-pressed={dense}>Плотные строки</button>
           <ActionLink href="/admin/sales?invite=new" icon="link">
             Пригласить
-          </ActionLink>
+          </ActionLink></>
         }
       />
-      <div className="admin-directory-mode">
+      <div className={table ? "directory-owner admin-directory-grid" : "directory-owner"} data-dense={dense||undefined}>
+        <DataTable
+          mode={<div className="admin-directory-mode">
         <div className="seg" role="group" aria-label="Вид кабинетов">
           <button type="button" aria-pressed={!table} onClick={() => setTable(false)}>
             Список
@@ -138,9 +150,7 @@ export function Directory({
             Таблица
           </button>
         </div>
-      </div>
-      <div className={table ? "admin-directory-grid" : undefined}>
-        <DataTable
+      </div>}
           label="Кабинеты"
           placeholder="Поиск кабинета"
           rows={rows}

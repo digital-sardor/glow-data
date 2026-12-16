@@ -341,6 +341,8 @@ export function ClientsWorkspace({ rows, pulse, first, tags, initial }: {
           <input key={name} type="hidden" name={name} value={value} />)}
       </form>
       <div className="cl-tools">
+        <button type="button" className="btn btn-sm btn-quiet cl-density-toggle" aria-label="Плотные строки" title="Плотные строки"
+          aria-pressed={state.dense} onClick={()=>patch({dense:!state.dense})}><Icon name="density" /></button>
         <button type="button" className="btn btn-sm btn-quiet" onClick={() => beginSheet("filters")} aria-haspopup="dialog" aria-label={`Фильтры${nFilters ? `: ${nFilters}` : ""}`}>
           <Icon name="filter" /><span className="cl-tool-label">Фильтры</span>{nFilters ? <span className="count count-accent">{nFilters}</span> : null}
         </button>
@@ -358,11 +360,11 @@ export function ClientsWorkspace({ rows, pulse, first, tags, initial }: {
       <div className="cl-segments cl-toolbar-segments" role="group" aria-label="Сегменты" data-more={moreSegs || undefined}>
         {shownSegs.map(s => <button key={s.id} type="button" className="chip"
           aria-pressed={state.seg === s.id} data-seg={s.id} onClick={() => patch({ seg: s.id })}>
-          {s.label} <span className="count">{counts[s.id]}</span>
+          {s.id === "due" ? <span><span className="cl-due-prefix">Пора </span><span className="cl-due-verb">написать</span></span> : s.label} <span className="count">{counts[s.id]}</span>
         </button>)}
-        {[4, 6].map(limit => hiddenCount(limit) > 0 && <button key={limit} type="button" className="chip cl-seg-more"
+        {[3, 4, 6].map(limit => hiddenCount(limit) > 0 && <button key={limit} type="button" className="chip cl-seg-more"
           data-limit={limit} aria-expanded={moreSegs} onClick={() => setMoreSegs(!moreSegs)}>
-          {moreSegs ? "Свернуть" : `Ещё ${hiddenCount(limit)}`}<Icon name={moreSegs ? "chevron-up" : "chevron-down"} />
+          <span>{moreSegs ? "Свернуть" : `Ещё ${hiddenCount(limit)}`}</span><Icon name={moreSegs ? "chevron-up" : "chevron-down"} />
         </button>)}
       </div>
     </div>
@@ -589,6 +591,38 @@ function nextOrder(state: State, current: Sort, by: Sort) {
   return { sort: by, desc: current === by && !state.desc };
 }
 
+function ColumnScroll(){
+  const controls=useRef<HTMLSpanElement>(null);
+  const [edges,setEdges]=useState({left:false,right:false});
+  useEffect(()=>{
+    const box=controls.current?.closest<HTMLElement>(".cl-table-wrap");
+    const table=box?.querySelector("table");
+    if(!box || !table)return;
+    function sync(){
+      if(!box)return;
+      const left=box.scrollLeft>1;
+      const right=box.scrollWidth-box.clientWidth-box.scrollLeft>1;
+      setEdges(old=>old.left===left && old.right===right?old:{left,right});
+    }
+    const resize=new ResizeObserver(sync);
+    resize.observe(box);resize.observe(table);
+    box.addEventListener("scroll",sync,{passive:true});
+    sync();
+    return ()=>{box.removeEventListener("scroll",sync);resize.disconnect()};
+  },[]);
+  function move(sign:number){
+    const box=controls.current?.closest<HTMLElement>(".cl-table-wrap");
+    if(!box)return;
+    const pinned=controls.current?.closest("th")?.offsetWidth??220;
+    const step=Math.max(120,box.clientWidth-pinned-64);
+    box.scrollBy({left:sign*step,behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"instant":"smooth"});
+  }
+  return <span className="cl-column-scroll" ref={controls} hidden={!edges.left&&!edges.right}>
+    <button type="button" disabled={!edges.left} onClick={()=>move(-1)} aria-label="Столбцы левее"><Icon name="chevron-left"/></button>
+    <button type="button" disabled={!edges.right} onClick={()=>move(1)} aria-label="Столбцы правее"><Icon name="chevron-right"/></button>
+  </span>;
+}
+
 function ClientTable({ widths, remote, ids, rows, state, sort, open, selecting, picked, onSort, onPick, onPickAll, onRow }: {
   widths: Partial<Record<Col,number>>; remote: boolean; ids: string[]; rows: { key: string; label: string; rows: ClientSummary[]; size: number }[]; state: State; sort: Sort; open: string | null;
   selecting: boolean; picked: Set<string>; onSort: (id: Sort) => void; onPick: (id: string) => void;
@@ -673,8 +707,8 @@ function ClientTable({ widths, remote, ids, rows, state, sort, open, selecting, 
     <table className="cl-table">
       <thead><tr>
         {selecting && <th className="cl-td-check"><input type="checkbox" aria-label="Выбрать всех" checked={allPicked} onChange={() => onPickAll(all)} /></th>}
-        <th className="cl-td-name" aria-sort={direction("name")}>
-          {sortButton("name", "Клиент")}
+        <th className="cl-td-name" aria-label="Клиент" aria-sort={direction("name")}>
+          {sortButton("name", "Клиент")}<ColumnScroll/>
         </th>
         {cols.map(col => {
           const by = "sort" in col ? col.sort : undefined;

@@ -1,6 +1,6 @@
 import { ActionLink, Disclosure, Empty, Input, PageHeader, Section, Tag } from "../../components/ui";
 import { BoardCard, Funnel, KpiStrip, StatusBoard } from "../../components/ui/insight";
-import { readAdmin } from "./data";
+import { readDashboard } from "./data";
 import { AdminForm } from "./form";
 import { DateField, Frame, Hidden, Pick, TextBox, Views } from "./parts";
 import { today, addDays, day, tiers, stages, cabinetUrl, type Sales, type Lead, type Billing } from "./model";
@@ -61,7 +61,7 @@ export function LeadEditor({ lead }: { lead?: Lead }) {
   );
 }
 export async function SalesScreen({ params }: { params: Record<string, string | undefined> }) {
-  const [s, b] = await Promise.all([readAdmin<Sales>("sales"), readAdmin<Billing>("payments")]);
+  const {sales:s,payments:b} = await readDashboard("sales","payments");
   const date = today(),
     view = params.invite ? "invitations" : params.view || "board",
     lead = s.leads.find((l) => l.id === params.lead);

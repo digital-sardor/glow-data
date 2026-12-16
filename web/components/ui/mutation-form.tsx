@@ -23,7 +23,7 @@ function formSnapshot(form:HTMLFormElement){
   }));
 }
 
-export function MutationForm({ children, submit, save, disabled = false, variant = "secondary", icon, dock = false, block = false, sheetActions = false, before, done, back, onSubmitStart, feedback, canSubmit, guardChanges = false }: {
+export function MutationForm({ children, submit, save, disabled = false, variant = "secondary", icon, dock = false, block = false, sheetActions = false, before, dockShortcut, done, back, onSubmitStart, feedback, canSubmit, guardChanges = false }: {
   children: ReactNode;
   submit: string;
   save: (state: FormState, data: FormData) => Promise<FormState>;
@@ -37,6 +37,7 @@ export function MutationForm({ children, submit, save, disabled = false, variant
   sheetActions?: boolean;
   /** Строка над кнопкой (итог, подсказка). */
   before?: ReactNode;
+  dockShortcut?: ReactNode;
   /** Короткое подтверждение после успешной отправки («Платёж сохранён»). */
   done?: string;
   feedback?: "booking" | "visit";
@@ -147,7 +148,7 @@ export function MutationForm({ children, submit, save, disabled = false, variant
       {/* Ошибка стоит у кнопки: в закреплённой панели телефона её видно сразу, без прокрутки. */}
       {error && <Notice error>{error}</Notice>}
       {before}
-      {back ? <div className="form-actions-row">
+      {dockShortcut ? <div className="form-actions-row">{dockShortcut}{button}</div> : back ? <div className="form-actions-row">
         <Link prefetch={false} className="btn btn-lg form-back" href={back.href} aria-label={back.label}><Icon name="chevron-left" /></Link>
         {button}
       </div> : button}

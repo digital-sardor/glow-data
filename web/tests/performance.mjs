@@ -64,7 +64,7 @@ async function measure(user,port){
       console.log(JSON.stringify({port:origin.port,route:route||"today",median,samples}));
       // Размер документа до сжатия, без ресурсов. Не сравниваем миллисекунды разных машин.
       if (large && !port) {
-        const limits={clients:180000,finances:500000,analytics:160000};
+        const limits={today:230000,clients:180000,finances:310000,analytics:160000};
         if (limits[route]) assert.ok(median.bytes>0 && median.bytes<limits[route],route+" document bytes");
         if (route==="finances") assert.ok(median.nodes<1200,"Too many initial finance controls");
       }

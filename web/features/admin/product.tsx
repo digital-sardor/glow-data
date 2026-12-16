@@ -1,7 +1,7 @@
 import { ActionLink, Disclosure, Empty, Input, PageHeader, Section, Tag } from "../../components/ui";
 import { KpiStrip, Shares } from "../../components/ui/insight";
 import { features, type FeatureKey } from "../../lib/features";
-import { readAdmin } from "./data";
+import { readDashboard } from "./data";
 import { AdminForm } from "./form";
 import { Frame, Hidden, ListRow, Pick, TextBox, Views } from "./parts";
 import { WeekTwo } from "./owner-insights";
@@ -112,10 +112,11 @@ function JourneyReport({ stats, billing, overview }: { stats: Journey; billing: 
 
 export async function ProductScreen({ params }: { params: { feature?: string; idea?: string; view?: string } }) {
   const growth = params.view === "growth";
-  const [p, ov, cabinets, billing] = await Promise.all([
-    readAdmin<Product>("product"), growth ? readAdmin<Overview>("overview") : null,
-    readAdmin<Cabinet[]>("cabinets"), growth ? readAdmin<Billing>("payments") : null,
-  ]);
+  const reports = growth ? await readDashboard("product","overview","cabinets","payments")
+    : await readDashboard("product","cabinets");
+  const {product:p,cabinets}=reports;
+  const ov="overview" in reports ? reports.overview as Overview : null;
+  const billing="payments" in reports ? reports.payments as Billing : null;
   const labels = cabinetLabels(cabinets);
   const byId = new Map(cabinets.map(c => [c.cabinet_id, c]));
   const usage = p.usage.filter(row => !params.feature || row.features.includes(params.feature));
