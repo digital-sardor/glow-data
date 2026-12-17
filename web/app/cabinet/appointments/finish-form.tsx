@@ -249,6 +249,11 @@ export function FinishForm({ save, cabinetId, appointmentId, requestKey, service
   };
   const chosen = batches.find(item => item.id === batch);
   const unavailableBatch = Boolean(batch && !chosen);
+  const single = !batch && batches.length === 1 ? batches[0] : null;
+  function selectBatch(id: string) {
+    setBatch(id);
+    setQuantity(defaultQuantity(serviceName, id));
+  }
   const left = chosen ? Math.max(0, Math.floor(Number(chosen.quantity))) : 0;
   const entered = (draftMilli(quantity) ?? 0) / 1000;
   const hasPayment = amounts.received.trim() !== "";
@@ -358,8 +363,16 @@ export function FinishForm({ save, cabinetId, appointmentId, requestKey, service
           <h3><span>Препарат и <Term name="batch">партия</Term></span></h3>
           {batches.length > 0 && <OnceHint id="batch">Выберите, из какой упаковки вы работали. Так нужное количество спишется со склада.</OnceHint>}
           {/* Настоящий список прозрачен поверх карточки: свой выбор (меню или лист снизу), клавиатура и тесты работают как с обычным полем. */}
-          <Select wrap={chosen ? "batch-pick is-chosen" : "batch-pick"} name="batch" aria-label="Партия" value={batch}
-            onChange={event => { setBatch(event.target.value); setQuantity(defaultQuantity(serviceName, event.target.value)); }}
+          {single && <button type="button" className={layout.singleBatch}
+            aria-label={`Выбрать партию ${single.series} · ${single.name}`}
+            onClick={() => selectBatch(single.id)}>
+            <Icon name="plus" />
+            <span><b>{single.name} · партия {single.series}</b>
+              <small>Выбрать · в наличии {formatQty(Math.round(Number(single.quantity)*1000),single.unit)}</small>
+            </span>
+          </button>}
+          <Select wrap={chosen ? "batch-pick is-chosen" : single ? "batch-pick "+layout.singleSelect : "batch-pick"} name="batch" aria-label="Партия" value={batch}
+            onChange={event => selectBatch(event.target.value)}
             disabled={!batches.length && !unavailableBatch} aria-invalid={unavailableBatch || undefined}
             aria-describedby={unavailableBatch ? "visit-batch-warning" : undefined}
             face={<>

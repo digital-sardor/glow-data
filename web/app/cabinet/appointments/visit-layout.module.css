@@ -30,3 +30,23 @@
   .editor .fullPayment > div { grid-template-columns:1fr; }
   .editor .toPayment svg { display:none; }
 }
+
+.singleBatch { display:none; }
+@media (max-width:699px) {
+  .editor .singleBatch {
+    display:flex; align-items:center; gap:12px; width:100%; text-align:left;
+    background:var(--surface); color:var(--ink); padding:12px;
+    border:1px solid var(--line-strong); border-radius:var(--r-md);
+  }
+  .singleBatch > svg { flex:none; color:var(--accent-ink); width:20px; height:20px; }
+  .singleBatch span { display:grid; gap:3px; overflow-wrap:anywhere; }
+  .singleBatch b { font-size:var(--t-sm); font-weight:600; }
+  .singleBatch small { font-size:var(--t-sm); color:var(--ink-3); }
+  .singleBatch:active { background:var(--accent-soft); }
+  .editor .singleSelect:not(:focus-within) {
+    position:absolute; width:1px; height:1px; padding:0; clip-path:inset(50%); overflow:hidden;
+  }
+  .editor :global(.stock2-qty .qty-chips) { grid-template-columns:repeat(5,minmax(0,1fr)); gap:6px; }
+  .editor :global(.stock2-qty .qty-chips button) { min-width:0; padding-inline:2px; border-radius:var(--r-md); }
+  .editor :global(.batch-pick-text b) { white-space:normal; overflow-wrap:anywhere; }
+}

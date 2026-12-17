@@ -73,7 +73,8 @@ export async function closeVisit(id: string, originalDay: string, originalTime: 
       await sql`insert into glow.agreements (client_id, visit_id, note, window_from, window_to)
         values (${appointment.client_id}, ${result.visit_id}, ${agreement}, ${upcoming?.from ?? null}, ${upcoming?.to ?? null})`;
     }
-    return { notice: received > 0 ? `Получено ${money(received)}` : "Приём сохранён" };
+    // Сам итог подтверждает закрытие. Отдельно подтверждаем только принятые деньги.
+    return { notice: received > 0 ? `Получено ${money(received)}` : "" };
   });
 }
 

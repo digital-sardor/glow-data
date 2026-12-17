@@ -119,7 +119,11 @@ try {
   // 8. Просмотр фото на временной копии демо: стрелки, подпись, закрытие по Esc.
   await withDemoCabinet("evening", async (user, demoCab) => {
     const client = query(`select client_id from glow.photos where cabinet_id = '${demoCab}' and uploaded_at is not null group by client_id having count(*) > 2 limit 1;`);
-    const photo = query(`select id from glow.photos where client_id = '${client}' and uploaded_at is not null order by created_at limit 1 offset 1;`);
+    const photo = query(`select p.id from glow.photos p
+      left join glow.visits v on v.id=p.visit_id left join glow.appointments a on a.id=p.appointment_id
+      where p.client_id='${client}' and p.cabinet_id='${demoCab}' and p.uploaded_at is not null
+      order by coalesce(v.visited_on,a.scheduled_on,(p.created_at at time zone 'Asia/Tashkent')::date),
+        case p.kind when 'before' then 0 when 'after' then 1 else 2 end,p.angle,p.created_at,p.id limit 1 offset 1;`);
     const viewer = await (await browser.newContext({ baseURL: base.href, viewport: { width: 1440, height: 900 }, locale: "ru-RU", timezoneId: "Asia/Tashkent" })).newPage();
     await authenticate(viewer, user, false);
     let requests=0;

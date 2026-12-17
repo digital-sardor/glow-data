@@ -86,6 +86,7 @@
     "test:recovery": "node --env-file=.env.local tests/recovery.mjs",
     "test:interaction": "node --env-file=.env.local tests/interaction-audit.mjs",
     "test:phone-details": "node --env-file=.env.local tests/phone-details.mjs",
+    "test:phone-shift": "node --env-file=.env.local tests/phone-shift.mjs",
     "test:phone-workday": "node --env-file=.env.local tests/phone-workday.mjs",
     "test:viewport-flow": "node --env-file=.env.local tests/viewport-flow.mjs",
     "test:spacing": "node --env-file=.env.local tests/spacing.mjs",

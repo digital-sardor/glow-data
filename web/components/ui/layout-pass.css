@@ -637,3 +637,10 @@ html .page > .pro-lock + .pro-lock .pro-lock-do small { display: none; }
 .install-guide li { padding-inline-start:4px; line-height:1.5; }
 .install-guide li::marker { color:var(--accent-ink); font-weight:600; }
 @media (max-width:600px) { .install-desktop { display:none; } }
+
+/* В открытом листе важны текущие поля, а не подтверждение прошлого приёма. */
+@media (max-width:699px) {
+  body:has(.sheet[aria-modal="true"]) [data-sonner-toast].glow-feedback { visibility:hidden; }
+  #day-close .close-step-body .form-actions > button { min-height:48px; width:100%; }
+  #day-close .close-step-body input { scroll-margin-block:80px 140px; }
+}

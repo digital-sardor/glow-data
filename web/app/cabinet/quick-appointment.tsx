@@ -42,10 +42,10 @@ function bookingDate(day: string) {
    ведёт на #quick-appointment, и форма открывается листом снизу (на ноутбуке — окном по центру).
    Поле «Клиент» одно: при вводе видны совпадения среди клиентов (и по латинице), выбор не создаёт дубль (находка U № 1).
    Пересечение по времени и прошлая дата — предупреждения, не запрет (№ 5, № 6). */
-export function QuickAppointment({ repeatService, save, clients, services, day, time, client, stamp, busy, today, now = "00:00", rules, suggestedMinutes, reliability = [] }: {
+export function QuickAppointment({ sameTime, repeatService, save, clients, services, day, time, client, stamp, busy, today, now = "00:00", rules, suggestedMinutes, reliability = [] }: {
   save: (state: FormState, data: FormData) => Promise<FormState>;
   clients: ClientChoice[] | null; services: BookingService[]; rules: ScheduleRules | null; suggestedMinutes?: number;
-  day: string; time: string; client?: string; repeatService?:string;
+  day: string; time: string; client?: string; repeatService?:string; sameTime?:boolean;
   /** Меняется после новой записи (день и число записей): лист закрывается сам. */
   stamp: string;
   busy: Busy; today: string; now?: string; reliability?: Reliability[];
@@ -108,13 +108,13 @@ export function QuickAppointment({ repeatService, save, clients, services, day, 
     }
   }
   return <Sheet open={open && ready===storageKey} onClose={close} title="Записать клиента">
-    <ChoiceLoader inline={clients} purpose="booking" waitForSelection={!!client || !!draft.current?.chosen}>{(choices,feedback)=><QuickForm directoryStatus={feedback} initialService={client ? repeatService : undefined} draft={draft} storageKey={storageKey} reset={() => { draft.current = null; void vault?.drop(storageKey); setGeneration(n => n + 1); }}
+    <ChoiceLoader inline={clients} purpose="booking" waitForSelection={!!client || !!draft.current?.chosen}>{(choices,feedback)=><QuickForm sameTime={sameTime} directoryStatus={feedback} initialService={client ? repeatService : undefined} draft={draft} storageKey={storageKey} reset={() => { draft.current = null; void vault?.drop(storageKey); setGeneration(n => n + 1); }}
       key={`${generation}-${open}-${day}-${time}-${suggestedMinutes ?? ""}-${client ?? ""}`} save={submit} clients={choices} services={services} day={day} time={time} client={client} busy={busy} today={today} now={now} rules={rules} suggestedMinutes={suggestedMinutes} reliability={reliability} />}</ChoiceLoader>
   </Sheet>;
 }
 
-function QuickForm({ directoryStatus, initialService="", draft, storageKey, reset, save, clients, services, day: initialDay, time: initialTime, client, busy, today, now, rules, suggestedMinutes, reliability }: {
-  directoryStatus:React.ReactNode; initialService?:string; draft: { current: BookingDraft | null }; storageKey:string; reset: () => void;
+function QuickForm({ sameTime, directoryStatus, initialService="", draft, storageKey, reset, save, clients, services, day: initialDay, time: initialTime, client, busy, today, now, rules, suggestedMinutes, reliability }: {
+  sameTime?:boolean; directoryStatus:React.ReactNode; initialService?:string; draft: { current: BookingDraft | null }; storageKey:string; reset: () => void;
   save: (state: FormState, data: FormData) => Promise<FormState>; clients: ClientChoice[]; services: BookingService[]; rules: ScheduleRules | null; suggestedMinutes?: number;
   day: string; time: string; client?: string; busy: Busy; today: string; now: string; reliability: Reliability[];
 }) {
@@ -231,7 +231,7 @@ function QuickForm({ directoryStatus, initialService="", draft, storageKey, rese
       </div>;
   return <MutationForm before={resume && <div className="resume-foot">{resume}</div>} save={save} submit="Записать" variant="primary" icon="check" block sheetActions feedback="booking" disabled={checking || !!directoryStatus} done={`Записана: ${chosen ? choiceLabel(chosen) : text.trim()}, ${bookingDate(day) ?? day} · ${time}`}>
     {initialService && !saved && chosen===preset && service===initialService &&
-      <div className="repeat-preset"><Icon name="refresh" />Услуга из прошлого визита. Проверьте дату и время.</div>}
+      <div className="repeat-preset"><Icon name="refresh" />{sameTime && time===initialTime && day===initialDay ? "Услуга и время как в прошлый раз. Проверьте дату." : "Услуга из прошлого визита. Проверьте дату и время."}</div>}
     {persistence==="memory" && <p className="field-hint field-warn" role="status">Черновик только в памяти. Не обновляйте страницу.</p>}
     <input type="hidden" name="bookingKey" value={bookingKey} />
     <div className="booking-group" data-draft-state={persistence}>

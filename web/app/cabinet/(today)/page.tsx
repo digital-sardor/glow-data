@@ -9,7 +9,7 @@ import { can, features } from "../../../lib/features";
 import { nextFreeSlot } from "../../../features/schedule/suggestions";
 import { reliabilityFlags } from "../../../features/schedule/metrics";
 import { workHours } from "../../../features/schedule";
-import { defaultDuration, endTime, scheduleFor } from "../../../features/schedule/time";
+import { bookingConflicts, bookingWarning, defaultDuration, endTime, scheduleFor } from "../../../features/schedule/time";
 import { loadSlot } from "../../../features/tier/outlet";
 import Link from "next/link";
 import { Reveal } from "../../../components/ui/reveal";
@@ -92,9 +92,10 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
     const minutes = scheduleOn && typeof requestedMinutes === "string" && /^[1-9]\d{0,2}$/.test(requestedMinutes) ? Number(requestedMinutes) : 0;
     // Bind a repeat to a non-reversed charge for this client in the active cabinet.
     const [prior] = typeof preset==="string" && identifier(preset) && typeof repeat==="string" && identifier(repeat)
-      ? await sql<{id:string;minutes:number|null}[]>`
-          select s.id,s.minutes from glow.charges c join glow.services s on s.id=c.service_id
+      ? await sql<{id:string;minutes:number|null;time:string|null}[]>`
+          select s.id,s.minutes,to_char(a.scheduled_at,'HH24:MI') as time from glow.charges c join glow.services s on s.id=c.service_id
           join glow.visits v on v.id=c.visit_id
+          left join glow.appointments a on a.id=v.appointment_id
           where c.id=${repeat} and v.client_id=${preset} and c.reversal_of is null
             and not exists(select from glow.charges r where r.reversal_of=c.id)` : [];
     const bookingMinutes = minutes > 0 && minutes <= 720 ? minutes : undefined;
@@ -116,7 +117,7 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
       where c.archived_at is null order by v.visited_on desc, a.scheduled_at desc nulls last, v.id limit 1` : [];
     return readFields({
       agreementClient: recent?.client_id,
-      clock, day, monday, bookingDay, bookingTime, bookingMinutes, priorId:prior?.id, free: next && await can("scheduleGaps",sql) ? next : null, dayPlan, steps, stepsHidden, rules, openAppointment: open ? `/cabinet/appointments/${open.id}` : null,
+      clock, day, monday, bookingDay, bookingTime, bookingMinutes, priorId:prior?.id, repeatTime:explicitTime ? null : prior?.time, slotMinutes, free: next && await can("scheduleGaps",sql) ? next : null, dayPlan, steps, stepsHidden, rules, openAppointment: open ? `/cabinet/appointments/${open.id}` : null,
       clients: clientChoices(sql, archive),
       money: totalsFor(sql, null, day, day),
       services: bookingCatalog(sql),
@@ -154,7 +155,15 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
         where a.resolved_on is null ${archive ? sql`and c.archived_at is null` : sql``} order by a.window_from nulls last, a.created_on, a.id`,
     });
   });
-  const { clock, day, bookingDay, bookingTime, bookingMinutes } = data;
+  const { clock, day, bookingDay, bookingMinutes, repeatTime } = data;
+  // При записи на конкретный будущий день сначала пробуем прежний час.
+  // Явное время, ограничения графика и занятые интервалы имеют приоритет.
+  const repeatMinutes = data.rules ? data.slotMinutes : defaultDuration;
+  const keepTime = repeatTime && bookingDay === day && day > clock.day
+    && minutesOf(repeatTime) + repeatMinutes <= 1440
+    && (!data.rules || !bookingWarning(day,repeatTime,repeatMinutes,data.rules))
+    && !bookingConflicts(day,repeatTime,repeatMinutes,data.busy).length;
+  const bookingTime = keepTime ? repeatTime : data.bookingTime;
   const view = data.rules && (requestedView === "week" || requestedView === "month") ? requestedView : "day";
   const names = new Map(data.clients.map(item => [item.id, choiceLabel(item)]));
   for (const item of data.agreements) item.name = names.get(item.client_id) ?? item.name;
@@ -264,7 +273,9 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
   </> : data.steps.client ? <Empty icon="today" title="На этот день записей пока нет.">Нажмите «Записать клиента» — запись появится в списке по времени.</Empty>
     : <p className="small muted">Здесь появятся записи в порядке приёма.</p>;
   const workLeft = data.steps.done < data.steps.total;
-  const showSteps = (view === "day" && isToday && workLeft && !data.stepsHidden) || askSteps === "1";
+  // На первом запуске лента ведёт к приёму. В рабочий день расписание важнее.
+  const working = data.steps.visit && openBookings.length > 0;
+  const showSteps = (view === "day" && isToday && workLeft && !data.stepsHidden && !working) || askSteps === "1";
   const stepsLine = view === "day" && isToday && !showSteps && workLeft;
 
   // Панель дня имеет собственную сетку. Карточки ниже всегда занимают
@@ -369,7 +380,7 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
       </div>
     </div>}
     {await loadSlot({ name: "todayEnd", context: { date: day } })}
-    <QuickAppointment repeatService={data.services.find(s=>s.id===data.priorId)?.name}
+    <QuickAppointment sameTime={!!keepTime} repeatService={data.services.find(s=>s.id===data.priorId)?.name}
       key={`${day}-${bookingTime}-${bookingMinutes ?? ""}-${preset ?? ""}-${data.priorId ?? ""}`} suggestedMinutes={bookingMinutes} save={quickAppointment} clients={data.clients.length>inlineChoiceLimit ? null : [...data.clients]} services={[...data.services]} rules={data.rules}
       day={bookingDay} time={bookingTime} client={data.clients.some(item => item.id === preset) ? preset : undefined}
       stamp={`${day}:${data.appointments.length}`} busy={[...data.busy]} today={clock.day} now={clock.time} reliability={data.reliability} />

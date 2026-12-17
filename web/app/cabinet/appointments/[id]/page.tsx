@@ -93,6 +93,7 @@ async function AppointmentPage({ params, searchParams }: { params: Promise<{ id:
     visitId: appointment.visit, status: appointment.status };
   const advancedCamera = await can("coursePhotos");
   const photoTools = advancedCamera ? await loadSlot({ name: current ? "appointment" : "appointmentFields", where: key => key === "coursePhotos", context: slotContext }) : undefined;
+  const extras = await loadSlot({ name: "appointment", where: key => key !== "schedule" && key !== "coursePhotos", context: slotContext });
   const previous = last && <Section className="prev-visit" title="Прошлый визит" icon="clock" action={<span className="visit-date">{dateText(last.day)}</span>}>
     <VisitDetails visit={last} showDate={false} back={`/cabinet/appointments/${id}`} />
   </Section>;
@@ -114,7 +115,7 @@ async function AppointmentPage({ params, searchParams }: { params: Promise<{ id:
       </>}
       actions={<>{await loadSlot({ name: "appointment", where: key => key === "schedule", context: slotContext })}<ActionLink href={clientPath} size="sm" variant="quiet" icon="clients" className="act-compact" aria-label="Карточка клиента">
         <span className="act-label">Карточка клиента</span></ActionLink></>} />
-    {await loadSlot({ name: "appointment", where: key => key !== "schedule" && key !== "coursePhotos", context: slotContext })}
+    {!current && extras}
     {appointment.contraindications && !await can("healthForm") && <Banner tone="warn" icon="shield"><strong>Противопоказания.</strong> {appointment.contraindications}</Banner>}
     {current ? <div className="cols cols-flow">
       <div className="col">
@@ -150,6 +151,7 @@ async function AppointmentPage({ params, searchParams }: { params: Promise<{ id:
             <ActionLink href={`/cabinet?day=${appointment.day}`} size="sm" variant="secondary" icon="today" className="links-main">К расписанию</ActionLink>
           </div>
         </Section>
+        {extras}
         <Disclosure summary="Добавить фото после приёма" icon="camera">
           <PhotoOptions advanced={photoTools} appointmentId={id} initial="after" initialPhotos={[]} />
         </Disclosure>

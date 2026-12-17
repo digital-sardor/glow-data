@@ -54,6 +54,7 @@ export function showFeedback(text: string, feedback?: Feedback) {
   const booked = feedback === "booking" && path.pathname === "/cabinet" ? path.searchParams.get("booked") : null;
   window.dispatchEvent(new Event(FEEDBACK_EVENT));
   sonner(text, {
+    id: booked ? "booking-confirmed" : feedback === "visit" ? "visit-confirmed" : undefined,
     icon: <SuccessMark />,
     className: "glow-feedback",
     duration: booked ? 6000 : 3500,
@@ -102,11 +103,26 @@ export function Toaster() {
     };
   }, []);
   // Переход на другой экран после успешной отправки.
-  useEffect(() => { settleToast(); }, [pathname, search]);
+  useEffect(() => {
+    // Отмена относится к конкретной записи. Не перекрываем ею следующую
+    // задачу при возврате с будущей даты или открытии другого клиента.
+    if (pathname !== "/cabinet" || !search.get("booked")) sonner.dismiss("booking-confirmed");
+    sonner.dismiss("visit-confirmed");
+    settleToast();
+  }, [pathname, search]);
   useEffect(() => {
     if (!item) return;
     const timer = window.setTimeout(() => setItem(null), 3200);
-    return () => window.clearTimeout(timer);
+    const dismiss = () => setItem(null);
+    window.addEventListener("pointerdown", dismiss, { passive:true });
+    window.addEventListener("touchmove", dismiss, { passive:true });
+    window.addEventListener("wheel", dismiss, { passive:true });
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("pointerdown", dismiss);
+      window.removeEventListener("touchmove", dismiss);
+      window.removeEventListener("wheel", dismiss);
+    };
   }, [item]);
   return <><Sonner position="bottom-center" offset={{ bottom: offset }}
     mobileOffset={{ bottom: `max(${offset}px, calc(92px + env(safe-area-inset-bottom)))` }} closeButton={false} />
