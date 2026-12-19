@@ -1,3 +1,5 @@
+import { initialPhotos } from "../../../../lib/initial-photos";
+import { ThumbnailLinks } from "../../../../components/ui/photo-preview";
 import styles from "./appointment.module.css";
 import { loadCabinetPage } from "../../../../lib/session";
 import { bookingTimes } from "../../../../lib/book-appointment";
@@ -101,7 +103,8 @@ async function AppointmentPage({ params, searchParams }: { params: Promise<{ id:
   const repeatable = current?.services.filter(service => !service.reversed) ?? [];
   const clientPath = `/cabinet/clients/${appointment.client_id}`;
   const advance = BigInt(balance.advance), debt = BigInt(balance.debt);
-  return <div className={`page ${styles.appointment}`}>
+  const links = await initialPhotos([...data.photos,...(last?.photos ?? []),...(current?.photos ?? [])].map(photo=>photo.id),true);
+  return <ThumbnailLinks links={links}><div className={`page ${styles.appointment}`}>
     <PageHeader title={appointment.client} back={`/cabinet?day=${appointment.day}`} backLabel="К расписанию"
       subtitle={<>
         {data.detail && data.detail + " · "}{dateText(appointment.day)} · {appointment.time}
@@ -200,7 +203,7 @@ async function AppointmentPage({ params, searchParams }: { params: Promise<{ id:
         </div>
       </Disclosure>
     </>}
-  </div>;
+  </div></ThumbnailLinks>;
 }
 
 export default loadCabinetPage(AppointmentPage);

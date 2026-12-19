@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from ".";
 import styles from "../../app/cabinet/navigation.module.css";
+import { usePrepareSections } from "./prepare-sections";
 import { useSectionMemory } from "./section-memory";
 import { useCan } from "../../features/tier/client";
 import { GrowthSearchButton } from "../../features/growth/launcher";
@@ -32,7 +33,9 @@ function Pending() {
 
 export function CabinetNav({ counts }: { counts: { today: number; clients: number } }) {
   const pathname = usePathname();
-  const remember=useSectionMemory();
+  const {remember,destination}=useSectionMemory();
+  const analytics=useCan("analytics");
+  const prepare=usePrepareSections(pathname,analytics,destination);
   const retention=useCan("retention");
   const shortcuts=useRef<HTMLUListElement>(null);
   useEffect(()=>{
@@ -55,7 +58,10 @@ export function CabinetNav({ counts }: { counts: { today: number; clients: numbe
     </Link>
     <ul className="nav-list" ref={shortcuts}>
       {sections.map((section,idx) => <li key={section.href}>
-        <Link className="nav-link" href={section.href} onNavigate={event=>remember(section.href,event)} prefetch={false} aria-label={section.label} aria-keyshortcuts={`Alt+${idx+1}`} title={`${section.label} · ⌥ / Alt + ${idx+1}`}
+        <Link className="nav-link" href={section.href} onNavigate={event=>{prepare.navigating(section.href);remember(section.href,event)}} prefetch={false} aria-label={section.label} aria-keyshortcuts={`Alt+${idx+1}`} title={`${section.label} · ⌥ / Alt + ${idx+1}`}
+          onPointerEnter={event=>{if(event.pointerType==="mouse")prepare.intent(section.href)}}
+          onPointerLeave={prepare.cancel} onBlur={prepare.cancel}
+          onFocus={event=>{if(event.currentTarget.matches(":focus-visible"))prepare.intent(section.href)}}
           aria-description={section.count && `${section.count === "today" ? "Записей сегодня" : "Клиентов в кабинете"}: ${counts[section.count]}`} aria-current={current(pathname, section.href) ? "page" : undefined}>
           <Icon name={section.icon} weight="duotone" />{section.icon === "stock" ? <><span className="stock-long">{section.label}</span><span className="stock-short">Склад</span></> : <span>{section.label}</span>}
           {section.count && <span className={`count ${styles.sidebarCount}`} aria-hidden="true">{counts[section.count].toLocaleString("ru-RU")}</span>}

@@ -8,7 +8,7 @@ import "./photo-viewer.css";
 /* Полноэкранный просмотр фото (D-043, находка T2-23). Фото клиента по порядку визитов: щипок и двойное касание —
    увеличение, смахивание вбок — соседнее фото, вниз — закрыть. На ноутбуке: стрелки ← →, колесо — увеличение,
    двойной щелчок, Esc — закрыть. Снимок, как и раньше, отдаёт сервер после проверки кабинета по короткой ссылке. */
-export type ViewerPhoto = { id: string; caption: string; alt: string };
+export type ViewerPhoto = { id: string; query?: string; caption: string; alt: string };
 
 const MAX = 4;
 const src = (id: string) => `/api/records/photos/${id}`;
@@ -183,7 +183,7 @@ export function PhotoViewer({ photos, start, back }: { photos: ViewerPhoto[]; st
       <div className="pv-slide" style={{ transform: shift }}>
         {photos.slice(Math.max(0,index-radius),index+radius+1).map(item => {
           const current = item.id === photo.id;
-          return <img key={item.id + "-" + (retry[item.id] ?? 0)} src={src(item.id)}
+          return <img key={item.id + "-" + (retry[item.id] ?? 0)} src={src(item.id)+(item.query && !retry[item.id] ? "?"+item.query : "")}
             alt={current ? item.alt : ""} aria-hidden={!current || undefined}
             draggable={false} decoding="async" fetchPriority={current ? "high" : "low"}
             onLoad={() => setLoaded(prev => new Set(prev).add(item.id))}

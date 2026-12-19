@@ -105,6 +105,18 @@ try {
     assert.ok(Number(new URL(shortLink, base).searchParams.get("expires")) <= Math.ceil(Date.now()/1000)+60);
     assert.equal((await other.context.request.get(shortLink)).status(), 404);
     assert.equal((await anonymous.request.get(shortLink)).status(), 404);
+    await page.goto(`/cabinet/photos/${ids.photos}`, {waitUntil:"networkidle"});
+    const direct=await page.locator(".pv-slide img:visible").first().getAttribute("src");
+    const signed=new URL(direct,base);
+    assert.equal(signed.pathname,"/api/records/photos/"+ids.photos);
+    assert.ok(signed.searchParams.has("signature"));
+    const directPhoto=await context.request.get(signed.href,{maxRedirects:0});
+    assert.equal(directPhoto.status(),200,"Просмотр без 307");
+    assert.match(directPhoto.headers()["cache-control"],/no-store/);
+    assert.equal((await other.context.request.get(signed.href)).status(),404);
+    assert.equal((await anonymous.request.get(signed.href)).status(),404);
+    signed.searchParams.set("expires","1000000000");
+    assert.equal((await context.request.get(signed.href)).status(),404);
     const unsignedThumb = `/api/records/photos/${ids.photos}?size=thumb`;
     const parallel = await Promise.all([context.request.get(unsignedThumb), context.request.get(unsignedThumb)]);
     assert.deepEqual(parallel.map(r => r.status()), [200, 200]);

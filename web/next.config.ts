@@ -26,7 +26,8 @@ const config: NextConfig = {
   outputFileTracingRoot: __dirname,
   turbopack: { root: __dirname },
   // The dev debug stream can break concurrent Server Action responses.
-  experimental: { reactDebugChannel: false },
+  // Keep full prefetched reads in this tab for at most the framework's minimum window.
+  experimental: { reactDebugChannel: false, staleTimes: { dynamic: 0, static: 30 } },
   logging: {
     incomingRequests: { ignore: [/^\/register(?:\?|$)/, /^\/api\/records\/photos\//, /^\/api\/schedule\//, /^\/(booking|review)\//] },
     serverFunctions: false,

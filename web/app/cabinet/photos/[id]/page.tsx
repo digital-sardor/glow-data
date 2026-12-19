@@ -1,3 +1,5 @@
+import { initialPhotos } from "../../../../lib/initial-photos";
+import { loadCabinetPage } from "../../../../lib/session";
 import { notFound } from "next/navigation";
 import { PhotoViewer, type ViewerPhoto } from "../../../../components/ui/photo-viewer";
 import { cabinet, identifier, requireId } from "../../../../lib/practice";
@@ -9,7 +11,7 @@ import { type PhotoKind } from "../../../../lib/photo-metadata";
 const short: Record<PhotoKind, string> = { before: "До", after: "После", control: "Контроль" };
 const long: Record<PhotoKind, string> = { before: "Фото до", after: "Фото после", control: "Контрольное фото" };
 
-export default async function PhotoPage({ params, searchParams }: {
+async function PhotoPage({ params, searchParams }: {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ back?: string }>;
 }) {
@@ -30,10 +32,14 @@ export default async function PhotoPage({ params, searchParams }: {
   const parts = typeof back === "string" ? /^\/cabinet\/(?:appointments|clients)\/([a-f0-9-]+)(?:#(?:photos|history))?$/i.exec(back) : null;
   const fallback = data.appointment_id ? `/cabinet/appointments/${data.appointment_id}` : `/cabinet/clients/${data.client_id}`;
   const returnTo = parts && identifier(parts[1]) ? back! : fallback;
+  const start = Math.max(0,data.photos.findIndex(photo=>photo.id===id));
+  const links = await initialPhotos(data.photos.slice(Math.max(0,start-1),start+2).map(photo=>photo.id),false);
   const list: ViewerPhoto[] = data.photos.map(photo => ({
-    id: photo.id,
+    id: photo.id, query: links[photo.id],
     caption: [short[photo.kind], photo.angle, dateText(photo.day)].filter(Boolean).join(" · "),
     alt: [long[photo.kind], photo.angle, dateText(photo.day)].filter(Boolean).join(", "),
   }));
-  return <PhotoViewer photos={list} start={Math.max(0, data.photos.findIndex(photo => photo.id === id))} back={returnTo} />;
+  return <PhotoViewer photos={list} start={start} back={returnTo} />;
 }
+
+export default loadCabinetPage(PhotoPage);

@@ -1,11 +1,13 @@
 import "server-only";
 import { HeadBucketCommand, S3Client } from "@aws-sdk/client-s3";
 
+let probeClient: S3Client | undefined;
+
 export async function storageHealth(): Promise<"ready" | "unavailable" | "unconfigured"> {
   const { PHOTO_ENDPOINT, PHOTO_BUCKET, PHOTO_REGION, PHOTO_ACCESS_KEY, PHOTO_SECRET_KEY } = process.env;
   if (!PHOTO_ENDPOINT || !PHOTO_BUCKET || !PHOTO_REGION || !PHOTO_ACCESS_KEY || !PHOTO_SECRET_KEY)
     return "unconfigured";
-  const client = new S3Client({
+  const client = probeClient ??= new S3Client({
     endpoint: PHOTO_ENDPOINT, region: PHOTO_REGION, forcePathStyle: true, maxAttempts: 1,
     credentials: { accessKeyId: PHOTO_ACCESS_KEY, secretAccessKey: PHOTO_SECRET_KEY },
   });
@@ -15,7 +17,5 @@ export async function storageHealth(): Promise<"ready" | "unavailable" | "unconf
     return "ready";
   } catch {
     return "unavailable";
-  } finally {
-    client.destroy();
   }
 }

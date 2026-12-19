@@ -41,7 +41,7 @@ export function useSectionMemory(){
     return stop;
   },[pathname]);
 
-  return (to:string,event:{preventDefault:()=>void})=>{
+  const remember = (to:string,event:{preventDefault:()=>void})=>{
     restoring.current=null;
     if(pathname===to){
       positions.current.delete(to);
@@ -70,4 +70,5 @@ export function useSectionMemory(){
     restoring.current=to;
     router.push(saved.url,{scroll:false});
   };
+  return { remember, destination: (href:string) => positions.current.get(href)?.url ?? href };
 }

@@ -1,3 +1,5 @@
+import { initialPhotos } from "../../lib/initial-photos";
+import { ThumbnailLinks } from "../../components/ui/photo-preview";
 import "./dayplan.css";
 import { DayLink } from "./jump";
 import { ActionLink, AlertRow, Disclosure, Empty, Icon, Section, Stack } from "../../components/ui";
@@ -52,7 +54,9 @@ export async function TodayPlan({ date, view }: { date: string; view?: string })
   const groups = kinds.map((kind) => actions.filter((row) => row.kind === kind));
   const highlights = groups.flatMap((group) => group.slice(0, 1));
   const visible = [...highlights, ...groups.flatMap((group) => group.slice(1))].slice(0, 15);
+  const links = await initialPhotos([current?.avatarPhoto,...visible.map(row=>row.photoId)],true);
   return (
+    <ThumbnailLinks links={links}>
     <div className="cols cols-even dayplan" id="day-plan">
       <div className="col">
         {current && balance ? (
@@ -115,5 +119,6 @@ export async function TodayPlan({ date, view }: { date: string; view?: string })
         )}
       </Section>
     </div>
+    </ThumbnailLinks>
   );
 }

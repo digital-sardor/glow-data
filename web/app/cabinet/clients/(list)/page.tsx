@@ -11,7 +11,9 @@ import { MutationForm } from "../../../../components/ui/mutation-form";
 import { readWindow, supportsWindow } from "../../../../lib/directory-sql";
 import { directoryPage } from "../../../../lib/directory-page";
 import { LOCAL_LIMIT, readState } from "../../../../components/clients/directory";
-import { packClients } from "../../../../lib/client-list";
+import { initialPhotos } from "../../../../lib/initial-photos";
+import { ThumbnailLinks } from "../../../../components/ui/photo-preview";
+import { packClients, unpackClients } from "../../../../lib/client-list";
 import { ClientsWorkspace } from "../../../../components/clients/workspace";
 import { ClientProfileFields } from "../../../../components/clients/fields";
 import { clientsText } from "../../../../components/clients/format";
@@ -41,6 +43,9 @@ async function ClientsPage({ searchParams }: { searchParams: Promise<Record<stri
     const first = clients.length > LOCAL_LIMIT ? directoryPage(clients, state, { open: initial.open }) : null;
     return { clock, archive, clients, pulse, tags, first };
   });
+  const visible = data.first ? unpackClients(data.first.rows) : data.clients;
+  const links = await initialPhotos(visible.flatMap(c => initial.view==="gallery"
+    ? [c.photoBefore,c.photoAfter] : [c.avatarPhoto]),true);
   const due = data.first && !data.clients.length ? data.first.counts.due : data.clients.filter(client => client.status === "due").length;
   const debts = data.first && !data.clients.length ? data.first.counts.debt : data.clients.filter(client => Number(client.balance) < 0).length;
   const subtitle = data.pulse.total
@@ -52,7 +57,7 @@ async function ClientsPage({ searchParams }: { searchParams: Promise<Record<stri
       actions={<>{data.archive && <ActionLink href="/cabinet/growth/archive" size="sm" variant="quiet">Архив</ActionLink>}
         <ActionLink href="#new-client" className={styles.create} variant="primary" size="sm" icon="plus" aria-label="Новый клиент" title="Новый клиент"><span>Новый клиент</span></ActionLink><ProfileButton place="head" search={false} /></>} />
     {await loadSlot({ name: "clients", context: { date: data.clock.day } })}
-    <ClientsWorkspace first={data.first} rows={data.first ? [] : packClients(data.clients)} pulse={data.pulse} tags={data.tags} initial={initial} />
+    <ThumbnailLinks links={links}><ClientsWorkspace first={data.first} rows={data.first ? [] : packClients(data.clients)} pulse={data.pulse} tags={data.tags} initial={initial} /></ThumbnailLinks>
     {/* «Новый клиент» — по кнопке в шапке, листом (на ноутбуке — окном), а не формой внизу страницы. */}
     <HashSheet hash="#new-client" title="Новый клиент">
       <p className="sheet-lead">Хватит имени. Остальное можно добавить потом.</p>

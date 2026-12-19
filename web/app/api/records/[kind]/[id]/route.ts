@@ -20,6 +20,7 @@ export async function GET(request: Request, context: { params: Promise<{ kind: s
       if (!validPhotoQuery(id, url.searchParams, session)) return null;
       return { row };
     });
+    const started = performance.now();
     // Retry only the read, never a write or a denied access. Every attempt rechecks the session.
     const busy=(error:unknown)=>error instanceof Error && /EMAXCONN|too many clients|CONNECT_TIMEOUT/i.test(error.message);
     const photo=await lookup().catch(async error=>{
@@ -34,7 +35,16 @@ export async function GET(request: Request, context: { params: Promise<{ kind: s
     if (photo?.location) return new Response(null, { status: 307, headers: { ...headers, Location: photo.location } });
     const row = photo?.row;
     if (!row) return missing();
-    if (!thumbnail) return await readPhoto(row.object_key) ?? missing();
+    const checked = performance.now();
+    async function deliver(key: string) {
+      const file = await readPhoto(key);
+      if (!file) return missing();
+      // Only successful authenticated requests. No object or session identifiers.
+      file.headers.set("Server-Timing",
+        `access;dur=${Math.round(checked-started)}, file;dur=${Math.round(performance.now()-checked)}`);
+      return file;
+    }
+    if (!thumbnail) return deliver(row.object_key);
 
     if (row.failed) return missing();
     if (!row.prepared) {
@@ -50,7 +60,7 @@ export async function GET(request: Request, context: { params: Promise<{ kind: s
         where id = ${id} and uploaded_at is not null and thumbnail_failed_at is null returning id`)[0]);
       if (!recorded) return missing();
     }
-    return await readPhoto(row.thumbnail_key) ?? missing();
+    return deliver(row.thumbnail_key);
   }
 
   const row = await inCabinet(async sql => {

@@ -14,7 +14,7 @@ function database() {
   // Через пул соединений Supabase имя пользователя выглядит как «glow_admin.<проект>» — это та же роль.
   const user = url ? new URL(url).username : "";
   if (!url || (user !== "glow_admin" && !user.startsWith("glow_admin."))) throw new Error("Подключение панели не настроено.");
-  return connection ??= postgres(url, { max: 4, prepare: false, idle_timeout: 20, connect_timeout: 5, onnotice() {} });
+  return connection ??= postgres(url, { max: process.env.VERCEL ? 2 : 4, prepare: false, idle_timeout: process.env.VERCEL ? 15 : 20, connect_timeout: 5, onnotice() {} });
 }
 
 export async function inAdmin<T>(read: (sql: TransactionSql, email: string) => Promise<T>): Promise<T> {

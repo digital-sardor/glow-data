@@ -158,7 +158,8 @@ try {
       const hyphen = await viewer.evaluate(() => (document.querySelector("main")?.innerText ?? "").match(/(^|[\s(])-\s?\d[\d\s\u00a0,]*\s?(сум|тыс|млн)/m)?.[0] ?? "");
       assert.equal(hyphen, "", `дефис вместо минуса на ${path}: «${hyphen}»`);
     }
-    await viewer.route("**/api/records/photos/"+photo,route=>route.abort(),{times:1});
+    // The first request can already have a short session-bound signature.
+    await viewer.route(url=>url.pathname==="/api/records/photos/"+photo,route=>route.abort(),{times:1});
     await viewer.goto(`/cabinet/photos/${photo}?back=/cabinet/clients/${client}`);
     await dialog.waitFor();
     await viewer.getByRole("button",{name:"Повторить",exact:true}).click();
