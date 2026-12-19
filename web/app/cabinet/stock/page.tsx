@@ -1,3 +1,4 @@
+import { sectionPage } from "../../../lib/section-page";
 import { randomUUID } from "node:crypto";
 import { loadCabinetPage } from "../../../lib/session";
 import { can } from "../../../lib/features";
@@ -49,4 +50,4 @@ async function StockPage({ searchParams }: { searchParams: Promise<Record<string
   </div>;
 }
 
-export default loadCabinetPage(StockPage);
+export default sectionPage("stock", loadCabinetPage(StockPage));

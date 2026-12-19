@@ -152,13 +152,14 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
   if (!focus.length) focus.push({ tone: "good", icon: "check", text: <>Всё спокойно: долгов нет{expected ? `, следующий визит по ритму клиента — около ${dateText(expected)}` : ""}.</> });
 
   /* ---------- единая лента ---------- */
+  const historyCharges = new Set(data.history.flatMap(visit => visit.services.map(line => line.id)));
   const items: Item[] = [
     ...data.history.map(visit => ({ key: "v" + visit.id, kind: "visit" as const, day: visit.day,
       node: <VisitDetails visit={visit} back={`${back}#history`} /> })),
     ...upcoming.map(appointment => ({ key: "a" + appointment.id, kind: "appointment" as const, day: appointment.day,
       node: <Link prefetch={false} className="cl-tl-link" href={`/cabinet/appointments/${appointment.id}`}><b><span className="cl-tl-date">{dateText(appointment.day)} · </span>{appointment.time}</b>
         <span>Запись впереди{appointment.service ? ` · ${appointment.service}` : ""}</span></Link> })),
-    ...data.entries.filter(entry => entry.ledger === "payments" || !data.history.some(visit => visit.services.some(line => line.id === entry.id))).map(entry => ({
+    ...data.entries.filter(entry => entry.ledger === "payments" || !historyCharges.has(entry.id)).map(entry => ({
       key: "m" + entry.id, kind: "money" as const, day: entry.day,
       node: <div className="cl-tl-money">
         <b className="cl-tl-date">{dateText(entry.day)}</b>
@@ -244,7 +245,7 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
       {data.allergies && <div><strong>Аллергии.</strong> {data.allergies}</div>}
     </Banner>}
 
-    <Tabs label="Разделы карточки клиента" footer={tools} collapseFooterOn="plan" tabs={[
+    <Tabs deferInactive label="Разделы карточки клиента" footer={tools} collapseFooterOn="plan" tabs={[
       { id: "overview", label: "Обзор", anchors: ["notes", "agreements", "profile", "client-referrals"] },
       { id: "history", label: "История", count: items.length, anchors: ["appointments"] },
       { id: "plan", label: "План", count: data.plans.length, anchors: ["plans"] },

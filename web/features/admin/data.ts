@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import { inAdmin } from "../../lib/admin-session";
 
 export type AdminReport = "overview" | "cabinets" | "cabinet" | "sales" | "payments" | "messages" | "product" | "system" | "journal" | "filters" | "lead" | "security";
@@ -8,13 +9,6 @@ export type AdminOperation = "tariff" | "subscription" | "payment" | "payment_re
   "idea" | "ops_observation" | "owner_profile" | "sessions_end";
 type Value = string | number | boolean | null | Value[] | { [key: string]: Value };
 
-export function readAdmin<T>(section: AdminReport, cabinetId: string | null = null) {
-  return inAdmin(async sql => {
-    const [row] = await sql`select admin.report(${section},${cabinetId}) as result`;
-    return row.result as T;
-  });
-}
-
 export function changeAdmin(operation: AdminOperation, values: Record<string, Value>) {
   return inAdmin(async sql => {
     const [row] = await sql`select admin.change(${operation},${sql.json(values)}) as id`;
@@ -23,6 +17,12 @@ export function changeAdmin(operation: AdminOperation, values: Record<string, Va
 }
 
 type DashboardData = {
+  cabinet: import("./model").CabinetDetail | null;
+  lead: import("./model").LeadDetail | null;
+  filters: import("./model").SavedFilter[];
+  system: import("./model").System;
+  security: import("./model").OwnerSecurity;
+  journal: import("./model").Journal[];
   overview: import("./model").Overview;
   payments: import("./model").Billing;
   sales: import("./model").Sales;
@@ -31,12 +31,30 @@ type DashboardData = {
   product: import("./model").Product;
 };
 
-// One identity check, connection and PostgreSQL statement snapshot for a composed page.
-export function readDashboard<const Sections extends readonly (keyof DashboardData)[]>(...sections:Sections) {
-  return inAdmin(async sql => {
-    const rows=await sql<{ section:keyof DashboardData; result:unknown }[]>`
-      select name as section, admin.report(name,null::uuid) as result
-      from unnest(${[...sections]}::text[]) as selected(name)`;
-    return Object.fromEntries(rows.map(row=>[row.section,row.result])) as Pick<DashboardData,Sections[number]>;
+
+// The owner label shares the authenticated report read for this render only.
+// Never cache a session, permissions or any report across requests.
+const ownerLabel = cache((): { name?: string } => ({}));
+export async function frameOwner() {
+  return ownerLabel().name ?? inAdmin(async sql => {
+    const [row] = await sql`select admin.owner_name() as name`;
+    return row.name as string;
   });
+}
+
+export function reportsFor<const Keys extends readonly (keyof DashboardData)[]>(id: string | null, ...sections: Keys) {
+  const owner = ownerLabel();
+  return inAdmin(async sql => {
+    const rows = await sql<{section:keyof DashboardData; result:unknown; owner:string}[]>`
+      select name as section,
+        admin.report(name, case when name in ('cabinet','lead') then ${id}::uuid end) as result,
+        (select admin.owner_name()) as owner
+      from unnest(${[...sections]}::text[]) as selected(name)`;
+    owner.name = rows[0]?.owner;
+    return Object.fromEntries(rows.map(row=>[row.section,row.result])) as Pick<DashboardData,Keys[number]>;
+  });
+}
+
+export function readDashboard<const Keys extends readonly (keyof DashboardData)[]>(...sections:Keys) {
+  return reportsFor(null,...sections);
 }

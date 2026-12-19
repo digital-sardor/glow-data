@@ -1,3 +1,4 @@
+import { sectionPage } from "../../../lib/section-page";
 import { readFields } from "../../../lib/read-fields";
 import { inlineChoiceLimit, clientChoices, choiceLabel } from "../../../lib/client-choice";
 import { bookingTimes } from "../../../lib/book-appointment";
@@ -328,7 +329,7 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
       </Link>}
     </section>}
     </div>
-    {isToday && view === "day" && <ExpiryReminder />}
+    {isToday && view === "day" && await ExpiryReminder()}
     {showSteps && <FirstStepsCard steps={data.steps} appointmentHref={data.openAppointment} agreementClient={data.agreementClient} importing={await can("growthStart")} />}
     {content}
 
@@ -390,4 +391,4 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
   </div>;
 }
 
-export default loadCabinetPage(TodayPage);
+export default sectionPage("today", loadCabinetPage(TodayPage));

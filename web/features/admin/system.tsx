@@ -3,18 +3,16 @@ import { EventFeed, KpiStrip, Meter } from "../../components/ui/insight";
 import { features, type FeatureKey } from "../../lib/features";
 import { RuleTarget } from "./rule-target";
 import { AdminForm } from "./form";
-import { readAdmin } from "./data";
+import { readDashboard } from "./data";
 import { DateField, Frame, Hidden, ListRow, Pick, TextBox, Views }
 from "./parts";
 import { OtpSettings } from "./otp-settings";
 import { Reliability } from "./reliability";
 import { storageHealth } from "../../lib/admin-health";
 
-import { day, tiers, type System, type Cabinet, type OwnerSecurity, cabinetLabels, today } from "./model";
+import { day, tiers, cabinetLabels, today } from "./model";
 export async function SystemScreen({ params }: { params: Record<string, string | undefined> }) {
-  const [sys, cabs, security] = await Promise.all([
-    readAdmin<System>("system"), readAdmin<Cabinet[]>("cabinets"), readAdmin<OwnerSecurity>("security"),
-  ]);
+  const {system:sys, cabinets:cabs, security} = await readDashboard("system","cabinets","security");
   const storage = await storageHealth();
   const observation = sys.observation;
   const commit = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 12);

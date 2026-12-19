@@ -21,15 +21,15 @@ const modules: ModuleSlots[] = [medical, schedule, dayplan, services, stock, ret
 /* Закрытые функции разделов с числом кабинета. Слоты, которым нужна клиентка или запись, сюда не входят. */
 async function lockedMetrics(requests: { name: keyof SlotProps; context: unknown }[], flags: CabinetPolicy["flags"]) {
   const seen = new Set<FeatureKey>();
-  const out: { feature: FeatureKey; metric: ProMetric }[] = [];
+  const reads: Promise<{ feature: FeatureKey; metric: ProMetric } | null>[] = [];
   for (const { name, context } of requests) for (const module of modules) for (const entry of module[name] ?? []) {
     // Список один для обеих версий: готовые функции, закрытые в Базовой (выключенные флажком не показываются). В Pro они отмечены «Открыто».
     if (seen.has(entry.feature) || accessFor(entry.feature, "basic", flags) !== "locked" || !entry.preview) continue;
     seen.add(entry.feature);
-    const metric = await (entry.preview as (props: unknown) => Promise<ProMetric | null>)(context).catch(() => null);
-    if (metric) out.push({ feature: entry.feature, metric });
+    const preview = entry.preview as (props: unknown) => Promise<ProMetric | null>;
+    reads.push(preview(context).then(metric => metric ? {feature:entry.feature, metric} : null));
   }
-  return out;
+  return (await Promise.all(reads)).filter(item => item !== null);
 }
 
 /* «Что даёт Pro» (K, круг 4): одна страница вместо закрытых карточек на каждом экране.
@@ -65,7 +65,7 @@ export async function ProPage() {
   return <div className="page">
     <PageHeader title="Что даёт Pro" back="/cabinet" backLabel="Сегодня"
       subtitle={tier === "pro" ? "Сейчас доступна версия Pro" : "Сейчас доступна базовая версия"} />
-    <Subscription policy={policy} />
+    {await Subscription({policy})}
     {rows.length > 0 && <Section title={tier === "pro" ? "Что даёт Pro сейчас" : "Что откроется сразу"}>
       <ul className="list pro-page-list">{rows.map(({ features: keys, metric }) =>
         <li key={keys[0]} className="lrow">

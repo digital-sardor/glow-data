@@ -52,7 +52,7 @@ export async function loadRetentionPage(initialReason?: "long") {
   }
   return <div className="page">
     <PageHeader title="Вернуть" back="/cabinet" backLabel="Сегодня" subtitle={parts.join(" · ")} />
-    {tabs.length > 1 ? <Tabs tabs={tabs} label="Вернуть">{panels}</Tabs> : panels[0]}
+    {tabs.length > 1 ? <Tabs deferInactive tabs={tabs} label="Вернуть">{panels}</Tabs> : panels[0]}
   </div>;
 }
 

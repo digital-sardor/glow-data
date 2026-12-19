@@ -12,8 +12,13 @@ export type SettingsGroup = { id: string; label: string; hint: string; icon: Ico
 export function SettingsGroups({ groups, footer }: { groups: SettingsGroup[]; footer?: ReactNode }) {
   const [open, setOpen] = useState<string | null>(null);
 
+  // Avoid mounting every form on the settings index. Retain mounted forms and
+  // drafts on return, and resolve deep links only after their DOM is available.
+  const [mounted,setMounted] = useState(false);
   const fromHash = useCallback(() => {
-    const hash = decodeURIComponent(window.location.hash.slice(1));
+    let hash = window.location.hash.slice(1);
+    try { hash = decodeURIComponent(hash); } catch { hash = ""; }
+    if (hash && !mounted) { setMounted(true); return; }
     if (!hash) { setOpen(null); return; }
     const group = groups.find(item => item.id === hash)
       ?? groups.find(item => document.getElementById(`panel-${item.id}`)?.querySelector(`[id="${CSS.escape(hash)}"]`));
@@ -24,7 +29,7 @@ export function SettingsGroups({ groups, footer }: { groups: SettingsGroup[]; fo
       for (let parent = target?.parentElement?.closest("details"); parent; parent = parent.parentElement?.closest("details")) parent.open = true;
       target?.scrollIntoView({ block: "start" });
     });
-  }, [groups]);
+  }, [groups,mounted]);
 
   useEffect(() => {
     fromHash();
@@ -53,7 +58,7 @@ export function SettingsGroups({ groups, footer }: { groups: SettingsGroup[]; fo
     </nav>}
     {groups.map(group => <section key={group.id} id={`panel-${group.id}`} className={styles.group}
       aria-label={group.label} hidden={group.id !== open}>
-      {group.content}
+      {mounted && group.content}
     </section>)}
     {!current && footer}
   </>;

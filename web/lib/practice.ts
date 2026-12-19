@@ -1,3 +1,4 @@
+import { pageRead } from "./page-read";
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import type { TransactionSql } from "postgres";
@@ -120,8 +121,8 @@ export function paymentMethod(data: FormData) {
   return method;
 }
 
-export async function businessClock(sql: TransactionSql) {
+export const businessClock = pageRead(async function businessClock(sql: TransactionSql) {
   const [clock] = await sql<{ day: string; time: string }[]>`
     select glow.business_date()::text as day, to_char(now() at time zone 'Asia/Tashkent', 'HH24:MI') as time`;
   return clock;
-}
+});

@@ -52,36 +52,41 @@ async function report(sql: TransactionSql, month: string, clock: { day: string; 
   const dates = calendar.map((d) => d.day);
   await sql`select glow.post_expenses(${first},${dates}::date[],${asOf})`;
   // Profit uses turnover in this period only. Closing client balances are separate financial KPIs.
-  const [summary] = await sql`select
-    (select coalesce(sum(amount_sum),0) from glow.charges where recorded_on between ${first} and ${asOf}) as revenue,
-    (select coalesce(sum(-amount_delta_sum),0) from glow.stock_movements
-      where visit_id is not null and recorded_on between ${first} and ${asOf}) as costs`;
-  const [op] = await sql`select coalesce(sum(amount_sum),0) as total,
-    coalesce(sum(amount_sum) filter(where fixed),0) as fixed from glow.expenses where recorded_on between ${first} and ${asOf}`;
-  const [plan] =
-    await sql`select coalesce(sum(amount),0) as total,coalesce(sum(amount) filter(where fixed),0) as fixed
-    from glow.expense_calendar(${first},${dates}::date[]) where day > ${asOf}`;
-  const [visits] =
-    await sql`with cases as (select id from glow.visits where visited_on between ${first} and ${asOf})
-    select (select count(*)::int from cases) as n,
-      (select coalesce(sum(amount_sum),0) from glow.charges where visit_id in(select id from cases) and recorded_on<=${asOf})+
-      (select coalesce(sum(amount_delta_sum),0) from glow.stock_movements where visit_id in(select id from cases) and recorded_on<=${asOf}) as contribution`;
-  const losses = await stockLosses(sql, first, asOf);
-  const [goal] = await sql`select target_sum from glow.profit_goals where month=${first}`;
-  const rates = await serviceRates(sql, first, asOf);
+  // Keep the posting above ordered. Combine the independent totals into one statement.
+  const [[summary], losses, rates] = await Promise.all([
+    sql`with cases as (select id from glow.visits where visited_on between ${first} and ${asOf}),
+      actual as (
+        select coalesce(sum(amount_sum),0) as expenses,
+          coalesce(sum(amount_sum) filter(where fixed),0) as fixed
+        from glow.expenses where recorded_on between ${first} and ${asOf}
+      ), planned as (
+        select coalesce(sum(amount),0) as total,coalesce(sum(amount) filter(where fixed),0) as fixed
+        from glow.expense_calendar(${first},${dates}::date[]) where day > ${asOf}
+      )
+      select actual.expenses, actual.fixed, planned.total as planned, planned.fixed as planned_fixed,
+        (select target_sum from glow.profit_goals where month=${first}) as target_sum,
+        (select coalesce(sum(amount_sum),0) from glow.charges where recorded_on between ${first} and ${asOf}) as revenue,
+        (select coalesce(sum(-amount_delta_sum),0) from glow.stock_movements
+          where visit_id is not null and recorded_on between ${first} and ${asOf}) as costs,
+        (select count(*)::int from cases) as n,
+        (select coalesce(sum(amount_sum),0) from glow.charges where visit_id in(select id from cases) and recorded_on<=${asOf})+
+        (select coalesce(sum(amount_delta_sum),0) from glow.stock_movements where visit_id in(select id from cases) and recorded_on<=${asOf}) as contribution
+      from actual cross join planned`,
+    stockLosses(sql, first, asOf), serviceRates(sql, first, asOf)
+  ]);
   const revenue = Number(summary.revenue),
     costs = Number(summary.costs),
-    expenses = Number(op.total);
+    expenses = Number(summary.expenses);
   const gross = revenue - costs,
-    budget = expenses + losses + Number(plan.total);
-  const dayCost = calendar.length ? Math.ceil((Number(op.fixed) + Number(plan.fixed)) / calendar.length) : null;
+    budget = expenses + losses + Number(summary.planned);
+  const dayCost = calendar.length ? Math.ceil((Number(summary.fixed) + Number(summary.planned_fixed)) / calendar.length) : null;
   const visitsToCover =
     dayCost === null
       ? null
       : dayCost <= 0
         ? 0
-        : Number(visits.contribution) > 0 && visits.n
-          ? Math.ceil((dayCost * visits.n) / Number(visits.contribution))
+        : Number(summary.contribution) > 0 && summary.n
+          ? Math.ceil((dayCost * summary.n) / Number(summary.contribution))
           : null;
   const breakEven = budget <= 0 ? 0 : gross > 0 && revenue > 0 ? Math.ceil((budget * revenue) / gross) : null;
   const [crossing] =
@@ -95,7 +100,7 @@ async function report(sql: TransactionSql, month: string, clock: { day: string; 
     durable as (select day,min(contribution) over(order by day rows between current row and unbounded following) as low from running)
     select min(day)::text as day from durable where low >= ${budget}`
       : [];
-  const target = Number(goal?.target_sum || 0);
+  const target = Number(summary.target_sum || 0);
   const remainingDays = calendar.filter((d) => d.day > today || (d.day === today && clock.time < d.end)).length;
   const gap = Math.max(0, target - revenue);
   return {
@@ -109,14 +114,14 @@ async function report(sql: TransactionSql, month: string, clock: { day: string; 
     costs,
     expenses,
     losses,
-    plannedExpenses: Number(plan.total),
+    plannedExpenses: Number(summary.planned),
     net: gross - expenses - losses,
     budget,
     dayCost,
     visitsToCover,
     breakEven,
     breakEvenDate: (crossing?.day as string | null) ?? null,
-    visits: Number(visits.n),
+    visits: Number(summary.n),
     target,
     gap,
     remainingDays,

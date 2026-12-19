@@ -1,6 +1,8 @@
+import { pageRead } from "../../lib/page-read";
 import type { TransactionSql } from "postgres";
 import { can } from "../../lib/features";
 import { inCabinet } from "../../lib/session";
+import { businessClock } from "../../lib/practice";
 import { dateText } from "../../lib/dates";
 import { freeSlots } from "../schedule";
 import { addDays } from "../schedule/time";
@@ -8,13 +10,13 @@ import type { ContactItem } from "./data";
 import { uzbekWindow } from "./uzbek";
 import type { CareKey, Localization } from "./messages";
 
-export async function readCare(sql: TransactionSql, date?: string): Promise<(ContactItem & { kind: CareKey; visitId: string })[]> {
+export const readCare = pageRead(async function readCare(sql: TransactionSql, date?: string): Promise<(ContactItem & { kind: CareKey; visitId: string })[]> {
   const rows = await sql<{ clientId: string; name: string; phone: string; channel: string; serviceName: string;
     visitId: string; kind: CareKey; due: string }[]>`
     select client_id as "clientId", name, phone, channel, service_name as "serviceName", visit_id as "visitId", kind, due::text
     from glow.retention_care_due(coalesce(${date ?? null}::date, glow.business_date()))`;
   return rows.map(row => ({ ...row, amount: null, amountLabel: null, detail: "", lastSent: null }));
-}
+});
 
 export async function careList(date?: string) {
   return await inCabinet(async sql => await can("followup", sql) ? readCare(sql, date) : []) ?? [];
@@ -22,17 +24,17 @@ export async function careList(date?: string) {
 
 export async function messageWindows(sql: TransactionSql, names: (string | null)[]): Promise<Record<string, Localization>> {
   if (!names.some(Boolean) || !await can("followup", sql) || !await can("schedule", sql)) return {};
-  const [clock] = await sql<{ today: string }[]>`select glow.business_date()::text as today`;
+  const {day:today} = await businessClock(sql);
   const services = await sql<{ name: string; minutes: number }[]>`
     select s.name, least(1440, s.minutes + coalesce(p.buffer_minutes, 0)) as minutes from glow.services s
     left join glow.service_passports p on p.service_id = s.id
     where s.name = any(${[...new Set(names.filter((name): name is string => !!name))]}::text[]) and s.minutes is not null`;
   const durations = new Map<number, Promise<Localization>>();
-  const end = addDays(clock.today, 7);
+  const end = addDays(today, 7);
   return Object.fromEntries(await Promise.all(services.map(async ({ name, minutes }) => {
     let text = durations.get(minutes);
     if (!text) {
-      text = freeSlots(clock.today, end, minutes, sql).then(slots => {
+      text = freeSlots(today, end, minutes, sql).then(slots => {
         const firstPerDay = new Map<string, string>();
         for (const slot of slots) {
           if (!firstPerDay.has(slot.date)) firstPerDay.set(slot.date, slot.time);

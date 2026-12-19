@@ -1,3 +1,4 @@
+import { pageRead } from "../../lib/page-read";
 import type { TransactionSql } from "postgres";
 import { businessClock, cabinet, InputError, validDay } from "../../lib/practice";
 import {
@@ -15,22 +16,25 @@ export async function workHours(from?: string, to?: string, sql?: TransactionSql
     throw new InputError("Проверьте период графика.");
   }
   const read = async (connection: TransactionSql) => {
-    const weekly = await connection<Workday[]>`
-      select weekday, to_char(starts_at, 'HH24:MI') as "from", to_char(ends_at, 'HH24:MI') as "to"
-      from glow.schedule_week order by weekday`;
-    const exceptions = await connection<ScheduleException[]>`
-      select id, starts_on::text as start, ends_on::text as end, kind,
-        to_char(starts_at, 'HH24:MI') as "from", to_char(ends_at, 'HH24:MI') as "to"
-      from glow.schedule_exceptions
-      where ends_on >= coalesce(${from ?? null}::date, '-infinity'::date)
-        and starts_on <= coalesce(${to ?? null}::date, 'infinity'::date)
-      order by starts_on`;
+    const [weekly,exceptions] = await Promise.all([weeklyHours(connection), exceptionsIn(connection,from,to)]);
     return { weekly: [...weekly], exceptions: [...exceptions] };
   };
   return sql ? read(sql) : cabinet(read);
 }
 
-export async function scheduleAppointments(sql: TransactionSql, from: string, to: string) {
+const weeklyHours = pageRead(async (sql) => await sql<Workday[]>`
+  select weekday, to_char(starts_at, 'HH24:MI') as "from", to_char(ends_at, 'HH24:MI') as "to"
+  from glow.schedule_week order by weekday`);
+
+const exceptionsIn = pageRead(async (sql, from?:string, to?:string) => await sql<ScheduleException[]>`
+  select id, starts_on::text as start, ends_on::text as end, kind,
+    to_char(starts_at, 'HH24:MI') as "from", to_char(ends_at, 'HH24:MI') as "to"
+  from glow.schedule_exceptions
+  where ends_on >= coalesce(${from ?? null}::date, '-infinity'::date)
+    and starts_on <= coalesce(${to ?? null}::date, 'infinity'::date)
+  order by starts_on`);
+
+export const scheduleAppointments = pageRead(async function scheduleAppointments(sql: TransactionSql, from: string, to: string) {
   return sql<ScheduledAppointment[]>`
     select id,day::text as date,to_char(scheduled_at,'HH24:MI') as time,
       least(1440,coalesce(duration_minutes,service_minutes,60)) as minutes,client_name as client,
@@ -38,7 +42,7 @@ export async function scheduleAppointments(sql: TransactionSql, from: string, to
                 where ch.visit_id=a.visit_id and ch.reversal_of is null order by ch.id limit 1),a.service_name) as service,
       visit_id is not null as done,confirmed_at is not null as confirmed
     from glow.scheduled_rows(${from},${to}) a where status='booked' order by day,scheduled_at,id`;
-}
+});
 
 export async function schedulePeriod(sql: TransactionSql, from: string, to: string) {
   const [rules, appointments, clock] = await Promise.all([

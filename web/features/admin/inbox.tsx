@@ -5,15 +5,15 @@ import { ActionLink, Disclosure, Empty, Icon, Input, PageHeader, Section } from 
 import { CopyText } from "./copy-text";
 import { AdminForm } from "./form";
 import { Frame, Hidden, Pick, TextBox, Views } from "./parts";
-import { readAdmin } from "./data";
-import { today, tashkentDay, day, inboxStates, cabinetUrl, cabinetLabels, type Inbox, type Cabinet, type Message } from "./model";
+import { readDashboard } from "./data";
+import { today, tashkentDay, day, inboxStates, cabinetUrl, cabinetLabels, type Message } from "./model";
 const replies = [
   { label: "Скопировать подтверждение", text: "Спасибо, что написали. Я посмотрю и вернусь с ответом." },
   { label: "Скопировать ответ об исправлении", text: "Исправление готово. Проверьте, пожалуйста, в своём кабинете." },
 ];
 
 export async function InboxScreen({ params }: { params: Record<string, string | undefined> }) {
-  const [data, rows] = await Promise.all([readAdmin<Inbox>("messages"), readAdmin<Cabinet[]>("cabinets")]);
+  const {messages:data, cabinets:rows} = await readDashboard("messages","cabinets");
   const labels = cabinetLabels(rows);
   const names = new Map(rows.map((c) => [c.cabinet_id, labels.label(c)])),
     view = params.view === "news" || params.view === "announcement" ? params.view : "inbox";

@@ -164,14 +164,15 @@ async function FinancesPage({ searchParams }: { searchParams: Promise<Record<str
   const state = head.state;
   const cmp = compareRange(state);
   const page = typeof params.ops === "string" && /^[1-9]\d{0,5}$/.test(params.ops) ? Number(params.ops) : 0;
+  const load = () => loadFinanceBody({ names: new Map(head.clients.map(c => [c.id, choiceLabel(c)])), page, state, cmp, client: head.client, blank: head.blank, today });
   return <div className={`page ${styles.screen}`}>
     <SeenFinances already={head.seen} />
     <PageHeader title="Финансы" subtitle={clientName ?? undefined} actions={actions} />
     {picker(state, cmp)}
     {/* При смене клиента нельзя оставлять суммы предыдущего под новым именем. */}
-    <Suspense key={head.client ?? "all"} fallback={<Skeleton kind="finances" />}>
-      {body(() => loadFinanceBody({ names: new Map(head.clients.map(c => [c.id, choiceLabel(c)])), page, state, cmp, client: head.client, blank: head.blank, today }))}
-    </Suspense>
+    {body ? <Suspense key={head.client ?? "all"} fallback={<Skeleton kind="finances" />}>
+      {body(load)}
+    </Suspense> : await load()}
   </div>;
 }
 
@@ -367,7 +368,7 @@ async function loadFinanceBody({ names, page, state, cmp, client, blank, today }
 
     </section>
 
-    <Tabs label="Разделы финансов" tabs={[
+    <Tabs deferInactive label="Разделы финансов" tabs={[
       { id: "dynamics", label: "Динамика" },
       { id: "clients", label: "Клиенты" },
       { id: "services", label: "Услуги", anchors: ["service-discounts", "margin-alerts"] },

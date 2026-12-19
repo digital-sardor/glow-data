@@ -1,7 +1,7 @@
 "use client";
 
 import Link, { useLinkStatus } from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from ".";
 import styles from "../../app/cabinet/navigation.module.css";
@@ -47,23 +47,6 @@ export function CabinetNav({ counts }: { counts: { today: number; clients: numbe
     document.addEventListener("keydown",navigate);
     return ()=>document.removeEventListener("keydown",navigate);
   },[]);
-  const [intent, setIntent] = useState<string | null>(null);
-  const timer = useRef<number | undefined>(undefined);
-  function cancelIntent() { window.clearTimeout(timer.current); }
-  useEffect(() => {
-    setIntent(null);
-    return cancelIntent;
-  }, [pathname]);
-  function prepare(href: string, delay: number) {
-    cancelIntent();
-    const connection = (navigator as Navigator & { connection?: { saveData?: boolean; effectiveType?: string } }).connection;
-    // Подготовка до loading.tsx даёт выигрыш на этих двух маршрутах.
-    // Для остальных сохраняем обычный переход без дополнительных запросов.
-    if (href === pathname || !["/cabinet/stock", "/cabinet/analytics"].includes(href) || !navigator.onLine ||
-        connection?.saveData || ["slow-2g", "2g"].includes(connection?.effectiveType ?? "")) return;
-    if (delay) timer.current = window.setTimeout(() => setIntent(href), delay);
-    else setIntent(href);
-  }
   // Экраны-задачи на телефоне идут без нижней панели: промах мимо главной кнопки не уводит с экрана.
   const task = pathname.startsWith("/cabinet/appointments/");
   return <nav className={`nav ${styles.nav}${task ? " nav-task" : ""}`} aria-label="Кабинет">
@@ -72,11 +55,7 @@ export function CabinetNav({ counts }: { counts: { today: number; clients: numbe
     </Link>
     <ul className="nav-list" ref={shortcuts}>
       {sections.map((section,idx) => <li key={section.href}>
-        <Link className="nav-link" href={section.href} onNavigate={event=>remember(section.href,event)} prefetch={intent === section.href ? null : false} aria-label={section.label} aria-keyshortcuts={`Alt+${idx+1}`} title={`${section.label} · ⌥ / Alt + ${idx+1}`}
-          onPointerEnter={event => { if (event.pointerType === "mouse") prepare(section.href, 100); }}
-          onPointerLeave={cancelIntent} onBlur={cancelIntent}
-          onFocus={event => { if (event.currentTarget.matches(":focus-visible")) prepare(section.href, 100); }}
-          onTouchStart={() => prepare(section.href, 0)}
+        <Link className="nav-link" href={section.href} onNavigate={event=>remember(section.href,event)} prefetch={false} aria-label={section.label} aria-keyshortcuts={`Alt+${idx+1}`} title={`${section.label} · ⌥ / Alt + ${idx+1}`}
           aria-description={section.count && `${section.count === "today" ? "Записей сегодня" : "Клиентов в кабинете"}: ${counts[section.count]}`} aria-current={current(pathname, section.href) ? "page" : undefined}>
           <Icon name={section.icon} weight="duotone" />{section.icon === "stock" ? <><span className="stock-long">{section.label}</span><span className="stock-short">Склад</span></> : <span>{section.label}</span>}
           {section.count && <span className={`count ${styles.sidebarCount}`} aria-hidden="true">{counts[section.count].toLocaleString("ru-RU")}</span>}

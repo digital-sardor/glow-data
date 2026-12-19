@@ -1,9 +1,11 @@
+"use client";
+
 import { formatQty } from "../../features/stock2/quantity";
 import { Icon, Money, Tag } from "../../components/ui";
 import type { Visit } from "../../lib/history";
 import type { Photo } from "../../lib/photo-metadata";
 import { PhotoTile } from "../../components/ui/photo-tile";
-import { dateText } from "../../lib/practice";
+import { dateText } from "../../lib/dates";
 
 export function PhotoLinks({ photos, back }: { photos: Photo[]; back?: string }) {
   if (!photos.length) return null;

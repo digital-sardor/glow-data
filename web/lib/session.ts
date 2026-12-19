@@ -48,11 +48,12 @@ type PageTransaction = { sql: TransactionSql; account: { email: string }; token:
 const sessionReads = cache(() => new Map<string, Promise<Account | undefined>>());
 const pageTransaction = new AsyncLocalStorage<PageTransaction>();
 
-function sessionAccount(sql: TransactionSql, token: string) {
-  const accounts = sessionReads();
+function sessionAccount(sql: TransactionSql, token: string, accounts: ReturnType<typeof sessionReads>) {
   let pending = accounts.get(token);
   if (!pending) {
-    pending = sql<Account[]>`select a.email, a.cabinet_id from glow.sessions s
+    pending = sql<Account[]>`select a.email, a.cabinet_id,
+      set_config('glow.cabinet_id', a.cabinet_id::text, true) as scope
+      from glow.sessions s
       join glow.accounts a on a.id = s.account_id
       where s.digest = ${digest(token)} and s.expires_at > now()`.then(rows => rows[0]);
     accounts.set(token, pending);
@@ -66,9 +67,13 @@ export async function inCabinet<T>(read: CabinetRead<T>): Promise<T | null> {
   const token = (await cookies()).get(cookieName)?.value;
   if (!token || !/^[a-f0-9]{64}$/.test(token)) return null;
   return await db().begin(async sql => {
-    const account = await sessionAccount(sql, token);
+    // The first lookup binds the verified cabinet in the same round trip.
+    // A second transaction in this render must bind its own connection.
+    const accounts = sessionReads();
+    const reused = accounts.has(token);
+    const account = await sessionAccount(sql, token, accounts);
     if (!account) return null;
-    await sql`select set_config('glow.cabinet_id', ${account.cabinet_id}, true)`;
+    if (reused) await sql`select set_config('glow.cabinet_id', ${account.cabinet_id}, true)`;
     return read(sql, { email: account.email }, token);
   }) as T | null;
 }

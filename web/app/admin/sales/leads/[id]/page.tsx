@@ -1,9 +1,9 @@
 import { notFound } from "next/navigation";
 import { ActionLink, Empty, PageHeader, Section } from "../../../../../components/ui";
 import { EventFeed } from "../../../../../components/ui/insight";
-import { readAdmin } from "../../../../../features/admin/data";
+import { reportsFor } from "../../../../../features/admin/data";
 import { CardActions, subscriptionSummary } from "../../../../../features/admin/card-actions";
-import { day, stages, today, type CabinetDetail, type LeadDetail, type System } from "../../../../../features/admin/model";
+import { day, stages, today } from "../../../../../features/admin/model";
 import { Outreach, Touches } from "../../../../../features/admin/outreach";
 import { Frame } from "../../../../../features/admin/parts";
 import { LeadEditor } from "../../../../../features/admin/sales";
@@ -11,9 +11,9 @@ import { LeadEditor } from "../../../../../features/admin/sales";
 export default async function Page({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) notFound();
-  const [lead, { settings }] = await Promise.all([readAdmin<LeadDetail | null>("lead", id), readAdmin<System>("system")]);
+  const {lead,system:{settings}} = await reportsFor(id,"lead","system");
   if (!lead) notFound();
-  const cabinet = lead.cabinet_id ? await readAdmin<CabinetDetail | null>("cabinet", lead.cabinet_id) : null;
+  const cabinet = lead.cabinet_id ? (await reportsFor(lead.cabinet_id,"cabinet")).cabinet : null;
   const invite = "/admin/sales?invite=new&for=" + id;
   const next = [lead.next_action, lead.due_on && day(lead.due_on, true), lead.due_time?.slice(0, 5)].filter(Boolean).join(" · ");
   const leadLate = !!(lead.due_on && lead.due_on < today() && lead.stage !== "paid" && lead.stage !== "lost");

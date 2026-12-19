@@ -1,14 +1,14 @@
 import { Button, Empty, Input, PageHeader, Section } from "../../../components/ui";
-import { readAdmin } from "../../../features/admin/data";
-import { cabinetName, cabinetUrl, day, money, type Billing, type Cabinet, type Sales } from "../../../features/admin/model";
+import { readDashboard } from "../../../features/admin/data";
+import { cabinetName, cabinetUrl, day, money } from "../../../features/admin/model";
 import { Frame, ListRow } from "../../../features/admin/parts";
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const raw = (await searchParams).q;
   const query = typeof raw === "string" ? raw.trim().slice(0, 120) : "";
-  const [cabinets, sales, billing] = query.length >= 2 ? await Promise.all([
-    readAdmin<Cabinet[]>("cabinets"), readAdmin<Sales>("sales"), readAdmin<Billing>("payments"),
-  ]) : [[], { leads: [] }, { payments: [] }] as const;
+  const {cabinets,sales,payments:billing} = query.length >= 2
+    ? await readDashboard("cabinets","sales","payments")
+    : {cabinets:[],sales:{leads:[]},payments:{payments:[]}};
   const match = (...values: (string | number | null)[]) => values.some(value =>
     value != null && String(value).toLocaleLowerCase("ru").includes(query.toLocaleLowerCase("ru")));
   const names = new Map(cabinets.map(c => [c.cabinet_id, cabinetName(c)]));

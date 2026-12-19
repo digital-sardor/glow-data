@@ -203,15 +203,10 @@ const zone = "Asia/Tashkent";
 const businessDate = new Intl.DateTimeFormat("sv-SE", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" });
 export const tashkentDay = (iso: string) => iso.length === 10 ? iso : businessDate.format(new Date(iso));
 export const today = () => businessDate.format(new Date());
+const shortDay = new Intl.DateTimeFormat("ru-RU", {timeZone:zone,day:"2-digit",month:"2-digit"});
+const longDay = new Intl.DateTimeFormat("ru-RU", {timeZone:zone,day:"2-digit",month:"2-digit",year:"numeric"});
 export const day = (value?: string | null, short = false) =>
-  value
-    ? new Date(value).toLocaleDateString("ru-RU", {
-        timeZone: zone,
-        day: "2-digit",
-        month: "2-digit",
-        ...(short ? {} : { year: "numeric" }),
-      })
-    : "—";
+  value ? (short ? shortDay : longDay).format(new Date(value)) : "—";
 export const addDays = (iso: string, count: number) =>
   new Date(Date.parse(tashkentDay(iso)) + count * 86400000).toISOString().slice(0, 10);
 export const money = (n: number | null) => (n == null ? "Цена не задана" : (n < 0 ? "−" : "") + Math.abs(n).toLocaleString("ru-RU") + " сум");

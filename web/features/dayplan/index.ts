@@ -37,14 +37,15 @@ export const dayPlan = cache((date: string) =>
     const current = nextBooking(rows, date, clock.time);
     const now = minutesOf(clock.time);
     const overdue = today.find(row => minutesOf(row.time) + row.minutes <= now);
-    const balance = current && (await clientBalance(sql, current.clientId));
-    const [last] = current
-      ? await sql<{ day: string }[]>`select visited_on::text as day from glow.visits
-    where client_id=${current.clientId} and visited_on<=${date} order by visited_on desc,created_at desc limit 1`
-      : [];
+    const [retention, followup] = await Promise.all([can("retention",sql),can("followup",sql)]);
+    const [balance,[last],due,care] = await Promise.all([
+      current && clientBalance(sql,current.clientId),
+      current ? sql<{ day: string }[]>`select visited_on::text as day from glow.visits
+        where client_id=${current.clientId} and visited_on<=${date} order by visited_on desc,created_at desc limit 1` : [],
+      retention ? readDue(sql,date) : [],
+      followup ? readCare(sql,date) : [],
+    ]);
     const actions: DayAction[] = [];
-    const due = (await can("retention", sql)) ? await readDue(sql, date) : [];
-    const care = (await can("followup", sql)) ? await readCare(sql, date) : [];
     const contacts = [...due, ...care];
     const details = await relatedDetails(sql, [...rows, ...contacts].map(row => row.name));
     const label = (row: { clientId: string; name: string }) =>

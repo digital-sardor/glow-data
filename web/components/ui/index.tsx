@@ -3,7 +3,9 @@ import {
   cloneElement, useId, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type InputHTMLAttributes,
   type ReactElement, type ReactNode,
 } from "react";
-import { icons, type IconName } from "./icons";
+import { Icon } from "./icon";
+import type { IconName } from "./icons";
+export { Icon };
 import { PhotoPreview } from "./photo-preview";
 import { EmptyArt, type EmptyArtName } from "./empty-art";
 import { DateInput } from "./pickers";
@@ -17,14 +19,6 @@ type Size = "sm" | "md" | "lg";
 const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(" ");
 const buttonClass = (variant: Variant = "secondary", size: Size = "md", block = false, extra?: string) =>
   cx("btn", variant !== "secondary" && `btn-${variant}`, size !== "md" && `btn-${size}`, block && "btn-block", extra);
-
-export function Icon({ name, size, className, label, weight = "regular" }: {
-  name: IconName; size?: number; className?: string; label?: string; weight?: "regular" | "duotone";
-}) {
-  const Glyph = icons[name];
-  return <Glyph className={cx("icon icon-phosphor", className)} size={size} weight={weight}
-    aria-hidden={label ? undefined : true} role={label ? "img" : undefined} aria-label={label} />;
-}
 
 export function Button({ children, variant, size, icon, block, className, ...props }: ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: Variant; size?: Size; icon?: IconName; block?: boolean;

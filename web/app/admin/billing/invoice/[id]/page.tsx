@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { ActionLink, PageHeader, Section } from "../../../../../components/ui";
-import { readAdmin } from "../../../../../features/admin/data";
-import { cabinetName, cabinetUrl, day, money, tiers, today, type Billing, type CabinetDetail, type System } from "../../../../../features/admin/model";
+import { reportsFor } from "../../../../../features/admin/data";
+import { cabinetName, cabinetUrl, day, money, tiers, today } from "../../../../../features/admin/model";
 import { Frame } from "../../../../../features/admin/parts";
 import { PrintInvoice } from "../../../../../features/admin/print-invoice";
 
@@ -10,9 +10,7 @@ export default async function Page({ params, searchParams }: {
 }) {
   const { id } = await params;
   if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) notFound();
-  const [cabinet, { settings }, billing, query] = await Promise.all([
-    readAdmin<CabinetDetail | null>("cabinet", id), readAdmin<System>("system"), readAdmin<Billing>("payments"), searchParams,
-  ]);
+  const [{cabinet,system:{settings},payments:billing},query] = await Promise.all([reportsFor(id,"cabinet","system","payments"),searchParams]);
   if (!cabinet) notFound();
   const tariff = billing.tariffs.find(row => row.tier === cabinet.assigned_tier);
   const annual = query.annual === "1" && tariff?.annual_price_sum != null;

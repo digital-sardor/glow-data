@@ -1,3 +1,4 @@
+import { sectionPage } from "../../../lib/section-page";
 import { loadCabinetPage } from "../../../lib/session";
 import { MonthPipeline } from "../../../components/analytics/pipeline";
 import { monthPipeline, recordedCosts, nextWeek, type RecordedCosts, type WeekAvailability } from "../../../lib/analytics-operations";
@@ -114,25 +115,28 @@ async function AnalyticsPage({ searchParams }: { searchParams: Promise<Record<st
 
   const state = head.state;
   const cmp = compareRange(state);
+  const load = async () => {
+    const range = { from: state.from, to: state.to };
+    const [main,outlook] = await Promise.all([
+      loadAnalyticsBody({range,cmp,today,showCosts,showWeek,retention}),
+      forecast && schedule && state.to === today ? cabinet(sql=>monthPipeline(sql,today)) : null,
+    ]);
+    return <>
+      {outlook && <MonthPipeline today={today} data={outlook} />}
+      {main}
+      <Suspense fallback={<div aria-busy="true" aria-label="Готовим дополнительные показатели" />}>
+        <AnalyticsExtras date={today} range={range} />
+      </Suspense>
+    </>;
+  };
   return <div className={`page ${styles.screen}`}>
     <div className="an-toolbar">
       <PageHeader title="Аналитика" actions={<ProfileButton place="head" />} />
       {picker(state, cmp)}
     </div>
-    <Suspense key={periodHref(state, {}, BASE)} fallback={<Skeleton kind="analytics" />}>
-      {body(async () => {
-        const range = { from: state.from, to: state.to };
-        const main = await loadAnalyticsBody({range,cmp,today,showCosts,showWeek,retention});
-        const outlook = forecast && schedule && state.to === today ? await cabinet(sql=>monthPipeline(sql,today)) : null;
-        return <>
-          {outlook && <MonthPipeline today={today} data={outlook} />}
-          {main}
-          <Suspense fallback={<div aria-busy="true" aria-label="Готовим дополнительные показатели" />}>
-            <AnalyticsExtras date={today} range={range} />
-          </Suspense>
-        </>;
-      })}
-    </Suspense>
+    {body ? <Suspense key={periodHref(state, {}, BASE)} fallback={<Skeleton kind="analytics" />}>
+      {body(load)}
+    </Suspense> : await load()}
   </div>;
 }
 
@@ -526,4 +530,4 @@ function ServicesBlock({ data }: { data: Analytics }) {
   </Section>;
 }
 
-export default loadReportPage(AnalyticsPage);
+export default sectionPage("report", loadReportPage(AnalyticsPage));

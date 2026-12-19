@@ -1,3 +1,4 @@
+import { sectionPage } from "../../../../lib/section-page";
 import { loadCabinetPage } from "../../../../lib/session";
 import styles from "./list.module.css";
 import { can } from "../../../../lib/features";
@@ -22,8 +23,7 @@ async function ClientsPage({ searchParams }: { searchParams: Promise<Record<stri
   const raw = await searchParams;
   const initial = Object.fromEntries(Object.entries(raw).map(([key, value]) => [key, Array.isArray(value) ? value[0] : value]));
   const data = await cabinet(async sql => {
-    const clock = await businessClock(sql);
-    const archive = await can("growthTools", sql);
+    const [clock, archive] = await Promise.all([businessClock(sql), can("growthTools", sql)]);
     const initialState = readState(initial);
     if (!initial.open && !initialState.q && supportsWindow(initialState)) {
       const [large] = await sql`select id from glow.clients where not ${archive} or archived_at is null offset ${LOCAL_LIMIT} limit 1`;
@@ -63,4 +63,4 @@ async function ClientsPage({ searchParams }: { searchParams: Promise<Record<stri
   </div>;
 }
 
-export default loadCabinetPage(ClientsPage);
+export default sectionPage("clients", loadCabinetPage(ClientsPage));

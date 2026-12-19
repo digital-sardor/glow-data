@@ -1,3 +1,4 @@
+import { pageRead } from "../../lib/page-read";
 import { can } from "../../lib/features";
 import type { TransactionSql } from "postgres";
 import { inCabinet } from "../../lib/session";
@@ -40,13 +41,13 @@ export async function retentionPreview({ date }: { date?: string } = {}) {
   return { value: count, label: "Клиенток, которым можно предложить вернуться" };
 }
 
-export async function readTemplates(sql: TransactionSql) {
+export const readTemplates = pageRead(async function readTemplates(sql: TransactionSql) {
   const saved = await sql<{ key: string; body: string }[]>`select key, body from glow.retention_templates`;
   const byKey = new Map(saved.map(row => [row.key, row.body]));
   return Object.fromEntries(templateKeys.map(key => [key, {
     ru: byKey.get(key) ?? defaultTemplates[key], uz: byKey.get(key + "_uz") ?? uzbekTemplates[key],
   }])) as Templates;
-}
+});
 
 export async function readContact(sql: TransactionSql, clientId: string) {
   const [client] = await sql<(MessageClient & { muted: boolean; snoozedUntil: string | null })[]>`

@@ -26,6 +26,8 @@ export type StockOverview = {
   spent30: number; spentBefore30: number; productNames: { name: string; unit: string }[];
 };
 
+// Larger batches use the existing authenticated trace endpoint on demand.
+const inlineTraceLimit = 12;
 const n = (value: string | number | null) => Number(value ?? 0);
 
 export async function stockOverview(sql: TransactionSql, today: string, includeMoves = true): Promise<StockOverview> {
@@ -77,7 +79,7 @@ export async function stockOverview(sql: TransactionSql, today: string, includeM
   const traceCounts = new Map<string, number>();
   for (const row of trace) {
     traceCounts.set(row.batchId, row.total);
-    if (row.total > 100) continue;
+    if (row.total > inlineTraceLimit) continue;
     const group = traceBy.get(row.batchId);
     if (group) group.push(row);
     else traceBy.set(row.batchId, [row]);
@@ -92,6 +94,8 @@ export async function stockOverview(sql: TransactionSql, today: string, includeM
     const date = new Date(Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 1 - (11 - index), 1));
     return date.toISOString().slice(0, 7);
   });
+  const monthlyBy = new Map(monthly.map(row => [row.product_id + row.month, n(row.qty)]));
+  const servicesBy = Map.groupBy(services,row => row.product_id);
   const spendBy = new Map(spend.map(row => [row.product_id, row]));
   const byProduct = new Map<string, StockProduct>();
   for (const b of batchList) {
@@ -101,8 +105,8 @@ export async function stockOverview(sql: TransactionSql, today: string, includeM
     byProduct.set(b.productId, { id: b.productId, name: b.name, unit: b.unit, quantity: b.quantity, value: b.value,
       used30: n(s?.d30 ?? 0), used90: n(s?.d90 ?? 0), used365: n(s?.d365 ?? 0), lastUsed: s?.last ?? null,
       uses90: s?.uses90 ?? 0, firstUsed: s?.first ?? null,
-      monthly: months.map(month => ({ month, qty: n(monthly.find(row => row.product_id === b.productId && row.month === month)?.qty ?? 0) })),
-      services: services.filter(row => row.product_id === b.productId).map(row => ({ name: row.name, count: n(row.count) })) });
+      monthly: months.map(month => ({ month, qty: monthlyBy.get(b.productId + month) ?? 0 })),
+      services: (servicesBy.get(b.productId) ?? []).map(row => ({ name: row.name, count: n(row.count) })) });
   }
 
   return {
@@ -140,6 +144,6 @@ export function stockTrace(sql: TransactionSql, preview: boolean) {
     select r.batch_id as "batchId", r.visit_id as "visitId", r.client_id as "clientId",
       r.day::text, r.qty, r.total, c.name as client
     from ranked r join glow.clients c on c.id=r.client_id
-    where not ${preview}::boolean or r.total<=100 or r.position=1
+    where not ${preview}::boolean or r.total<=${inlineTraceLimit} or r.position=1
     order by r.day desc,r.visit_id`;
 }

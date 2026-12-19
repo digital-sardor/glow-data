@@ -3,15 +3,12 @@ import Link from "next/link";
 import { DateInput, Field, Icon } from "../../components/ui";
 import { ADMIN_SECTIONS, AdminShell, type AdminSectionKey } from "../../components/ui/admin-shell";
 import { ownerLogout } from "./auth-actions";
-import { inAdmin } from "../../lib/admin-session";
+import { frameOwner } from "./data";
 import { QuickActions } from "./quick-actions";
 import "./workspace.css";
 
 export async function Frame({ section, children }: { section: AdminSectionKey; children: ReactNode }) {
-  const owner = await inAdmin(async sql => {
-    const [profile] = await sql`select admin.owner_name() as name`;
-    return profile.name as string;
-  });
+  const owner = await frameOwner();
   return (
     <AdminShell
       current={section}

@@ -72,6 +72,7 @@
     "test:admin:search": "node --env-file=.env.local tests/admin-search.mjs",
     "test:admin:journey": "node --env-file=.env.local tests/n3-admin-journey.mjs && node --env-file=.env.local tests/admin-owner-insights.mjs",
     "test:quality": "npm run test:edition12 && npm run test:domain && npm run test:isolation && npm run test:parallel && npm run test:client-table-start && npm run test:analytics && npm run test:finance && npm run test:finance-picker && npm run test:clients && npm run test:directory-pages && npm run test:workday && npm run test:admin:journey && npm run test:admin:search && npm run test:control-flow && npm run test:acceptance",
+    "perf:flow": "node --env-file=.env.local scripts/perf/flow.mjs",
     "test:navigation-speed": "node --env-file=.env.local scripts/perf/navigation.mjs",
     "test:performance": "node --env-file=.env.local tests/performance.mjs",
     "test:control-flow": "node --env-file=.env.local tests/control-flow.mjs",

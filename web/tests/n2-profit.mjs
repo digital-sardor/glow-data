@@ -321,18 +321,22 @@ await withTestCabinet("profit", async (user) => {
       const finances = path.startsWith("/cabinet/finances");
       await page.goto(finances ? path.split("#")[0] + "#finance-planning" : path);
       if (finances) {
-        await page.locator("#operations").waitFor({ state: "attached" });
-        if (await page.locator("#finance-planning").count()) await page.locator("#finance-planning").waitFor();
+        // Inactive tabs mount on first use. Wait for the requested report, not a hidden ledger.
+        await page.locator("#tab-operations").waitFor({state:"attached"});
+        if (await page.locator("#tab-planning").count()) await page.locator("#finance-planning").waitFor();
       }
     };
     await authenticate(page, user, false);
     await navigate("/cabinet/finances");
+    await page.locator("#tab-operations").click();
+    await page.locator("#operations").waitFor({state:"visible"});
     await page.getByRole("link", { name:"Внести расход" }).click();
     await page.getByLabel("Категория", {exact:true}).waitFor();
     await page.reload();
     await page.getByLabel("Категория", {exact:true}).waitFor();
     await navigate("/cabinet/settings#expenses");
-    if (qa || (await page.locator("#expenses").count())) {
+    if (qa || (await page.locator("#panel-settings-expenses").count())) {
+      await page.locator("#expenses").waitFor();
       await user.inCabinet(async (sql) => {
         const [missed] =
           await sql`select count(*)::int as n from glow.expenses where recorded_on='2025-10-31' and category='Связь'`;

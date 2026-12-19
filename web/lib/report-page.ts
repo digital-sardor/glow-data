@@ -1,7 +1,8 @@
+import { headers } from "next/headers";
 import type { ReactElement } from "react";
 import { loadCabinetPage } from "./session";
 
-export type ReportBody = (load: () => Promise<ReactElement>) => Promise<ReactElement>;
+export type ReportBody = ((load: () => Promise<ReactElement>) => Promise<ReactElement>) | null;
 
 function deferredElement() {
   let resolve!: (value: ReactElement) => void;
@@ -13,7 +14,11 @@ function deferredElement() {
 // A report has one Suspense boundary. Its header can stream as soon as access and the
 // filters are checked. Its body uses the same page transaction and becomes visible after commit.
 export function loadReportPage<P>(prepare: (props: P, body: ReportBody) => Promise<ReactElement>) {
-  return (props: P) => {
+  const complete = loadCabinetPage((props: P) => prepare(props, null));
+  return async (props: P) => {
+    // The previous report stays intact during a transition. Commit its replacement
+    // together with the new filters, never a new name above old amounts.
+    if ((await headers()).get("sec-fetch-dest") !== "document") return complete(props);
     const header = deferredElement();
     const body = deferredElement();
     // React receives the original rejected promise even if the browser disconnects before reading the slot.

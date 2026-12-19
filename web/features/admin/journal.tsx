@@ -1,6 +1,6 @@
 import { ActionLink, Button, Disclosure, Empty, Icon, PageHeader, Section } from "../../components/ui";
 import { Diff } from "../../components/ui/insight";
-import { readAdmin } from "./data";
+import { readDashboard } from "./data";
 import { DateField, Frame, Pick, Views } from "./parts";
 import {
   day,
@@ -10,7 +10,6 @@ import {
   states,
   stages,
   inboxStates,
-  type Cabinet,
   cabinetLabels,
   type Journal,
   type Tier,
@@ -123,7 +122,7 @@ function describeMobile(row: Journal, cabinet: string | undefined) {
 }
 
 export async function JournalScreen({ params }: { params: Record<string, string | undefined> }) {
-  const [all, cabs] = await Promise.all([readAdmin<Journal[]>("journal"), readAdmin<Cabinet[]>("cabinets")]);
+  const {journal:all, cabinets:cabs} = await readDashboard("journal","cabinets");
   const kind = ["all", "access"].includes(params.kind || "") ? params.kind! : "changes";
   const sections = { "": "Все разделы", ...objects, owner: "Доступ", cabinet: "Кабинет" };
   const verbs = { "": "Любое действие", insert: "Создание", update: "Изменение", delete: "Удаление",
@@ -131,9 +130,10 @@ export async function JournalScreen({ params }: { params: Record<string, string 
   // Записи служебных кабинетов (созданных тестами) скрыты так же, как сами кабинеты: если кабинета нет в списке панели —
   // нет и его записей. Переключатель «показывать служебные» в «Системе» возвращает и то и другое.
   const shown = new Set(cabs.map(c => c.cabinet_id));
+  const dayFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tashkent", year: "numeric", month: "2-digit", day: "2-digit" });
   const events = all.filter(event => !event.cabinet_id || shown.has(event.cabinet_id)).filter(event => {
     const [section, verb] = event.action.split(".");
-    const local = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tashkent", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(event.occurred_at));
+    const local = params.from || params.to ? dayFormat.format(new Date(event.occurred_at)) : "";
     return (kind === "all" || (kind === "access") === event.action.startsWith("owner."))
       && (!params.section || params.section === section) && (!params.verb || params.verb === verb)
       && (!params.from || local >= params.from) && (!params.to || local <= params.to);
@@ -146,13 +146,10 @@ export async function JournalScreen({ params }: { params: Record<string, string 
   const size = 40,
     pages = Math.max(1, Math.ceil(events.length / size)),
     page = Math.min(pages, Math.max(1, Number.parseInt(params.page || "1", 10) || 1));
+  const monthFormat = new Intl.DateTimeFormat("ru-RU", {month:"long",year:"numeric",timeZone:"Asia/Tashkent"});
   const groups = new Map<string, Journal[]>();
   for (const event of events.slice((page - 1) * size, page * size)) {
-    const month = new Date(event.occurred_at).toLocaleDateString("ru-RU", {
-      month: "long",
-      year: "numeric",
-      timeZone: "Asia/Tashkent",
-    });
+    const month = monthFormat.format(new Date(event.occurred_at));
     if (!groups.has(month)) groups.set(month, []);
     groups.get(month)!.push(event);
   }

@@ -30,6 +30,10 @@ export function cleanPeriodQuery(value: string) {
 
 export async function readPrefs(sql: TransactionSql) {
   const rows = await sql<{ key: string; value: string }[]>`select key, value from glow.cabinet_prefs`;
+  return parsePreferences(rows);
+}
+
+export function parsePreferences(rows: {key:string; value:string}[]) {
   const map = new Map(rows.map(row => [row.key, row.value]));
   return {
     get: (key: string) => map.get(key) ?? null,

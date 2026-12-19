@@ -1,5 +1,5 @@
-import { readAdmin } from "../../../../features/admin/data";
-import type { Journal } from "../../../../features/admin/model";
+import { readDashboard } from "../../../../features/admin/data";
+
 
 function cell(value: string | number | null) {
   const text = value == null ? "" : String(value);
@@ -8,7 +8,7 @@ function cell(value: string | number | null) {
 }
 
 export async function GET() {
-  const rows = await readAdmin<Journal[]>("journal");
+  const {journal:rows} = await readDashboard("journal");
   const csv = [
     ["Время", "Автор", "Действие", "Запись", "Кабинет", "Было", "Стало"],
     ...rows.map(row => [row.occurred_at, row.actor, row.action, row.target, row.cabinet_id,

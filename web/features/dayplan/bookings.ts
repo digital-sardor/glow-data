@@ -1,3 +1,4 @@
+import { pageRead } from "../../lib/page-read";
 import type { TransactionSql } from "postgres";
 import { features } from "../../lib/features";
 import { addDays, minutesOf } from "../schedule/time";
@@ -24,7 +25,7 @@ export type Booking = {
   avatarHash: string | null;
 };
 
-export async function openBookings(sql: TransactionSql, day: string, includeYesterday = false) {
+export const openBookings = pageRead(async function openBookings(sql: TransactionSql, day: string, includeYesterday = false) {
   const rows = await sql<(Omit<Booking, "price"> & { price: string | null })[]>`
     select a.id, a.client_id as "clientId", c.name, a.scheduled_on::text as date,
       to_char(a.scheduled_at,'HH24:MI') as time, coalesce(a.duration_minutes,s.minutes,60) as minutes,
@@ -51,7 +52,7 @@ export async function openBookings(sql: TransactionSql, day: string, includeYest
       and not exists (select from glow.visits v where v.appointment_id=a.id)
     order by a.scheduled_on,a.scheduled_at,a.id`;
   return rows.map((row) => ({ ...row, price: row.price === null ? null : Number(row.price) }));
-}
+});
 
 export function nextBooking(rows: Booking[], day: string, time: string) {
   const now = minutesOf(time);
