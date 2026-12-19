@@ -7,6 +7,12 @@ try {
   await withTestCabinet("prepare", async user => {
     const ctx = await browser.newContext({baseURL:base.href,...localTLS(base),isMobile:true,hasTouch:true,viewport:{width:402,height:874}});
     const p = await ctx.newPage();
+    await p.addInitScript(()=>{
+      const mode=sessionStorage.getItem("network-mode");
+      const value=mode==="slow" ? {effectiveType:"3g",downlink:0.6,rtt:400}
+        : mode==="save" ? {saveData:true} : {effectiveType:"3g",downlink:1.3,rtt:250};
+      Object.defineProperty(navigator,"connection",{configurable:true,value});
+    });
     p.setDefaultTimeout(12000);
     const routes = [];
     const blocked = [];
@@ -34,11 +40,15 @@ try {
     await p.waitForTimeout(2600);
     assert.deepEqual(routes,[],"В открытой форме нет фоновых переходов");
     await p.keyboard.press("Escape");
-    await p.addInitScript(()=>Object.defineProperty(navigator,"connection",{configurable:true,value:{saveData:true}}));
+    await p.evaluate(()=>sessionStorage.setItem("network-mode","save"));
     routes.length=0;
     await p.goto("/cabinet",{waitUntil:"networkidle"});
     await p.waitForTimeout(3200);
     assert.deepEqual(routes,[],"Экономия трафика");
+    await p.evaluate(()=>sessionStorage.setItem("network-mode","slow"));
+    await p.reload({waitUntil:"networkidle"});
+    await p.waitForTimeout(2600);
+    assert.deepEqual(routes,[],"Медленная сеть");
     await ctx.close();
     console.log("PASS read-only prefetch allowlist, reuse and saveData");
   });

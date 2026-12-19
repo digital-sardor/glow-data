@@ -11,9 +11,15 @@ const targets = ["/cabinet/clients", "/cabinet/stock", reports];
 const primary = new Set(["/cabinet", "/cabinet/finances", ...targets]);
 
 function allowed() {
-  const network = (navigator as Navigator & {connection?: {saveData?: boolean; effectiveType?: string}}).connection;
-  return document.visibilityState === "visible" && navigator.onLine && !network?.saveData &&
-    !["slow-2g", "2g", "3g"].includes(network?.effectiveType ?? "") &&
+  const network = (navigator as Navigator & {connection?: {saveData?: boolean; effectiveType?: string; downlink?:number; rtt?:number}}).connection;
+  // A long RTT can trigger Chrome's 3G label even on broadband. Budget a
+  // typical 32 KiB route at ~260 ms per Mbps plus two round trips.
+  const bandwidth = network?.downlink ?? 0;
+  const rtt = network?.rtt ?? 0;
+  const slow = network?.effectiveType === "3g" &&
+    !(bandwidth >= 1 && rtt >= 200 && 2 * rtt + 263 / bandwidth <= 1100);
+  return !slow && document.visibilityState === "visible" && navigator.onLine && !network?.saveData &&
+    !["slow-2g", "2g"].includes(network?.effectiveType ?? "") &&
     !document.querySelector('[aria-modal="true"],form[aria-busy="true"],form[data-unsaved="true"]');
 }
 
