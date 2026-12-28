@@ -17,7 +17,7 @@ function formSnapshot(form:HTMLFormElement){
   return JSON.stringify(Array.from(form.elements).flatMap(field=>{
     if(field instanceof HTMLInputElement && ["radio","checkbox"].includes(field.type))
       return [String(field.checked)];
-    if(field instanceof HTMLInputElement && field.type==="hidden")return [];
+    if(field instanceof HTMLInputElement && field.type==="hidden" && !field.hasAttribute("data-dirty-field"))return [];
     return field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement
       ? [field.value] : [];
   }));
@@ -76,6 +76,14 @@ export function MutationForm({ children, submit, save, disabled = false, variant
   const initial=useRef("");
   useEffect(()=>{
     if(guardChanges && formRef.current)initial.current=formSnapshot(formRef.current);
+  },[guardChanges]);
+  useEffect(()=>{
+    const form=formRef.current;
+    if (!guardChanges || !form) return;
+    const observer=new MutationObserver(()=>setChanged(initial.current!==formSnapshot(form)));
+    for (const field of form.querySelectorAll("[data-dirty-field]"))
+      observer.observe(field,{attributes:true,attributeFilter:["value"]});
+    return ()=>observer.disconnect();
   },[guardChanges]);
   const unsaved=guardChanges && changed && !pending && !state.saved;
   useLeaveGuard(unsaved);

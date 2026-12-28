@@ -7,6 +7,7 @@ import { ServiceMoney } from "./service-money";
 import { AdminForm } from "./form";
 import { DateField, Frame, Hidden, ListRow, Pick, Views } from "./parts";
 import {
+  cabinetUrl,
   today,
   addDays,
   day,
@@ -76,11 +77,15 @@ export async function BillingScreen({ params }: { params: Record<string, string 
         </div>
         {!p.reversal_of && !reversed.has(p.id) && (
           <Disclosure quiet summary="Исправить">
+            <p>Обратная запись исправит сумму. Срок доступа не изменится.</p>
+            <ActionLink href={cabinetUrl(p.cabinet_id)+"?edit=subscription#subscription"} size="sm" variant="quiet">
+              Проверить и изменить срок
+            </ActionLink>
             <AdminForm
               op="reverse_payment"
               label="Внести обратную запись"
               create
-              confirmation={"Внести обратную запись на " + money(p.amount_sum) + " для " + names[p.cabinet_id] + "?"}
+              confirmation={"Внести обратную запись на " + money(p.amount_sum) + " для " + names[p.cabinet_id] + "? Срок доступа останется прежним."}
             >
               <Hidden name="reversal_of" value={p.id} />
               <DateField label="Дата исправления" name="paid_on" value={date} min={p.paid_on} max={date} required />
@@ -136,6 +141,7 @@ export async function BillingScreen({ params }: { params: Record<string, string 
             <div className="adm-cols adm-cols-even">
               {params.renew && renewCabinet ? <>
                 <Hidden name="cabinet_id" value={renewCabinet.cabinet_id} />
+                <Hidden name="revision" value={renewCabinet.revision ?? "none"} />
                 <p>Кабинет · <b data-payment-cabinet="" style={{ overflowWrap: "anywhere" }}>{choices[renewCabinet.cabinet_id]}</b></p>
                 <RenewalFields tier={renewCabinet.assigned_tier} paidUntil={renewCabinet.paid_until} amount={renewCabinet.price_sum} date={date} tariffs={b.tariffs} promotions={b.promotions} />
               </> : <>

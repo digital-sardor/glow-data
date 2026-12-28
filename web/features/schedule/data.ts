@@ -11,28 +11,35 @@ export type ScheduledAppointment = {
   done: boolean; confirmed: boolean;
 };
 
-export async function workHours(from?: string, to?: string, sql?: TransactionSql): Promise<ScheduleRules> {
+export async function workHours(from?: string, to?: string, sql?: TransactionSql, fresh = false): Promise<ScheduleRules> {
   if ((from !== undefined && !validDay(from)) || (to !== undefined && !validDay(to)) || (from && to && to < from)) {
     throw new InputError("Проверьте период графика.");
   }
   const read = async (connection: TransactionSql) => {
-    const [weekly,exceptions] = await Promise.all([weeklyHours(connection), exceptionsIn(connection,from,to)]);
+    // Financial postings need the calendar as of the cabinet lock. Another
+    // slot may already have cached a read before that lock was acquired.
+    const [weekly,exceptions] = await Promise.all([
+      fresh ? readWeekly(connection) : weeklyHours(connection),
+      fresh ? readExceptions(connection,from,to) : exceptionsIn(connection,from,to),
+    ]);
     return { weekly: [...weekly], exceptions: [...exceptions] };
   };
   return sql ? read(sql) : cabinet(read);
 }
 
-const weeklyHours = pageRead(async (sql) => await sql<Workday[]>`
+const readWeekly = async (sql: TransactionSql) => await sql<Workday[]>`
   select weekday, to_char(starts_at, 'HH24:MI') as "from", to_char(ends_at, 'HH24:MI') as "to"
-  from glow.schedule_week order by weekday`);
+  from glow.schedule_week order by weekday`;
+const weeklyHours = pageRead(readWeekly);
 
-const exceptionsIn = pageRead(async (sql, from?:string, to?:string) => await sql<ScheduleException[]>`
+const readExceptions = async (sql: TransactionSql, from?:string, to?:string) => await sql<ScheduleException[]>`
   select id, starts_on::text as start, ends_on::text as end, kind,
     to_char(starts_at, 'HH24:MI') as "from", to_char(ends_at, 'HH24:MI') as "to"
   from glow.schedule_exceptions
   where ends_on >= coalesce(${from ?? null}::date, '-infinity'::date)
     and starts_on <= coalesce(${to ?? null}::date, 'infinity'::date)
-  order by starts_on`);
+  order by starts_on`;
+const exceptionsIn = pageRead(readExceptions);
 
 export const scheduleAppointments = pageRead(async function scheduleAppointments(sql: TransactionSql, from: string, to: string) {
   return sql<ScheduledAppointment[]>`

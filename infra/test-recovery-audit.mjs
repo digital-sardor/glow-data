@@ -12,6 +12,7 @@ create schema gd_vault;
 create schema storage;
 create schema glow;
 create role glow_app;
+create role glow_auth;
 create role glow_admin;
 create role anon;
 create role gd_mirror;
@@ -20,7 +21,10 @@ create table glow.photos(object_key text,thumbnail_key text,byte_size bigint,upl
 create table storage.objects(bucket_id text,name text,metadata jsonb);
 create table storage.buckets(id text,public boolean);
 create table gd_vault.archives(saved timestamptz,verified_at timestamptz,body bytea,sha text);
+create table gd_vault.chunks(bytes bytea);
+insert into gd_vault.chunks values('part');
 create table gd_vault.nights(confirmed_at timestamptz);
+create function gd_vault.chunks_intact() returns boolean language sql as 'select true';
 create function gd_vault.restore_once(text,text,jsonb) returns boolean language sql as 'select false';
 revoke all on function gd_vault.restore_once(text,text,jsonb) from public;
 insert into storage.buckets values('demo-photos',false);
@@ -42,14 +46,16 @@ const cases=[
   ["import open","grant execute on function gd_vault.restore_once(text,text,jsonb) to gd_mirror"],
   ["client data exposed","grant select on glow.clients to anon"],
   ["login enabled","alter role glow_app login"],
+  ["auth enabled","alter role glow_auth login"],
 ];
 const check="select gd_vault.audit_summary()->>'ok';";
-const input=setup+funcs.replace("2026-12-16 22:00:00+00","2000-01-01 00:00:00+00")+check+
+const input=setup+funcs.replace("2026-12-16 22:00:00+00","2000-01-01 00:00:00+00")+"select gd_vault.audit_summary()->>'bytes';"+check+
   cases.map(([,statement])=>"begin;"+statement+";"+check+"rollback;").join("\n")+check;
 docker(["run","-d","--rm","--network","none","--name",name,"-e","POSTGRES_HOST_AUTH_METHOD=trust","--tmpfs","/var/lib/postgresql/data","postgres:17-alpine"]);
 try{
   docker(["exec",name,"sh","-c","until pg_isready -U postgres -h 127.0.0.1; do sleep 0.25; done"]);
   const result=docker(["exec","-i",name,"psql","-XqAt","-v","ON_ERROR_STOP=1","-U","postgres"],input).trim().split("\n");
+  assert.equal(result.shift(),"9","5 байт индекса и 4 байта части");
   assert.equal(result.length,cases.length+2);
   assert.equal(result[0],"true");
   cases.forEach(([label],i)=>assert.equal(result[i+1],"false",label));

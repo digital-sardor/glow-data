@@ -1,3 +1,4 @@
+import { editVersion } from "../../lib/edit-version";
 import { ServiceAngleSettings } from "../medical/service-angles";
 import { FeatureGate } from "../tier/gate";
 import { ExtraSettings } from "./templates";
@@ -120,8 +121,8 @@ export async function ServicesPage({ searchParams }: { searchParams: Promise<{ s
     <div className="page service-editor">
       <PageHeader title={item?.name ?? "Новая услуга"} back={catalogPath} backLabel="К прайсу" />
       <MutationForm
-        key={item?.id ?? "new"}
-        save={saveService}
+        key={item ? editVersion(item) : "new"}
+        save={saveService.bind(null, item ? editVersion(item) : null)}
         submit="Сохранить услугу"
         variant="primary"
         done="Услуга сохранена"

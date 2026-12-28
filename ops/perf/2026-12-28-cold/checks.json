@@ -1,0 +1,944 @@
+{
+  "base": [
+    {
+      "task": "test:queue-cold",
+      "status": 0,
+      "sec": 23.4,
+      "reports": [
+        {
+          "size": 1000,
+          "phase": "cold",
+          "cap": 48,
+          "history": true,
+          "writeMs": 0,
+          "sessions": 1000,
+          "requests": 1000,
+          "errors": 0,
+          "retries": 0,
+          "windowMs": 0,
+          "wall": 4621,
+          "peak": 48,
+          "perSecond": 216,
+          "median": 215,
+          "p95": 237,
+          "max": 367,
+          "queueP95": 4213,
+          "totalP95": 4424
+        },
+        {
+          "size": 1000,
+          "phase": "changed",
+          "cap": 48,
+          "history": true,
+          "writeMs": 241,
+          "sessions": 1000,
+          "requests": 1000,
+          "errors": 0,
+          "retries": 0,
+          "windowMs": 0,
+          "wall": 4376,
+          "peak": 48,
+          "perSecond": 229,
+          "median": 210,
+          "p95": 224,
+          "max": 257,
+          "queueP95": 3984,
+          "totalP95": 4191
+        },
+        {
+          "size": 1000,
+          "phase": "changed",
+          "cap": 48,
+          "history": true,
+          "writeMs": 162,
+          "sessions": 1000,
+          "requests": 1000,
+          "errors": 0,
+          "retries": 0,
+          "windowMs": 0,
+          "wall": 4238,
+          "peak": 48,
+          "perSecond": 236,
+          "median": 203,
+          "p95": 215,
+          "max": 228,
+          "queueP95": 3843,
+          "totalP95": 4040
+        }
+      ]
+    }
+  ],
+  "one": [
+    {
+      "task": "test:queue-cold",
+      "status": 0,
+      "sec": 12.5,
+      "reports": [
+        {
+          "size": 1000,
+          "phase": "cold",
+          "cap": 48,
+          "history": true,
+          "writeMs": 0,
+          "sessions": 1000,
+          "requests": 1000,
+          "errors": 0,
+          "retries": 0,
+          "windowMs": 0,
+          "wall": 612,
+          "peak": 48,
+          "perSecond": 1634,
+          "median": 27,
+          "p95": 43,
+          "max": 75,
+          "queueP95": 560,
+          "totalP95": 587
+        },
+        {
+          "size": 1000,
+          "phase": "changed",
+          "cap": 48,
+          "history": true,
+          "writeMs": 252,
+          "sessions": 1000,
+          "requests": 1000,
+          "errors": 0,
+          "retries": 0,
+          "windowMs": 0,
+          "wall": 648,
+          "peak": 48,
+          "perSecond": 1543,
+          "median": 32,
+          "p95": 39,
+          "max": 42,
+          "queueP95": 595,
+          "totalP95": 620
+        },
+        {
+          "size": 1000,
+          "phase": "changed",
+          "cap": 48,
+          "history": true,
+          "writeMs": 170,
+          "sessions": 1000,
+          "requests": 1000,
+          "errors": 0,
+          "retries": 0,
+          "windowMs": 0,
+          "wall": 680,
+          "peak": 48,
+          "perSecond": 1471,
+          "median": 32.5,
+          "p95": 40,
+          "max": 42,
+          "queueP95": 618,
+          "totalP95": 650
+        }
+      ]
+    }
+  ],
+  "trial": [
+    {
+      "task": "test:audit-directory",
+      "status": 0,
+      "sec": 6.6,
+      "reports": []
+    },
+    {
+      "task": "test:directory-cache",
+      "status": 0,
+      "sec": 8.0,
+      "reports": []
+    },
+    {
+      "task": "test:queue-cold",
+      "status": 0,
+      "sec": 18.3,
+      "reports": [
+        {
+          "size": 1000,
+          "phase": "cold",
+          "cap": 48,
+          "history": true,
+          "writeMs": 0,
+          "sessions": 1000,
+          "requests": 1000,
+          "errors": 0,
+          "retries": 0,
+          "windowMs": 0,
+          "wall": 821,
+          "peak": 48,
+          "perSecond": 1218,
+          "median": 35,
+          "p95": 62,
+          "max": 108,
+          "queueP95": 756,
+          "totalP95": 774
+        },
+        {
+          "size": 1000,
+          "phase": "changed",
+          "cap": 48,
+          "history": true,
+          "writeMs": 452,
+          "sessions": 1000,
+          "requests": 1000,
+          "errors": 0,
+          "retries": 0,
+          "windowMs": 0,
+          "wall": 738,
+          "peak": 48,
+          "perSecond": 1355,
+          "median": 33,
+          "p95": 57,
+          "max": 92,
+          "queueP95": 666,
+          "totalP95": 720
+        },
+        {
+          "size": 1000,
+          "phase": "changed",
+          "cap": 48,
+          "history": true,
+          "writeMs": 314,
+          "sessions": 1000,
+          "requests": 1000,
+          "errors": 0,
+          "retries": 0,
+          "windowMs": 0,
+          "wall": 739,
+          "peak": 48,
+          "perSecond": 1353,
+          "median": 28,
+          "p95": 68,
+          "max": 154,
+          "queueP95": 693,
+          "totalP95": 716
+        }
+      ]
+    },
+    {
+      "task": "test:ramp",
+      "status": 0,
+      "sec": 46.2,
+      "reports": [
+        {
+          "size": 100,
+          "phase": "paced",
+          "cap": 48,
+          "history": false,
+          "writeMs": 0,
+          "sessions": 100,
+          "requests": 100,
+          "errors": 0,
+          "retries": 0,
+          "windowMs": 10000,
+          "wall": 9909,
+          "peak": 1,
+          "perSecond": 10,
+          "median": 9,
+          "p95": 19,
+          "max": 56,
+          "queueP95": 2,
+          "totalP95": 18
+        },
+        {
+          "size": 500,
+          "phase": "paced",
+          "cap": 48,
+          "history": false,
+          "writeMs": 0,
+          "sessions": 500,
+          "requests": 500,
+          "errors": 0,
+          "retries": 0,
+          "windowMs": 10000,
+          "wall": 9989,
+          "peak": 14,
+          "perSecond": 50,
+          "median": 10,
+          "p95": 45,
+          "max": 283,
+          "queueP95": 4,
+          "totalP95": 49
+        },
+        {
+          "size": 1000,
+          "phase": "paced",
+          "cap": 48,
+          "history": false,
+          "writeMs": 0,
+          "sessions": 1000,
+          "requests": 1000,
+          "errors": 0,
+          "retries": 0,
+          "windowMs": 10000,
+          "wall": 10006,
+          "peak": 19,
+          "perSecond": 100,
+          "median": 9,
+          "p95": 37,
+          "max": 195,
+          "queueP95": 5,
+          "totalP95": 46
+        },
+        {
+          "size": 100,
+          "phase": "warm",
+          "cap": 48,
+          "history": false,
+          "writeMs": 0,
+          "sessions": 100,
+          "requests": 100,
+          "errors": 0,
+          "retries": 0,
+          "windowMs": 0,
+          "wall": 45,
+          "peak": 48,
+          "perSecond": 2222,
+          "median": 16.5,
+          "p95": 29,
+          "max": 31,
+          "queueP95": 33,
+          "totalP95": 45
+        },
+        {
+          "size": 500,
+          "phase": "warm",
+          "cap": 48,
+          "history": false,
+          "writeMs": 0,
+          "sessions": 500,
+          "requests": 500,
+          "errors": 0,
+          "retries": 0,
+          "windowMs": 0,
+          "wall": 139,
+          "peak": 48,
+          "perSecond": 3597,
+          "median": 12,
+          "p95": 23,
+          "max": 27,
+          "queueP95": 126,
+          "totalP95": 135
+        },
+        {
+          "size": 1000,
+          "phase": "warm",
+          "cap": 48,
+          "history": false,
+          "writeMs": 0,
+          "sessions": 1000,
+          "requests": 1000,
+          "errors": 0,
+          "retries": 0,
+          "windowMs": 0,
+          "wall": 261,
+          "peak": 48,
+          "perSecond": 3831,
+          "median": 11,
+          "p95": 22,
+          "max": 25,
+          "queueP95": 240,
+          "totalP95": 254
+        }
+      ]
+    },
+    {
+      "task": "test:n2:core",
+      "status": 0,
+      "sec": 10.4,
+      "reports": []
+    },
+    {
+      "task": "test:audit-roles",
+      "status": 0,
+      "sec": 0.3,
+      "reports": []
+    }
+  ],
+  "strong": [
+    {
+      "task": "test:queue-cold",
+      "status": 0,
+      "sec": 15.1,
+      "reports": [
+        {
+          "size": 1000,
+          "phase": "cold",
+          "cap": 48,
+          "history": true,
+          "writeMs": 0,
+          "sessions": 1000,
+          "requests": 1000,
+          "errors": 0,
+          "retries": 0,
+          "windowMs": 0,
+          "wall": 499,
+          "peak": 48,
+          "perSecond": 2004,
+          "median": 20,
+          "p95": 41,
+          "max": 77,
+          "queueP95": 469,
+          "totalP95": 484
+        },
+        {
+          "size": 1000,
+          "phase": "changed",
+          "cap": 48,
+          "history": true,
+          "writeMs": 179,
+          "sessions": 1000,
+          "requests": 1000,
+          "errors": 0,
+          "retries": 0,
+          "windowMs": 0,
+          "wall": 505,
+          "peak": 48,
+          "perSecond": 1980,
+          "median": 23,
+          "p95": 33,
+          "max": 44,
+          "queueP95": 464,
+          "totalP95": 487
+        },
+        {
+          "size": 1000,
+          "phase": "rename-and-charge",
+          "cap": 48,
+          "history": true,
+          "writeMs": 975,
+          "sessions": 1000,
+          "requests": 1000,
+          "errors": 0,
+          "retries": 0,
+          "windowMs": 0,
+          "wall": 340,
+          "peak": 48,
+          "perSecond": 2941,
+          "median": 16,
+          "p95": 21,
+          "max": 25,
+          "queueP95": 315,
+          "totalP95": 327
+        }
+      ]
+    }
+  ],
+  "regress": [
+    {
+      "task": "test:quality",
+      "status": 0,
+      "sec": 243.0,
+      "reports": []
+    },
+    {
+      "task": "test:audit-directory",
+      "status": 0,
+      "sec": 7.8,
+      "reports": []
+    },
+    {
+      "task": "test:directory-cache",
+      "status": 0,
+      "sec": 7.7,
+      "reports": []
+    },
+    {
+      "task": "test:parallel",
+      "status": 0,
+      "sec": 3.4,
+      "reports": []
+    },
+    {
+      "task": "test:audit-restore",
+      "status": 0,
+      "sec": 5.7,
+      "reports": []
+    },
+    {
+      "task": "test:audit-conflicts",
+      "status": 0,
+      "sec": 17.9,
+      "reports": []
+    },
+    {
+      "task": "test:admin:integration",
+      "status": 0,
+      "sec": 11.5,
+      "reports": []
+    },
+    {
+      "task": "test:continuity",
+      "status": 0,
+      "sec": 1.7,
+      "reports": []
+    },
+    {
+      "task": "test:dependency-recovery",
+      "status": 0,
+      "sec": 21.8,
+      "reports": []
+    }
+  ],
+  "webkit": [
+    {
+      "task": "test:directory-pages@w",
+      "status": 0,
+      "sec": 24.4,
+      "reports": []
+    },
+    {
+      "task": "test:client-table-start@w",
+      "status": 0,
+      "sec": 13.3,
+      "reports": []
+    },
+    {
+      "task": "test:control-flow@w",
+      "status": 0,
+      "sec": 23.5,
+      "reports": []
+    },
+    {
+      "task": "test:phone-shift@w",
+      "status": 0,
+      "sec": 15.7,
+      "reports": []
+    }
+  ],
+  "verified": [
+    {
+      "task": "test:audit-directory",
+      "status": 0,
+      "sec": 11.2,
+      "reports": []
+    },
+    {
+      "task": "test:directory-cache",
+      "status": 0,
+      "sec": 9.6,
+      "reports": []
+    },
+    {
+      "task": "test:audit-roles",
+      "status": 0,
+      "sec": 0.2,
+      "reports": []
+    },
+    {
+      "task": "test:parallel",
+      "status": 0,
+      "sec": 4.3,
+      "reports": []
+    },
+    {
+      "task": "test:audit-restore",
+      "status": 0,
+      "sec": 6.6,
+      "reports": []
+    },
+    {
+      "task": "test:continuity",
+      "status": 0,
+      "sec": 1.9,
+      "reports": []
+    },
+    {
+      "task": "test:dependency-recovery",
+      "status": 0,
+      "sec": 15.0,
+      "reports": []
+    },
+    {
+      "task": "test:directory-pages",
+      "status": 0,
+      "sec": 17.4,
+      "reports": []
+    },
+    {
+      "task": "test:client-table-start",
+      "status": 0,
+      "sec": 24.7,
+      "reports": []
+    }
+  ],
+  "boundary": [
+    {
+      "task": "test:directory-cache",
+      "status": 1,
+      "sec": 38.6,
+      "why": [
+        "TypeError",
+        "directory-cache.mjs:23:15",
+        "directory-cache.mjs:90:14",
+        "n3-admin-fresh-install.mjs:97:5",
+        "directory-cache.mjs:8:1"
+      ],
+      "reports": []
+    }
+  ],
+  "repeat-boundary": [
+    {
+      "task": "test:directory-cache",
+      "status": 0,
+      "sec": 20.2,
+      "reports": []
+    }
+  ],
+  "touch": [
+    {
+      "task": "test:directory-pages@w",
+      "status": 1,
+      "sec": 14.0,
+      "why": [
+        "directory-pages.mjs:33:13",
+        "directory-pages.mjs:35:19",
+        "n2-layout-fixture.mjs:22:12",
+        "directory-pages.mjs:12:1"
+      ],
+      "reports": []
+    }
+  ],
+  "touch-ok": [
+    {
+      "task": "test:directory-pages@w",
+      "status": 0,
+      "sec": 17.2,
+      "reports": []
+    }
+  ],
+  "final-checks": [
+    {
+      "task": "test:directory-cache",
+      "status": 0,
+      "sec": 8.6,
+      "reports": []
+    },
+    {
+      "task": "test:audit-directory",
+      "status": 0,
+      "sec": 9.1,
+      "reports": []
+    },
+    {
+      "task": "test:directory-pages",
+      "status": 0,
+      "sec": 22.1,
+      "reports": []
+    },
+    {
+      "task": "test:client-table-start",
+      "status": 0,
+      "sec": 30.3,
+      "reports": []
+    }
+  ],
+  "docker-control": [
+    {
+      "task": "test:queue-cold@small",
+      "status": 0,
+      "sec": 22.8,
+      "reports": [
+        {
+          "size": 500,
+          "phase": "cold",
+          "cap": 48,
+          "history": true,
+          "writeMs": 0,
+          "bootMs": 126,
+          "includingBootP95": 483,
+          "sessions": 500,
+          "requests": 500,
+          "errors": 0,
+          "failures": {},
+          "retries": 0,
+          "windowMs": 0,
+          "wall": 365,
+          "peak": 48,
+          "perSecond": 1370,
+          "median": 21,
+          "p95": 96,
+          "max": 112,
+          "queueP95": 338,
+          "totalP95": 357
+        },
+        {
+          "size": 500,
+          "phase": "changed",
+          "cap": 48,
+          "history": true,
+          "writeMs": 221,
+          "bootMs": 0,
+          "includingBootP95": 220,
+          "sessions": 500,
+          "requests": 500,
+          "errors": 0,
+          "failures": {},
+          "retries": 0,
+          "windowMs": 0,
+          "wall": 231,
+          "peak": 48,
+          "perSecond": 2165,
+          "median": 21,
+          "p95": 29,
+          "max": 33,
+          "queueP95": 199,
+          "totalP95": 220
+        },
+        {
+          "size": 500,
+          "phase": "rename-and-charge",
+          "cap": 48,
+          "history": true,
+          "writeMs": 580,
+          "bootMs": 0,
+          "includingBootP95": 181,
+          "sessions": 500,
+          "requests": 500,
+          "errors": 0,
+          "failures": {},
+          "retries": 0,
+          "windowMs": 0,
+          "wall": 189,
+          "peak": 48,
+          "perSecond": 2646,
+          "median": 16,
+          "p95": 25,
+          "max": 26,
+          "queueP95": 166,
+          "totalP95": 181
+        }
+      ]
+    },
+    {
+      "task": "test:queue-cold@simsmall",
+      "status": 0,
+      "sec": 16.0,
+      "reports": [
+        {
+          "size": 500,
+          "phase": "cold",
+          "cap": 500,
+          "history": true,
+          "writeMs": 0,
+          "bootMs": 124,
+          "includingBootP95": 406,
+          "sessions": 500,
+          "requests": 500,
+          "errors": 0,
+          "failures": {},
+          "retries": 0,
+          "windowMs": 0,
+          "wall": 285,
+          "peak": 500,
+          "perSecond": 1754,
+          "median": 206.5,
+          "p95": 239,
+          "max": 242,
+          "queueP95": 57,
+          "totalP95": 282
+        },
+        {
+          "size": 500,
+          "phase": "changed",
+          "cap": 500,
+          "history": true,
+          "writeMs": 508,
+          "bootMs": 0,
+          "includingBootP95": 270,
+          "sessions": 500,
+          "requests": 500,
+          "errors": 0,
+          "failures": {},
+          "retries": 0,
+          "windowMs": 0,
+          "wall": 274,
+          "peak": 500,
+          "perSecond": 1825,
+          "median": 182.5,
+          "p95": 245,
+          "max": 250,
+          "queueP95": 23,
+          "totalP95": 270
+        },
+        {
+          "size": 500,
+          "phase": "rename-and-charge",
+          "cap": 500,
+          "history": true,
+          "writeMs": 1033,
+          "bootMs": 0,
+          "includingBootP95": 150,
+          "sessions": 500,
+          "requests": 500,
+          "errors": 0,
+          "failures": {},
+          "retries": 0,
+          "windowMs": 0,
+          "wall": 153,
+          "peak": 500,
+          "perSecond": 3268,
+          "median": 98,
+          "p95": 136,
+          "max": 137,
+          "queueP95": 15,
+          "totalP95": 150
+        }
+      ]
+    },
+    {
+      "task": "test:queue-cold",
+      "status": 0,
+      "sec": 47.0,
+      "reports": [
+        {
+          "size": 1000,
+          "phase": "cold",
+          "cap": 48,
+          "history": true,
+          "writeMs": 0,
+          "bootMs": 245,
+          "includingBootP95": 4378,
+          "sessions": 1000,
+          "requests": 1000,
+          "errors": 0,
+          "failures": {},
+          "retries": 0,
+          "windowMs": 0,
+          "wall": 4233,
+          "peak": 48,
+          "perSecond": 236,
+          "median": 171,
+          "p95": 540,
+          "max": 664,
+          "queueP95": 3923,
+          "totalP95": 4133
+        },
+        {
+          "size": 1000,
+          "phase": "changed",
+          "cap": 48,
+          "history": true,
+          "writeMs": 2022,
+          "bootMs": 0,
+          "includingBootP95": 3150,
+          "sessions": 1000,
+          "requests": 1000,
+          "errors": 0,
+          "failures": {},
+          "retries": 0,
+          "windowMs": 0,
+          "wall": 3322,
+          "peak": 48,
+          "perSecond": 301,
+          "median": 139.5,
+          "p95": 309,
+          "max": 381,
+          "queueP95": 3006,
+          "totalP95": 3150
+        },
+        {
+          "size": 1000,
+          "phase": "rename-and-charge",
+          "cap": 48,
+          "history": true,
+          "writeMs": 5889,
+          "bootMs": 0,
+          "includingBootP95": 2953,
+          "sessions": 1000,
+          "requests": 1000,
+          "errors": 0,
+          "failures": {},
+          "retries": 48,
+          "windowMs": 0,
+          "wall": 2993,
+          "peak": 48,
+          "perSecond": 334,
+          "median": 126,
+          "p95": 302,
+          "max": 479,
+          "queueP95": 2843,
+          "totalP95": 2953
+        }
+      ]
+    },
+    {
+      "task": "test:queue-cold@sim",
+      "status": 0,
+      "sec": 67.0,
+      "reports": [
+        {
+          "size": 1000,
+          "phase": "cold",
+          "cap": 1000,
+          "history": true,
+          "writeMs": 0,
+          "bootMs": 615,
+          "includingBootP95": 2237,
+          "sessions": 1000,
+          "requests": 1000,
+          "errors": 0,
+          "failures": {},
+          "retries": 98,
+          "windowMs": 0,
+          "wall": 1870,
+          "peak": 1000,
+          "perSecond": 535,
+          "median": 1142,
+          "p95": 1560,
+          "max": 1810,
+          "queueP95": 185,
+          "totalP95": 1622
+        },
+        {
+          "size": 1000,
+          "phase": "changed",
+          "cap": 1000,
+          "history": true,
+          "writeMs": 1331,
+          "bootMs": 0,
+          "includingBootP95": 984,
+          "sessions": 1000,
+          "requests": 1000,
+          "errors": 0,
+          "failures": {},
+          "retries": 0,
+          "windowMs": 0,
+          "wall": 989,
+          "peak": 1000,
+          "perSecond": 1011,
+          "median": 677,
+          "p95": 927,
+          "max": 930,
+          "queueP95": 56,
+          "totalP95": 984
+        },
+        {
+          "size": 1000,
+          "phase": "rename-and-charge",
+          "cap": 1000,
+          "history": true,
+          "writeMs": 3062,
+          "bootMs": 0,
+          "includingBootP95": 592,
+          "sessions": 1000,
+          "requests": 1000,
+          "errors": 0,
+          "failures": {},
+          "retries": 0,
+          "windowMs": 0,
+          "wall": 630,
+          "peak": 1000,
+          "perSecond": 1587,
+          "median": 495,
+          "p95": 548,
+          "max": 587,
+          "queueP95": 43,
+          "totalP95": 592
+        }
+      ]
+    }
+  ]
+}

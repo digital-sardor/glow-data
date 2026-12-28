@@ -61,7 +61,7 @@ export function showFeedback(text: string, feedback?: Feedback) {
     action: booked && /^[a-f0-9-]{36}$/.test(booked) ? {
       label: "Отменить",
       onClick: () => startTransition(async () => {
-        const result = await setAppointmentStatus(booked, "cancelled", { error: "" }, new FormData());
+        const result = await setAppointmentStatus(booked, 0, "cancelled", { error: "" }, new FormData());
         if (result.error) sonner.error(result.error);
       }),
     } : undefined,

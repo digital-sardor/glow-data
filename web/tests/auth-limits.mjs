@@ -4,8 +4,8 @@ import postgres from "postgres";
 import { credentials, cleanCabinet } from "./local.mjs";
 
 const { email } = credentials("auth-limit");
-assert.equal(new URL(process.env.APP_DATABASE_URL).hostname, "127.0.0.1");
-const db = postgres(process.env.APP_DATABASE_URL, { max: 1, prepare: false });
+assert.equal(new URL(process.env.AUTH_DATABASE_URL).hostname, "127.0.0.1");
+const db = postgres(process.env.AUTH_DATABASE_URL, { max: 1, prepare: false });
 const first = Math.floor(Math.random() * 0x10000).toString(16);
 const sources = Array.from({ length: 50 }, (_, i) => `2001:db8:${first}:${i.toString(16)}::/64`);
 const invite = randomUUID().replaceAll("-", "") + "dead";

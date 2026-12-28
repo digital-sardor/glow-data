@@ -1,3 +1,4 @@
+import { maintenance } from "../../scripts/admin-local.mjs";
 // Только локальные временные кабинеты. Каждому вызову — свои учётные данные и соединение.
 import assert from "node:assert/strict";
 import { randomBytes, scrypt } from "node:crypto";
@@ -20,14 +21,16 @@ export async function withTestCabinet(label, work) {
   const key = await promisify(scrypt)(password, salt, 64, { N: 32768, r: 8, p: 3, maxmem: 64 * 1024 * 1024 });
   const db = postgres(url.href, { max: 2, prepare: false, onnotice: () => {} });
   try {
-    const id = await db.begin(async sql => {
+    // Only fixture provisioning uses maintenance. Application reads/writes below always run as glow_app.
+    const seed=maintenance();
+    const id = await seed.begin(async sql => {
       const [row] = await sql`insert into glow.cabinets default values returning id`;
       await sql`insert into glow.accounts (cabinet_id, email, password_hash)
         values (${row.id}, ${email}, ${salt + ":" + key.toString("hex")})`;
       await sql`select set_config('glow.cabinet_id', ${row.id}, true)`;
       await sql`insert into glow.profiles (owner_name) values ('Тестовый косметолог')`;
       return row.id;
-    });
+    }).finally(()=>seed.end());
     const inCabinet = fn => db.begin(async sql => {
       await sql`select set_config('glow.cabinet_id', ${id}, true)`;
       return fn(sql);

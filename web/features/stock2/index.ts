@@ -19,13 +19,16 @@ export async function consume(sql: TransactionSql, use: { batchId: string; milli
 }
 
 export const listUsableBatches = cache(async (sql: TransactionSql, day: string) => {
-  return sql<{ id: string; productId: string; name: string; series: string; quantity: string; unit: string; cost: string; expiry: string }[]>`
-    select b.id, b.product_id as "productId", product.name,b.series,trim_scale(sum(p.milli)/1000.0)::text as quantity,
+  return sql<{ id: string; productId: string; name: string; series: string; quantity: string; unit: string; cost: string; balanceMilli: string; valueSum: string; expiry: string }[]>`
+    select b.id, b.product_id as "productId", product.name,b.series,trim_scale(least(sum(p.milli),history.available)/1000.0)::text as quantity,
+      balance.quantity_milli::text as "balanceMilli",balance.value_sum::text as "valueSum",
       product.unit,b.unit_cost_sum::text as cost,min(p.expiry)::text as expiry
     from glow.batches b join glow.products product on product.id=b.product_id
     join glow.stock2_portions p on p.batch_id=b.id
-    where p.milli>0 and p.expiry>=${day}::date and (p.opened_on is null or p.opened_on<=${day}::date)
-    group by b.id,b.product_id,product.name,b.series,product.unit,b.unit_cost_sum order by min(p.expiry),product.name,b.series,b.id`;
+    join glow.stock2_balances balance on balance.id=b.id
+    cross join lateral (select glow.available_at(b.id,${day}::date) as available) history
+    where history.available>0 and p.milli>0 and p.expiry>=${day}::date and (p.opened_on is null or p.opened_on<=${day}::date)
+    group by b.id,b.product_id,product.name,b.series,product.unit,b.unit_cost_sum,balance.quantity_milli,balance.value_sum,history.available order by min(p.expiry),product.name,b.series,b.id`;
 });
 
 export { shoppingList } from "./forecast";

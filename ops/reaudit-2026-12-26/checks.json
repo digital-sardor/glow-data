@@ -1,0 +1,1064 @@
+{
+  "summary": {
+    "date": "2026-12-26",
+    "base": "7563e64db0fbc22f2f72c3d6a5139143a156b580",
+    "node": "22.23.4",
+    "scope": "Только отдельные локальные стенды, синтетические данные. Время в секундах. Пакеты запускались с перекрытием. Группировка по сериям, а не по общей хронологии.",
+    "runs": 128,
+    "uniqueCommands": 66,
+    "lastFailed": 0,
+    "previousFailed": 3,
+    "method": "Указаны вызовы npm, записанные обёрткой. Внутренние шаги, разовые замеры, ручные запуски node, исходные воспроизведения и сборки не прибавлены к числу команд. Настройка браузера не означает, что каждый тест использует браузер.",
+    "batches": {
+      "baseline": "Исходные правки. Тест ротации расширен в ходе прогона.",
+      "cycle": "Первая серия исправлений.",
+      "ci": "Промежуточная сборка. Новый регрессионный тест даты выполнен до изменения формы.",
+      "mobile, https": "WebKit с локальным TLS. В одиночной приёмке TEST_BLOCK_WORKER=1.",
+      "plus": "Дополнительные сценарии и обе версии формы.",
+      "finala, finalb": "Повтор всех audit-наборов и quality после изменений в расходах и курсах.",
+      "finalHttps, finalTLS": "Повтор WebKit, отдельная приёмка с выключенным фоновым обработчиком.",
+      "owner": "Отдельная свежая сборка после последней правки редактора подписок. Два движка, тест двойного сохранения включён в test:audit-billing.",
+      "volume": "PERF_LARGE=1 PERF_ROUNDS=3",
+      "load": "Повтор после унификации медиан, DIRECTORY_ROUNDS=4",
+      "compact": "TEST_VIEWPORT=compact"
+    },
+    "stepsQuality": [
+      "npm run test:edition12",
+      "npm run test:domain",
+      "npm run test:isolation",
+      "npm run test:parallel",
+      "npm run test:client-table-start",
+      "npm run test:analytics",
+      "npm run test:finance",
+      "npm run test:finance-picker",
+      "npm run test:clients",
+      "npm run test:directory-pages",
+      "npm run test:workday",
+      "npm run test:admin:journey",
+      "npm run test:admin:search",
+      "npm run test:control-flow",
+      "npm run test:acceptance"
+    ]
+  },
+  "runs": [
+    {
+      "batch": "baseline",
+      "command": "test:audit-critical",
+      "browserSetting": "chrome",
+      "seconds": 17.3,
+      "exit": 0,
+      "lastStage": "test:audit-critical"
+    },
+    {
+      "batch": "baseline",
+      "command": "test:audit-critical",
+      "browserSetting": "webkit",
+      "seconds": 16.7,
+      "exit": 0,
+      "lastStage": "test:audit-critical"
+    },
+    {
+      "batch": "baseline",
+      "command": "test:audit-forms",
+      "browserSetting": "chrome",
+      "seconds": 14.5,
+      "exit": 0,
+      "lastStage": "test:audit-forms"
+    },
+    {
+      "batch": "baseline",
+      "command": "test:audit-ledger",
+      "browserSetting": "chrome",
+      "seconds": 11.7,
+      "exit": 0,
+      "lastStage": "test:audit-ledger"
+    },
+    {
+      "batch": "baseline",
+      "command": "test:audit-billing",
+      "browserSetting": "chrome",
+      "seconds": 3.2,
+      "exit": 0,
+      "lastStage": "test:audit-billing"
+    },
+    {
+      "batch": "baseline",
+      "command": "test:audit-directory",
+      "browserSetting": "chrome",
+      "seconds": 2.9,
+      "exit": 0,
+      "lastStage": "test:audit-directory"
+    },
+    {
+      "batch": "baseline",
+      "command": "test:audit-screens",
+      "browserSetting": "webkit",
+      "seconds": 9.6,
+      "exit": 0,
+      "lastStage": "test:audit-screens"
+    },
+    {
+      "batch": "baseline",
+      "command": "test:audit-plans",
+      "browserSetting": "chrome",
+      "seconds": 13.6,
+      "exit": 0,
+      "lastStage": "test:audit-plans"
+    },
+    {
+      "batch": "baseline",
+      "command": "test:audit-expenses",
+      "browserSetting": "chrome",
+      "seconds": 1.7,
+      "exit": 0,
+      "lastStage": "test:audit-expenses"
+    },
+    {
+      "batch": "baseline",
+      "command": "test:audit-recovery",
+      "browserSetting": "chrome",
+      "seconds": 7.8,
+      "exit": 0,
+      "lastStage": "test:audit-recovery"
+    },
+    {
+      "batch": "baseline",
+      "command": "test:audit-restore",
+      "browserSetting": "chrome",
+      "seconds": 4.7,
+      "exit": 1,
+      "lastStage": "test:audit-restore",
+      "cause": "G12-01, квота до ротации"
+    },
+    {
+      "batch": "baseline",
+      "command": "test:audit-conflicts",
+      "browserSetting": "chrome",
+      "seconds": 17.4,
+      "exit": 0,
+      "lastStage": "test:audit-conflicts"
+    },
+    {
+      "batch": "baseline",
+      "command": "test:audit-roles",
+      "browserSetting": "chrome",
+      "seconds": 0.2,
+      "exit": 0,
+      "lastStage": "test:audit-roles"
+    },
+    {
+      "batch": "baseline",
+      "command": "test:audit-statistics",
+      "browserSetting": "chrome",
+      "seconds": 0.7,
+      "exit": 0,
+      "lastStage": "test:audit-statistics"
+    },
+    {
+      "batch": "baseline",
+      "command": "test:quality",
+      "browserSetting": "chrome",
+      "seconds": 158.5,
+      "exit": 1,
+      "lastStage": "test:directory-pages",
+      "cause": "G09-03, превышен срок ответа справочника"
+    },
+    {
+      "batch": "cycle",
+      "command": "test:audit-forms",
+      "browserSetting": "chrome",
+      "seconds": 23.7,
+      "exit": 0,
+      "lastStage": "test:audit-forms"
+    },
+    {
+      "batch": "cycle",
+      "command": "test:audit-critical",
+      "browserSetting": "chrome",
+      "seconds": 19.9,
+      "exit": 0,
+      "lastStage": "test:audit-critical"
+    },
+    {
+      "batch": "cycle",
+      "command": "test:audit-critical",
+      "browserSetting": "webkit",
+      "seconds": 20.0,
+      "exit": 0,
+      "lastStage": "test:audit-critical"
+    },
+    {
+      "batch": "cycle",
+      "command": "test:audit-restore",
+      "browserSetting": "chrome",
+      "seconds": 6.0,
+      "exit": 0,
+      "lastStage": "test:audit-restore"
+    },
+    {
+      "batch": "cycle",
+      "command": "test:audit-billing",
+      "browserSetting": "chrome",
+      "seconds": 3.1,
+      "exit": 0,
+      "lastStage": "test:audit-billing"
+    },
+    {
+      "batch": "cycle",
+      "command": "test:visit",
+      "browserSetting": "chrome",
+      "seconds": 14.0,
+      "exit": 0,
+      "lastStage": "test:visit"
+    },
+    {
+      "batch": "cycle",
+      "command": "test:schedule",
+      "browserSetting": "chrome",
+      "seconds": 11.2,
+      "exit": 0,
+      "lastStage": "test:schedule"
+    },
+    {
+      "batch": "cycle",
+      "command": "test:booking-confirmation",
+      "browserSetting": "chrome",
+      "seconds": 5.6,
+      "exit": 0,
+      "lastStage": "test:booking-confirmation"
+    },
+    {
+      "batch": "ci",
+      "command": "backup:local",
+      "browserSetting": "chrome",
+      "seconds": 3.9,
+      "exit": 0
+    },
+    {
+      "batch": "ci",
+      "command": "backup:status",
+      "browserSetting": "chrome",
+      "seconds": 0.3,
+      "exit": 0
+    },
+    {
+      "batch": "ci",
+      "command": "test:detached-archive",
+      "browserSetting": "chrome",
+      "seconds": 3.1,
+      "exit": 0,
+      "lastStage": "test:detached-archive"
+    },
+    {
+      "batch": "ci",
+      "command": "test:roundtrip",
+      "browserSetting": "chrome",
+      "seconds": 0.8,
+      "exit": 0,
+      "lastStage": "test:roundtrip"
+    },
+    {
+      "batch": "ci",
+      "command": "typecheck",
+      "browserSetting": "chrome",
+      "seconds": 2.1,
+      "exit": 0
+    },
+    {
+      "batch": "ci",
+      "command": "test:directory-pages",
+      "browserSetting": "chrome",
+      "seconds": 15.7,
+      "exit": 0,
+      "lastStage": "test:directory-pages"
+    },
+    {
+      "batch": "ci",
+      "command": "test:audit-billing",
+      "browserSetting": "chrome",
+      "seconds": 8.0,
+      "exit": 0,
+      "lastStage": "test:audit-billing"
+    },
+    {
+      "batch": "ci",
+      "command": "test:quality",
+      "browserSetting": "chrome",
+      "seconds": 232.7,
+      "exit": 0,
+      "lastStage": "test:acceptance"
+    },
+    {
+      "batch": "ci",
+      "command": "test:audit-critical",
+      "browserSetting": "chrome",
+      "seconds": 21.0,
+      "exit": 0,
+      "lastStage": "test:audit-critical"
+    },
+    {
+      "batch": "ci",
+      "command": "test:audit-critical",
+      "browserSetting": "webkit",
+      "seconds": 21.8,
+      "exit": 0,
+      "lastStage": "test:audit-critical"
+    },
+    {
+      "batch": "ci",
+      "command": "test:audit-forms",
+      "browserSetting": "chrome",
+      "seconds": 31.0,
+      "exit": 0,
+      "lastStage": "test:audit-forms"
+    },
+    {
+      "batch": "ci",
+      "command": "test:audit-ledger",
+      "browserSetting": "chrome",
+      "seconds": 16.3,
+      "exit": 1,
+      "lastStage": "test:audit-ledger",
+      "cause": "G06-04, новый тест даты на промежуточной сборке"
+    },
+    {
+      "batch": "ci",
+      "command": "test:audit-directory",
+      "browserSetting": "chrome",
+      "seconds": 3.0,
+      "exit": 0,
+      "lastStage": "test:audit-directory"
+    },
+    {
+      "batch": "ci",
+      "command": "test:audit-screens",
+      "browserSetting": "webkit",
+      "seconds": 11.4,
+      "exit": 0,
+      "lastStage": "test:audit-screens"
+    },
+    {
+      "batch": "ci",
+      "command": "test:audit-plans",
+      "browserSetting": "chrome",
+      "seconds": 13.9,
+      "exit": 0,
+      "lastStage": "test:audit-plans"
+    },
+    {
+      "batch": "ci",
+      "command": "test:audit-expenses",
+      "browserSetting": "chrome",
+      "seconds": 1.8,
+      "exit": 0,
+      "lastStage": "test:audit-expenses"
+    },
+    {
+      "batch": "ci",
+      "command": "test:audit-recovery",
+      "browserSetting": "chrome",
+      "seconds": 7.7,
+      "exit": 0,
+      "lastStage": "test:audit-recovery"
+    },
+    {
+      "batch": "ci",
+      "command": "test:audit-restore",
+      "browserSetting": "chrome",
+      "seconds": 5.8,
+      "exit": 0,
+      "lastStage": "test:audit-restore"
+    },
+    {
+      "batch": "ci",
+      "command": "test:audit-conflicts",
+      "browserSetting": "chrome",
+      "seconds": 18.7,
+      "exit": 0,
+      "lastStage": "test:audit-conflicts"
+    },
+    {
+      "batch": "ci",
+      "command": "test:audit-roles",
+      "browserSetting": "chrome",
+      "seconds": 0.2,
+      "exit": 0,
+      "lastStage": "test:audit-roles"
+    },
+    {
+      "batch": "ci",
+      "command": "test:audit-statistics",
+      "browserSetting": "chrome",
+      "seconds": 0.7,
+      "exit": 0,
+      "lastStage": "test:audit-statistics"
+    },
+    {
+      "batch": "ci",
+      "command": "test:admin:integration",
+      "browserSetting": "chrome",
+      "seconds": 11.8,
+      "exit": 0,
+      "lastStage": "test:admin:integration"
+    },
+    {
+      "batch": "ci",
+      "command": "test:spacing",
+      "browserSetting": "chrome",
+      "seconds": 21.3,
+      "exit": 0,
+      "lastStage": "test:spacing"
+    },
+    {
+      "batch": "ci",
+      "command": "test:csp",
+      "browserSetting": "chrome",
+      "seconds": 6.2,
+      "exit": 0,
+      "lastStage": "test:csp"
+    },
+    {
+      "batch": "ci",
+      "command": "test:advisor",
+      "browserSetting": "chrome",
+      "seconds": 3.4,
+      "exit": 0,
+      "lastStage": "test:advisor"
+    },
+    {
+      "batch": "ci",
+      "command": "test:continuity",
+      "browserSetting": "chrome",
+      "seconds": 1.7,
+      "exit": 0,
+      "lastStage": "test:continuity"
+    },
+    {
+      "batch": "ci",
+      "command": "test:dependency-recovery",
+      "browserSetting": "chrome",
+      "seconds": 15.1,
+      "exit": 0,
+      "lastStage": "test:dependency-recovery"
+    },
+    {
+      "batch": "ci",
+      "command": "test:restore",
+      "browserSetting": "chrome",
+      "seconds": 27.9,
+      "exit": 0,
+      "lastStage": "test:restore"
+    },
+    {
+      "batch": "ci",
+      "command": "test:restore-demo",
+      "browserSetting": "chrome",
+      "seconds": 8.3,
+      "exit": 0,
+      "lastStage": "test:restore-demo"
+    },
+    {
+      "batch": "ci",
+      "command": "test:operations",
+      "browserSetting": "chrome",
+      "seconds": 12.1,
+      "exit": 0,
+      "lastStage": "test:operations"
+    },
+    {
+      "batch": "ci",
+      "command": "test:runtime",
+      "browserSetting": "chrome",
+      "seconds": 5.4,
+      "exit": 0,
+      "lastStage": "test:runtime"
+    },
+    {
+      "batch": "mobile",
+      "command": "test:client-table-start",
+      "browserSetting": "webkit",
+      "seconds": 15.4,
+      "exit": 0,
+      "lastStage": "test:client-table-start"
+    },
+    {
+      "batch": "mobile",
+      "command": "test:finance-picker",
+      "browserSetting": "webkit",
+      "seconds": 19.1,
+      "exit": 0,
+      "lastStage": "test:finance-picker"
+    },
+    {
+      "batch": "mobile",
+      "command": "test:control-flow",
+      "browserSetting": "webkit",
+      "seconds": 24.1,
+      "exit": 0,
+      "lastStage": "test:control-flow"
+    },
+    {
+      "batch": "mobile",
+      "command": "test:directory-pages",
+      "browserSetting": "webkit",
+      "seconds": 15.5,
+      "exit": 0,
+      "lastStage": "test:directory-pages"
+    },
+    {
+      "batch": "mobile",
+      "command": "test:workday",
+      "browserSetting": "webkit",
+      "seconds": 14.4,
+      "exit": 0,
+      "lastStage": "test:workday"
+    },
+    {
+      "batch": "mobile",
+      "command": "test:installed",
+      "browserSetting": "webkit",
+      "seconds": 78.4,
+      "exit": 0,
+      "lastStage": "test:installed"
+    },
+    {
+      "batch": "mobile",
+      "command": "test:private-drafts",
+      "browserSetting": "webkit",
+      "seconds": 7.6,
+      "exit": 0,
+      "lastStage": "test:private-drafts"
+    },
+    {
+      "batch": "mobile",
+      "command": "test:phone-shift",
+      "browserSetting": "webkit",
+      "seconds": 16.7,
+      "exit": 0,
+      "lastStage": "test:phone-shift"
+    },
+    {
+      "batch": "mobile",
+      "command": "test:phone-workday",
+      "browserSetting": "webkit",
+      "seconds": 23.9,
+      "exit": 0,
+      "lastStage": "test:phone-workday"
+    },
+    {
+      "batch": "https",
+      "command": "test:acceptance",
+      "browserSetting": "webkit",
+      "seconds": 10.2,
+      "exit": 0,
+      "lastStage": "test:acceptance"
+    },
+    {
+      "batch": "plus",
+      "command": "test:audit-billing",
+      "browserSetting": "chrome",
+      "seconds": 9.2,
+      "exit": 0,
+      "lastStage": "test:audit-billing"
+    },
+    {
+      "batch": "plus",
+      "command": "test:audit-ledger",
+      "browserSetting": "chrome",
+      "seconds": 18.0,
+      "exit": 0,
+      "lastStage": "test:audit-ledger"
+    },
+    {
+      "batch": "plus",
+      "command": "test:audit-forms",
+      "browserSetting": "chrome",
+      "seconds": 31.7,
+      "exit": 0,
+      "lastStage": "test:audit-forms"
+    },
+    {
+      "batch": "plus",
+      "command": "test:audit-billing",
+      "browserSetting": "webkit",
+      "seconds": 9.8,
+      "exit": 0,
+      "lastStage": "test:audit-billing"
+    },
+    {
+      "batch": "plus",
+      "command": "test:audit-ledger",
+      "browserSetting": "webkit",
+      "seconds": 16.8,
+      "exit": 0,
+      "lastStage": "test:audit-ledger"
+    },
+    {
+      "batch": "plus",
+      "command": "test:auth-limits",
+      "browserSetting": "chrome",
+      "seconds": 0.9,
+      "exit": 0,
+      "lastStage": "test:auth-limits"
+    },
+    {
+      "batch": "plus",
+      "command": "test:domain",
+      "browserSetting": "chrome",
+      "seconds": 0.5,
+      "exit": 0,
+      "lastStage": "test:domain"
+    },
+    {
+      "batch": "plus",
+      "command": "test:visit",
+      "browserSetting": "chrome",
+      "seconds": 14.6,
+      "exit": 0,
+      "lastStage": "test:visit"
+    },
+    {
+      "batch": "plus",
+      "command": "test:money",
+      "browserSetting": "chrome",
+      "seconds": 9.6,
+      "exit": 0,
+      "lastStage": "test:money"
+    },
+    {
+      "batch": "plus",
+      "command": "test:stock",
+      "browserSetting": "chrome",
+      "seconds": 17.6,
+      "exit": 0,
+      "lastStage": "test:stock"
+    },
+    {
+      "batch": "plus",
+      "command": "test:plan",
+      "browserSetting": "chrome",
+      "seconds": 8.2,
+      "exit": 0,
+      "lastStage": "test:plan"
+    },
+    {
+      "batch": "plus",
+      "command": "test:section-preparation",
+      "browserSetting": "chrome",
+      "seconds": 15.6,
+      "exit": 0,
+      "lastStage": "test:section-preparation"
+    },
+    {
+      "batch": "plus",
+      "command": "test:section-preparation",
+      "browserSetting": "webkit",
+      "seconds": 15.8,
+      "exit": 0,
+      "lastStage": "test:section-preparation"
+    },
+    {
+      "batch": "plus",
+      "command": "test:recovery",
+      "browserSetting": "chrome",
+      "seconds": 13.4,
+      "exit": 0,
+      "lastStage": "test:recovery"
+    },
+    {
+      "batch": "plus",
+      "command": "test:colors",
+      "browserSetting": "chrome",
+      "seconds": 9.5,
+      "exit": 0,
+      "lastStage": "test:colors"
+    },
+    {
+      "batch": "plus",
+      "command": "test:n2:core",
+      "browserSetting": "chrome",
+      "seconds": 7.0,
+      "exit": 0,
+      "lastStage": "test:n2:core"
+    },
+    {
+      "batch": "plus",
+      "command": "test:n2:stock2",
+      "browserSetting": "chrome",
+      "seconds": 17.4,
+      "exit": 0,
+      "lastStage": "test:n2:stock2"
+    },
+    {
+      "batch": "plus",
+      "command": "test:n2:schedule",
+      "browserSetting": "chrome",
+      "seconds": 22.8,
+      "exit": 0,
+      "lastStage": "test:n2:schedule"
+    },
+    {
+      "batch": "plus",
+      "command": "test:n2:profit",
+      "browserSetting": "chrome",
+      "seconds": 41.2,
+      "exit": 0,
+      "lastStage": "test:n2:profit"
+    },
+    {
+      "batch": "plus",
+      "command": "test:n2:medical",
+      "browserSetting": "chrome",
+      "seconds": 25.4,
+      "exit": 0,
+      "lastStage": "test:n2:medical"
+    },
+    {
+      "batch": "plus",
+      "command": "test:n2:dayplan",
+      "browserSetting": "chrome",
+      "seconds": 7.8,
+      "exit": 0,
+      "lastStage": "test:n2:dayplan"
+    },
+    {
+      "batch": "plus",
+      "command": "test:n2:services",
+      "browserSetting": "chrome",
+      "seconds": 27.8,
+      "exit": 0,
+      "lastStage": "test:n2:services"
+    },
+    {
+      "batch": "plus",
+      "command": "test:n2:break",
+      "browserSetting": "chrome",
+      "seconds": 17.2,
+      "exit": 0,
+      "lastStage": "test:n2:break"
+    },
+    {
+      "batch": "finala",
+      "command": "test:audit-critical",
+      "browserSetting": "chrome",
+      "seconds": 22.0,
+      "exit": 0,
+      "lastStage": "test:audit-critical"
+    },
+    {
+      "batch": "finala",
+      "command": "test:audit-forms",
+      "browserSetting": "chrome",
+      "seconds": 32.1,
+      "exit": 0,
+      "lastStage": "test:audit-forms"
+    },
+    {
+      "batch": "finala",
+      "command": "test:audit-ledger",
+      "browserSetting": "chrome",
+      "seconds": 21.2,
+      "exit": 0,
+      "lastStage": "test:audit-ledger"
+    },
+    {
+      "batch": "finala",
+      "command": "test:audit-expenses",
+      "browserSetting": "chrome",
+      "seconds": 2.7,
+      "exit": 0,
+      "lastStage": "test:audit-expenses"
+    },
+    {
+      "batch": "finala",
+      "command": "test:audit-billing",
+      "browserSetting": "chrome",
+      "seconds": 9.7,
+      "exit": 0,
+      "lastStage": "test:audit-billing"
+    },
+    {
+      "batch": "finala",
+      "command": "test:audit-screens",
+      "browserSetting": "chrome",
+      "seconds": 15.1,
+      "exit": 0,
+      "lastStage": "test:audit-screens"
+    },
+    {
+      "batch": "finala",
+      "command": "test:quality",
+      "browserSetting": "chrome",
+      "seconds": 338.8,
+      "exit": 0,
+      "lastStage": "test:acceptance"
+    },
+    {
+      "batch": "finalb",
+      "command": "test:audit-critical",
+      "browserSetting": "webkit",
+      "seconds": 22.5,
+      "exit": 0,
+      "lastStage": "test:audit-critical"
+    },
+    {
+      "batch": "finalb",
+      "command": "test:audit-screens",
+      "browserSetting": "webkit",
+      "seconds": 14.1,
+      "exit": 0,
+      "lastStage": "test:audit-screens"
+    },
+    {
+      "batch": "finalb",
+      "command": "test:audit-directory",
+      "browserSetting": "chrome",
+      "seconds": 3.3,
+      "exit": 0,
+      "lastStage": "test:audit-directory"
+    },
+    {
+      "batch": "finalb",
+      "command": "test:audit-roles",
+      "browserSetting": "chrome",
+      "seconds": 0.2,
+      "exit": 0,
+      "lastStage": "test:audit-roles"
+    },
+    {
+      "batch": "finalb",
+      "command": "test:audit-statistics",
+      "browserSetting": "chrome",
+      "seconds": 0.8,
+      "exit": 0,
+      "lastStage": "test:audit-statistics"
+    },
+    {
+      "batch": "finalb",
+      "command": "test:audit-plans",
+      "browserSetting": "chrome",
+      "seconds": 14.0,
+      "exit": 0,
+      "lastStage": "test:audit-plans"
+    },
+    {
+      "batch": "finalb",
+      "command": "test:audit-recovery",
+      "browserSetting": "chrome",
+      "seconds": 8.0,
+      "exit": 0,
+      "lastStage": "test:audit-recovery"
+    },
+    {
+      "batch": "finalb",
+      "command": "test:audit-restore",
+      "browserSetting": "chrome",
+      "seconds": 6.6,
+      "exit": 0,
+      "lastStage": "test:audit-restore"
+    },
+    {
+      "batch": "finalb",
+      "command": "test:audit-conflicts",
+      "browserSetting": "chrome",
+      "seconds": 18.7,
+      "exit": 0,
+      "lastStage": "test:audit-conflicts"
+    },
+    {
+      "batch": "finalb",
+      "command": "test:admin:integration",
+      "browserSetting": "chrome",
+      "seconds": 12.3,
+      "exit": 0,
+      "lastStage": "test:admin:integration"
+    },
+    {
+      "batch": "finalb",
+      "command": "test:booking-confirmation",
+      "browserSetting": "chrome",
+      "seconds": 6.2,
+      "exit": 0,
+      "lastStage": "test:booking-confirmation"
+    },
+    {
+      "batch": "finalb",
+      "command": "test:visit",
+      "browserSetting": "chrome",
+      "seconds": 15.8,
+      "exit": 0,
+      "lastStage": "test:visit"
+    },
+    {
+      "batch": "finalb",
+      "command": "test:admin:rule-scope",
+      "browserSetting": "chrome",
+      "seconds": 2.9,
+      "exit": 0,
+      "lastStage": "test:admin:rule-scope"
+    },
+    {
+      "batch": "finalb",
+      "command": "test:repeat-navigation",
+      "browserSetting": "chrome",
+      "seconds": 53.7,
+      "exit": 0,
+      "lastStage": "test:repeat-navigation"
+    },
+    {
+      "batch": "finalb",
+      "command": "test:desktop-journey",
+      "browserSetting": "chrome",
+      "seconds": 21.2,
+      "exit": 0,
+      "lastStage": "test:desktop-journey"
+    },
+    {
+      "batch": "finalTLS",
+      "command": "test:phone-shift",
+      "browserSetting": "webkit",
+      "seconds": 16.5,
+      "exit": 0,
+      "lastStage": "test:phone-shift"
+    },
+    {
+      "batch": "finalTLS",
+      "command": "test:phone-workday",
+      "browserSetting": "webkit",
+      "seconds": 24.1,
+      "exit": 0,
+      "lastStage": "test:phone-workday"
+    },
+    {
+      "batch": "finalTLS",
+      "command": "test:control-flow",
+      "browserSetting": "webkit",
+      "seconds": 40.1,
+      "exit": 0,
+      "lastStage": "test:control-flow"
+    },
+    {
+      "batch": "finalTLS",
+      "command": "test:directory-pages",
+      "browserSetting": "webkit",
+      "seconds": 25.8,
+      "exit": 0,
+      "lastStage": "test:directory-pages"
+    },
+    {
+      "batch": "finalTLS",
+      "command": "test:private-drafts",
+      "browserSetting": "webkit",
+      "seconds": 8.2,
+      "exit": 0,
+      "lastStage": "test:private-drafts"
+    },
+    {
+      "batch": "finalTLS",
+      "command": "test:installed",
+      "browserSetting": "webkit",
+      "seconds": 102.1,
+      "exit": 0,
+      "lastStage": "test:installed"
+    },
+    {
+      "batch": "finalHttps",
+      "command": "test:acceptance",
+      "browserSetting": "webkit",
+      "seconds": 10.8,
+      "exit": 0,
+      "lastStage": "test:acceptance"
+    },
+    {
+      "batch": "volume",
+      "command": "test:performance",
+      "browserSetting": "chrome",
+      "seconds": 27.8,
+      "exit": 0
+    },
+    {
+      "batch": "owner",
+      "command": "test:audit-billing",
+      "browserSetting": "chrome",
+      "seconds": 19.6,
+      "exit": 0,
+      "lastStage": "test:audit-billing"
+    },
+    {
+      "batch": "owner",
+      "command": "test:admin:journey",
+      "browserSetting": "chrome",
+      "seconds": 22.5,
+      "exit": 0,
+      "lastStage": "test:admin:journey"
+    },
+    {
+      "batch": "owner",
+      "command": "test:audit-billing",
+      "browserSetting": "webkit",
+      "seconds": 20.7,
+      "exit": 0,
+      "lastStage": "test:audit-billing"
+    },
+    {
+      "batch": "owner",
+      "command": "test:admin:integration",
+      "browserSetting": "chrome",
+      "seconds": 11.0,
+      "exit": 0,
+      "lastStage": "test:admin:integration"
+    },
+    {
+      "batch": "owner",
+      "command": "test:audit-conflicts",
+      "browserSetting": "chrome",
+      "seconds": 16.6,
+      "exit": 0,
+      "lastStage": "test:audit-conflicts"
+    },
+    {
+      "batch": "owner",
+      "command": "test:audit-screens",
+      "browserSetting": "webkit",
+      "seconds": 14.5,
+      "exit": 0,
+      "lastStage": "test:audit-screens"
+    },
+    {
+      "batch": "load",
+      "command": "test:audit-statistics",
+      "browserSetting": "chrome",
+      "seconds": 0.7,
+      "exit": 0
+    },
+    {
+      "batch": "load",
+      "command": "test:directory-scale",
+      "browserSetting": "chrome",
+      "seconds": 9.8,
+      "exit": 0
+    },
+    {
+      "batch": "load",
+      "command": "test:ramp",
+      "browserSetting": "chrome",
+      "seconds": 52.5,
+      "exit": 0
+    },
+    {
+      "batch": "load",
+      "command": "test:cabinets",
+      "browserSetting": "chrome",
+      "seconds": 34.5,
+      "exit": 0
+    },
+    {
+      "batch": "compact",
+      "command": "test:acceptance",
+      "browserSetting": "chrome",
+      "seconds": 13.6,
+      "exit": 0,
+      "lastStage": "test:acceptance"
+    }
+  ]
+}

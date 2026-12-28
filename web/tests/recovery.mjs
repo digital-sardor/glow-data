@@ -73,7 +73,7 @@ await withTestCabinet("recovery", async user => {
     const url=i=>"/cabinet/appointments/"+ids[i].id;
     const amount=p=>p.getByLabel("Получено сейчас, сум");
     const close=p=>p.getByRole("button",{name:"Завершить",exact:true});
-    const saved=()=>a.evaluate(key=>JSON.parse(localStorage.getItem(key)||"null")?.draft?.amounts?.received,
+    const saved=()=>a.evaluate(key=>localStorage.getItem(key),
       "glow-close-draft:"+user.id+":"+ids[0].id);
     await a.goto(url(0));
     await amount(a).fill("300000");
@@ -82,9 +82,11 @@ await withTestCabinet("recovery", async user => {
     await b.getByText(/Вернули несохранённые/).waitFor();
     await amount(b).fill("450000");
     await a.waitForTimeout(180);
+    const beforeConflict=await saved();
+    check("Черновик закрыт",!!beforeConflict && !beforeConflict.includes("450000") && !!JSON.parse(beforeConflict).payload);
     await amount(a).fill("500000");
     await a.waitForTimeout(180);
-    check("Другая вкладка не затирает более новый черновик",await saved()==="450000");
+    check("Другая вкладка не затирает более новый черновик",await saved()===beforeConflict);
     await a.locator(".close-total").scrollIntoViewIfNeeded();
     await capture(a,"tabs");
     const reload=a.getByRole("button",{name:"Загрузить изменения"});

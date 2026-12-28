@@ -21,7 +21,9 @@ with checked as materialized (
   select count(*) as total,count(*) filter(where not intact) as damaged,
     count(*) filter(where verified_at is null) as incomplete,
     count(*) filter(where verified_at is not null and intact) as usable,
-    sum(bytes) as occupied,
+    -- Count shared payloads once, in addition to the archive indexes.
+    coalesce(sum(bytes),0) +
+      (select coalesce(sum(octet_length(bytes)),0) from gd_vault.chunks) as occupied,
     max(saved) as newest,
     max(saved) filter(where verified_at is not null and intact) as latest_good
   from checked
@@ -37,7 +39,7 @@ with checked as materialized (
 ), protected as (
   select exists(select from storage.buckets where id='demo-photos' and public is false)
     and not exists(select from pg_policies where schemaname='storage' and tablename='objects' and policyname in ('gd_dr_add','gd_dr_verify'))
-    and not exists(select from pg_roles where rolname in ('glow_app','glow_admin') and rolcanlogin)
+    and not exists(select from pg_roles where rolname in ('glow_app','glow_admin','glow_auth') and rolcanlogin)
     and not has_function_privilege('gd_mirror','gd_vault.restore_once(text,text,jsonb)','execute')
     and not has_table_privilege('anon','glow.clients','select')
     and not has_table_privilege('gd_mirror','glow.clients','select') as ok
@@ -51,6 +53,7 @@ with checked as materialized (
 select jsonb_build_object(
   'ok',coalesce(total>0 and damaged=0 and incomplete=0 and latest_good=newest
      and latest_good between now()-interval '36 hours' and now() and occupied<=220000000 and n=0
+     and gd_vault.chunks_intact()
      and expected_count>0 and restored_count>=expected_count and sealed
      and (now()<'2026-12-16 22:00:00+00'::timestamptz or last_night between now()-interval '36 hours' and now()),false),
   'copies',total,'usable',usable,'damaged',damaged,'unconfirmed',incomplete,'bytes',occupied,
@@ -71,6 +74,16 @@ begin
   return result;
 end $$;
 revoke all on function gd_vault.run_audit(),gd_vault.audit_summary() from public,anon,authenticated,gd_mirror,glow_admin,glow_app;
+create or replace function gd_vault.last_integrity() returns jsonb
+language sql stable security definer set search_path=pg_catalog,pg_temp as $$
+ select jsonb_build_object('ok',coalesce((counters->>'ok')::boolean,false),
+   'age',floor(extract(epoch from now()-checked_at)/60),
+   'headroom',220000000-(select coalesce(sum(octet_length(body)),0) from gd_vault.archives)
+     -(select coalesce(sum(octet_length(bytes)),0) from gd_vault.chunks))
+ from gd_vault.audit_log order by checked_at desc limit 1
+$$;
+revoke all on function gd_vault.last_integrity() from public,anon,authenticated,glow_app,glow_admin;
+grant execute on function gd_vault.last_integrity() to gd_mirror;
 select cron.schedule('glow-archive-integrity-v1','12 0,6,12,18 * * *','select gd_vault.run_audit()');
 commit;
 select gd_vault.run_audit();

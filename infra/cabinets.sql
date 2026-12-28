@@ -33,9 +33,8 @@ do $$ begin
 end $$;
 create index if not exists auth_attempt_age on glow.auth_attempts(started_at);
 create index if not exists session_expiry on glow.sessions(expires_at);
-grant select, insert on glow.cabinets, glow.accounts to glow_app;
-grant select, insert, delete on glow.sessions to glow_app;
-grant select, insert, update, delete on glow.auth_attempts to glow_app;
+-- Session and login privileges are assigned only after the auth functions exist.
+revoke all on glow.cabinets, glow.accounts, glow.sessions, glow.auth_attempts from glow_app;
 
 create table if not exists glow.clients (
   id uuid primary key default gen_random_uuid(),

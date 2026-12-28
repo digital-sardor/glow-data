@@ -1,6 +1,6 @@
 import {mirrorHealthy} from "./mirror-policy";
 import postgres from "postgres";
-import {decode,digest,inventory,type Snapshot} from "./recovery-format";
+import {unpack,digest,inventory,type Snapshot} from "./recovery-format";
 
 export function mirrorConnection(){
   const url=new URL(process.env.GD_MIRROR_URL??"");
@@ -9,25 +9,34 @@ export function mirrorConnection(){
   return postgres(url.href,{max:1,ssl:"require",prepare:false,connect_timeout:10,onnotice(){}});
 }
 
-export async function replicate(path:string,data:Buffer,night:boolean){
+export async function replicate(path:string,data:Buffer,night:boolean,chunkIds:string[],read:(id:string)=>Promise<Buffer>){
   const db=mirrorConnection();
   try{
     const sha=digest(data);
-    await db`select gd_vault.store(${path},${data}::bytea,${sha})`;
-    const [file]=await db`select * from gd_vault.read_copy(${path})`;
-    if(!file || file.sha!==sha || digest(file.body)!==sha || file.path!==path)throw Error("Mirror mismatch");
-    await db`select gd_vault.confirm(${path},${sha})`;
-    if(night)await db`select gd_vault.mark_night(${path})`;
+    await db.begin(async sql=>{
+      for (const id of new Set(chunkIds)){
+        const block=await read(id);
+        await sql`select gd_vault.store_chunk(${id},${block}::bytea,${digest(block)})`;
+        const [copy]=await sql`select gd_vault.fetch_chunk(${id}) as data`;
+        if(!copy?.data || digest(copy.data)!==digest(block))throw Error("Mirror part mismatch");
+      }
+      await sql`select gd_vault.store(${path},${data}::bytea,${sha})`;
+      await sql`select gd_vault.attach_chunks(${path},${chunkIds}::text[])`;
+      const [file]=await sql`select * from gd_vault.read_copy(${path})`;
+      if(!file || file.sha!==sha || digest(file.body)!==sha || file.path!==path)throw Error("Mirror mismatch");
+      await sql`select gd_vault.confirm(${path},${sha})`;
+      if(night)await sql`select gd_vault.mark_night(${path})`;
+    });
   }finally{await db.end({timeout:2})}
 }
 
 export async function mirrorState(){
   const db=mirrorConnection();
   try{
-    const [r]=await db`select gd_vault.status() as s`;
+    const [r]=await db`select gd_vault.status() as s, gd_vault.last_integrity() as audit`;
     const {copies,age,nightAge,restored}=r.s;
     const automatic=Number.isInteger(nightAge)&&nightAge>=0&&nightAge<2160;
-    return {ok:mirrorHealthy({copies,age,nightAge}),copies,age,nightAge,automatic,restored};
+    return {ok:mirrorHealthy({copies,age,nightAge,auditOk:r.audit?.ok,auditAge:r.audit?.age,headroom:r.audit?.headroom}),copies,age,nightAge,automatic,restored};
   }finally{await db.end({timeout:2})}
 }
 
@@ -70,7 +79,7 @@ export async function drill(key:Buffer,importOnce:boolean){
   try{
     const [file]=await db`select * from gd_vault.read_copy(null)`;
     if(!file || digest(file.body)!==file.sha)throw Error();
-    const saved=decode(file.body,key,file.path);
+    const saved=await unpack(file.body,key,file.path,async id=>(await db`select gd_vault.fetch_chunk(${id}) as data`)[0].data);
     const index=inventory(saved.sections);
     const rows=Object.fromEntries(saved.sections.map(s=>[s.section,s.payload]));
     const links=new Set<string>();

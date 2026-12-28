@@ -10,7 +10,7 @@ import { reschedule } from "./actions";
 import { hasBookingConflict, type AppointmentTime, type ScheduleRules } from "../../features/schedule/time";
 
 export function BookingDateFields({ date, start, rules, minutes, move }: {
-  date: string; start: string; rules: ScheduleRules | null; minutes?: number; move?: { id: string; today: string; now: string; busy: (AppointmentTime & { id: string })[] };
+  date: string; start: string; rules: ScheduleRules | null; minutes?: number; move?: { id: string; revision: number; today: string; now: string; busy: (AppointmentTime & { id: string })[] };
 }) {
   const [day, setDay] = useState(date);
   const [time, setTime] = useState(start);
@@ -43,7 +43,7 @@ export function BookingDateFields({ date, start, rules, minutes, move }: {
   </>;
   if (!move) return fields;
   const past = day.length === 10 && day < move.today;
-  return <MutationForm save={reschedule.bind(null, move.id, date, start)} submit="Перенести" disabled={checking}>
+  return <MutationForm save={reschedule.bind(null, move.id, move.revision, date, start)} submit="Перенести" disabled={checking}>
     {fields}
     <div role="status" aria-live="polite" aria-atomic="true" className="schedule-move-status">
       {checking && <p className="field-hint">Проверяем занятость…</p>}

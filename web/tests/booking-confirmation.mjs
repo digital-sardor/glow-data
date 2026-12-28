@@ -10,7 +10,7 @@ await withTestCabinet("receipt", async user => {
   });
   const browser = await browserForTest();
   try {
-    const page = await browser.newPage({baseURL:base.href,locale:"ru-RU",timezoneId:"Asia/Tashkent"});
+    const page = await browser.newPage({baseURL:base.href,serviceWorkers:"block",locale:"ru-RU",timezoneId:"Asia/Tashkent"});
     page.setDefaultTimeout(10000);
     await authenticate(page,user,false);
     const last="/cabinet?booked="+old.id;
@@ -20,10 +20,11 @@ await withTestCabinet("receipt", async user => {
     await dialog.locator('[name="time"]').fill("11:00");
     const submit = dialog.getByRole("button",{name:"Записать",exact:true});
     const filter = url=>url.pathname==="/cabinet";
-    let release;
+    let release,intercepted=0;
     const paused = new Promise(resolve=>{ release=resolve; });
     const interrupt = async route=>{
       if (route.request().method()!=="POST") return route.continue();
+      intercepted++;
       await paused;
       return route.abort().catch(()=>{});
     };
@@ -41,6 +42,7 @@ await withTestCabinet("receipt", async user => {
       await page.waitForTimeout(450);
       const stale=await page.locator("[data-sonner-toast]").filter({hasText:"Тестовая запись"}).count();
       console.log("Запрос в пути, поля заблокированы",locked,"Ложное подтверждение после обновления",stale);
+      assert.equal(intercepted,1,"Тест обязан перехватить POST до ответа");
       assert.equal(stale,0,"Нельзя показывать успех и отменять старую запись без ответа сервера");
       assert.ok(locked);
       assert.equal(early,false);

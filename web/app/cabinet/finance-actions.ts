@@ -17,9 +17,13 @@ export async function adjustCharge(clientId: string, _: FormState, data: FormDat
     const note = field(data, "note", 1000, true);
     const direction = field(data, "direction", 12, true);
     if (direction !== "increase" && direction !== "decrease") throw new InputError("Выберите вид корректировки.");
-    await sql`
+    const signed = direction === "increase" ? amount : -amount;
+    const [prior] = await sql`select client_id, amount_sum::text as amount, note from glow.charges where request_key=${key}`;
+    if (prior && (prior.client_id!==clientId || prior.amount!==String(signed) || prior.note!==note))
+      throw new InputError("Корректировка по этой форме уже проведена с другими данными. Проверьте журнал и при необходимости сделайте обратную запись.");
+    if (!prior) await sql`
       insert into glow.charges (client_id, amount_sum, note, request_key)
-      values (${clientId}, ${direction === "increase" ? amount : -amount}, ${note}, ${key})
+      values (${clientId}, ${signed}, ${note}, ${key})
       on conflict (cabinet_id, request_key) do nothing`;
     return `/cabinet/clients/${clientId}#client-ledger`;
   });

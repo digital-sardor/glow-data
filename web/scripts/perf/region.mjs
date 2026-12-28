@@ -1,7 +1,8 @@
-// Fixed test host and read-only demo navigation. Never persist cookies, photo URLs, IDs or bodies.
+// Dashboard and finance can post recurring expenses. Use a disposable local cabinet.
 import assert from "node:assert/strict";
 import {chromium,webkit} from "playwright";
 const cloud=process.argv.includes("--cloud");
+if(cloud) throw new Error("Переходы могут проводить расходы. Используйте выделенную локальную базу.");
 const baseURL=cloud?"https://glow-data-test.vercel.app":process.env.TEST_BASE_URL??"http://127.0.0.1:3400";
 assert.ok(cloud||new URL(baseURL).hostname==="127.0.0.1");
 const phone=process.env.TEST_BROWSER==="webkit";
@@ -12,7 +13,7 @@ const routes=[["clients",".cl-row"],["stock",".st-card"],["finances",".kpi-block
 const wait=Number(process.env.PERF_DWELL??2000);
 const output=row=>console.log(JSON.stringify(row));
 try {
- const p=await browser.newPage({baseURL,viewport:phone?{width:402,height:874}:{width:1728,height:1117},isMobile:phone,hasTouch:phone,locale:"ru-RU",timezoneId:"Asia/Tashkent"});
+ const p=await browser.newPage({baseURL,...(await import("../../tests/local.mjs")).localTLS(new URL(baseURL)),viewport:phone?{width:402,height:874}:{width:1728,height:1117},isMobile:phone,hasTouch:phone,locale:"ru-RU",timezoneId:"Asia/Tashkent"});
  p.setDefaultTimeout(30000);
  const errors=[];
  let requests=0,redirects=0,images=0,prefetch=0;
@@ -66,11 +67,17 @@ try {
      },{selector,path});
      if(phone)await link.tap();else await link.click();
      await p.waitForFunction(()=>window.__run!==null);
-     let photos=null;
+     let photos=null,photoState="not-measured",loadedPhotos=null;
+     const expectedPhotos=name==="clients"&&wait>=500?3:null;
      if(name==="clients"&&wait>=500){
        await p.waitForFunction(()=>[...document.querySelectorAll(".cl-row img")].filter(i=>i.naturalWidth>0&&i.getClientRects().length).length>=3,null,{timeout:6500}).then(()=>true,()=>false).then(async ok=>{if(ok)photos=await p.evaluate(()=>Math.round(performance.now()-window.__run.t))});
      }
-     output({round,name:name||"today",ms:await p.evaluate(()=>window.__run.ms),photos});
+     if(expectedPhotos){
+       loadedPhotos=await p.evaluate(()=>[...document.querySelectorAll(".cl-row img")].filter(i=>i.naturalWidth>0&&i.getClientRects().length).length);
+       photoState=photos===null?"timeout":"loaded";
+       if(photoState==="timeout")errors.push("photos-timeout");
+     }
+     output({round,name:name||"today",ms:await p.evaluate(()=>window.__run.ms),photos,photoState,loadedPhotos,expectedPhotos});
    }
  }
  await p.waitForTimeout(1000);

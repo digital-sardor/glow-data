@@ -111,11 +111,13 @@ function makeVault(seed:string){
     }
   };
 }
+const CloseSession=createContext("");
+export const useCloseSession=()=>useContext(CloseSession);
 const Context=createContext<ReturnType<typeof makeVault>|null>(null);
 export function DraftVault({seed,children}:{seed:string;children:ReactNode}){
   const vault=useMemo(()=>makeVault(seed),[seed]);
   useEffect(()=>{vault.warm()},[vault]);
-  return <Context.Provider value={vault}>{children}</Context.Provider>;
+  return <CloseSession.Provider value={seed}><Context.Provider value={vault}>{children}</Context.Provider></CloseSession.Provider>;
 }
 export const useDraftVault=()=>useContext(Context);
 

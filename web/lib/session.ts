@@ -1,15 +1,15 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes } from "node:crypto";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { TransactionSql } from "postgres";
-import { db } from "./db";
+import { authDb, db, validationDb } from "./db";
 
 const cookieName = "glow_session";
 const lifetimeSeconds = 60 * 60 * 24 * 7;
 
-function digest(token: string) {
+export function digest(token: string) {
   return createHash("sha256").update(token).digest("hex");
 }
 
@@ -20,7 +20,18 @@ export async function newSession(sql: TransactionSql, accountId: string) {
   return token;
 }
 
+// Public change marker only. Never used for authorization or as a session credential.
+export const sessionMarker = (token: string) => createHmac("sha256",token).update("glow.view.v1").digest("hex");
+export async function currentSessionMarker() {
+  const token = (await cookies()).get(cookieName)?.value;
+  return token ? sessionMarker(token) : null;
+}
+
 export async function saveCookie(token: string) {
+  (await cookies()).set("glow_view", sessionMarker(token), {
+    path:"/", sameSite:"lax", maxAge:lifetimeSeconds,
+    secure:process.env.NODE_ENV==="production" || process.env.SESSION_COOKIE_SECURE==="true",
+  });
   (await cookies()).set(cookieName, token, {
     path: "/", httpOnly: true, sameSite: "lax", maxAge: lifetimeSeconds,
     secure: process.env.NODE_ENV === "production" || process.env.SESSION_COOKIE_SECURE === "true",
@@ -30,8 +41,9 @@ export async function saveCookie(token: string) {
 export async function endSession() {
   const jar = await cookies();
   const token = jar.get(cookieName)?.value;
-  if (token) await db()`delete from glow.sessions where digest = ${digest(token)}`;
+  if (token) await authDb()`delete from glow.sessions where digest = ${digest(token)}`;
   jar.delete(cookieName);
+  jar.delete("glow_view");
 }
 
 /** Есть ли в браузере кука входа (возможно, уже недействительная): тогда при отказе пишем «Вы вышли из кабинета». */
@@ -53,9 +65,7 @@ function sessionAccount(sql: TransactionSql, token: string, accounts: ReturnType
   if (!pending) {
     pending = sql<Account[]>`select a.email, a.cabinet_id,
       set_config('glow.cabinet_id', a.cabinet_id::text, true) as scope
-      from glow.sessions s
-      join glow.accounts a on a.id = s.account_id
-      where s.digest = ${digest(token)} and s.expires_at > now()`.then(rows => rows[0]);
+      from glow.session_identity(${digest(token)}) a`.then(rows => rows[0]);
     accounts.set(token, pending);
   }
   return pending;
@@ -93,4 +103,12 @@ export function loadCabinetPage<P, T>(load: (props: P) => Promise<T>) {
     if (!result) redirect(await hadSession() ? "/login?expired=1" : "/login");
     return result.value;
   };
+}
+
+// The cache only knows the fingerprint. Validate every entry against the
+// same live identity and cabinet restrictions that protect ordinary reads.
+export async function directoryTickets(fingerprints: string[]) {
+  const checks = await validationDb()<{ ticket: string | null }[]>`
+    select ticket from glow.directory_tickets(${fingerprints}::text[]) order by position_no`;
+  return checks.map(row => row.ticket);
 }

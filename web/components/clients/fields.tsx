@@ -26,10 +26,10 @@ export function TagInput({ value, suggestions, name = "tags" }: { value: string[
     if ((event.key === "Enter" || event.key === ",") && draft.trim()) { event.preventDefault(); add(draft); }
     if (event.key === "Backspace" && !draft && tags.length) setTags(tags.slice(0, -1));
   }
-  const rest = suggestions.filter(tag => !tags.includes(tag)).slice(0, 8);
+  const rest = suggestions.filter(tag => !tags.some(t=>t.toLowerCase()===tag.toLowerCase())).slice(0, 8);
   return <div className="field ui-field cl-taginput">
     <label htmlFor={listId + "-in"}>Метки</label>
-    <input type="hidden" name={name} value={tags.join(",")} />
+    <input type="hidden" data-dirty-field name={name} value={tags.join(",")} />
     <div className="cl-taginput-box">
       {tags.map(tag => <span key={tag} className="cl-tag cl-tag-edit">{tag}
         <button type="button" onClick={() => setTags(tags.filter(item => item !== tag))} aria-label={`Убрать метку ${tag}`}><Icon name="close" /></button>

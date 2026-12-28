@@ -1,3 +1,4 @@
+import { AnchorDetails } from "./anchor-details";
 import Link from "next/link";
 import {
   cloneElement, useId, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type InputHTMLAttributes,
@@ -149,10 +150,11 @@ export function Empty({ icon = "empty", art, title, children, action }: { icon?:
 export function Disclosure({ summary, children, icon, open, quiet, id }: {
   summary: string; children: ReactNode; icon?: IconName; open?: boolean; quiet?: boolean; id?: string;
 }) {
-  return <details className={cx("disclosure", quiet && "disclosure-quiet")} open={open} id={id}>
+  const Details=id ? AnchorDetails : "details";
+  return <Details className={cx("disclosure", quiet && "disclosure-quiet")} open={open} id={id}>
     <summary>{icon && <Icon name={icon} />}<span>{summary}</span><Icon name="chevron-down" className="chev" /></summary>
     <div className="disclosure-body">{children}</div>
-  </details>;
+  </Details>;
 }
 
 export function initials(name: string) {

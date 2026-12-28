@@ -18,7 +18,7 @@ export async function saveServiceVisit(sql: TransactionSql, visitId: string, dat
     }
   }
   if (await can("protocols", sql)) await recordProtocol(sql, visitId, data);
-  if (await can("courses", sql)) {
+  { // Проверка существующего курса обязательна и после смены тарифа.
     const [mismatch] = await sql`select 1 from glow.visits v join glow.appointments a on a.id=v.appointment_id
       join glow.plan_steps s on s.id=a.plan_step_id join glow.service_courses c on c.plan_id=s.plan_id
       join glow.charges ch on ch.visit_id=v.id where v.id=${visitId} and ch.service_id<>s.service_id`;

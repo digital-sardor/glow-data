@@ -19,8 +19,19 @@ export function AnchorDetails({ id, className, open, children }: {
       requestAnimationFrame(() => target.scrollIntoView({ block: "start" }));
     }
     openByLink();
+    function clicked(event: MouseEvent) {
+      if(!id || !(event.target instanceof Element))return;
+      const link=event.target.closest("a");
+      if(link?.getAttribute("href")!=="#"+id || !panel.current)return;
+      panel.current.open=true;
+      requestAnimationFrame(()=>panel.current?.scrollIntoView({block:"start"}));
+    }
+    document.addEventListener("click",clicked);
     window.addEventListener("hashchange", openByLink);
-    return () => window.removeEventListener("hashchange", openByLink);
+    return () => {
+      window.removeEventListener("hashchange",openByLink);
+      document.removeEventListener("click",clicked);
+    };
   }, [id, open]);
   // Fragment navigation can open native details before React runs. The browser owns this state.
   return <details className={className} id={id} open={open} ref={panel} suppressHydrationWarning>{children}</details>;

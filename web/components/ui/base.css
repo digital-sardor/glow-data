@@ -1383,7 +1383,7 @@ h1, h2, h3 { text-wrap: balance; }
 
 /* Круг 4: подписи на графиках — итог последней точки, лучший месяц, неполный месяц. */
 .chart-last { font-size: 0.75rem; font-weight: 700; fill: var(--ink); font-variant-numeric: tabular-nums; paint-order: stroke; stroke: var(--surface); stroke-width: 3px; stroke-linejoin: round; }
-.chart-bar.is-partial :is(.draw-bar,.draw-bar-neg) { opacity: .55; }
+.chart-bar.is-partial :is(.draw-bar,.draw-bar-neg) { opacity: .86; stroke:var(--ink-2); stroke-width:.65px; stroke-dasharray:3 2; }
 
 /* Действие в шапке на телефоне — значком в строке заголовка, а не отдельной строкой. */
 .page-head-row:has(.act-compact) { flex-wrap: nowrap; }
@@ -2036,3 +2036,12 @@ html body .close-card .close-side > .ui-section h2 svg { width: 16px; height: 16
   .app-main .ui-stack input,.app-main .ui-stack textarea { scroll-margin-block:84px 132px; }
   .app .nav-link:active, .sheet .chip:active { transform:scale(.98); }
 }
+
+.agree-compact .agree-body { position:relative; min-height:44px; align-content:center; }
+.agree-compact .agree-body a::after { content:""; position:absolute; inset:0; }
+.sheet-layer .sheet { padding-inline:env(safe-area-inset-left,0px) env(safe-area-inset-right,0px); }
+.sheet-layer[data-compact-viewport] .sheet:has(.sheet-action-form) { max-height:100%; border-radius:0; }
+.sheet-layer[data-compact-viewport] .sheet:has(.sheet-action-form) .sheet-head { padding-block:0; min-height:44px; }
+.sheet-layer[data-compact-viewport] .sheet-body > .sheet-action-form > .form-actions { padding-block:2px; }
+.sheet-layer[data-compact-viewport] .sheet-fields { scroll-padding-block:0; padding-block:0; }
+.sheet-layer[data-compact-viewport] .sheet:has(.sheet-action-form) .sheet-head::before { display:none; }

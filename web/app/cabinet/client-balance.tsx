@@ -38,7 +38,7 @@ export function ClientBalance({ clientId, totals, refundable, entries, pay = fal
     <FinanceValues totals={totals} />
     <div className="disclosures">
       <Disclosure summary="Платёж или возврат" icon="cash" open={pay} id="payment">
-        <MutationForm save={clientPayment.bind(null, clientId)} submit="Сохранить платёж" variant="primary" icon="check" done="Платёж сохранён">
+        <MutationForm save={clientPayment.bind(null, clientId, totals.debt, totals.advance)} submit="Сохранить платёж" variant="primary" icon="check" done="Платёж сохранён">
           <input type="hidden" name="key" value={randomUUID()} />
           <PaymentKindAmount key={pay ? "pay" : "form"} advance={Number(totals.advance)} refundable={refundable} autoFocus={pay} amount={pay && totals.debt !== "0" ? totals.debt : undefined} />
           <PaymentMethod />

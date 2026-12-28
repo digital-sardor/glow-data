@@ -2,13 +2,14 @@ import { ActionLink, Disclosure, Empty, Input, PageHeader, Section } from "../..
 import { EventFeed, KpiStrip, Reasons, Steps } from "../../components/ui/insight";
 import { features, type FeatureKey } from "../../lib/features";
 import { Activity, Subscription } from "./status";
-import { DateField, Frame, Hidden, ListRow, Pick, TextBox } from "./parts";
+import { DateField, Frame, Hidden, ListRow, TextBox } from "./parts";
+import { SubscriptionTerms } from "./subscription-terms";
 import { AdminForm } from "./form";
 import { CardActions, subscriptionSummary } from "./card-actions";
 import { GrowthChart } from "./overview";
 import { cabinetHealth } from "./health";
 import { Outreach, Touches } from "./outreach";
-import { tiers, states, cabinetName, bytes, day, inboxStates, methods, money, today, type CabinetDetail, type System } from "./model";
+import { tiers, cabinetName, bytes, day, inboxStates, methods, money, today, type CabinetDetail, type System } from "./model";
 
 export function CabinetScreen({ c, settings, editSubscription, grantPro }: {
   c: CabinetDetail; settings: System["settings"]; editSubscription?: boolean; grantPro?: boolean;
@@ -16,6 +17,8 @@ export function CabinetScreen({ c, settings, editSubscription, grantPro }: {
   const id = c.cabinet_id;
   const health = cabinetHealth(c, today());
   const summary = subscriptionSummary(c);
+  const canGrant = !c.blocked && (c.status==="none" || (c.status==="trial" && (c.trial_until??"")>=today()) ||
+    (c.status==="active" && (c.paid_until??"")>=today()));
   return (
     <Frame section="cabinets">
       <PageHeader
@@ -123,35 +126,24 @@ export function CabinetScreen({ c, settings, editSubscription, grantPro }: {
               </div>
             </dl>
             <ActionLink href={"/admin/billing/invoice/" + id} size="sm">Счёт на оплату</ActionLink>
-            {grantPro && c.assigned_tier !== "pro" && (
+            {grantPro && !canGrant && <p role="status">Для Pro выберите статус и новый срок подписки.</p>}
+            {grantPro && canGrant && c.assigned_tier !== "pro" && (
               <AdminForm op="grant_pro" label="Выдать Pro" confirmation="Выдать этому кабинету Pro? Оплата при этом не записывается.">
                 <Hidden name="cabinet_id" value={id} />
+                <Hidden name="revision" value={c.revision ?? "none"} />
               </AdminForm>
             )}
-            <Disclosure summary="Изменить подписку" open={editSubscription}>
+            <Disclosure summary="Изменить подписку" open={editSubscription || !!grantPro}>
               <AdminForm
                 op="subscription"
                 label="Сохранить подписку"
                 confirmation="Применить версию, цену и сроки к этому кабинету?"
               >
                 <Hidden name="cabinet_id" value={id} />
-                <Pick label="Версия" name="tier" values={tiers} value={grantPro ? "pro" : c.assigned_tier} />
-                <Pick
-                  label="Статус подписки"
-                  name="status"
-                  values={states}
-                  value={c.status === "none" ? "trial" : c.status}
-                />
-                <DateField label="Пробный до" name="trial_until" value={c.trial_until} />
-                <DateField label="Оплачено до" name="paid_until" value={c.paid_until} />
-                <Input
-                  name="agreed_price_sum"
-                  label="Индивидуальная цена за период"
-                  hint="Оставьте пустым, чтобы применять цену тарифа."
-                  inputMode="numeric"
-                  pattern="[0-9]+"
-                  defaultValue={c.agreed_price_sum ?? ""}
-                />
+                <Hidden name="revision" value={c.revision ?? "none"} />
+                <SubscriptionTerms key={`${id}-${c.revision}-${grantPro ? "grant" : "edit"}`} grant={!!grantPro} date={today()} downgrade={settings.downgrade_expired}
+                  current={{assigned_tier:c.assigned_tier, status:c.status, paid_until:c.paid_until,
+                    trial_until:c.trial_until, agreed_price_sum:c.agreed_price_sum, blocked:c.blocked}} />
               </AdminForm>
             </Disclosure>
           </Section>

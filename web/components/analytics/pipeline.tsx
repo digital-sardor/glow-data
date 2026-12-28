@@ -10,7 +10,7 @@ const money = (amount: string | bigint) => BigInt(amount).toLocaleString("ru-RU"
 export function MonthPipeline({ data, today }: { data: Pipeline; today: string }) {
   const missed = data.cancelled + data.absent;
   if (!missed && !data.upcoming) return null;
-  const priced = missed - data.ambiguous - data.unpriced - data.replaced;
+  const priced = missed - data.ambiguous - data.unpriced - data.replaced - data.partial;
   return <details className={styles.panel} data-testid="month-pipeline">
     <summary>
       <span>{data.upcoming ? "Прогноз на " + dateText(monthEnd(today)) : "Отмены и неявки за текущий месяц"}</span>
@@ -37,7 +37,7 @@ export function MonthPipeline({ data, today }: { data: Pipeline; today: string }
           <div><dt>Оценка по прайсу · {priced}</dt><dd>{priced ? money(data.vacant) : "—"}</dd></div>
         </dl>
         <p>Стоимость услуг по пропущенным записям этого месяца. В расходы не входит.</p>
-        {!!(missed-priced) && <p>{[data.replaced && `Время заняли другие записи · ${data.replaced}`, data.ambiguous && `Пересечения отмен и неявок · ${data.ambiguous}`, data.unpriced && `Без цены · ${data.unpriced}`].filter(Boolean).join(". ")}.</p>}
+        {!!(missed-priced) && <p>{[data.replaced && `Время заняли другие записи · ${data.replaced}`, data.partial && `Время занято частично · ${data.partial}`, data.ambiguous && `Пересечения отмен и неявок · ${data.ambiguous}`, data.unpriced && `Без цены · ${data.unpriced}`].filter(Boolean).join(". ")}.</p>}
       </section>
     </div>
   </details>;

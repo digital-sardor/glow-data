@@ -130,7 +130,7 @@ function ProfileSheet({ open, onClose, profile, mark }: { open: boolean; onClose
       <p>На этом устройстве нужно будет снова ввести почту и пароль. Записи и деньги останутся в кабинете.</p>
       <div className="profile-confirm-actions">
         <button ref={stay} type="button" className="btn" onClick={() => setConfirm(false)} data-autofocus>Остаться</button>
-        <form action={async () => {
+        <form data-session-exit={leaving ? "" : undefined} action={async () => {
           setLeaving(true);
           try { clearCloseDrafts(localStorage); } catch { /* закрытый режим */ }
           await Promise.race([clearPrivateDrafts(),new Promise(resolve=>setTimeout(resolve,700))]);

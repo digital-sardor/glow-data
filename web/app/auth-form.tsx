@@ -2,7 +2,12 @@
 
 import styles from "./auth-form.module.css";
 
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
+
+function EntryLink({creating}:{creating:boolean}){
+  const {pending}=useLinkStatus();
+  return <span aria-live="polite">{pending?"Открываем…":creating?"Уже есть кабинет? Войти":"Создать кабинет"}</span>;
+}
 import { useActionState, useState } from "react";
 import { Icon, Notice } from "../components/ui";
 import { login, register } from "./auth-actions";
@@ -44,7 +49,7 @@ export function AuthForm({ creating = false, expired = false, invite = "" }: { c
           {pending && <span className="spinner" aria-hidden="true" />}{creating ? "Создать кабинет" : "Войти"}
         </button>
       </form>
-      <p className="auth-foot"><Link prefetch={false} href={creating ? "/login" : "/register"}>{creating ? "Уже есть кабинет? Войти" : "Создать кабинет"}</Link></p>
+      <p className="auth-foot"><Link prefetch={true} href={creating ? "/login" : "/register"}><EntryLink creating={creating}/></Link></p>
     </div>
   </main>;
 }

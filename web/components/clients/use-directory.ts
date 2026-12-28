@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { directoryRetryDelay, directoryRetries } from "../../lib/directory-retry.mjs";
 import { sample } from "../../lib/runtime-events";
 import type { ClientStatus } from "../../lib/clients";
 import type { DirectoryPage } from "../../lib/directory-page";
@@ -50,14 +51,8 @@ export function useDirectory(first: DirectoryPage | null, localRows: Parameters<
   const pending = !!first && (key !== page?.key || selecting !== page.selecting);
   const more = pending ? null : cursor;
 
-  // После возврата сети повторяется только чтение, никогда не отправка формы.
-  useEffect(() => {
-    if (!failed) return;
-    const resume = () => retry(n=>n+1);
-    window.addEventListener("online",resume);
-    return () => window.removeEventListener("online",resume);
-  },[failed]);
-
+  // Only the directory read is eligible for a network retry. A server
+  // response (including 503) still requires an explicit manual retry.
   useEffect(() => {
     if (!first) return;
     if (pending && cursor) { setCursor(null); return; }
@@ -66,7 +61,17 @@ export function useDirectory(first: DirectoryPage | null, localRows: Parameters<
     const typing = query && query !== new URLSearchParams(page?.key).get("q");
     const controller = new AbortController();
     setFailed(false);
-    const timer = window.setTimeout(async () => {
+    let reconnects = 0;
+    let timer: number;
+    const resume = () => {
+      if (controller.signal.aborted) return;
+      window.removeEventListener("online", resume);
+      window.clearTimeout(timer);
+      reconnects++;
+      setFailed(false);
+      void load();
+    };
+    async function load() {
       try {
         const data = await request<DirectoryPage>({ ...more, key, selecting },controller.signal);
         if (controller.signal.aborted) return;
@@ -79,11 +84,23 @@ export function useDirectory(first: DirectoryPage | null, localRows: Parameters<
           ? { ...data, rows: [...prev.rows,...data.rows], contacts: prev.contacts }
           : data);
         setCursor(null);
-      } catch {
-        if (!controller.signal.aborted) setFailed(true);
+      } catch (error) {
+        if (controller.signal.aborted) return;
+        setFailed(true);
+        if (error instanceof TypeError) {
+          // The browser can report online before the failed fetch settles.
+          // Also handle a second reset while the accept queue is draining.
+          window.addEventListener("online", resume);
+          if (reconnects < directoryRetries && navigator.onLine) timer = window.setTimeout(resume, directoryRetryDelay(reconnects));
+        }
       }
-    }, !more && typing ? 160 : 0);
-    return () => { controller.abort(); window.clearTimeout(timer); };
+    }
+    timer = window.setTimeout(load, !more && typing ? 160 : 0);
+    return () => {
+      controller.abort();
+      window.clearTimeout(timer);
+      window.removeEventListener("online", resume);
+    };
   }, [first,key,page?.key,selecting,more,cursor,pending,attempt,resetSelection]);
 
   const previewKey = preview && directoryKey(preview);

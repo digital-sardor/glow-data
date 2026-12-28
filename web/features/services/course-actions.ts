@@ -22,17 +22,20 @@ export async function startCourse(_: FormState, data: FormData) {
       service = formId(data, "service")!,
       key = formId(data, "key")!;
     const path = "/cabinet/clients/" + client + "#service-course";
-    const [old] = await sql`select client_id,service_id from glow.service_courses where plan_id=${key}`;
+    const start = dayField(data, "start")!;
+    const amount = whole(data, "prepaid", { optional: true, label: "Предоплата" });
+    const details = {start,amount,method:amount ? paymentMethod(data) : null};
+    const [old] = await sql`select client_id, service_id, request_details=${sql.json(details)}::jsonb as matches
+      from glow.service_courses where plan_id=${key}`;
     if (old) {
-      if (old.client_id !== client || old.service_id !== service) throw new InputError("Обновите форму курса.");
+      if (old.client_id !== client || old.service_id !== service || !old.matches) throw new InputError("Курс уже создан с другими данными. Проверьте дату и предоплату в карточке.");
       return path;
     }
     const [p] =
       await sql`select s.name,p.course_count,p.interval_days,coalesce(p.course_price_sum,${features.plannedPrices.ready ? sql`glow.service_price_on(s.id,glow.business_date())` : sql`s.price_sum`}) as price
       from glow.service_passports p join glow.services s on s.id=p.service_id where s.id=${service} and p.course_count is not null`;
     if (!p || p.price === null) throw new InputError("Укажите в паспорте число процедур, интервал и цену.");
-    const start = dayField(data, "start")!,
-      amount = whole(data, "prepaid", { optional: true, label: "Предоплата" });
+
     if (amount > Number(p.price) * p.course_count)
       throw new InputError("Предоплата больше стоимости всего курса.");
     const active = await sql`select 1 from glow.service_courses c join glow.plans p on p.id=c.plan_id
@@ -54,11 +57,7 @@ export async function startCourse(_: FormState, data: FormData) {
     const [plan] = await sql`insert into glow.plans (id,client_id,name)
       values(${key},${client},left(${"Курс · " + p.name},160))
       on conflict (id) do nothing returning id`;
-    if (!plan) {
-      const [course] = await sql`select client_id,service_id from glow.service_courses where plan_id=${key}`;
-      if (course?.client_id === client && course.service_id === service) return path;
-      throw new InputError("Обновите форму курса.");
-    }
+    if (!plan) throw new InputError("Обновите форму курса.");
     await sql`insert into glow.plan_steps ${sql(steps)}`;
     let payment: string | null = null;
     if (amount) {
@@ -69,8 +68,8 @@ export async function startCourse(_: FormState, data: FormData) {
       await sql`select set_config('glow.profit_due','',true)`;
       payment = paid.id;
     }
-    await sql`insert into glow.service_courses(client_id,plan_id,service_id,payment_id)
-      values(${client},${key},${service},${payment})`;
+    await sql`insert into glow.service_courses(client_id,plan_id,service_id,payment_id,request_details)
+      values(${client},${key},${service},${payment},${sql.json(details)})`;
     return path;
   });
 }

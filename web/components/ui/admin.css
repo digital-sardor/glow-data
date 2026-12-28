@@ -628,3 +628,6 @@ html body .adm .adm-find .kbd { color: var(--rail-muted); border-color: var(--ra
 @media (max-height: 600px) {
   .adm .adm-list .adm-group-start { margin-top: 3px; padding-top: 3px; }
 }
+
+.adm-more-panel .adm-link { display:flex; align-items:center; width:100%; min-height:44px; }
+.cohort-wrap .cohort tr > :first-child { position:sticky; left:0; z-index:1; background:var(--surface); box-shadow:4px 0 var(--surface),-8px 0 var(--surface),5px 0 var(--line); }

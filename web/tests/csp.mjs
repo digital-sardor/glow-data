@@ -60,7 +60,7 @@ await withTestCabinet("csp", async user => {
     await image.scrollIntoViewIfNeeded();
     await image.evaluate(img => img.decode());
     await visit(page, "/cabinet/finances");
-    await page.getByText("Остаток после затрат", { exact: true }).first().waitFor();
+    await page.getByText("После препаратов, до общих расходов", { exact: true }).first().waitFor();
     await visit(page, "/cabinet/stock");
     await page.getByRole("heading", { name: "Препараты", exact: true }).waitFor();
   } finally {

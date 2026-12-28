@@ -4,6 +4,8 @@ import { basePriceAfterEdit } from "./prices";
 import { can, type FeatureKey } from "../../lib/features";
 import { field, formId, InputError, mutate, whole, type FormState } from "../../lib/practice";
 import type { TransactionSql } from "postgres";
+import { editVersion } from "../../lib/edit-version";
+import { readServices } from "./index";
 import { catalogPath } from "./catalog-values";
 import { insertSet } from "./starters";
 
@@ -14,7 +16,7 @@ function integer(data: FormData, key: string, label: string, min: number, max: n
   return field(data, key, 16) === "" ? null : whole(data, key, { label, min, max });
 }
 
-export async function saveService(_: FormState, data: FormData) {
+export async function saveService(version: string | null, _: FormState, data: FormData) {
   return mutate(async (sql) => {
     await requireAccess(sql, "services");
     let id = formId(data, "id", false);
@@ -22,6 +24,9 @@ export async function saveService(_: FormState, data: FormData) {
     const price = integer(data, "price", "Цена", 0, 1000000000);
     const minutes = integer(data, "minutes", "Длительность", 1, 1440);
     if (id) {
+      const [current] = await readServices(sql,id);
+      if (!current || editVersion(current)!==version)
+        throw new InputError("Услуга изменилась. Обновите страницу и сверьте цену и длительность.");
       const basePrice = await basePriceAfterEdit(sql, id, price);
       const changed =
         await sql`update glow.services set name=${name},price_sum=${basePrice},minutes=${minutes} where id=${id} returning id`;

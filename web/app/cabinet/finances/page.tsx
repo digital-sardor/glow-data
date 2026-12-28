@@ -1,7 +1,7 @@
 import { serviceComparison } from "../../../lib/report-series";
 import { readFields } from "../../../lib/read-fields";
 import { comparisonChange } from "../../../lib/comparison-change";
-import { loadReportPage, type ReportBody } from "../../../lib/report-page";
+import { loadReportPage } from "../../../lib/report-page";
 import styles from "./report.module.css";
 import "./ledger.css";
 import { Tabs } from "../../../components/ui/tabs";
@@ -19,8 +19,6 @@ import { totalsFor, type Totals } from "../../../lib/balances";
 import { stockLosses } from "../../../features/profit/data";
 import { ClientFilter, PeriodPicker, RememberPeriod, RestorePeriod } from "./period-picker";
 import { clientChoices, choiceLabel, inlineChoiceLimit } from "../../../lib/client-choice";
-import { Suspense } from "react";
-import { Skeleton } from "../../../components/ui/skeleton";
 import { SeenFinances } from "./seen";
 import { cleanPeriodQuery, PREF, readPrefs } from "../../../lib/prefs";
 import { buckets, bucketLabel, compareCaption, compareRange, daysText, length, periodHref, rangeText, readPeriod, shiftPeriod, stepAllowed, stepList, type PeriodState, type Range } from "../../../lib/periods";
@@ -106,7 +104,7 @@ async function dailyFor(sql: TransactionSql, client: string | null, range: Range
   return new Map(rows.map(row => [row.day, { revenue: Number(row.revenue), cash: Number(row.cash), cashExact: row.cash, payments: row.payments }]));
 }
 
-async function FinancesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }, body: ReportBody) {
+async function FinancesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const requested = await searchParams;
   // Сначала короткая проверка (клиент из адреса — свой?), и только потом поток с каркасом: чужой клиент отвечает 404, а не 200.
   const head = await cabinet(async sql => {
@@ -170,9 +168,7 @@ async function FinancesPage({ searchParams }: { searchParams: Promise<Record<str
     <PageHeader title="Финансы" subtitle={clientName ?? undefined} actions={actions} />
     {picker(state, cmp)}
     {/* При смене клиента нельзя оставлять суммы предыдущего под новым именем. */}
-    {body ? <Suspense key={head.client ?? "all"} fallback={<Skeleton kind="finances" />}>
-      {body(load)}
-    </Suspense> : await load()}
+    {await load()}
   </div>;
 }
 
@@ -253,7 +249,7 @@ async function loadFinanceBody({ names, page, state, cmp, client, blank, today }
   const kpis: { label: string; id: string; key: keyof Totals; series: number[]; good: "up" | "down" | null; color: string; note: string; flow: boolean }[] = [
     { label: "Касса", id: "cash", key: "cash", series: months.map(item => Number(item.totals.cash)), good: "up", color: "var(--s1)", note: totals.refunds === "0" ? "Возвратов не было" : "Поступления минус возвраты", flow: true },
     { label: "Выручка", id: "revenue", key: "revenue", series: months.map(item => Number(item.totals.revenue)), good: "up", color: "var(--s1)", note: "Услуги оказаны, оплачены или нет", flow: true },
-    { label: "Остаток после затрат", id: "after-costs", key: "after_costs", series: months.map(item => Number(item.totals.after_costs)), good: "up", color: "var(--income)", note: "", flow: true },
+    { label: "После препаратов, до общих расходов", id: "after-costs", key: "after_costs", series: months.map(item => Number(item.totals.after_costs)), good: "up", color: "var(--income)", note: "", flow: true },
     { label: "Авансы на конец периода", id: "period-advance", key: "advance", series: months.map(item => Number(item.totals.advance)), good: null, color: "var(--s1)", note: "Оплачено вперёд за будущие услуги", flow: false },
     { label: "Долги на конец периода", id: "period-debt", key: "debt", series: months.map(item => Number(item.totals.debt)), good: "down", color: "var(--bad)", note: "Клиенты должны за оказанные услуги", flow: false },
   ];
@@ -495,4 +491,4 @@ async function loadFinanceBody({ names, page, state, cmp, client, blank, today }
   </>;
 }
 
-export default loadReportPage(FinancesPage);
+export default loadReportPage("finances", FinancesPage);

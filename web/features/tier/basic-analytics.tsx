@@ -25,7 +25,7 @@ export async function BasicAnalytics() {
       (select coalesce(sum(visits),0)::int from frequency) as year_visits,
       (select count(*)::int from frequency) as clients,
       (select month::text from months order by total desc, month desc limit 1) as best_month,
-      (select total::text from months order by total desc, month desc limit 1) as best_sum`;
+      (select m.total::text from months m order by m.total desc, m.month desc limit 1) as best_sum`;
     return row;
   });
   const average = s.year_visits ? Math.round(Number(s.revenue) / s.year_visits) : 0;

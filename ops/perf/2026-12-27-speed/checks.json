@@ -1,0 +1,238 @@
+{
+  "before": [
+    {
+      "task": "test:performance",
+      "status": 0,
+      "sec": 34.2
+    },
+    {
+      "task": "test:ramp",
+      "status": 0,
+      "sec": 51.9
+    }
+  ],
+  "direct": [
+    {
+      "task": "test:performance",
+      "status": 0,
+      "sec": 47.9
+    }
+  ],
+  "profile": [
+    {
+      "task": "test:performance",
+      "status": 0,
+      "sec": 25.3
+    }
+  ],
+  "speed": [
+    {
+      "task": "test:performance",
+      "status": 0,
+      "sec": 52.8
+    },
+    {
+      "task": "test:ramp",
+      "status": 0,
+      "sec": 44.1
+    },
+    {
+      "task": "test:audit-directory",
+      "status": 0,
+      "sec": 4.3
+    },
+    {
+      "task": "test:directory-pages",
+      "status": 0,
+      "sec": 30.8
+    }
+  ],
+  "regress": [
+    {
+      "task": "test:audit-directory",
+      "status": 0,
+      "sec": 6.3
+    },
+    {
+      "task": "test:quality",
+      "status": 0,
+      "sec": 224.3
+    },
+    {
+      "task": "test:audit-critical",
+      "status": 0,
+      "sec": 31.3
+    },
+    {
+      "task": "test:audit-ledger",
+      "status": 0,
+      "sec": 21.4
+    },
+    {
+      "task": "test:audit-roles",
+      "status": 0,
+      "sec": 0.2
+    },
+    {
+      "task": "test:n2:core",
+      "status": 1,
+      "sec": 1.4,
+      "why": [
+        "AssertionError",
+        "-isolation.mjs:35:42"
+      ]
+    },
+    {
+      "task": "test:advisor",
+      "status": 0,
+      "sec": 4.4
+    },
+    {
+      "task": "test:parallel",
+      "status": 0,
+      "sec": 9.4
+    },
+    {
+      "task": "test:n2:profit",
+      "status": 0,
+      "sec": 43.3
+    },
+    {
+      "task": "test:audit-statistics",
+      "status": 0,
+      "sec": 1.6
+    },
+    {
+      "task": "test:section-preparation",
+      "status": 0,
+      "sec": 19.7
+    }
+  ],
+  "isolation": [
+    {
+      "task": "test:n2:core",
+      "status": 0,
+      "sec": 6.7
+    },
+    {
+      "task": "test:isolation",
+      "status": 0,
+      "sec": 18.2
+    }
+  ],
+  "end": [
+    {
+      "task": "test:audit-directory",
+      "status": 0,
+      "sec": 5.7
+    },
+    {
+      "task": "test:n2:core",
+      "status": 0,
+      "sec": 6.0
+    },
+    {
+      "task": "test:quality",
+      "status": 0,
+      "sec": 323.5
+    },
+    {
+      "task": "test:audit-expenses",
+      "status": 0,
+      "sec": 3.4
+    },
+    {
+      "task": "test:audit-plans",
+      "status": 0,
+      "sec": 13.3
+    },
+    {
+      "task": "test:audit-critical",
+      "status": 0,
+      "sec": 22.5
+    },
+    {
+      "task": "test:audit-billing",
+      "status": 0,
+      "sec": 19.1
+    }
+  ],
+  "last": [
+    {
+      "task": "test:audit-recovery",
+      "status": 0,
+      "sec": 10.0
+    },
+    {
+      "task": "test:audit-restore",
+      "status": 0,
+      "sec": 5.3
+    },
+    {
+      "task": "test:continuity",
+      "status": 1,
+      "sec": 0.7,
+      "why": [
+        "TypeError",
+        "continuity.mjs:7:14"
+      ]
+    },
+    {
+      "task": "test:directory-pages@w",
+      "status": 1,
+      "sec": 0.1,
+      "why": []
+    },
+    {
+      "task": "test:finance-picker@w",
+      "status": 1,
+      "sec": 0.1,
+      "why": []
+    },
+    {
+      "task": "test:control-flow@w",
+      "status": 1,
+      "sec": 0.1,
+      "why": []
+    }
+  ],
+  "verify": [
+    {
+      "task": "test:continuity",
+      "status": 0,
+      "sec": 1.7
+    },
+    {
+      "task": "test:audit-conflicts",
+      "status": 0,
+      "sec": 18.2
+    },
+    {
+      "task": "test:audit-screens",
+      "status": 0,
+      "sec": 13.0
+    },
+    {
+      "task": "test:admin:integration",
+      "status": 0,
+      "sec": 11.7
+    }
+  ],
+  "webkit": [
+    {
+      "task": "test:directory-pages",
+      "status": 0,
+      "sec": 16.4
+    },
+    {
+      "task": "test:finance-picker",
+      "status": 0,
+      "sec": 18.9
+    },
+    {
+      "task": "test:control-flow",
+      "status": 0,
+      "sec": 20.5
+    }
+  ]
+}

@@ -19,6 +19,8 @@ export type CloseDraft = {
   useAdvance: boolean;
   agreement: string;
   notes: string;
+  discountReason?: string;
+  paymentDay?: "visit" | "today";
   from: string;
   to: string;
   freeOk: boolean;
@@ -37,31 +39,59 @@ function draftKeys(storage: DraftStorage) {
     .filter((key): key is string => Boolean(key?.startsWith(prefix)));
 }
 
-export function restoreCloseDraft(storage: DraftStorage, key: string, now = Date.now()) {
-  const raw = storage.getItem(key);
-  if (raw === null) return null;
+function envelope(raw: string | null, generation: string | null, now: number) {
+  if (!raw) return null;
   try {
-    const saved = JSON.parse(raw);
-    if (saved && Number.isFinite(saved.savedAt) && saved.savedAt <= now && now - saved.savedAt < ttl
-        && saved.generation === draftGeneration(storage)) {
-      const draft = readCloseDraft(saved.draft);
-      if (draft) return draft;
-    }
-  } catch { /* повреждённый черновик */ }
-  storage.removeItem(key);
+    const value=JSON.parse(raw);
+    if (value.generation===generation && Number.isFinite(value.savedAt) && value.savedAt<=now && now-value.savedAt<ttl &&
+        typeof value.payload==="string" && typeof value.iv==="string") return value;
+  } catch {}
   return null;
 }
 
-export function saveCloseDraft(storage: DraftStorage, key: string, draft: CloseDraft, generation: string | null, now = Date.now()) {
-  if (generation !== draftGeneration(storage)) return;
-  if (JSON.stringify(restoreCloseDraft(storage, key, now)) === JSON.stringify(draft)) return;
-  const raw = JSON.stringify({ savedAt: now, generation, draft });
-  storage.setItem(key, raw);
-  if (generation !== draftGeneration(storage) && storage.getItem(key) === raw) storage.removeItem(key);
+// Closing a visit is shared by tabs of this login only. The server supplies the
+// session-bound secret already used by DraftVault. Never persist the key.
+const encoder=new TextEncoder();
+async function sessionKey(seed:string){
+  if (!seed) throw new Error("Нет активного сеанса");
+  const material=await crypto.subtle.digest("SHA-256",encoder.encode("visit-v2:"+seed));
+  return crypto.subtle.importKey("raw",material,"AES-GCM",false,["encrypt","decrypt"]);
+}
+const binary=(s:string)=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+export async function restoreCloseDraft(storage:DraftStorage,key:string,seed:string,now=Date.now()){
+  const raw=storage.getItem(key),saved=envelope(raw,draftGeneration(storage),now);
+  if (!saved) {
+    if(raw)storage.removeItem(key);
+    return null;
+  }
+  try {
+    const data=await crypto.subtle.decrypt({name:"AES-GCM",iv:binary(saved.iv),
+      additionalData:encoder.encode(key+":"+saved.savedAt)},await sessionKey(seed),binary(saved.payload));
+    return readCloseDraft(JSON.parse(new TextDecoder().decode(data)));
+  }catch{return null}
+}
+
+export async function saveCloseDraft(storage:DraftStorage,key:string,draft:CloseDraft,generation:string|null,
+  seed:string,now=Date.now(),allowed=()=>true){
+  if(generation!==draftGeneration(storage))return;
+  const prior=storage.getItem(key);
+  if (prior && JSON.stringify(await restoreCloseDraft(storage,key,seed,now))===JSON.stringify(draft)) {
+    if(allowed() && generation===draftGeneration(storage) && storage.getItem(key)===prior)return prior;
+    return;
+  }
+  const iv=crypto.getRandomValues(new Uint8Array(12));
+  const bytes=await crypto.subtle.encrypt({name:"AES-GCM",iv,additionalData:encoder.encode(key+":"+now)},
+    await sessionKey(seed),encoder.encode(JSON.stringify(draft)));
+  if(!allowed() || generation!==draftGeneration(storage))return;
+  const raw=JSON.stringify({savedAt:now,generation,iv:btoa(String.fromCharCode(...iv)),
+    payload:btoa(String.fromCharCode(...new Uint8Array(bytes)))});
+  storage.setItem(key,raw);
+  if(generation!==draftGeneration(storage)&&storage.getItem(key)===raw)storage.removeItem(key);
+  return raw;
 }
 
 export function removeExpiredCloseDrafts(storage: DraftStorage, now = Date.now()) {
-  for (const key of draftKeys(storage)) restoreCloseDraft(storage, key, now);
+  for (const key of draftKeys(storage)) if(!envelope(storage.getItem(key),draftGeneration(storage),now))storage.removeItem(key);
 }
 
 export function clearCloseDrafts(storage: DraftStorage) {

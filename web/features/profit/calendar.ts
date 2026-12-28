@@ -8,7 +8,9 @@ export const workCalendar = pageRead(async function workCalendar(sql: Transactio
   const key = month.slice(0, 7);
   if (!/^\d{4}-\d{2}$/.test(key) || !validDay(key + "-01")) throw new InputError("Проверьте месяц.");
   const { from, to } = monthRange(key);
-  const rules = await workHours(from, to, sql);
+  // cashDay and the monthly report both post from these dates in this transaction.
+  await sql`select glow.lock_cabinet()`;
+  const rules = await workHours(from, to, sql, true);
   return dateRange(from, to).flatMap(day => {
     const { hours } = scheduleFor(day, rules);
     if (!hours) return [];

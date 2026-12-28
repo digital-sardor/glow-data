@@ -31,8 +31,9 @@ def append_missing(path, defaults):
     return values
 
 
-local = append_missing(infra / ".env.local", {"APP_PASSWORD": secrets.token_hex(24)})
+local = append_missing(infra / ".env.local", {"APP_PASSWORD": secrets.token_hex(24), "AUTH_PASSWORD": secrets.token_hex(24)})
 append_missing(infra.parent / "web" / ".env.local", {
+    "AUTH_DATABASE_URL": f"postgresql://glow_auth:{local['AUTH_PASSWORD']}@127.0.0.1:54333/glow",
     "APP_DATABASE_URL": f"postgresql://glow_app:{local['APP_PASSWORD']}@127.0.0.1:54333/glow",
     "PHOTO_ENDPOINT": "http://127.0.0.1:54332",
     "PHOTO_REGION": "us-east-1",

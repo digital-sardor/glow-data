@@ -4,6 +4,8 @@ import { day, expiry, money, states, today, type Cabinet } from "./model";
 import { JumpToTouch } from "./jump-to-touch";
 
 export function subscriptionSummary(cabinet: Cabinet) {
+  if(cabinet.status==="trial" && cabinet.trial_until && cabinet.trial_until<today())
+    return {text:"Пробный период завершён "+day(cabinet.trial_until,true),tone:"accent"} as const;
   if (cabinet.status === "overdue") {
     const until = expiry(cabinet);
     const days = until ? (Date.parse(today()) - Date.parse(until)) / 86_400_000 : 0;

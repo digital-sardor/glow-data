@@ -24,7 +24,9 @@ try {
     await authenticate(p,user,false);
     await p.waitForLoadState("networkidle");
     await p.waitForTimeout(3200);
-    const expected=["/cabinet/analytics","/cabinet/clients","/cabinet/stock"];
+    // AuthForm explicitly preloads the invitation rules on the public login page.
+    const expected=["/cabinet/analytics","/cabinet/clients","/register"];
+    assert.ok(!routes.includes("/cabinet/stock"),"Stock must be read on entry");
     assert.deepEqual([...new Set(routes)].sort(),expected);
     assert.deepEqual(blocked,[]);
     const before=routes.filter(x=>x==="/cabinet/clients").length;

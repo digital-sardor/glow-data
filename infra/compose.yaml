@@ -29,6 +29,7 @@ services:
       PGUSER: postgres
       PGPASSWORD: ${POSTGRES_PASSWORD:?}
       APP_PASSWORD: ${APP_PASSWORD:?}
+      AUTH_PASSWORD: ${AUTH_PASSWORD:?}
     volumes:
       - ./:/schema:ro
     entrypoint: ["sh", "/schema/migrate-local.sh"]

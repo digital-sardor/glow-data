@@ -4,7 +4,7 @@ import {GetObjectCommand,S3Client} from "@aws-sdk/client-s3";
 import postgres from "postgres";
 import {requiresNewSnapshot} from "../../../../lib/mirror-policy";
 import {replicate,drill} from "../../../../lib/cloud-mirror";
-import {decode,encode,digest,inventory,maxBytes,type Section,type Snapshot} from "../../../../lib/recovery-format";
+import {unpack,pack,chunkIds,digest,inventory,maxBytes,type Section,type Snapshot} from "../../../../lib/recovery-format";
 
 export const dynamic="force-dynamic";
 export const maxDuration=300;
@@ -44,6 +44,17 @@ async function collect(sections:Section[]){
   }finally{s3.destroy()}
 }
 
+const partPrefix="glow/parts/";
+const budget=850000000;
+
+async function fetchBytes(path:string){
+  const item=await get(path,{access:"private",useCache:false});
+  if(item?.statusCode!==200)throw Error("Missing backup part");
+  return Buffer.from(await new Response(item.stream).arrayBuffer());
+}
+const readPart=(id:string)=>fetchBytes(partPrefix+id);
+const isPart=(path:string)=>/^glow\/parts\/[a-f0-9]{64}$/.test(path);
+
 export async function GET(request:Request){
   if(!auth(request.headers.get("authorization")))return reply({ok:false},401);
   let stage="config";
@@ -62,7 +73,7 @@ export async function GET(request:Request){
   const db=postgres(env.GD_SNAPSHOT_URL,{ssl:"require",prepare:false,max:1,connect_timeout:12,onnotice(){}});
   try{
     stage="list";
-    const {blobs,hasMore}=await list({prefix,limit:100});
+    const {blobs,hasMore}=await list({prefix,limit:1000});
     if(hasMore)throw Error();
     const history=blobs.filter(b=>/^glow\/v1\/\d{13}-[a-f0-9-]{36}\.enc$/.test(b.pathname))
       .sort((a,b)=>b.uploadedAt.getTime()-a.uploadedAt.getTime());
@@ -73,17 +84,48 @@ export async function GET(request:Request){
       const rehearsed=!!proof && proof.pathname===prev.pathname+".verified";
       return reply({ok:rehearsed && age!==null && age>=0 && age<36,ageHours:age,count:history.length,rehearsed});
     }
-    const reuse=mode==="verify" || (prev && !requiresNewSnapshot(night,Date.now()-prev.uploadedAt.getTime()));
+    const verified=new Set(blobs.filter(b=>b.pathname.endsWith(".verified")).map(b=>b.pathname.slice(0,-9)));
+    const reuse=mode==="verify" || (prev && verified.has(prev.pathname) && !requiresNewSnapshot(night,Date.now()-prev.uploadedAt.getTime()));
     let path=prev?.pathname,expected:string|undefined;
+    let occupied=blobs.reduce((n,b)=>n+b.size,0);
     if(!reuse){
+      // Never sacrifice the two newest verified generations for a new upload.
+      // Purge expired files before the capacity check, even after a failed run.
+      stage="retention";
+      const protect=new Set([...history.slice(0,2),...history.filter(b=>verified.has(b.pathname)).slice(0,2)].map(b=>b.pathname));
+      const expired=history.filter(b=>!protect.has(b.pathname) && Date.now()-b.uploadedAt.getTime()>14*day);
+      const names=new Set(expired.flatMap(b=>[b.pathname,b.pathname+".verified"]));
+      const parts=await list({prefix:partPrefix,limit:1000});
+      if(parts.hasMore)throw Error("Part catalogue capacity");
+      const existing=new Set(parts.blobs.map(b=>b.pathname));
+      const live=new Set<string>();
+      for(const item of history){
+        if(names.has(item.pathname))continue;
+        const root=await fetchBytes(item.pathname);
+        for(const id of chunkIds(root,key,item.pathname))live.add(partPrefix+id);
+      }
+      const unused=parts.blobs.filter(b=>isPart(b.pathname)&&!live.has(b.pathname)&&Date.now()-b.uploadedAt.getTime()>14*day);
+      const remove=blobs.filter(b=>names.has(b.pathname));
+      if(remove.length)await del(remove.map(b=>b.url));
+      if(unused.length)await del(unused.map(b=>b.url));
+      for(const part of unused)existing.delete(part.pathname);
+      occupied+=parts.blobs.reduce((sum,b)=>sum+b.size,0)-[...unused,...remove].reduce((sum,b)=>sum+b.size,0);
       stage="snapshot";
       const sections=await db<Section[]>`select section,payload from gd_ops.snapshot_v1()`;
       stage="files";
       const files=await collect(sections);
       stage="encrypt";
       path=prefix+Date.now()+"-"+randomUUID()+".enc";
-      const body=encode({version:1,date:new Date().toISOString(),sections,files},key,path);
-      if(body.length>maxBytes || blobs.reduce((a,b)=>a+b.size,body.length)>850000000)throw Error();
+      const body=await pack({version:1,date:new Date().toISOString(),sections,files},key,path,async(id,block)=>{
+        const target=partPrefix+id;
+        if(!existing.has(target)){
+          if(occupied+block.length>budget)throw Error("Archive capacity");
+          await put(target,block,{access:"private",contentType:"application/octet-stream",addRandomSuffix:false,multipart:true});
+          existing.add(target);occupied+=block.length;
+        }
+        return readPart(id);
+      });
+      if(body.length>maxBytes || occupied+body.length+1024>budget)throw Error("Archive capacity");
       expected=digest(body);
       stage="store";
       await put(path,body,{access:"private",contentType:"application/octet-stream",addRandomSuffix:false,multipart:true});
@@ -95,7 +137,7 @@ export async function GET(request:Request){
     const data=Buffer.from(await new Response(copy.stream).arrayBuffer());
     if(expected && expected!==digest(data))throw Error();
     stage="decrypt";
-    const saved=decode(data,key,path);
+    const saved=await unpack(data,key,path,readPart);
     stage="rehearsal";
     const payload=JSON.stringify(Object.fromEntries(saved.sections.map(s=>[s.section,s.payload])));
     const [result]=await db`select gd_ops.rehearse_v1(${payload}::text::jsonb) as report`;
@@ -108,15 +150,9 @@ export async function GET(request:Request){
     }
     // A secondary outage must not invalidate a successfully verified primary.
     stage="mirror";
-    await replicate(path,data,night && !reuse);
-    // Only this job's snapshots older than 14 days, and only after a successful new rehearsal.
-    if(!reuse){
-      stage="retention";
-      const old=history.slice(2).filter(b=>Date.now()-b.uploadedAt.getTime()>14*day);
-      const expired=new Set(old.flatMap(b=>[b.pathname,b.pathname+".verified"]));
-      if(old.length)await del(blobs.filter(b=>expired.has(b.pathname)).map(b=>b.url));
-    }
-    return reply({ok:true,created:!reuse,date:saved.date,bytes:data.length,files:saved.files.length,
+    const blocks=chunkIds(data,key,path);
+    await replicate(path,data,night && !reuse,blocks,readPart);
+    return reply({ok:true,created:!reuse,date:saved.date,bytes:data.length,parts:blocks.length,files:saved.files.length,
       tables:report.tables,rows:report.rows,links:report.links,differences:report.differences,dangling:report.dangling});
   }catch{return reply({ok:false,stage},503)}
   finally{await db.end({timeout:2}).catch(()=>{})}

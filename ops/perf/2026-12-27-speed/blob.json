@@ -1,0 +1,51 @@
+{
+  "initial": {
+    "snapshotMs": 3886,
+    "partBytes": 5843,
+    "indexBytes": 7722382,
+    "anon": 403,
+    "objects": 12,
+    "parts": 1,
+    "report": {
+      "rows": 110109,
+      "links": 140,
+      "tables": 94,
+      "dangling": 0,
+      "differences": 0
+    },
+    "totalMs": 29982,
+    "success": true,
+    "afterDelete": 0
+  },
+  "overLimit": {
+    "snapshotMs": 3615,
+    "partBytes": 5843,
+    "failure": {
+      "stage": "blob-part",
+      "name": "AssertionError",
+      "code": "ERR_ASSERTION",
+      "at": "speed-backup.mjs:38"
+    },
+    "afterDelete": 0
+  },
+  "wide": {
+    "snapshotMs": 3250,
+    "sectionBytes": 134732899,
+    "partBytes": 16895124,
+    "indexBytes": 837,
+    "anon": 403,
+    "objects": 12,
+    "parts": 20,
+    "report": {
+      "rows": 294121,
+      "links": 140,
+      "tables": 94,
+      "dangling": 0,
+      "differences": 0
+    },
+    "visits": 24000,
+    "totalMs": 125103,
+    "success": true,
+    "afterDelete": 0
+  }
+}

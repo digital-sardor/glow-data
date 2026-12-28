@@ -1,3 +1,4 @@
+import {median} from "./statistics.mjs";
 // Только локальные сборки. Одинаковая учебная база, фиксированная задержка сети.
 import assert from "node:assert/strict";
 import {authenticate,base,browserForTest} from "../../tests/local.mjs";
@@ -42,7 +43,7 @@ await withDemoCabinet("navigation",async user=>{
           const elapsed=await p.evaluate(()=>window.__contentMs);
           if(i)samples.push(elapsed);
         }
-        console.log(JSON.stringify({port,name,samples,median:[...samples].sort((a,b)=>a-b)[Math.floor(rounds/2)]}));
+        console.log(JSON.stringify({port,name,samples,median:median(samples)}));
       }
       await p.close();
     }

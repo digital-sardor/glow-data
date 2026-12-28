@@ -50,7 +50,7 @@ await withTestCabinet("pipeline",async user=>{
     }
     if(clock.clock>"11:00"){
       assert.equal(await number(panel.locator("dd").last()),240000);
-      assert.match(await panel.innerText(),/Время заняли другие записи · 1\. Пересечения отмен и неявок · 2\./);
+      assert.match(await panel.innerText(),/Время занято частично · 1\. Пересечения отмен и неявок · 2\./);
     }
     const tab=name=>p.getByRole("tab",{name,exact:true}).click();
     for(const [width,height] of phone?[[402,874],[440,956]]:[[1093,540],[1728,1117]]){

@@ -1,3 +1,4 @@
+import { journalRows } from "./journal-filter";
 import { ActionLink, Button, Disclosure, Empty, Icon, PageHeader, Section } from "../../components/ui";
 import { Diff } from "../../components/ui/insight";
 import { readDashboard } from "./data";
@@ -129,15 +130,7 @@ export async function JournalScreen({ params }: { params: Record<string, string 
     login: "Вход", logout: "Выход", password: "Установка пароля", invite: "Ссылка установки", tier: "Смена версии", otp: "Второй шаг", profile: "Имя владельца", sessions_end: "Завершение сессий" };
   // Записи служебных кабинетов (созданных тестами) скрыты так же, как сами кабинеты: если кабинета нет в списке панели —
   // нет и его записей. Переключатель «показывать служебные» в «Системе» возвращает и то и другое.
-  const shown = new Set(cabs.map(c => c.cabinet_id));
-  const dayFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Tashkent", year: "numeric", month: "2-digit", day: "2-digit" });
-  const events = all.filter(event => !event.cabinet_id || shown.has(event.cabinet_id)).filter(event => {
-    const [section, verb] = event.action.split(".");
-    const local = params.from || params.to ? dayFormat.format(new Date(event.occurred_at)) : "";
-    return (kind === "all" || (kind === "access") === event.action.startsWith("owner."))
-      && (!params.section || params.section === section) && (!params.verb || params.verb === verb)
-      && (!params.from || local >= params.from) && (!params.to || local <= params.to);
-  });
+  const events = journalRows(all,cabs,params);
   const pageUrl = (page: number) => "/admin/log?" + new URLSearchParams(
     Object.entries({ ...params, kind, page: String(page) }).filter((field): field is [string, string] => typeof field[1] === "string"),
   );
@@ -158,7 +151,7 @@ export async function JournalScreen({ params }: { params: Record<string, string 
       <PageHeader
         title="Журнал"
         subtitle="Кто и когда изменил данные сервиса"
-        actions={<a className="btn btn-secondary" href="/admin/log/export" download>Выгрузить журнал</a>}
+        actions={<a className="btn btn-secondary" href={pageUrl(1).replace("/admin/log?", "/admin/log/export?")} download>Выгрузить журнал</a>}
       >
         <Views
           label="Тип действий"

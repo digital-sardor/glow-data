@@ -164,7 +164,7 @@ export function Columns({ selected, pick, columns, keys, unit, mode = "stack", l
       </svg>
       {hover !== null && <Tip x={pad.l + slot * hover + slot / 2} y={zero - y(mode === "percent" ? 100 : totals[hover])} width={width} title={columns[hover].full + (columns[hover].partial ? " · неполный" : "")}
         rows={[...keys.map((key, part) => ({ label: key.label, color: key.color,
-          value: columns[hover].missing ? "Нет визитов" : mode === "percent" ? `${shareLabels(columns[hover].values)[part]} % · ${fmt(columns[hover].values[part], unit)}` : fmt(columns[hover].values[part], unit) })),
+          value: columns[hover].missing ? (mode==="percent"?"Нет визитов с положительной ценой":"Нет визитов") : mode === "percent" ? `${shareLabels(columns[hover].values)[part]} % · ${fmt(columns[hover].values[part], unit)}` : fmt(columns[hover].values[part], unit) })),
           ...(keys.length > 1 && mode !== "percent" ? [{ label: "Всего", value: fmt(totals[hover], unit) }] : []),
           ...(line && line.values[hover] !== null ? [{ label: line.label, color: line.color, value: fmt(line.values[hover]!, line.unit) }] : [])]} />}
     </div>
@@ -177,6 +177,11 @@ export function Heat({ rows, cols, unit, caption, rowHead }: {
 }) {
   const max = Math.max(1, ...rows.flatMap(row => row.values.map(value => value ?? 0)));
   const [active, setActive] = useState<[number, number] | null>(null);
+  const [cursor,setCursor]=useState("");
+  const firstRow=rows.findIndex(row=>row.values.some(v=>v!==null));
+  const [rr,cc]=cursor.split("-").map(Number);
+  const focusAt=cursor && rows[rr]?.values[cc]!=null ? cursor :
+    firstRow<0?"":firstRow+"-"+rows[firstRow].values.findIndex(v=>v!==null);
   const value = active ? rows[active[0]]?.values[active[1]] ?? null : null;
   return <figure className="heat" aria-label={caption}>
     <div className="heat-scroll">
@@ -188,10 +193,20 @@ export function Heat({ rows, cols, unit, caption, rowHead }: {
           <span className="heat-label">{row.label}</span>
           {row.values.map((cell, c) => cell === null
             ? <span key={c} className="heat-cell is-none" aria-hidden="true" />
-            : <button key={c} type="button" className="heat-cell" data-active={active?.[0] === r && active?.[1] === c ? "" : undefined}
+            : <button key={c} type="button" tabIndex={focusAt===r+"-"+c?0:-1} className="heat-cell" data-active={active?.[0] === r && active?.[1] === c ? "" : undefined}
               style={{ "--cell": cell ? `var(--seq-${Math.ceil(cell / max * 6)})` : "var(--surface-2)",
                 "--cell-ink": cell / max > 2 / 3 ? "var(--bg)" : "var(--ink)" } as React.CSSProperties} aria-label={`${row.full}, ${cols[c]}: ${fmt(cell, unit)}`}
-              onPointerEnter={() => setActive([r, c])} onFocus={() => setActive([r, c])} onClick={() => setActive([r, c])}
+              onPointerEnter={() => setActive([r, c])} onFocus={event => {
+                setActive([r,c]);setCursor(r+"-"+c);
+                const button=event.currentTarget;
+                const scroller=button.closest(".heat-scroll");
+                const label=button.parentElement?.querySelector(".heat-label");
+                if(scroller && label){
+                  const left=label.getBoundingClientRect().right+3;
+                  const edge=button.getBoundingClientRect().left;
+                  if(edge<left)scroller.scrollLeft-=left-edge;
+                }
+              }} onClick={() => setActive([r, c])}
               onKeyDown={event => {
                 if (event.key === "Escape") { setActive(null); return; }
                 const move: Record<string, [number, number]> = { ArrowLeft: [0,-1], ArrowRight: [0,1], ArrowDown: [1,0], ArrowUp: [-1,0] };

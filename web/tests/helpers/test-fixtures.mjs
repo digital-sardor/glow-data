@@ -57,10 +57,11 @@ export async function removeLocalFixture(email) {
   assert.match(email, /^(?:test-[a-z0-9-]+|[dg]-empty-\d+-\d+(?:light|dark)|t2-[a-z0-9-]+|t3-sveta-\d+|day-u-[a-f0-9]{8})@example\.test$/);
   assert.ok(![process.env.DEMO_CABINET_EMAIL, process.env.CONTROL_CABINET_EMAIL].includes(email),
     "Демо и контрольный кабинет защищены от уборки.");
-  const keys = query(`select p.object_key from glow.photos p join glow.accounts a on a.cabinet_id=p.cabinet_id
+  const keys = query(`select files.key from glow.photos p join glow.accounts a on a.cabinet_id=p.cabinet_id
+    cross join lateral (values (p.object_key::text),('incoming/'||p.object_key::text)) files(key)
     where a.email='${email}' and not exists(select from glow.photos other
       where other.object_key=p.object_key and other.cabinet_id<>p.cabinet_id)
-    union all select p.thumbnail_key from glow.photos p join glow.accounts a on a.cabinet_id=p.cabinet_id
+    union all select p.thumbnail_key::text from glow.photos p join glow.accounts a on a.cabinet_id=p.cabinet_id
     where a.email='${email}' and p.thumbnail_prepared_at is not null`).split("\n").filter(Boolean);
   if (keys.length) {
     const {storage,bucket} = localStorage();

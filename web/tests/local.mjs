@@ -20,7 +20,7 @@ export const browserForTest = () => process.env.TEST_BROWSER === "webkit"
 const profiles = { compact: [911, 460, 1.5], laptop: [1093, 540, 1.25], desktop: [1720, 926, 1], phone: [390, 750, 1], default: [440, 956, 1] };
 const [width, height, deviceScaleFactor] = profiles[process.env.TEST_VIEWPORT || "default"];
 export const mobileContext = browser => browser.newContext({
-  baseURL: base.href, viewport: { width, height }, isMobile: width < 768, hasTouch: width < 768, deviceScaleFactor,
+  baseURL: base.href,...localTLS(base),serviceWorkers:process.env.TEST_BLOCK_WORKER==="1"?"block":"allow", viewport: { width, height }, isMobile: width < 768, hasTouch: width < 768, deviceScaleFactor,
   locale: "ru-RU", timezoneId: "Asia/Tashkent",
 });
 
@@ -109,7 +109,10 @@ export async function doubleSubmit(page, button, redirectTo) {
       page.waitForRequest(request => request.method() === "POST" && samePage(new URL(request.url())), { timeout: 10000 }),
       button.dblclick(),
     ]);
-    const response = await duplicate;
+    let timeout;
+    const response = await Promise.race([duplicate,new Promise((_,reject)=>{
+      timeout=setTimeout(()=>reject(new Error("Повторный POST не перехвачен. Проверьте режим service worker.")),15000);
+    })]).finally(()=>clearTimeout(timeout));
     assert.ok([200, 303].includes(response?.status()), "Повторный POST должен завершиться успешно");
     if (redirectTo) {
       const result = response.headers()["x-action-redirect"] ?? response.headers().location;

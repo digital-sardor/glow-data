@@ -5,7 +5,7 @@ import {makeThumbnail} from "../lib/photo-thumbnail.ts";
 import {mirrorHealthy,requiresNewSnapshot} from "../lib/mirror-policy.ts";
 
 const first=Date.parse("2026-12-16T22:00:00Z");
-const ready={copies:1,age:5,nightAge:null};
+const ready={copies:1,age:5,nightAge:null,auditAge:1,auditOk:true,headroom:40000000};
 assert.equal(mirrorHealthy(ready,first-1),true);
 assert.equal(mirrorHealthy(ready,first),false);
 assert.equal(mirrorHealthy({...ready,nightAge:3},first),true);

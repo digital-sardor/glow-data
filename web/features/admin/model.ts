@@ -5,6 +5,7 @@ export const methods = { cash: "Наличные", transfer: "Перевод", p
 export const inboxStates = { new: "Новое", working: "В работе", resolved: "Решено" };
 export type Tier = keyof typeof tiers;
 export type Cabinet = {
+  revision?: string;
   cabinet_id: string;
   email: string;
   tag: string;

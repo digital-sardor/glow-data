@@ -1,0 +1,1739 @@
+{
+  "early2": {
+    "runs": 20,
+    "correct": 20,
+    "delays": [
+      0,
+      100
+    ]
+  },
+  "slow": {
+    "runs": 10,
+    "correct": 10,
+    "delays": [
+      0,
+      700
+    ]
+  },
+  "scale": [
+    {
+      "wk": true,
+      "w": 402,
+      "theme": "light",
+      "m": {
+        "x": 231.015625,
+        "y": 250.53125,
+        "width": 106.984375,
+        "height": 44,
+        "hit": true,
+        "hitHeight": 44
+      },
+      "note": {
+        "x": 311.359375,
+        "y": 314.265625,
+        "width": 74.640625,
+        "height": 44,
+        "hit": true,
+        "hitHeight": 44
+      },
+      "scroll": 402
+    },
+    {
+      "wk": true,
+      "w": 402,
+      "theme": "dark",
+      "m": {
+        "x": 231.015625,
+        "y": 250.53125,
+        "width": 106.984375,
+        "height": 44,
+        "hit": true,
+        "hitHeight": 44
+      },
+      "note": {
+        "x": 311.359375,
+        "y": 314.265625,
+        "width": 74.640625,
+        "height": 44,
+        "hit": true,
+        "hitHeight": 44
+      },
+      "scroll": 402
+    },
+    {
+      "wk": true,
+      "w": 320,
+      "theme": "light",
+      "m": {
+        "x": 19,
+        "y": 329.953125,
+        "width": 106.984375,
+        "height": 44,
+        "hit": true,
+        "hitHeight": 44
+      },
+      "note": {
+        "x": 229.359375,
+        "y": 393.6875,
+        "width": 74.640625,
+        "height": 44,
+        "hit": true,
+        "hitHeight": 44
+      },
+      "scroll": 320
+    },
+    {
+      "wk": true,
+      "w": 320,
+      "theme": "dark",
+      "m": {
+        "x": 19,
+        "y": 329.953125,
+        "width": 106.984375,
+        "height": 44,
+        "hit": true,
+        "hitHeight": 44
+      },
+      "note": {
+        "x": 229.359375,
+        "y": 393.6875,
+        "width": 74.640625,
+        "height": 44,
+        "hit": true,
+        "hitHeight": 44
+      },
+      "scroll": 320
+    }
+  ],
+  "stocktime": [
+    {
+      "gap": 4800,
+      "actual": 4801,
+      "initial": 0,
+      "first": 2,
+      "settled": 2,
+      "fresh": 2,
+      "requests": {
+        "prefetch": 0,
+        "normal": 1,
+        "initialNormal": 0
+      }
+    },
+    {
+      "gap": 5100,
+      "actual": 5102,
+      "initial": 0,
+      "first": 2,
+      "settled": 2,
+      "fresh": 2,
+      "requests": {
+        "prefetch": 0,
+        "normal": 1,
+        "initialNormal": 0
+      }
+    },
+    {
+      "gap": 4800,
+      "actual": 4801,
+      "initial": 0,
+      "first": 2,
+      "settled": 2,
+      "fresh": 2,
+      "requests": {
+        "prefetch": 0,
+        "normal": 1,
+        "initialNormal": 0
+      }
+    },
+    {
+      "gap": 5100,
+      "actual": 5102,
+      "initial": 0,
+      "first": 2,
+      "settled": 2,
+      "fresh": 2,
+      "requests": {
+        "prefetch": 0,
+        "normal": 1,
+        "initialNormal": 0
+      }
+    }
+  ],
+  "touch": [
+    {
+      "wk": true,
+      "w": 402,
+      "theme": "light",
+      "area": {
+        "x": 33,
+        "y": 472.3787841796875,
+        "width": 134.49978637695312,
+        "height": 17.758056640625,
+        "hit": true,
+        "hitHeight": 44
+      },
+      "attempted": true,
+      "success": true
+    },
+    {
+      "wk": true,
+      "w": 402,
+      "theme": "dark",
+      "area": {
+        "x": 33,
+        "y": 472.3787841796875,
+        "width": 134.49978637695312,
+        "height": 17.758056640625,
+        "hit": true,
+        "hitHeight": 44
+      },
+      "attempted": true,
+      "success": true
+    },
+    {
+      "wk": true,
+      "w": 320,
+      "theme": "light",
+      "area": {
+        "x": 33,
+        "y": 319.3787841796875,
+        "width": 134.49978637695312,
+        "height": 17.758056640625,
+        "hit": true,
+        "hitHeight": 42
+      },
+      "attempted": false,
+      "success": null
+    },
+    {
+      "wk": true,
+      "w": 320,
+      "theme": "dark",
+      "area": {
+        "x": 33,
+        "y": 319.3787841796875,
+        "width": 134.49978637695312,
+        "height": 17.758056640625,
+        "hit": true,
+        "hitHeight": 42
+      },
+      "attempted": false,
+      "success": null
+    },
+    {
+      "wk": true,
+      "w": 440,
+      "theme": "light",
+      "area": {
+        "x": 33,
+        "y": 513.3787841796875,
+        "width": 134.49978637695312,
+        "height": 17.758056640625,
+        "hit": true,
+        "hitHeight": 44
+      },
+      "attempted": false,
+      "success": null
+    },
+    {
+      "wk": true,
+      "w": 440,
+      "theme": "dark",
+      "area": {
+        "x": 33,
+        "y": 513.3787841796875,
+        "width": 134.49978637695312,
+        "height": 17.758056640625,
+        "hit": true,
+        "hitHeight": 44
+      },
+      "attempted": false,
+      "success": null
+    },
+    {
+      "wk": true,
+      "w": 375,
+      "theme": "light",
+      "area": {
+        "x": 33,
+        "y": 367.9725341796875,
+        "width": 134.49978637695312,
+        "height": 17.758056640625,
+        "hit": true,
+        "hitHeight": 42
+      },
+      "attempted": false,
+      "success": null
+    },
+    {
+      "wk": true,
+      "w": 375,
+      "theme": "dark",
+      "area": {
+        "x": 33,
+        "y": 367.9725341796875,
+        "width": 134.49978637695312,
+        "height": 17.758056640625,
+        "hit": true,
+        "hitHeight": 42
+      },
+      "attempted": false,
+      "success": null
+    },
+    {
+      "wk": true,
+      "w": 390,
+      "theme": "light",
+      "area": {
+        "x": 33,
+        "y": 456.9725341796875,
+        "width": 134.49978637695312,
+        "height": 17.758056640625,
+        "hit": true,
+        "hitHeight": 42
+      },
+      "attempted": false,
+      "success": null
+    },
+    {
+      "wk": true,
+      "w": 390,
+      "theme": "dark",
+      "area": {
+        "x": 33,
+        "y": 456.9725341796875,
+        "width": 134.49978637695312,
+        "height": 17.758056640625,
+        "hit": true,
+        "hitHeight": 42
+      },
+      "attempted": false,
+      "success": null
+    },
+    {
+      "wk": true,
+      "w": 768,
+      "theme": "light",
+      "area": {
+        "x": 37,
+        "y": 546.7537841796875,
+        "width": 134.49978637695312,
+        "height": 17.758056640625,
+        "hit": true,
+        "hitHeight": 44
+      },
+      "attempted": false,
+      "success": null
+    },
+    {
+      "wk": true,
+      "w": 768,
+      "theme": "dark",
+      "area": {
+        "x": 37,
+        "y": 546.7537841796875,
+        "width": 134.49978637695312,
+        "height": 17.758056640625,
+        "hit": true,
+        "hitHeight": 44
+      },
+      "attempted": false,
+      "success": null
+    }
+  ],
+  "visibility": [
+    {
+      "wk": true,
+      "w": 402,
+      "theme": "light",
+      "blocked": []
+    },
+    {
+      "wk": true,
+      "w": 402,
+      "theme": "dark",
+      "blocked": []
+    },
+    {
+      "wk": true,
+      "w": 320,
+      "theme": "light",
+      "blocked": []
+    },
+    {
+      "wk": true,
+      "w": 320,
+      "theme": "dark",
+      "blocked": []
+    }
+  ],
+  "more": [
+    {
+      "w": 320,
+      "dims": [
+        {
+          "x": 17,
+          "y": 246,
+          "width": 286,
+          "height": 44,
+          "hitHeight": 44
+        },
+        {
+          "x": 17,
+          "y": 292,
+          "width": 286,
+          "height": 44,
+          "hitHeight": 44
+        },
+        {
+          "x": 17,
+          "y": 338,
+          "width": 286,
+          "height": 44,
+          "hitHeight": 44
+        },
+        {
+          "x": 17,
+          "y": 384,
+          "width": 286,
+          "height": 44,
+          "hitHeight": 44
+        }
+      ],
+      "navigated": true
+    },
+    {
+      "w": 402,
+      "dims": [
+        {
+          "x": 17,
+          "y": 552,
+          "width": 368,
+          "height": 44,
+          "hitHeight": 44
+        },
+        {
+          "x": 17,
+          "y": 598,
+          "width": 368,
+          "height": 44,
+          "hitHeight": 44
+        },
+        {
+          "x": 17,
+          "y": 644,
+          "width": 368,
+          "height": 44,
+          "hitHeight": 44
+        },
+        {
+          "x": 17,
+          "y": 690,
+          "width": 368,
+          "height": 44,
+          "hitHeight": 44
+        }
+      ],
+      "navigated": true
+    },
+    {
+      "w": 440,
+      "dims": [
+        {
+          "x": 17,
+          "y": 634,
+          "width": 406,
+          "height": 44,
+          "hitHeight": 44
+        },
+        {
+          "x": 17,
+          "y": 680,
+          "width": 406,
+          "height": 44,
+          "hitHeight": 44
+        },
+        {
+          "x": 17,
+          "y": 726,
+          "width": 406,
+          "height": 44,
+          "hitHeight": 44
+        },
+        {
+          "x": 17,
+          "y": 772,
+          "width": 406,
+          "height": 44,
+          "hitHeight": 44
+        }
+      ],
+      "navigated": true
+    }
+  ],
+  "loss": [
+    {
+      "theme": "light",
+      "after": {
+        "value": "1000000",
+        "color": "rgb(23, 26, 34)",
+        "gain": "#116548",
+        "ink": "#171a22"
+      },
+      "net": {
+        "value": "−100000",
+        "color": "rgb(171, 55, 31)",
+        "gain": "#116548",
+        "ink": "#171a22"
+      }
+    },
+    {
+      "theme": "dark",
+      "after": {
+        "value": "1000000",
+        "color": "rgb(245, 246, 250)",
+        "gain": "#80deb4",
+        "ink": "#f5f6fa"
+      },
+      "net": {
+        "value": "−100000",
+        "color": "rgb(255, 175, 154)",
+        "gain": "#80deb4",
+        "ink": "#f5f6fa"
+      }
+    }
+  ],
+  "viewport": [
+    {
+      "event": "стенд",
+      "val": [
+        "short",
+        "reaudit",
+        "27.2",
+        "v22.23.4"
+      ]
+    },
+    {
+      "event": "после фокуса",
+      "val": [
+        195,
+        [
+          90,
+          134,
+          44,
+          146,
+          44,
+          true
+        ],
+        [
+          16,
+          149,
+          924,
+          44,
+          true
+        ]
+      ]
+    },
+    {
+      "event": "после прокрутки в центр",
+      "val": [
+        195,
+        [
+          78,
+          122,
+          44,
+          146,
+          44,
+          true
+        ]
+      ]
+    },
+    {
+      "event": "после фокуса",
+      "val": [
+        160,
+        [
+          56,
+          100,
+          44,
+          111,
+          44,
+          true
+        ],
+        [
+          16,
+          114,
+          924,
+          44,
+          true
+        ]
+      ]
+    },
+    {
+      "event": "после прокрутки в центр",
+      "val": [
+        160,
+        [
+          55,
+          99,
+          44,
+          111,
+          44,
+          true
+        ]
+      ]
+    },
+    {
+      "event": "после фокуса",
+      "val": [
+        240,
+        [
+          107,
+          151,
+          84,
+          175,
+          44,
+          true
+        ],
+        [
+          16,
+          186,
+          924,
+          44,
+          true
+        ]
+      ]
+    },
+    {
+      "event": "после прокрутки в центр",
+      "val": [
+        240,
+        [
+          107,
+          151,
+          84,
+          175,
+          44,
+          true
+        ]
+      ]
+    }
+  ],
+  "landscape": [
+    {
+      "event": "геометрия",
+      "val": [
+        {
+          "width": 402,
+          "height": 874
+        },
+        [
+          0,
+          272,
+          402,
+          602,
+          true
+        ],
+        [
+          342,
+          292,
+          44,
+          44,
+          true
+        ],
+        [
+          16,
+          778,
+          370,
+          46,
+          true
+        ],
+        [
+          16,
+          378,
+          370,
+          44,
+          true
+        ],
+        [
+          "79px",
+          "16px",
+          "16px"
+        ],
+        "34px"
+      ]
+    },
+    {
+      "event": "геометрия",
+      "val": [
+        {
+          "width": 874,
+          "height": 402
+        },
+        [
+          0,
+          20,
+          874,
+          382,
+          true
+        ],
+        [
+          755,
+          34,
+          44,
+          44,
+          true
+        ],
+        [
+          75,
+          327,
+          724,
+          44,
+          true
+        ],
+        [
+          75,
+          116,
+          724,
+          44,
+          true
+        ],
+        [
+          "18px",
+          "59px",
+          "59px"
+        ],
+        "21px"
+      ]
+    },
+    {
+      "event": "геометрия",
+      "val": [
+        {
+          "width": 956,
+          "height": 440
+        },
+        [
+          0,
+          20,
+          956,
+          420,
+          true
+        ],
+        [
+          837,
+          34,
+          44,
+          44,
+          true
+        ],
+        [
+          75,
+          365,
+          806,
+          44,
+          true
+        ],
+        [
+          75,
+          116,
+          806,
+          44,
+          true
+        ],
+        [
+          "18px",
+          "59px",
+          "59px"
+        ],
+        "21px"
+      ]
+    }
+  ],
+  "firstTap": {
+    "id": "G03-02",
+    "engine": "WebKit 27.2",
+    "theme": "dark",
+    "model": "visualViewport.height принудительно задана, системной клавиатуры нет",
+    "before": {
+      "layout": [
+        956,
+        440
+      ],
+      "height": 160,
+      "field": [
+        55.84375,
+        99.84375
+      ],
+      "clip": [
+        44,
+        111
+      ],
+      "visible": 44,
+      "focus": true,
+      "button": [
+        16,
+        114,
+        924,
+        44
+      ],
+      "point": [
+        478,
+        128
+      ],
+      "hitsSubmit": true,
+      "valid": true,
+      "enabled": true,
+      "online": true,
+      "rows": 0
+    },
+    "after": {
+      "layout": [
+        956,
+        440
+      ],
+      "height": 160,
+      "events": [
+        {
+          "type": "touchstart",
+          "target": "submit-button",
+          "height": 160
+        },
+        {
+          "type": "blur",
+          "target": "service",
+          "height": 160
+        },
+        {
+          "type": "click",
+          "target": "submit-button",
+          "height": 160
+        },
+        {
+          "type": "submit",
+          "target": "form",
+          "height": 160
+        }
+      ],
+      "submits": 1,
+      "sheetVisible": false,
+      "rows": 1
+    },
+    "cleanup": "штатная очистка завершена"
+  },
+  "directory": {
+    "volume": {
+      "clients": 2000,
+      "visits": 24000,
+      "payments": 24000,
+      "charges": 24000,
+      "appointments": 24006,
+      "stock": 12037
+    },
+    "pagination": {
+      "pages": 40,
+      "valid": true,
+      "rows": 2000,
+      "unique": 2000,
+      "mismatches": 0,
+      "ms": 4903
+    },
+    "refresh": {
+      "reset": true,
+      "revisionChanged": true,
+      "returnedFirst": true
+    },
+    "visits": [
+      {
+        "kind": "Index Only Scan",
+        "rel": "visits",
+        "idx": "one_visit_per_appointment",
+        "rows": 0,
+        "loops": 6,
+        "hits": 18
+      },
+      {
+        "kind": "Seq Scan",
+        "rel": "visits",
+        "rows": 24000,
+        "loops": 1,
+        "filtered": 3423,
+        "hits": 417
+      }
+    ],
+    "samples_ms": {
+      "list": {
+        "samples": [
+          132.2,
+          131.4,
+          133.9,
+          133,
+          132.8,
+          134,
+          131.4,
+          133.4,
+          132.1,
+          132.5
+        ],
+        "median": 132.65,
+        "errors": 0
+      },
+      "last": {
+        "samples": [
+          123.6,
+          120.6,
+          121.9,
+          120.7,
+          121.9,
+          119.1,
+          119.7,
+          121.7,
+          120,
+          122.6
+        ],
+        "median": 121.2,
+        "errors": 0
+      },
+      "query": {
+        "samples": [
+          109.2,
+          108.5,
+          108.6,
+          108.3,
+          107.6,
+          111.2,
+          108.5,
+          108.9,
+          110.6,
+          109
+        ],
+        "median": 108.75,
+        "errors": 0
+      },
+      "http": {
+        "samples": [
+          135.1,
+          134.4,
+          133.1,
+          131.7,
+          132.7,
+          133.2,
+          134.5,
+          132.1,
+          132.4,
+          134.6
+        ],
+        "median": 133.14999999999998,
+        "errors": 0
+      },
+      "httpq=1999": {
+        "samples": [
+          113,
+          112,
+          112.8,
+          119.5,
+          113.4,
+          111.4,
+          111.7,
+          113.9,
+          112,
+          113.3
+        ],
+        "median": 112.9,
+        "errors": 0
+      }
+    }
+  },
+  "analytics_webkit": {
+    "monthly": {
+      "months": [
+        "декабрь 2026Неполный месяцКлиенты 2, выручка −200 000 сум",
+        "ноябрь 2026Полный месяцКлиенты 1, выручка 800 000 сум",
+        "октябрь 2026Полный месяцКлиенты 1, выручка 100 000 сум",
+        "сентябрь 2026Полный месяцКлиенты 1, выручка 90 000 сум"
+      ],
+      "rows": [
+        "сентябрь 2026 1 1 1 90 000 сум 0 сум 90 000 сум 90 000 сум",
+        "октябрь 2026 1 0 1 100 000 сум 0 сум 100 000 сум 100 000 сум",
+        "ноябрь 2026 1 1 1 800 000 сум 0 сум 0 сум 800 000 сум",
+        "декабрь 2026 · неполный 2 2 3 −200 000 сум 520 000 сум 200 000 сум −100 000 сум"
+      ],
+      "answers": [
+        "Клиенты 4 6 визитов",
+        "Выручка 790 000 сум Средний чек 131 667 сум",
+        "Лучший полный месяц 800 000 сум Ноябрь 2026 · 1 клиент"
+      ],
+      "summary": [
+        "Прибыль за период 665 000 сум"
+      ],
+      "costs": [
+        "790 000 сум",
+        "−80 000 сум",
+        "−10 000 сум",
+        "−35 000 сум"
+      ]
+    },
+    "priceTips": {
+      "december": [
+        "декабрь 2026 · неполный Дешёвые 0 % · 0 Средние 67 % · 2 Дорогие 33 % · 1"
+      ],
+      "november": [
+        "ноябрь 2026 Дешёвые Нет визитов с положительной ценой Средние Нет визитов с положительной ценой Дорогие Нет визитов с положительной ценой"
+      ]
+    },
+    "prices": [
+      "МЕСЯЦ ВИЗИТОВ СРЕДНИЙ ЧЕК ДЕШЁВЫЕ СРЕДНИЕ ДОРОГИЕ",
+      "сентябрь 2026 1 90 000 сум 1 · 100 % 0 · 0 % 0 · 0 %",
+      "октябрь 2026 1 100 000 сум 1 · 100 % 0 · 0 % 0 · 0 %",
+      "ноябрь 2026 1 0 сум — — —",
+      "декабрь 2026 · неполный 3 200 000 сум 0 · 0 % 2 · 67 % 1 · 33 %",
+      "Всего 6 С ценой выше нуля · 5. до 100 000: 2 · 100 000–180 000: 2 · дороже 180 000: 1"
+    ],
+    "comparison": {
+      "answers": [
+        "Клиенты 1 1 визит",
+        "Выручка 180 000 сум Средний чек 180 000 сум Было −800 000 сумк 4 дек",
+        "Касса 0 сум Оплаты минус возвраты"
+      ],
+      "summary": [
+        "Прибыль за период 160 000 сум +960 000 сум"
+      ],
+      "costs": [
+        "180 000 сум+980 000 сум",
+        "−20 000 сум−20 000 сум",
+        "0 сумБез изменений",
+        "0 сумБез изменений"
+      ]
+    },
+    "adjustNote": [
+      "По визитам периода начислено 600 000 сум. Разница с выручкой по дате операции — −800 000 сум. Она включает исправления визитов других периодов.",
+      "Визиты по месяцам для лидеров по начислениям, до шести услуг"
+    ],
+    "verdict14": {
+      "answers": [
+        "Клиенты 4 56 визитов",
+        "Выручка 0 сум Средний чек 0 сум",
+        "Касса 0 сум Оплаты минус возвраты"
+      ],
+      "detail": [
+        "В первой половине месяца (1–15) приходят чаще? Данных мало Визиты 100 % Выручка — Дни 100 % Для проверки нужно хотя бы 60 визитов, сейчас 56. Выберите период длиннее. В первой половине — 100 % визитов (56 из 56) при 100 % дней по графику. Дни с визитами учтены всегда. Без графика учитываются календарные дни за вычетом отмеченных выходных."
+      ]
+    },
+    "verdict15": {
+      "answers": [
+        "Клиенты 4 60 визитов",
+        "Выручка 0 сум Средний чек 0 сум",
+        "Касса 0 сум Оплаты минус возвраты"
+      ],
+      "detail": [
+        "В первой половине месяца (1–15) приходят чаще? Данных мало Визиты 100 % Выручка — Дни 100 % Нужны рабочие дни и визиты в обеих половинах месяца. Выберите более длинный период. В первой половине — 100 % визитов (60 из 60) при 100 % дней по графику. Дни с визитами учтены всегда. Без графика учитываются календарные дни за вычетом отмеченных выходных."
+      ]
+    },
+    "verdict16": {
+      "answers": [
+        "Клиенты 4 60 визитов",
+        "Выручка 0 сум Средний чек 0 сум",
+        "Касса 0 сум Оплаты минус возвраты"
+      ],
+      "detail": [
+        "В первой половине месяца (1–15) приходят чаще? Данных мало Визиты 100 % Выручка — Дни 100 % Нужны рабочие дни и визиты в обеих половинах месяца. Выберите более длинный период. В первой половине — 100 % визитов (60 из 60) при 100 % дней по графику. Дни с визитами учтены всегда. Без графика учитываются календарные дни за вычетом отмеченных выходных."
+      ]
+    }
+  },
+  "analytics_chrome": {
+    "monthly": {
+      "months": [
+        "декабрь 2026Неполный месяцКлиенты 2, выручка −200 000 сум",
+        "ноябрь 2026Полный месяцКлиенты 1, выручка 800 000 сум",
+        "октябрь 2026Полный месяцКлиенты 1, выручка 100 000 сум",
+        "сентябрь 2026Полный месяцКлиенты 1, выручка 90 000 сум"
+      ],
+      "rows": [
+        "сентябрь 2026 1 1 1 90 000 сум 0 сум 90 000 сум 90 000 сум",
+        "октябрь 2026 1 0 1 100 000 сум 0 сум 100 000 сум 100 000 сум",
+        "ноябрь 2026 1 1 1 800 000 сум 0 сум 0 сум 800 000 сум",
+        "декабрь 2026 · неполный 2 2 3 −200 000 сум 520 000 сум 200 000 сум −100 000 сум"
+      ],
+      "answers": [
+        "Клиентов за период 4 6 визитов",
+        "Выручка 790 000 сум Средний чек 131 667 сум",
+        "Лучший полный месяц 800 000 сум Ноябрь 2026 · 1 клиент"
+      ],
+      "summary": [
+        "Прибыль за период 665 000 сум"
+      ],
+      "costs": [
+        "790 000 сум",
+        "−80 000 сум",
+        "−10 000 сум",
+        "−35 000 сум"
+      ]
+    },
+    "priceTips": {
+      "december": [
+        "декабрь 2026 · неполный Дешёвые 0 % · 0 Средние 67 % · 2 Дорогие 33 % · 1"
+      ],
+      "november": [
+        "ноябрь 2026 Дешёвые Нет визитов с положительной ценой Средние Нет визитов с положительной ценой Дорогие Нет визитов с положительной ценой"
+      ]
+    },
+    "prices": [
+      "МЕСЯЦ ВИЗИТОВ СРЕДНИЙ ЧЕК ДЕШЁВЫЕ СРЕДНИЕ ДОРОГИЕ",
+      "сентябрь 2026 1 90 000 сум 1 · 100 % 0 · 0 % 0 · 0 %",
+      "октябрь 2026 1 100 000 сум 1 · 100 % 0 · 0 % 0 · 0 %",
+      "ноябрь 2026 1 0 сум — — —",
+      "декабрь 2026 · неполный 3 200 000 сум 0 · 0 % 2 · 67 % 1 · 33 %",
+      "Всего 6 С ценой выше нуля · 5. до 100 000: 2 · 100 000–180 000: 2 · дороже 180 000: 1"
+    ],
+    "comparison": {
+      "answers": [
+        "Клиентов за период 1 1 визит",
+        "Выручка 180 000 сум Средний чек 180 000 сум Было −800 000 сум к 4 дек",
+        "Касса 0 сум Оплаты минус возвраты"
+      ],
+      "summary": [
+        "Прибыль за период 160 000 сум +960 000 сум"
+      ],
+      "costs": [
+        "180 000 сум+980 000 сум",
+        "−20 000 сум−20 000 сум",
+        "0 сумБез изменений",
+        "0 сумБез изменений"
+      ]
+    },
+    "adjustNote": [
+      "По визитам периода начислено 600 000 сум. Разница с выручкой по дате операции — −800 000 сум. Она включает исправления визитов других периодов.",
+      "Визиты по месяцам для лидеров по начислениям, до шести услуг"
+    ],
+    "verdict14": {
+      "answers": [
+        "Клиентов за период 4 56 визитов",
+        "Выручка 0 сум Средний чек 0 сум",
+        "Касса 0 сум Оплаты минус возвраты"
+      ],
+      "detail": [
+        "В первой половине месяца (1–15) приходят чаще? Данных мало Визиты 100 % Выручка — Дни 100 % Для проверки нужно хотя бы 60 визитов, сейчас 56. Выберите период длиннее. В первой половине — 100 % визитов (56 из 56) при 100 % дней по графику. Дни с визитами учтены всегда. Без графика учитываются календарные дни за вычетом отмеченных выходных."
+      ]
+    },
+    "verdict15": {
+      "answers": [
+        "Клиентов за период 4 60 визитов",
+        "Выручка 0 сум Средний чек 0 сум",
+        "Касса 0 сум Оплаты минус возвраты"
+      ],
+      "detail": [
+        "В первой половине месяца (1–15) приходят чаще? Данных мало Визиты 100 % Выручка — Дни 100 % Нужны рабочие дни и визиты в обеих половинах месяца. Выберите более длинный период. В первой половине — 100 % визитов (60 из 60) при 100 % дней по графику. Дни с визитами учтены всегда. Без графика учитываются календарные дни за вычетом отмеченных выходных."
+      ]
+    },
+    "verdict16": {
+      "answers": [
+        "Клиентов за период 4 60 визитов",
+        "Выручка 0 сум Средний чек 0 сум",
+        "Касса 0 сум Оплаты минус возвраты"
+      ],
+      "detail": [
+        "В первой половине месяца (1–15) приходят чаще? Данных мало Визиты 100 % Выручка — Дни 100 % Нужны рабочие дни и визиты в обеих половинах месяца. Выберите более длинный период. В первой половине — 100 % визитов (60 из 60) при 100 % дней по графику. Дни с визитами учтены всегда. Без графика учитываются календарные дни за вычетом отмеченных выходных."
+      ]
+    }
+  },
+  "contrast": [
+    {
+      "theme": "light",
+      "values": [
+        {
+          "fill": "rgb(22, 121, 133)",
+          "bg": "rgb(255, 255, 255)",
+          "opacity": 0.86,
+          "dash": "3px, 2px",
+          "ratio": 3.93
+        },
+        {
+          "fill": "rgb(150, 112, 43)",
+          "bg": "rgb(255, 255, 255)",
+          "opacity": 0.86,
+          "dash": "3px, 2px",
+          "ratio": 3.51
+        },
+        {
+          "fill": "rgb(72, 102, 149)",
+          "bg": "rgb(255, 255, 255)",
+          "opacity": 0.86,
+          "dash": "3px, 2px",
+          "ratio": 4.28
+        },
+        {
+          "fill": "rgb(92, 100, 114)",
+          "bg": "rgb(255, 255, 255)",
+          "opacity": 0.86,
+          "dash": "3px, 2px",
+          "ratio": 4.34
+        }
+      ]
+    },
+    {
+      "theme": "dark",
+      "values": [
+        {
+          "fill": "rgb(100, 190, 202)",
+          "bg": "rgb(25, 27, 32)",
+          "opacity": 0.86,
+          "dash": "3px, 2px",
+          "ratio": 6.25
+        },
+        {
+          "fill": "rgb(222, 187, 115)",
+          "bg": "rgb(25, 27, 32)",
+          "opacity": 0.86,
+          "dash": "3px, 2px",
+          "ratio": 7.26
+        },
+        {
+          "fill": "rgb(151, 185, 236)",
+          "bg": "rgb(25, 27, 32)",
+          "opacity": 0.86,
+          "dash": "3px, 2px",
+          "ratio": 6.68
+        },
+        {
+          "fill": "rgb(177, 185, 198)",
+          "bg": "rgb(25, 27, 32)",
+          "opacity": 0.86,
+          "dash": "3px, 2px",
+          "ratio": 6.77
+        }
+      ]
+    }
+  ],
+  "tables": [
+    {
+      "k": "cohort-402-light",
+      "n": 11,
+      "first": 36,
+      "size": "13px",
+      "numeric": "tabular-nums",
+      "width": 511,
+      "parent": 344,
+      "ox": "auto",
+      "extra": 0
+    },
+    {
+      "k": "cohort-402-dark",
+      "n": 11,
+      "first": 36,
+      "size": "13px",
+      "numeric": "tabular-nums",
+      "width": 511,
+      "parent": 344,
+      "ox": "auto",
+      "extra": 0
+    },
+    {
+      "k": "price-table-402-light",
+      "n": 14,
+      "first": 41,
+      "size": "13px",
+      "numeric": "tabular-nums",
+      "width": 527,
+      "parent": 336,
+      "ox": "auto",
+      "extra": 0
+    },
+    {
+      "k": "price-table-402-dark",
+      "n": 14,
+      "first": 41,
+      "size": "13px",
+      "numeric": "tabular-nums",
+      "width": 527,
+      "parent": 336,
+      "ox": "auto",
+      "extra": 0
+    }
+  ],
+  "headers_chrome": [
+    {
+      "label": "today",
+      "round": 0,
+      "ttfb": 22,
+      "finalHeaders": 22
+    },
+    {
+      "label": "clients",
+      "round": 0,
+      "ttfb": 17,
+      "finalHeaders": 17
+    },
+    {
+      "label": "stock",
+      "round": 0,
+      "ttfb": 27,
+      "finalHeaders": 27
+    },
+    {
+      "label": "finances",
+      "round": 0,
+      "ttfb": 18,
+      "finalHeaders": 18
+    },
+    {
+      "label": "analytics",
+      "round": 0,
+      "ttfb": 14,
+      "finalHeaders": 14
+    },
+    {
+      "label": "settings",
+      "round": 0,
+      "ttfb": 144,
+      "finalHeaders": 144
+    },
+    {
+      "label": "retention",
+      "round": 0,
+      "ttfb": 52,
+      "finalHeaders": 52
+    },
+    {
+      "label": "pro",
+      "round": 0,
+      "ttfb": 45,
+      "finalHeaders": 45
+    },
+    {
+      "label": "services",
+      "round": 0,
+      "ttfb": 14,
+      "finalHeaders": 14
+    },
+    {
+      "label": "growth",
+      "round": 0,
+      "ttfb": 16,
+      "finalHeaders": 16
+    },
+    {
+      "label": "visit",
+      "round": 0,
+      "ttfb": 36,
+      "finalHeaders": 36
+    },
+    {
+      "label": "client",
+      "round": 0,
+      "ttfb": 74,
+      "finalHeaders": 74
+    },
+    {
+      "label": "today",
+      "round": 1,
+      "ttfb": 33,
+      "finalHeaders": 33
+    },
+    {
+      "label": "clients",
+      "round": 1,
+      "ttfb": 23,
+      "finalHeaders": 23
+    },
+    {
+      "label": "stock",
+      "round": 1,
+      "ttfb": 24,
+      "finalHeaders": 24
+    },
+    {
+      "label": "finances",
+      "round": 1,
+      "ttfb": 24,
+      "finalHeaders": 24
+    },
+    {
+      "label": "analytics",
+      "round": 1,
+      "ttfb": 31,
+      "finalHeaders": 31
+    },
+    {
+      "label": "settings",
+      "round": 1,
+      "ttfb": 37,
+      "finalHeaders": 37
+    },
+    {
+      "label": "retention",
+      "round": 1,
+      "ttfb": 43,
+      "finalHeaders": 43
+    },
+    {
+      "label": "pro",
+      "round": 1,
+      "ttfb": 32,
+      "finalHeaders": 32
+    },
+    {
+      "label": "services",
+      "round": 1,
+      "ttfb": 16,
+      "finalHeaders": 16
+    },
+    {
+      "label": "growth",
+      "round": 1,
+      "ttfb": 20,
+      "finalHeaders": 20
+    },
+    {
+      "label": "visit",
+      "round": 1,
+      "ttfb": 39,
+      "finalHeaders": 39
+    },
+    {
+      "label": "client",
+      "round": 1,
+      "ttfb": 70,
+      "finalHeaders": 70
+    }
+  ],
+  "headers_webkit": [
+    {
+      "label": "today",
+      "round": 0,
+      "ttfb": 16,
+      "finalHeaders": 16
+    },
+    {
+      "label": "clients",
+      "round": 0,
+      "ttfb": 13,
+      "finalHeaders": 13
+    },
+    {
+      "label": "stock",
+      "round": 0,
+      "ttfb": 20,
+      "finalHeaders": 20
+    },
+    {
+      "label": "finances",
+      "round": 0,
+      "ttfb": 29,
+      "finalHeaders": 29
+    },
+    {
+      "label": "analytics",
+      "round": 0,
+      "ttfb": 12,
+      "finalHeaders": 12
+    },
+    {
+      "label": "settings",
+      "round": 0,
+      "ttfb": 43,
+      "finalHeaders": 43
+    },
+    {
+      "label": "retention",
+      "round": 0,
+      "ttfb": 40,
+      "finalHeaders": 40
+    },
+    {
+      "label": "pro",
+      "round": 0,
+      "ttfb": 57,
+      "finalHeaders": 57
+    },
+    {
+      "label": "services",
+      "round": 0,
+      "ttfb": 20,
+      "finalHeaders": 20
+    },
+    {
+      "label": "growth",
+      "round": 0,
+      "ttfb": 31,
+      "finalHeaders": 31
+    },
+    {
+      "label": "visit",
+      "round": 0,
+      "ttfb": 181,
+      "finalHeaders": 181
+    },
+    {
+      "label": "client",
+      "round": 0,
+      "ttfb": 200,
+      "finalHeaders": 200
+    },
+    {
+      "label": "today",
+      "round": 1,
+      "ttfb": 28,
+      "finalHeaders": 28
+    },
+    {
+      "label": "clients",
+      "round": 1,
+      "ttfb": 12,
+      "finalHeaders": 12
+    },
+    {
+      "label": "stock",
+      "round": 1,
+      "ttfb": 21,
+      "finalHeaders": 21
+    },
+    {
+      "label": "finances",
+      "round": 1,
+      "ttfb": 24,
+      "finalHeaders": 24
+    },
+    {
+      "label": "analytics",
+      "round": 1,
+      "ttfb": 13,
+      "finalHeaders": 13
+    },
+    {
+      "label": "settings",
+      "round": 1,
+      "ttfb": 80,
+      "finalHeaders": 80
+    },
+    {
+      "label": "retention",
+      "round": 1,
+      "ttfb": 115,
+      "finalHeaders": 115
+    },
+    {
+      "label": "pro",
+      "round": 1,
+      "ttfb": 34,
+      "finalHeaders": 34
+    },
+    {
+      "label": "services",
+      "round": 1,
+      "ttfb": 18,
+      "finalHeaders": 18
+    },
+    {
+      "label": "growth",
+      "round": 1,
+      "ttfb": 43,
+      "finalHeaders": 43
+    },
+    {
+      "label": "visit",
+      "round": 1,
+      "ttfb": 70,
+      "finalHeaders": 70
+    },
+    {
+      "label": "client",
+      "round": 1,
+      "ttfb": 65,
+      "finalHeaders": 65
+    }
+  ],
+  "region-chrome": [
+    {
+      "round": 0,
+      "name": "clients",
+      "ms": 42,
+      "photos": 91,
+      "photoState": "loaded",
+      "loadedPhotos": 3,
+      "expectedPhotos": 3
+    },
+    {
+      "round": 1,
+      "name": "clients",
+      "ms": 38,
+      "photos": 83,
+      "photoState": "loaded",
+      "loadedPhotos": 4,
+      "expectedPhotos": 3
+    }
+  ],
+  "region-webkit": [
+    {
+      "round": 0,
+      "name": "clients",
+      "ms": 66,
+      "photos": 146,
+      "photoState": "loaded",
+      "loadedPhotos": 3,
+      "expectedPhotos": 3
+    },
+    {
+      "round": 1,
+      "name": "clients",
+      "ms": 32,
+      "photos": 65,
+      "photoState": "loaded",
+      "loadedPhotos": 3,
+      "expectedPhotos": 3
+    }
+  ],
+  "rapid": [
+    {
+      "round": 0,
+      "name": "clients",
+      "ms": 121,
+      "photos": null,
+      "photoState": "not-measured",
+      "loadedPhotos": null,
+      "expectedPhotos": null
+    },
+    {
+      "round": 1,
+      "name": "clients",
+      "ms": 63,
+      "photos": null,
+      "photoState": "not-measured",
+      "loadedPhotos": null,
+      "expectedPhotos": null
+    }
+  ],
+  "hits": [
+    {
+      "w": 320,
+      "theme": "light",
+      "h": 57,
+      "height": 57.78125,
+      "width": 202,
+      "x": 230,
+      "y": 491.96875,
+      "corner": true,
+      "success": true
+    },
+    {
+      "w": 320,
+      "theme": "dark",
+      "h": 57,
+      "height": 57.78125,
+      "width": 202,
+      "x": 230,
+      "y": 491.96875,
+      "corner": true,
+      "success": true
+    },
+    {
+      "w": 375,
+      "theme": "light",
+      "h": 57,
+      "height": 57.78125,
+      "width": 257,
+      "x": 285,
+      "y": 491.5625,
+      "corner": true,
+      "success": true
+    },
+    {
+      "w": 375,
+      "theme": "dark",
+      "h": 57,
+      "height": 57.78125,
+      "width": 257,
+      "x": 285,
+      "y": 491.5625,
+      "corner": true,
+      "success": true
+    },
+    {
+      "w": 390,
+      "theme": "light",
+      "h": 57,
+      "height": 57.78125,
+      "width": 272,
+      "x": 300,
+      "y": 491.5625,
+      "corner": true,
+      "success": true
+    },
+    {
+      "w": 390,
+      "theme": "dark",
+      "h": 57,
+      "height": 57.78125,
+      "width": 272,
+      "x": 300,
+      "y": 491.5625,
+      "corner": true,
+      "success": true
+    },
+    {
+      "w": 402,
+      "theme": "light",
+      "h": 44,
+      "height": 44,
+      "width": 284,
+      "x": 312,
+      "y": 475.78125,
+      "corner": true,
+      "success": true
+    },
+    {
+      "w": 402,
+      "theme": "dark",
+      "h": 44,
+      "height": 44,
+      "width": 284,
+      "x": 312,
+      "y": 475.78125,
+      "corner": true,
+      "success": true
+    },
+    {
+      "w": 440,
+      "theme": "light",
+      "h": 44,
+      "height": 44,
+      "width": 322,
+      "x": 350,
+      "y": 475.78125,
+      "corner": true,
+      "success": true
+    },
+    {
+      "w": 440,
+      "theme": "dark",
+      "h": 44,
+      "height": 44,
+      "width": 322,
+      "x": 350,
+      "y": 475.78125,
+      "corner": true,
+      "success": true
+    },
+    {
+      "w": 768,
+      "theme": "light",
+      "h": 44,
+      "height": 44,
+      "width": 642,
+      "x": 674,
+      "y": 475.15625,
+      "corner": true,
+      "success": true
+    },
+    {
+      "w": 768,
+      "theme": "dark",
+      "h": 44,
+      "height": 44,
+      "width": 642,
+      "x": 674,
+      "y": 475.15625,
+      "corner": true,
+      "success": true
+    }
+  ]
+}

@@ -1,0 +1,2980 @@
+{
+  "screens": {
+    "before": [
+      {
+        "port": "36520",
+        "route": "today",
+        "median": {
+          "ready": 376,
+          "ttfb": 36.5,
+          "bytes": 145086,
+          "nodes": 732
+        },
+        "samples": [
+          {
+            "ready": 383,
+            "ttfb": 49,
+            "bytes": 145086,
+            "nodes": 732
+          },
+          {
+            "ready": 406,
+            "ttfb": 62,
+            "bytes": 145086,
+            "nodes": 732
+          },
+          {
+            "ready": 369,
+            "ttfb": 24,
+            "bytes": 145086,
+            "nodes": 732
+          },
+          {
+            "ready": 352,
+            "ttfb": 18,
+            "bytes": 145086,
+            "nodes": 732
+          }
+        ]
+      },
+      {
+        "port": "36520",
+        "route": "clients",
+        "median": {
+          "ready": 353.5,
+          "ttfb": 17.5,
+          "bytes": 107801,
+          "nodes": 929
+        },
+        "samples": [
+          {
+            "ready": 357,
+            "ttfb": 18,
+            "bytes": 107801,
+            "nodes": 929
+          },
+          {
+            "ready": 360,
+            "ttfb": 18,
+            "bytes": 107801,
+            "nodes": 929
+          },
+          {
+            "ready": 350,
+            "ttfb": 17,
+            "bytes": 107801,
+            "nodes": 929
+          },
+          {
+            "ready": 350,
+            "ttfb": 17,
+            "bytes": 107801,
+            "nodes": 929
+          }
+        ]
+      },
+      {
+        "port": "36520",
+        "route": "stock",
+        "median": {
+          "ready": 357,
+          "ttfb": 34.5,
+          "bytes": 158232,
+          "nodes": 706
+        },
+        "samples": [
+          {
+            "ready": 361,
+            "ttfb": 37,
+            "bytes": 158232,
+            "nodes": 706
+          },
+          {
+            "ready": 423,
+            "ttfb": 49,
+            "bytes": 158232,
+            "nodes": 706
+          },
+          {
+            "ready": 353,
+            "ttfb": 32,
+            "bytes": 158232,
+            "nodes": 706
+          },
+          {
+            "ready": 348,
+            "ttfb": 14,
+            "bytes": 158232,
+            "nodes": 706
+          }
+        ]
+      },
+      {
+        "port": "36520",
+        "route": "finances",
+        "median": {
+          "ready": 364,
+          "ttfb": 32.5,
+          "bytes": 199256,
+          "nodes": 537
+        },
+        "samples": [
+          {
+            "ready": 367,
+            "ttfb": 34,
+            "bytes": 199256,
+            "nodes": 537
+          },
+          {
+            "ready": 361,
+            "ttfb": 33,
+            "bytes": 199256,
+            "nodes": 537
+          },
+          {
+            "ready": 361,
+            "ttfb": 32,
+            "bytes": 199256,
+            "nodes": 537
+          },
+          {
+            "ready": 367,
+            "ttfb": 30,
+            "bytes": 199256,
+            "nodes": 537
+          }
+        ]
+      },
+      {
+        "port": "36520",
+        "route": "analytics",
+        "median": {
+          "ready": 358,
+          "ttfb": 21,
+          "bytes": 120958,
+          "nodes": 691,
+          "prices": 51.5
+        },
+        "samples": [
+          {
+            "ready": 359,
+            "ttfb": 21,
+            "bytes": 120958,
+            "nodes": 691,
+            "prices": 51
+          },
+          {
+            "ready": 358,
+            "ttfb": 21,
+            "bytes": 120958,
+            "nodes": 691,
+            "prices": 52
+          },
+          {
+            "ready": 358,
+            "ttfb": 24,
+            "bytes": 120958,
+            "nodes": 691,
+            "prices": 46
+          },
+          {
+            "ready": 349,
+            "ttfb": 20,
+            "bytes": 120958,
+            "nodes": 691,
+            "prices": 64
+          }
+        ]
+      }
+    ],
+    "renderAB": [
+      {
+        "port": "36520",
+        "route": "today",
+        "median": {
+          "ready": 346,
+          "ttfb": 17.5,
+          "bytes": 145086,
+          "nodes": 732
+        },
+        "samples": [
+          {
+            "ready": 344,
+            "ttfb": 19,
+            "bytes": 145086,
+            "nodes": 732
+          },
+          {
+            "ready": 347,
+            "ttfb": 16,
+            "bytes": 145086,
+            "nodes": 732
+          },
+          {
+            "ready": 345,
+            "ttfb": 14,
+            "bytes": 145086,
+            "nodes": 732
+          },
+          {
+            "ready": 353,
+            "ttfb": 21,
+            "bytes": 145086,
+            "nodes": 732
+          }
+        ]
+      },
+      {
+        "port": "36520",
+        "route": "clients",
+        "median": {
+          "ready": 356.5,
+          "ttfb": 18,
+          "bytes": 107801,
+          "nodes": 929
+        },
+        "samples": [
+          {
+            "ready": 350,
+            "ttfb": 16,
+            "bytes": 107801,
+            "nodes": 929
+          },
+          {
+            "ready": 358,
+            "ttfb": 19,
+            "bytes": 107801,
+            "nodes": 929
+          },
+          {
+            "ready": 358,
+            "ttfb": 21,
+            "bytes": 107801,
+            "nodes": 929
+          },
+          {
+            "ready": 355,
+            "ttfb": 17,
+            "bytes": 107801,
+            "nodes": 929
+          }
+        ]
+      },
+      {
+        "port": "36520",
+        "route": "stock",
+        "median": {
+          "ready": 349,
+          "ttfb": 23,
+          "bytes": 158232,
+          "nodes": 706
+        },
+        "samples": [
+          {
+            "ready": 370,
+            "ttfb": 28,
+            "bytes": 158232,
+            "nodes": 706
+          },
+          {
+            "ready": 350,
+            "ttfb": 18,
+            "bytes": 158232,
+            "nodes": 706
+          },
+          {
+            "ready": 331,
+            "ttfb": 13,
+            "bytes": 158232,
+            "nodes": 706
+          },
+          {
+            "ready": 348,
+            "ttfb": 29,
+            "bytes": 158232,
+            "nodes": 706
+          }
+        ]
+      },
+      {
+        "port": "36520",
+        "route": "finances",
+        "median": {
+          "ready": 359.5,
+          "ttfb": 30,
+          "bytes": 199256,
+          "nodes": 537
+        },
+        "samples": [
+          {
+            "ready": 359,
+            "ttfb": 27,
+            "bytes": 199256,
+            "nodes": 537
+          },
+          {
+            "ready": 363,
+            "ttfb": 33,
+            "bytes": 199256,
+            "nodes": 537
+          },
+          {
+            "ready": 360,
+            "ttfb": 31,
+            "bytes": 199256,
+            "nodes": 537
+          },
+          {
+            "ready": 359,
+            "ttfb": 29,
+            "bytes": 199256,
+            "nodes": 537
+          }
+        ]
+      },
+      {
+        "port": "36520",
+        "route": "analytics",
+        "median": {
+          "ready": 350.5,
+          "ttfb": 18.5,
+          "bytes": 120958,
+          "nodes": 691,
+          "prices": 58
+        },
+        "samples": [
+          {
+            "ready": 351,
+            "ttfb": 19,
+            "bytes": 120958,
+            "nodes": 691,
+            "prices": 58
+          },
+          {
+            "ready": 343,
+            "ttfb": 16,
+            "bytes": 120958,
+            "nodes": 691,
+            "prices": 63
+          },
+          {
+            "ready": 354,
+            "ttfb": 18,
+            "bytes": 120958,
+            "nodes": 691,
+            "prices": 58
+          },
+          {
+            "ready": 350,
+            "ttfb": 22,
+            "bytes": 120958,
+            "nodes": 691,
+            "prices": 38
+          }
+        ]
+      },
+      {
+        "port": "36521",
+        "route": "today",
+        "median": {
+          "ready": 268,
+          "ttfb": 242,
+          "bytes": 140226,
+          "nodes": 711
+        },
+        "samples": [
+          {
+            "ready": 262,
+            "ttfb": 240,
+            "bytes": 140226,
+            "nodes": 711
+          },
+          {
+            "ready": 273,
+            "ttfb": 244,
+            "bytes": 140226,
+            "nodes": 711
+          },
+          {
+            "ready": 271,
+            "ttfb": 250,
+            "bytes": 140226,
+            "nodes": 711
+          },
+          {
+            "ready": 265,
+            "ttfb": 236,
+            "bytes": 140226,
+            "nodes": 711
+          }
+        ]
+      },
+      {
+        "port": "36521",
+        "route": "clients",
+        "median": {
+          "ready": 211,
+          "ttfb": 187.5,
+          "bytes": 105092,
+          "nodes": 924
+        },
+        "samples": [
+          {
+            "ready": 224,
+            "ttfb": 192,
+            "bytes": 105092,
+            "nodes": 924
+          },
+          {
+            "ready": 214,
+            "ttfb": 189,
+            "bytes": 105092,
+            "nodes": 924
+          },
+          {
+            "ready": 208,
+            "ttfb": 186,
+            "bytes": 105092,
+            "nodes": 924
+          },
+          {
+            "ready": 204,
+            "ttfb": 183,
+            "bytes": 105092,
+            "nodes": 924
+          }
+        ]
+      },
+      {
+        "port": "36521",
+        "route": "stock",
+        "median": {
+          "ready": 182,
+          "ttfb": 163,
+          "bytes": 154449,
+          "nodes": 694
+        },
+        "samples": [
+          {
+            "ready": 179,
+            "ttfb": 160,
+            "bytes": 154449,
+            "nodes": 694
+          },
+          {
+            "ready": 184,
+            "ttfb": 166,
+            "bytes": 154449,
+            "nodes": 694
+          },
+          {
+            "ready": 184,
+            "ttfb": 165,
+            "bytes": 154449,
+            "nodes": 694
+          },
+          {
+            "ready": 180,
+            "ttfb": 161,
+            "bytes": 154449,
+            "nodes": 694
+          }
+        ]
+      },
+      {
+        "port": "36521",
+        "route": "finances",
+        "median": {
+          "ready": 324,
+          "ttfb": 301.5,
+          "bytes": 196158,
+          "nodes": 530
+        },
+        "samples": [
+          {
+            "ready": 317,
+            "ttfb": 295,
+            "bytes": 196158,
+            "nodes": 530
+          },
+          {
+            "ready": 331,
+            "ttfb": 308,
+            "bytes": 196158,
+            "nodes": 530
+          },
+          {
+            "ready": 333,
+            "ttfb": 312,
+            "bytes": 196158,
+            "nodes": 530
+          },
+          {
+            "ready": 313,
+            "ttfb": 291,
+            "bytes": 196158,
+            "nodes": 530
+          }
+        ]
+      },
+      {
+        "port": "36521",
+        "route": "analytics",
+        "median": {
+          "ready": 288.5,
+          "ttfb": 271.5,
+          "bytes": 116448,
+          "nodes": 683,
+          "prices": 48
+        },
+        "samples": [
+          {
+            "ready": 292,
+            "ttfb": 275,
+            "bytes": 116448,
+            "nodes": 683,
+            "prices": 57
+          },
+          {
+            "ready": 290,
+            "ttfb": 274,
+            "bytes": 116448,
+            "nodes": 683,
+            "prices": 47
+          },
+          {
+            "ready": 284,
+            "ttfb": 268,
+            "bytes": 116448,
+            "nodes": 683,
+            "prices": 37
+          },
+          {
+            "ready": 287,
+            "ttfb": 269,
+            "bytes": 116448,
+            "nodes": 683,
+            "prices": 49
+          }
+        ]
+      }
+    ],
+    "policyExperiment": [
+      {
+        "port": "36521",
+        "route": "today",
+        "median": {
+          "ready": 201,
+          "ttfb": 173,
+          "bytes": 140226,
+          "nodes": 711
+        },
+        "samples": [
+          {
+            "ready": 198,
+            "ttfb": 170,
+            "bytes": 140226,
+            "nodes": 711
+          },
+          {
+            "ready": 204,
+            "ttfb": 176,
+            "bytes": 140226,
+            "nodes": 711
+          },
+          {
+            "ready": 207,
+            "ttfb": 183,
+            "bytes": 140226,
+            "nodes": 711
+          },
+          {
+            "ready": 192,
+            "ttfb": 169,
+            "bytes": 140226,
+            "nodes": 711
+          }
+        ]
+      },
+      {
+        "port": "36521",
+        "route": "clients",
+        "median": {
+          "ready": 122,
+          "ttfb": 98,
+          "bytes": 105092,
+          "nodes": 924
+        },
+        "samples": [
+          {
+            "ready": 128,
+            "ttfb": 103,
+            "bytes": 105092,
+            "nodes": 924
+          },
+          {
+            "ready": 116,
+            "ttfb": 93,
+            "bytes": 105092,
+            "nodes": 924
+          },
+          {
+            "ready": 151,
+            "ttfb": 126,
+            "bytes": 105092,
+            "nodes": 924
+          },
+          {
+            "ready": 109,
+            "ttfb": 86,
+            "bytes": 105092,
+            "nodes": 924
+          }
+        ]
+      },
+      {
+        "port": "36521",
+        "route": "stock",
+        "median": {
+          "ready": 146,
+          "ttfb": 126.5,
+          "bytes": 154449,
+          "nodes": 694
+        },
+        "samples": [
+          {
+            "ready": 174,
+            "ttfb": 153,
+            "bytes": 154449,
+            "nodes": 694
+          },
+          {
+            "ready": 145,
+            "ttfb": 126,
+            "bytes": 154449,
+            "nodes": 694
+          },
+          {
+            "ready": 144,
+            "ttfb": 126,
+            "bytes": 154449,
+            "nodes": 694
+          },
+          {
+            "ready": 147,
+            "ttfb": 127,
+            "bytes": 154449,
+            "nodes": 694
+          }
+        ]
+      },
+      {
+        "port": "36521",
+        "route": "finances",
+        "median": {
+          "ready": 207.5,
+          "ttfb": 186.5,
+          "bytes": 196158,
+          "nodes": 530
+        },
+        "samples": [
+          {
+            "ready": 207,
+            "ttfb": 186,
+            "bytes": 196158,
+            "nodes": 530
+          },
+          {
+            "ready": 208,
+            "ttfb": 187,
+            "bytes": 196158,
+            "nodes": 530
+          },
+          {
+            "ready": 219,
+            "ttfb": 198,
+            "bytes": 196158,
+            "nodes": 530
+          },
+          {
+            "ready": 203,
+            "ttfb": 183,
+            "bytes": 196158,
+            "nodes": 530
+          }
+        ]
+      },
+      {
+        "port": "36521",
+        "route": "analytics",
+        "median": {
+          "ready": 170.5,
+          "ttfb": 154,
+          "bytes": 116448,
+          "nodes": 683,
+          "prices": 32.5
+        },
+        "samples": [
+          {
+            "ready": 170,
+            "ttfb": 153,
+            "bytes": 116448,
+            "nodes": 683,
+            "prices": 35
+          },
+          {
+            "ready": 175,
+            "ttfb": 157,
+            "bytes": 116448,
+            "nodes": 683,
+            "prices": 30
+          },
+          {
+            "ready": 167,
+            "ttfb": 149,
+            "bytes": 116448,
+            "nodes": 683,
+            "prices": 38
+          },
+          {
+            "ready": 171,
+            "ttfb": 155,
+            "bytes": 116448,
+            "nodes": 683,
+            "prices": 27
+          }
+        ]
+      }
+    ],
+    "optimized": [
+      {
+        "port": "36521",
+        "route": "today",
+        "median": {
+          "ready": 197,
+          "ttfb": 175,
+          "bytes": 140226,
+          "nodes": 711
+        },
+        "samples": [
+          {
+            "ready": 203,
+            "ttfb": 180,
+            "bytes": 140226,
+            "nodes": 711
+          },
+          {
+            "ready": 214,
+            "ttfb": 186,
+            "bytes": 140226,
+            "nodes": 711
+          },
+          {
+            "ready": 189,
+            "ttfb": 169,
+            "bytes": 140226,
+            "nodes": 711
+          },
+          {
+            "ready": 193,
+            "ttfb": 173,
+            "bytes": 140226,
+            "nodes": 711
+          },
+          {
+            "ready": 197,
+            "ttfb": 175,
+            "bytes": 140226,
+            "nodes": 711
+          }
+        ]
+      },
+      {
+        "port": "36521",
+        "route": "clients",
+        "median": {
+          "ready": 122,
+          "ttfb": 96,
+          "bytes": 105092,
+          "nodes": 924
+        },
+        "samples": [
+          {
+            "ready": 123,
+            "ttfb": 100,
+            "bytes": 105092,
+            "nodes": 924
+          },
+          {
+            "ready": 122,
+            "ttfb": 96,
+            "bytes": 105092,
+            "nodes": 924
+          },
+          {
+            "ready": 115,
+            "ttfb": 93,
+            "bytes": 105092,
+            "nodes": 924
+          },
+          {
+            "ready": 122,
+            "ttfb": 102,
+            "bytes": 105092,
+            "nodes": 924
+          },
+          {
+            "ready": 114,
+            "ttfb": 93,
+            "bytes": 105092,
+            "nodes": 924
+          }
+        ]
+      },
+      {
+        "port": "36521",
+        "route": "stock",
+        "median": {
+          "ready": 176,
+          "ttfb": 156,
+          "bytes": 154449,
+          "nodes": 694
+        },
+        "samples": [
+          {
+            "ready": 176,
+            "ttfb": 156,
+            "bytes": 154449,
+            "nodes": 694
+          },
+          {
+            "ready": 182,
+            "ttfb": 163,
+            "bytes": 154449,
+            "nodes": 694
+          },
+          {
+            "ready": 167,
+            "ttfb": 150,
+            "bytes": 154449,
+            "nodes": 694
+          },
+          {
+            "ready": 177,
+            "ttfb": 158,
+            "bytes": 154449,
+            "nodes": 694
+          },
+          {
+            "ready": 165,
+            "ttfb": 146,
+            "bytes": 154449,
+            "nodes": 694
+          }
+        ]
+      },
+      {
+        "port": "36521",
+        "route": "finances",
+        "median": {
+          "ready": 222,
+          "ttfb": 201,
+          "bytes": 196158,
+          "nodes": 530
+        },
+        "samples": [
+          {
+            "ready": 221,
+            "ttfb": 199,
+            "bytes": 196158,
+            "nodes": 530
+          },
+          {
+            "ready": 219,
+            "ttfb": 198,
+            "bytes": 196158,
+            "nodes": 530
+          },
+          {
+            "ready": 244,
+            "ttfb": 224,
+            "bytes": 196158,
+            "nodes": 530
+          },
+          {
+            "ready": 223,
+            "ttfb": 203,
+            "bytes": 196158,
+            "nodes": 530
+          },
+          {
+            "ready": 222,
+            "ttfb": 201,
+            "bytes": 196158,
+            "nodes": 530
+          }
+        ]
+      },
+      {
+        "port": "36521",
+        "route": "analytics",
+        "median": {
+          "ready": 171,
+          "ttfb": 154,
+          "bytes": 116448,
+          "nodes": 683,
+          "prices": 48
+        },
+        "samples": [
+          {
+            "ready": 208,
+            "ttfb": 192,
+            "bytes": 116448,
+            "nodes": 683,
+            "prices": 38
+          },
+          {
+            "ready": 178,
+            "ttfb": 162,
+            "bytes": 116448,
+            "nodes": 683,
+            "prices": 50
+          },
+          {
+            "ready": 171,
+            "ttfb": 154,
+            "bytes": 116448,
+            "nodes": 683,
+            "prices": 45
+          },
+          {
+            "ready": 169,
+            "ttfb": 151,
+            "bytes": 116448,
+            "nodes": 683,
+            "prices": 48
+          },
+          {
+            "ready": 169,
+            "ttfb": 152,
+            "bytes": 116448,
+            "nodes": 683,
+            "prices": 49
+          }
+        ]
+      }
+    ],
+    "supabaseInitial": [
+      {
+        "port": "36522",
+        "route": "today",
+        "median": {
+          "ready": 177,
+          "ttfb": 156,
+          "bytes": 142709,
+          "nodes": 717
+        },
+        "samples": [
+          {
+            "ready": 176,
+            "ttfb": 156,
+            "bytes": 142709,
+            "nodes": 717
+          },
+          {
+            "ready": 178,
+            "ttfb": 158,
+            "bytes": 142709,
+            "nodes": 717
+          },
+          {
+            "ready": 186,
+            "ttfb": 157,
+            "bytes": 142709,
+            "nodes": 717
+          },
+          {
+            "ready": 177,
+            "ttfb": 156,
+            "bytes": 142709,
+            "nodes": 717
+          },
+          {
+            "ready": 176,
+            "ttfb": 155,
+            "bytes": 142709,
+            "nodes": 717
+          }
+        ]
+      },
+      {
+        "port": "36522",
+        "route": "clients",
+        "median": {
+          "ready": 122,
+          "ttfb": 99,
+          "bytes": 107126,
+          "nodes": 930
+        },
+        "samples": [
+          {
+            "ready": 125,
+            "ttfb": 94,
+            "bytes": 107126,
+            "nodes": 930
+          },
+          {
+            "ready": 119,
+            "ttfb": 97,
+            "bytes": 107126,
+            "nodes": 930
+          },
+          {
+            "ready": 120,
+            "ttfb": 99,
+            "bytes": 107126,
+            "nodes": 930
+          },
+          {
+            "ready": 122,
+            "ttfb": 101,
+            "bytes": 107126,
+            "nodes": 930
+          },
+          {
+            "ready": 126,
+            "ttfb": 104,
+            "bytes": 107126,
+            "nodes": 930
+          }
+        ]
+      },
+      {
+        "port": "36522",
+        "route": "stock",
+        "median": {
+          "ready": 155,
+          "ttfb": 135,
+          "bytes": 154384,
+          "nodes": 694
+        },
+        "samples": [
+          {
+            "ready": 162,
+            "ttfb": 144,
+            "bytes": 154384,
+            "nodes": 694
+          },
+          {
+            "ready": 160,
+            "ttfb": 142,
+            "bytes": 154384,
+            "nodes": 694
+          },
+          {
+            "ready": 141,
+            "ttfb": 122,
+            "bytes": 154384,
+            "nodes": 694
+          },
+          {
+            "ready": 154,
+            "ttfb": 135,
+            "bytes": 154384,
+            "nodes": 694
+          },
+          {
+            "ready": 155,
+            "ttfb": 135,
+            "bytes": 154384,
+            "nodes": 694
+          }
+        ]
+      },
+      {
+        "port": "36522",
+        "route": "finances",
+        "median": {
+          "ready": 206,
+          "ttfb": 186,
+          "bytes": 196093,
+          "nodes": 530
+        },
+        "samples": [
+          {
+            "ready": 206,
+            "ttfb": 186,
+            "bytes": 196093,
+            "nodes": 530
+          },
+          {
+            "ready": 206,
+            "ttfb": 185,
+            "bytes": 196093,
+            "nodes": 530
+          },
+          {
+            "ready": 198,
+            "ttfb": 178,
+            "bytes": 196093,
+            "nodes": 530
+          },
+          {
+            "ready": 216,
+            "ttfb": 196,
+            "bytes": 196093,
+            "nodes": 530
+          },
+          {
+            "ready": 213,
+            "ttfb": 192,
+            "bytes": 196093,
+            "nodes": 530
+          }
+        ]
+      },
+      {
+        "port": "36522",
+        "route": "analytics",
+        "median": {
+          "ready": 166,
+          "ttfb": 149,
+          "bytes": 116383,
+          "nodes": 683,
+          "prices": 62
+        },
+        "samples": [
+          {
+            "ready": 174,
+            "ttfb": 157,
+            "bytes": 116383,
+            "nodes": 683,
+            "prices": 64
+          },
+          {
+            "ready": 166,
+            "ttfb": 149,
+            "bytes": 116383,
+            "nodes": 683,
+            "prices": 54
+          },
+          {
+            "ready": 159,
+            "ttfb": 142,
+            "bytes": 116383,
+            "nodes": 683,
+            "prices": 73
+          },
+          {
+            "ready": 160,
+            "ttfb": 143,
+            "bytes": 116383,
+            "nodes": 683,
+            "prices": 62
+          },
+          {
+            "ready": 170,
+            "ttfb": 153,
+            "bytes": 116383,
+            "nodes": 683,
+            "prices": 56
+          }
+        ]
+      }
+    ],
+    "mixed": [
+      {
+        "port": "36523",
+        "route": "today",
+        "median": {
+          "ready": 184,
+          "ttfb": 159,
+          "bytes": 142890,
+          "nodes": 717
+        },
+        "samples": [
+          {
+            "ready": 182,
+            "ttfb": 160,
+            "bytes": 142890,
+            "nodes": 717
+          },
+          {
+            "ready": 175,
+            "ttfb": 154,
+            "bytes": 142890,
+            "nodes": 717
+          },
+          {
+            "ready": 169,
+            "ttfb": 147,
+            "bytes": 142890,
+            "nodes": 717
+          },
+          {
+            "ready": 184,
+            "ttfb": 159,
+            "bytes": 142890,
+            "nodes": 717
+          },
+          {
+            "ready": 227,
+            "ttfb": 203,
+            "bytes": 142890,
+            "nodes": 717
+          },
+          {
+            "ready": 201,
+            "ttfb": 177,
+            "bytes": 142890,
+            "nodes": 717
+          },
+          {
+            "ready": 185,
+            "ttfb": 157,
+            "bytes": 142890,
+            "nodes": 717
+          }
+        ]
+      },
+      {
+        "port": "36523",
+        "route": "clients",
+        "median": {
+          "ready": 255,
+          "ttfb": 230,
+          "bytes": 107126,
+          "nodes": 930
+        },
+        "samples": [
+          {
+            "ready": 726,
+            "ttfb": 376,
+            "bytes": 109835,
+            "nodes": 935
+          },
+          {
+            "ready": 255,
+            "ttfb": 230,
+            "bytes": 107126,
+            "nodes": 930
+          },
+          {
+            "ready": 343,
+            "ttfb": 294,
+            "bytes": 107126,
+            "nodes": 930
+          },
+          {
+            "ready": 299,
+            "ttfb": 268,
+            "bytes": 107126,
+            "nodes": 930
+          },
+          {
+            "ready": 237,
+            "ttfb": 209,
+            "bytes": 107126,
+            "nodes": 930
+          },
+          {
+            "ready": 178,
+            "ttfb": 132,
+            "bytes": 107126,
+            "nodes": 930
+          },
+          {
+            "ready": 164,
+            "ttfb": 125,
+            "bytes": 107126,
+            "nodes": 930
+          }
+        ]
+      },
+      {
+        "port": "36523",
+        "route": "stock",
+        "median": {
+          "ready": 160,
+          "ttfb": 136,
+          "bytes": 154384,
+          "nodes": 694
+        },
+        "samples": [
+          {
+            "ready": 153,
+            "ttfb": 133,
+            "bytes": 154384,
+            "nodes": 694
+          },
+          {
+            "ready": 162,
+            "ttfb": 139,
+            "bytes": 154384,
+            "nodes": 694
+          },
+          {
+            "ready": 154,
+            "ttfb": 133,
+            "bytes": 154384,
+            "nodes": 694
+          },
+          {
+            "ready": 163,
+            "ttfb": 140,
+            "bytes": 154384,
+            "nodes": 694
+          },
+          {
+            "ready": 148,
+            "ttfb": 127,
+            "bytes": 154384,
+            "nodes": 694
+          },
+          {
+            "ready": 160,
+            "ttfb": 136,
+            "bytes": 154384,
+            "nodes": 694
+          },
+          {
+            "ready": 200,
+            "ttfb": 178,
+            "bytes": 154384,
+            "nodes": 694
+          }
+        ]
+      },
+      {
+        "port": "36523",
+        "route": "finances",
+        "median": {
+          "ready": 245,
+          "ttfb": 220,
+          "bytes": 196093,
+          "nodes": 530
+        },
+        "samples": [
+          {
+            "ready": 245,
+            "ttfb": 220,
+            "bytes": 196093,
+            "nodes": 530
+          },
+          {
+            "ready": 702,
+            "ttfb": 364,
+            "bytes": 199228,
+            "nodes": 537
+          },
+          {
+            "ready": 236,
+            "ttfb": 211,
+            "bytes": 196093,
+            "nodes": 530
+          },
+          {
+            "ready": 302,
+            "ttfb": 276,
+            "bytes": 196093,
+            "nodes": 530
+          },
+          {
+            "ready": 227,
+            "ttfb": 204,
+            "bytes": 196093,
+            "nodes": 530
+          },
+          {
+            "ready": 245,
+            "ttfb": 222,
+            "bytes": 196093,
+            "nodes": 530
+          },
+          {
+            "ready": 232,
+            "ttfb": 208,
+            "bytes": 196093,
+            "nodes": 530
+          }
+        ]
+      },
+      {
+        "port": "36523",
+        "route": "analytics",
+        "median": {
+          "ready": 206,
+          "ttfb": 186,
+          "bytes": 116383,
+          "nodes": 683,
+          "prices": 52
+        },
+        "samples": [
+          {
+            "ready": 273,
+            "ttfb": 254,
+            "bytes": 116383,
+            "nodes": 683,
+            "prices": 53
+          },
+          {
+            "ready": 191,
+            "ttfb": 169,
+            "bytes": 116383,
+            "nodes": 683,
+            "prices": 52
+          },
+          {
+            "ready": 206,
+            "ttfb": 186,
+            "bytes": 116383,
+            "nodes": 683,
+            "prices": 56
+          },
+          {
+            "ready": 253,
+            "ttfb": 226,
+            "bytes": 116383,
+            "nodes": 683,
+            "prices": 42
+          },
+          {
+            "ready": 193,
+            "ttfb": 170,
+            "bytes": 116383,
+            "nodes": 683,
+            "prices": 52
+          },
+          {
+            "ready": 187,
+            "ttfb": 164,
+            "bytes": 116383,
+            "nodes": 683,
+            "prices": 44
+          },
+          {
+            "ready": 215,
+            "ttfb": 194,
+            "bytes": 116383,
+            "nodes": 683,
+            "prices": 49
+          }
+        ]
+      }
+    ],
+    "five": [
+      {
+        "port": "36524",
+        "route": "today",
+        "median": {
+          "ready": 189,
+          "ttfb": 164,
+          "bytes": 142890,
+          "nodes": 717
+        },
+        "samples": [
+          {
+            "ready": 210,
+            "ttfb": 184,
+            "bytes": 142890,
+            "nodes": 717
+          },
+          {
+            "ready": 182,
+            "ttfb": 159,
+            "bytes": 142890,
+            "nodes": 717
+          },
+          {
+            "ready": 183,
+            "ttfb": 161,
+            "bytes": 142890,
+            "nodes": 717
+          },
+          {
+            "ready": 189,
+            "ttfb": 164,
+            "bytes": 142890,
+            "nodes": 717
+          },
+          {
+            "ready": 314,
+            "ttfb": 282,
+            "bytes": 142890,
+            "nodes": 717
+          }
+        ]
+      },
+      {
+        "port": "36524",
+        "route": "clients",
+        "median": {
+          "ready": 131,
+          "ttfb": 105,
+          "bytes": 107126,
+          "nodes": 930
+        },
+        "samples": [
+          {
+            "ready": 167,
+            "ttfb": 132,
+            "bytes": 107126,
+            "nodes": 930
+          },
+          {
+            "ready": 137,
+            "ttfb": 111,
+            "bytes": 107126,
+            "nodes": 930
+          },
+          {
+            "ready": 122,
+            "ttfb": 99,
+            "bytes": 107126,
+            "nodes": 930
+          },
+          {
+            "ready": 131,
+            "ttfb": 105,
+            "bytes": 107126,
+            "nodes": 930
+          },
+          {
+            "ready": 121,
+            "ttfb": 97,
+            "bytes": 107126,
+            "nodes": 930
+          }
+        ]
+      },
+      {
+        "port": "36524",
+        "route": "stock",
+        "median": {
+          "ready": 157,
+          "ttfb": 134,
+          "bytes": 154384,
+          "nodes": 694
+        },
+        "samples": [
+          {
+            "ready": 157,
+            "ttfb": 134,
+            "bytes": 154384,
+            "nodes": 694
+          },
+          {
+            "ready": 153,
+            "ttfb": 133,
+            "bytes": 154384,
+            "nodes": 694
+          },
+          {
+            "ready": 153,
+            "ttfb": 133,
+            "bytes": 154384,
+            "nodes": 694
+          },
+          {
+            "ready": 163,
+            "ttfb": 137,
+            "bytes": 154384,
+            "nodes": 694
+          },
+          {
+            "ready": 215,
+            "ttfb": 191,
+            "bytes": 154384,
+            "nodes": 694
+          }
+        ]
+      },
+      {
+        "port": "36524",
+        "route": "finances",
+        "median": {
+          "ready": 225,
+          "ttfb": 201,
+          "bytes": 196093,
+          "nodes": 530
+        },
+        "samples": [
+          {
+            "ready": 224,
+            "ttfb": 201,
+            "bytes": 196093,
+            "nodes": 530
+          },
+          {
+            "ready": 246,
+            "ttfb": 221,
+            "bytes": 196093,
+            "nodes": 530
+          },
+          {
+            "ready": 245,
+            "ttfb": 221,
+            "bytes": 196093,
+            "nodes": 530
+          },
+          {
+            "ready": 224,
+            "ttfb": 201,
+            "bytes": 196093,
+            "nodes": 530
+          },
+          {
+            "ready": 225,
+            "ttfb": 201,
+            "bytes": 196093,
+            "nodes": 530
+          }
+        ]
+      },
+      {
+        "port": "36524",
+        "route": "analytics",
+        "median": {
+          "ready": 191,
+          "ttfb": 172,
+          "bytes": 116383,
+          "nodes": 683,
+          "prices": 47
+        },
+        "samples": [
+          {
+            "ready": 254,
+            "ttfb": 235,
+            "bytes": 116383,
+            "nodes": 683,
+            "prices": 51
+          },
+          {
+            "ready": 186,
+            "ttfb": 165,
+            "bytes": 116383,
+            "nodes": 683,
+            "prices": 45
+          },
+          {
+            "ready": 182,
+            "ttfb": 164,
+            "bytes": 116383,
+            "nodes": 683,
+            "prices": 45
+          },
+          {
+            "ready": 191,
+            "ttfb": 172,
+            "bytes": 116383,
+            "nodes": 683,
+            "prices": 51
+          },
+          {
+            "ready": 206,
+            "ttfb": 186,
+            "bytes": 116383,
+            "nodes": 683,
+            "prices": 47
+          }
+        ]
+      }
+    ],
+    "repeat": [
+      {
+        "port": "36523",
+        "route": "today",
+        "median": {
+          "ready": 255,
+          "ttfb": 221,
+          "bytes": 142890,
+          "nodes": 717
+        },
+        "samples": [
+          {
+            "ready": 815,
+            "ttfb": 403,
+            "bytes": 147623,
+            "nodes": 737
+          },
+          {
+            "ready": 736,
+            "ttfb": 375,
+            "bytes": 147623,
+            "nodes": 737
+          },
+          {
+            "ready": 255,
+            "ttfb": 221,
+            "bytes": 142890,
+            "nodes": 717
+          },
+          {
+            "ready": 243,
+            "ttfb": 209,
+            "bytes": 142890,
+            "nodes": 717
+          },
+          {
+            "ready": 229,
+            "ttfb": 206,
+            "bytes": 142890,
+            "nodes": 717
+          },
+          {
+            "ready": 263,
+            "ttfb": 231,
+            "bytes": 142890,
+            "nodes": 717
+          },
+          {
+            "ready": 184,
+            "ttfb": 160,
+            "bytes": 142890,
+            "nodes": 717
+          }
+        ]
+      },
+      {
+        "port": "36523",
+        "route": "clients",
+        "median": {
+          "ready": 170,
+          "ttfb": 135,
+          "bytes": 107126,
+          "nodes": 930
+        },
+        "samples": [
+          {
+            "ready": 170,
+            "ttfb": 135,
+            "bytes": 107126,
+            "nodes": 930
+          },
+          {
+            "ready": 269,
+            "ttfb": 232,
+            "bytes": 107126,
+            "nodes": 930
+          },
+          {
+            "ready": 183,
+            "ttfb": 149,
+            "bytes": 107126,
+            "nodes": 930
+          },
+          {
+            "ready": 136,
+            "ttfb": 110,
+            "bytes": 107126,
+            "nodes": 930
+          },
+          {
+            "ready": 177,
+            "ttfb": 149,
+            "bytes": 107126,
+            "nodes": 930
+          },
+          {
+            "ready": 159,
+            "ttfb": 125,
+            "bytes": 107126,
+            "nodes": 930
+          },
+          {
+            "ready": 137,
+            "ttfb": 113,
+            "bytes": 107126,
+            "nodes": 930
+          }
+        ]
+      },
+      {
+        "port": "36523",
+        "route": "stock",
+        "median": {
+          "ready": 168,
+          "ttfb": 146,
+          "bytes": 154384,
+          "nodes": 694
+        },
+        "samples": [
+          {
+            "ready": 181,
+            "ttfb": 160,
+            "bytes": 154384,
+            "nodes": 694
+          },
+          {
+            "ready": 141,
+            "ttfb": 122,
+            "bytes": 154384,
+            "nodes": 694
+          },
+          {
+            "ready": 325,
+            "ttfb": 303,
+            "bytes": 154384,
+            "nodes": 694
+          },
+          {
+            "ready": 166,
+            "ttfb": 146,
+            "bytes": 154384,
+            "nodes": 694
+          },
+          {
+            "ready": 168,
+            "ttfb": 146,
+            "bytes": 154384,
+            "nodes": 694
+          },
+          {
+            "ready": 144,
+            "ttfb": 124,
+            "bytes": 154384,
+            "nodes": 694
+          },
+          {
+            "ready": 171,
+            "ttfb": 147,
+            "bytes": 154384,
+            "nodes": 694
+          }
+        ]
+      },
+      {
+        "port": "36523",
+        "route": "finances",
+        "median": {
+          "ready": 252,
+          "ttfb": 227,
+          "bytes": 196093,
+          "nodes": 530
+        },
+        "samples": [
+          {
+            "ready": 225,
+            "ttfb": 204,
+            "bytes": 196093,
+            "nodes": 530
+          },
+          {
+            "ready": 215,
+            "ttfb": 194,
+            "bytes": 196093,
+            "nodes": 530
+          },
+          {
+            "ready": 262,
+            "ttfb": 239,
+            "bytes": 196093,
+            "nodes": 530
+          },
+          {
+            "ready": 219,
+            "ttfb": 198,
+            "bytes": 196093,
+            "nodes": 530
+          },
+          {
+            "ready": 302,
+            "ttfb": 271,
+            "bytes": 196093,
+            "nodes": 530
+          },
+          {
+            "ready": 252,
+            "ttfb": 227,
+            "bytes": 196093,
+            "nodes": 530
+          },
+          {
+            "ready": 716,
+            "ttfb": 368,
+            "bytes": 199228,
+            "nodes": 537
+          }
+        ]
+      },
+      {
+        "port": "36523",
+        "route": "analytics",
+        "median": {
+          "ready": 206,
+          "ttfb": 187,
+          "bytes": 116383,
+          "nodes": 683,
+          "prices": 52
+        },
+        "samples": [
+          {
+            "ready": 217,
+            "ttfb": 191,
+            "bytes": 116383,
+            "nodes": 683,
+            "prices": 56
+          },
+          {
+            "ready": 175,
+            "ttfb": 154,
+            "bytes": 116383,
+            "nodes": 683,
+            "prices": 38
+          },
+          {
+            "ready": 206,
+            "ttfb": 187,
+            "bytes": 116383,
+            "nodes": 683,
+            "prices": 63
+          },
+          {
+            "ready": 227,
+            "ttfb": 208,
+            "bytes": 116383,
+            "nodes": 683,
+            "prices": 40
+          },
+          {
+            "ready": 206,
+            "ttfb": 188,
+            "bytes": 116383,
+            "nodes": 683,
+            "prices": 68
+          },
+          {
+            "ready": 206,
+            "ttfb": 186,
+            "bytes": 116383,
+            "nodes": 683,
+            "prices": 49
+          },
+          {
+            "ready": 187,
+            "ttfb": 165,
+            "bytes": 116383,
+            "nodes": 683,
+            "prices": 52
+          }
+        ]
+      }
+    ],
+    "final1": [
+      {
+        "port": "36525",
+        "route": "today",
+        "median": {
+          "ready": 176,
+          "ttfb": 154,
+          "bytes": 142890,
+          "nodes": 717
+        },
+        "samples": [
+          {
+            "ready": 176,
+            "ttfb": 154,
+            "bytes": 142890,
+            "nodes": 717
+          },
+          {
+            "ready": 201,
+            "ttfb": 179,
+            "bytes": 142890,
+            "nodes": 717
+          },
+          {
+            "ready": 194,
+            "ttfb": 170,
+            "bytes": 142890,
+            "nodes": 717
+          },
+          {
+            "ready": 187,
+            "ttfb": 163,
+            "bytes": 142890,
+            "nodes": 717
+          },
+          {
+            "ready": 172,
+            "ttfb": 150,
+            "bytes": 142890,
+            "nodes": 717
+          },
+          {
+            "ready": 172,
+            "ttfb": 148,
+            "bytes": 142890,
+            "nodes": 717
+          },
+          {
+            "ready": 175,
+            "ttfb": 153,
+            "bytes": 142890,
+            "nodes": 717
+          }
+        ]
+      },
+      {
+        "port": "36525",
+        "route": "clients",
+        "median": {
+          "ready": 124,
+          "ttfb": 100,
+          "bytes": 107126,
+          "nodes": 930
+        },
+        "samples": [
+          {
+            "ready": 121,
+            "ttfb": 96,
+            "bytes": 107126,
+            "nodes": 930
+          },
+          {
+            "ready": 129,
+            "ttfb": 106,
+            "bytes": 107126,
+            "nodes": 930
+          },
+          {
+            "ready": 130,
+            "ttfb": 108,
+            "bytes": 107126,
+            "nodes": 930
+          },
+          {
+            "ready": 126,
+            "ttfb": 102,
+            "bytes": 107126,
+            "nodes": 930
+          },
+          {
+            "ready": 121,
+            "ttfb": 97,
+            "bytes": 107126,
+            "nodes": 930
+          },
+          {
+            "ready": 124,
+            "ttfb": 100,
+            "bytes": 107126,
+            "nodes": 930
+          },
+          {
+            "ready": 121,
+            "ttfb": 97,
+            "bytes": 107126,
+            "nodes": 930
+          }
+        ]
+      },
+      {
+        "port": "36525",
+        "route": "stock",
+        "median": {
+          "ready": 158,
+          "ttfb": 138,
+          "bytes": 154384,
+          "nodes": 694
+        },
+        "samples": [
+          {
+            "ready": 159,
+            "ttfb": 138,
+            "bytes": 154384,
+            "nodes": 694
+          },
+          {
+            "ready": 157,
+            "ttfb": 138,
+            "bytes": 154384,
+            "nodes": 694
+          },
+          {
+            "ready": 152,
+            "ttfb": 131,
+            "bytes": 154384,
+            "nodes": 694
+          },
+          {
+            "ready": 159,
+            "ttfb": 140,
+            "bytes": 154384,
+            "nodes": 694
+          },
+          {
+            "ready": 158,
+            "ttfb": 139,
+            "bytes": 154384,
+            "nodes": 694
+          },
+          {
+            "ready": 155,
+            "ttfb": 136,
+            "bytes": 154384,
+            "nodes": 694
+          },
+          {
+            "ready": 159,
+            "ttfb": 138,
+            "bytes": 154384,
+            "nodes": 694
+          }
+        ]
+      },
+      {
+        "port": "36525",
+        "route": "finances",
+        "median": {
+          "ready": 215,
+          "ttfb": 191,
+          "bytes": 196093,
+          "nodes": 530
+        },
+        "samples": [
+          {
+            "ready": 221,
+            "ttfb": 198,
+            "bytes": 196093,
+            "nodes": 530
+          },
+          {
+            "ready": 220,
+            "ttfb": 198,
+            "bytes": 196093,
+            "nodes": 530
+          },
+          {
+            "ready": 215,
+            "ttfb": 191,
+            "bytes": 196093,
+            "nodes": 530
+          },
+          {
+            "ready": 223,
+            "ttfb": 198,
+            "bytes": 196093,
+            "nodes": 530
+          },
+          {
+            "ready": 210,
+            "ttfb": 189,
+            "bytes": 196093,
+            "nodes": 530
+          },
+          {
+            "ready": 207,
+            "ttfb": 187,
+            "bytes": 196093,
+            "nodes": 530
+          },
+          {
+            "ready": 207,
+            "ttfb": 186,
+            "bytes": 196093,
+            "nodes": 530
+          }
+        ]
+      },
+      {
+        "port": "36525",
+        "route": "analytics",
+        "median": {
+          "ready": 171,
+          "ttfb": 151,
+          "bytes": 116383,
+          "nodes": 683,
+          "prices": 60
+        },
+        "samples": [
+          {
+            "ready": 178,
+            "ttfb": 160,
+            "bytes": 116383,
+            "nodes": 683,
+            "prices": 57
+          },
+          {
+            "ready": 171,
+            "ttfb": 150,
+            "bytes": 116383,
+            "nodes": 683,
+            "prices": 66
+          },
+          {
+            "ready": 168,
+            "ttfb": 151,
+            "bytes": 116383,
+            "nodes": 683,
+            "prices": 59
+          },
+          {
+            "ready": 166,
+            "ttfb": 148,
+            "bytes": 116383,
+            "nodes": 683,
+            "prices": 60
+          },
+          {
+            "ready": 177,
+            "ttfb": 156,
+            "bytes": 116383,
+            "nodes": 683,
+            "prices": 48
+          },
+          {
+            "ready": 172,
+            "ttfb": 153,
+            "bytes": 116383,
+            "nodes": 683,
+            "prices": 67
+          },
+          {
+            "ready": 165,
+            "ttfb": 147,
+            "bytes": 116383,
+            "nodes": 683,
+            "prices": 78
+          }
+        ]
+      }
+    ]
+  },
+  "waves": {
+    "before": [
+      {
+        "size": 100,
+        "sessions": 100,
+        "requests": 100,
+        "errors": 0,
+        "windowMs": 10000,
+        "wall": 9936,
+        "peak": 3,
+        "perSecond": 10,
+        "median": 23,
+        "p95": 102,
+        "max": 361,
+        "queueP95": 1
+      },
+      {
+        "size": 500,
+        "sessions": 500,
+        "requests": 500,
+        "errors": 0,
+        "windowMs": 10000,
+        "wall": 9998,
+        "peak": 8,
+        "perSecond": 50,
+        "median": 19,
+        "p95": 99,
+        "max": 158,
+        "queueP95": 1
+      },
+      {
+        "size": 1000,
+        "sessions": 1000,
+        "requests": 1000,
+        "errors": 0,
+        "windowMs": 10000,
+        "wall": 10032,
+        "peak": 48,
+        "perSecond": 100,
+        "median": 57,
+        "p95": 593,
+        "max": 783,
+        "queueP95": 197
+      },
+      {
+        "size": 100,
+        "sessions": 100,
+        "requests": 100,
+        "errors": 0,
+        "windowMs": 0,
+        "wall": 731,
+        "peak": 48,
+        "perSecond": 137,
+        "median": 264,
+        "p95": 393,
+        "max": 405,
+        "queueP95": 292
+      },
+      {
+        "size": 500,
+        "sessions": 500,
+        "requests": 500,
+        "errors": 0,
+        "windowMs": 0,
+        "wall": 3893,
+        "peak": 48,
+        "perSecond": 128,
+        "median": 321,
+        "p95": 727,
+        "max": 1039,
+        "queueP95": 3129
+      },
+      {
+        "size": 1000,
+        "sessions": 1000,
+        "requests": 1000,
+        "errors": 0,
+        "windowMs": 0,
+        "wall": 6120,
+        "peak": 48,
+        "perSecond": 163,
+        "median": 252.5,
+        "p95": 476,
+        "max": 581,
+        "queueP95": 5281
+      }
+    ],
+    "optimized": [
+      {
+        "size": 100,
+        "sessions": 100,
+        "requests": 100,
+        "errors": 0,
+        "windowMs": 10000,
+        "wall": 9911,
+        "peak": 1,
+        "perSecond": 10,
+        "median": 12.5,
+        "p95": 29,
+        "max": 64,
+        "queueP95": 1
+      },
+      {
+        "size": 500,
+        "sessions": 500,
+        "requests": 500,
+        "errors": 0,
+        "windowMs": 10000,
+        "wall": 9991,
+        "peak": 4,
+        "perSecond": 50,
+        "median": 9,
+        "p95": 16,
+        "max": 62,
+        "queueP95": 1
+      },
+      {
+        "size": 1000,
+        "sessions": 1000,
+        "requests": 1000,
+        "errors": 0,
+        "windowMs": 10000,
+        "wall": 10003,
+        "peak": 6,
+        "perSecond": 100,
+        "median": 10,
+        "p95": 27,
+        "max": 61,
+        "queueP95": 1
+      },
+      {
+        "size": 100,
+        "sessions": 100,
+        "requests": 100,
+        "errors": 0,
+        "windowMs": 0,
+        "wall": 581,
+        "peak": 48,
+        "perSecond": 172,
+        "median": 226.5,
+        "p95": 329,
+        "max": 357,
+        "queueP95": 343
+      },
+      {
+        "size": 500,
+        "sessions": 500,
+        "requests": 500,
+        "errors": 0,
+        "windowMs": 0,
+        "wall": 2288,
+        "peak": 48,
+        "perSecond": 219,
+        "median": 213,
+        "p95": 318,
+        "max": 357,
+        "queueP95": 1999
+      },
+      {
+        "size": 1000,
+        "sessions": 1000,
+        "requests": 1000,
+        "errors": 0,
+        "windowMs": 0,
+        "wall": 2503,
+        "peak": 48,
+        "perSecond": 400,
+        "median": 111,
+        "p95": 182,
+        "max": 217,
+        "queueP95": 2287
+      }
+    ],
+    "poolerBeforeProbeFix": [
+      {
+        "size": 100,
+        "sessions": 100,
+        "requests": 100,
+        "errors": 0,
+        "windowMs": 10000,
+        "wall": 9916,
+        "peak": 1,
+        "perSecond": 10,
+        "median": 17,
+        "p95": 25,
+        "max": 55,
+        "queueP95": 1,
+        "totalP95": 26
+      },
+      {
+        "size": 500,
+        "sessions": 500,
+        "requests": 500,
+        "errors": 0,
+        "windowMs": 10000,
+        "wall": 9995,
+        "peak": 3,
+        "perSecond": 50,
+        "median": 13,
+        "p95": 23,
+        "max": 47,
+        "queueP95": 1,
+        "totalP95": 22
+      },
+      {
+        "size": 1000,
+        "sessions": 1000,
+        "requests": 1000,
+        "errors": 0,
+        "windowMs": 10000,
+        "wall": 10002,
+        "peak": 12,
+        "perSecond": 100,
+        "median": 14,
+        "p95": 81,
+        "max": 118,
+        "queueP95": 1,
+        "totalP95": 82
+      },
+      {
+        "size": 100,
+        "sessions": 100,
+        "requests": 100,
+        "errors": 0,
+        "windowMs": 0,
+        "wall": 718,
+        "peak": 48,
+        "perSecond": 139,
+        "median": 304,
+        "p95": 378,
+        "max": 380,
+        "queueP95": 320,
+        "totalP95": 692
+      },
+      {
+        "size": 500,
+        "sessions": 500,
+        "requests": 500,
+        "errors": 0,
+        "windowMs": 0,
+        "wall": 3429,
+        "peak": 48,
+        "perSecond": 146,
+        "median": 324,
+        "p95": 376,
+        "max": 400,
+        "queueP95": 2946,
+        "totalP95": 3276
+      },
+      {
+        "size": 1000,
+        "sessions": 1000,
+        "requests": 1000,
+        "errors": 0,
+        "windowMs": 0,
+        "wall": 7536,
+        "peak": 48,
+        "perSecond": 133,
+        "median": 331,
+        "p95": 578,
+        "max": 787,
+        "queueP95": 6807,
+        "totalP95": 7146
+      }
+    ],
+    "mixed": [
+      {
+        "size": 100,
+        "sessions": 100,
+        "requests": 100,
+        "errors": 0,
+        "windowMs": 10000,
+        "wall": 9914,
+        "peak": 1,
+        "perSecond": 10,
+        "median": 12,
+        "p95": 18,
+        "max": 90,
+        "queueP95": 1,
+        "totalP95": 18
+      },
+      {
+        "size": 500,
+        "sessions": 500,
+        "requests": 500,
+        "errors": 0,
+        "windowMs": 10000,
+        "wall": 9990,
+        "peak": 2,
+        "perSecond": 50,
+        "median": 9,
+        "p95": 12,
+        "max": 19,
+        "queueP95": 1,
+        "totalP95": 13
+      },
+      {
+        "size": 1000,
+        "sessions": 1000,
+        "requests": 1000,
+        "errors": 0,
+        "windowMs": 10000,
+        "wall": 9999,
+        "peak": 5,
+        "perSecond": 100,
+        "median": 9,
+        "p95": 18,
+        "max": 40,
+        "queueP95": 1,
+        "totalP95": 18
+      },
+      {
+        "size": 100,
+        "sessions": 100,
+        "requests": 100,
+        "errors": 0,
+        "windowMs": 0,
+        "wall": 456,
+        "peak": 48,
+        "perSecond": 219,
+        "median": 202,
+        "p95": 233,
+        "max": 248,
+        "queueP95": 242,
+        "totalP95": 436
+      },
+      {
+        "size": 500,
+        "sessions": 500,
+        "requests": 500,
+        "errors": 0,
+        "windowMs": 0,
+        "wall": 2200,
+        "peak": 48,
+        "perSecond": 227,
+        "median": 210,
+        "p95": 221,
+        "max": 227,
+        "queueP95": 1905,
+        "totalP95": 2099
+      },
+      {
+        "size": 1000,
+        "sessions": 1000,
+        "requests": 1000,
+        "errors": 0,
+        "windowMs": 0,
+        "wall": 5054,
+        "peak": 48,
+        "perSecond": 198,
+        "median": 216,
+        "p95": 363,
+        "max": 432,
+        "queueP95": 4437,
+        "totalP95": 4791
+      }
+    ],
+    "five": [
+      {
+        "size": 100,
+        "sessions": 100,
+        "requests": 100,
+        "errors": 0,
+        "windowMs": 10000,
+        "wall": 9943,
+        "peak": 2,
+        "perSecond": 10,
+        "median": 22,
+        "p95": 56,
+        "max": 193,
+        "queueP95": 3,
+        "totalP95": 56
+      },
+      {
+        "size": 500,
+        "sessions": 500,
+        "requests": 500,
+        "errors": 0,
+        "windowMs": 10000,
+        "wall": 9997,
+        "peak": 6,
+        "perSecond": 50,
+        "median": 24,
+        "p95": 58,
+        "max": 101,
+        "queueP95": 2,
+        "totalP95": 59
+      },
+      {
+        "size": 1000,
+        "sessions": 1000,
+        "requests": 1000,
+        "errors": 0,
+        "windowMs": 10000,
+        "wall": 10027,
+        "peak": 21,
+        "perSecond": 100,
+        "median": 31,
+        "p95": 129,
+        "max": 208,
+        "queueP95": 2,
+        "totalP95": 130
+      },
+      {
+        "size": 100,
+        "sessions": 100,
+        "requests": 100,
+        "errors": 0,
+        "windowMs": 0,
+        "wall": 1457,
+        "peak": 48,
+        "perSecond": 69,
+        "median": 679,
+        "p95": 950,
+        "max": 1037,
+        "queueP95": 854,
+        "totalP95": 1436
+      },
+      {
+        "size": 500,
+        "sessions": 500,
+        "requests": 500,
+        "errors": 0,
+        "windowMs": 0,
+        "wall": 5200,
+        "peak": 48,
+        "perSecond": 96,
+        "median": 438.5,
+        "p95": 876,
+        "max": 942,
+        "queueP95": 4812,
+        "totalP95": 5132
+      },
+      {
+        "size": 1000,
+        "sessions": 1000,
+        "requests": 1000,
+        "errors": 0,
+        "windowMs": 0,
+        "wall": 6995,
+        "peak": 48,
+        "perSecond": 143,
+        "median": 318,
+        "p95": 456,
+        "max": 583,
+        "queueP95": 6367,
+        "totalP95": 6739
+      }
+    ],
+    "repeat": [
+      {
+        "size": 100,
+        "sessions": 100,
+        "requests": 100,
+        "errors": 0,
+        "windowMs": 10000,
+        "wall": 9916,
+        "peak": 2,
+        "perSecond": 10,
+        "median": 37,
+        "p95": 109,
+        "max": 153,
+        "queueP95": 4,
+        "totalP95": 110
+      },
+      {
+        "size": 500,
+        "sessions": 500,
+        "requests": 500,
+        "errors": 0,
+        "windowMs": 10000,
+        "wall": 15329,
+        "peak": 48,
+        "perSecond": 33,
+        "median": 1293,
+        "p95": 2069,
+        "max": 2592,
+        "queueP95": 3774,
+        "totalP95": 5113
+      },
+      {
+        "size": 1000,
+        "sessions": 1000,
+        "requests": 1000,
+        "errors": 0,
+        "windowMs": 10000,
+        "wall": 25957,
+        "peak": 48,
+        "perSecond": 39,
+        "median": 1159,
+        "p95": 1878,
+        "max": 2073,
+        "queueP95": 13717,
+        "totalP95": 14784
+      },
+      {
+        "size": 100,
+        "sessions": 100,
+        "requests": 100,
+        "errors": 0,
+        "windowMs": 0,
+        "wall": 2550,
+        "peak": 48,
+        "perSecond": 39,
+        "median": 1058.5,
+        "p95": 1275,
+        "max": 1335,
+        "queueP95": 1203,
+        "totalP95": 2459
+      },
+      {
+        "size": 500,
+        "sessions": 500,
+        "requests": 500,
+        "errors": 0,
+        "windowMs": 0,
+        "wall": 7959,
+        "peak": 48,
+        "perSecond": 63,
+        "median": 685.5,
+        "p95": 1233,
+        "max": 1385,
+        "queueP95": 6986,
+        "totalP95": 7583
+      },
+      {
+        "size": 1000,
+        "sessions": 1000,
+        "requests": 1000,
+        "errors": 0,
+        "windowMs": 0,
+        "wall": 11136,
+        "peak": 48,
+        "perSecond": 90,
+        "median": 491.5,
+        "p95": 964,
+        "max": 1148,
+        "queueP95": 10557,
+        "totalP95": 10892
+      }
+    ],
+    "final1": [
+      {
+        "size": 100,
+        "sessions": 100,
+        "requests": 100,
+        "errors": 0,
+        "windowMs": 10000,
+        "wall": 9920,
+        "peak": 1,
+        "perSecond": 10,
+        "median": 17,
+        "p95": 26,
+        "max": 88,
+        "queueP95": 2,
+        "totalP95": 28
+      },
+      {
+        "size": 500,
+        "sessions": 500,
+        "requests": 500,
+        "errors": 0,
+        "windowMs": 10000,
+        "wall": 9990,
+        "peak": 2,
+        "perSecond": 50,
+        "median": 9,
+        "p95": 11,
+        "max": 33,
+        "queueP95": 1,
+        "totalP95": 12
+      },
+      {
+        "size": 1000,
+        "sessions": 1000,
+        "requests": 1000,
+        "errors": 0,
+        "windowMs": 10000,
+        "wall": 10000,
+        "peak": 5,
+        "perSecond": 100,
+        "median": 8,
+        "p95": 11,
+        "max": 43,
+        "queueP95": 0,
+        "totalP95": 11
+      },
+      {
+        "size": 100,
+        "sessions": 100,
+        "requests": 100,
+        "errors": 0,
+        "windowMs": 0,
+        "wall": 453,
+        "peak": 48,
+        "perSecond": 221,
+        "median": 203,
+        "p95": 213,
+        "max": 235,
+        "queueP95": 227,
+        "totalP95": 433
+      },
+      {
+        "size": 500,
+        "sessions": 500,
+        "requests": 500,
+        "errors": 0,
+        "windowMs": 0,
+        "wall": 2015,
+        "peak": 48,
+        "perSecond": 248,
+        "median": 185,
+        "p95": 218,
+        "max": 235,
+        "queueP95": 1771,
+        "totalP95": 1937
+      },
+      {
+        "size": 1000,
+        "sessions": 1000,
+        "requests": 1000,
+        "errors": 0,
+        "windowMs": 0,
+        "wall": 3700,
+        "peak": 48,
+        "perSecond": 270,
+        "median": 173,
+        "p95": 203,
+        "max": 208,
+        "queueP95": 3348,
+        "totalP95": 3524
+      }
+    ],
+    "final2": [
+      {
+        "size": 100,
+        "sessions": 100,
+        "requests": 100,
+        "errors": 0,
+        "windowMs": 10000,
+        "wall": 9914,
+        "peak": 1,
+        "perSecond": 10,
+        "median": 15,
+        "p95": 25,
+        "max": 36,
+        "queueP95": 2,
+        "totalP95": 26
+      },
+      {
+        "size": 500,
+        "sessions": 500,
+        "requests": 500,
+        "errors": 0,
+        "windowMs": 10000,
+        "wall": 9987,
+        "peak": 2,
+        "perSecond": 50,
+        "median": 9,
+        "p95": 11,
+        "max": 26,
+        "queueP95": 2,
+        "totalP95": 12
+      },
+      {
+        "size": 1000,
+        "sessions": 1000,
+        "requests": 1000,
+        "errors": 0,
+        "windowMs": 10000,
+        "wall": 9997,
+        "peak": 2,
+        "perSecond": 100,
+        "median": 6,
+        "p95": 8,
+        "max": 11,
+        "queueP95": 1,
+        "totalP95": 8
+      },
+      {
+        "size": 100,
+        "sessions": 100,
+        "requests": 100,
+        "errors": 0,
+        "windowMs": 0,
+        "wall": 362,
+        "peak": 48,
+        "perSecond": 276,
+        "median": 161,
+        "p95": 173,
+        "max": 192,
+        "queueP95": 187,
+        "totalP95": 345
+      },
+      {
+        "size": 500,
+        "sessions": 500,
+        "requests": 500,
+        "errors": 0,
+        "windowMs": 0,
+        "wall": 1806,
+        "peak": 48,
+        "perSecond": 277,
+        "median": 172,
+        "p95": 183,
+        "max": 188,
+        "queueP95": 1556,
+        "totalP95": 1723
+      },
+      {
+        "size": 1000,
+        "sessions": 1000,
+        "requests": 1000,
+        "errors": 0,
+        "windowMs": 0,
+        "wall": 3613,
+        "peak": 48,
+        "perSecond": 277,
+        "median": 172,
+        "p95": 186,
+        "max": 205,
+        "queueP95": 3264,
+        "totalP95": 3438
+      }
+    ]
+  },
+  "sqlMs": {
+    "beforeOrderedProbes": [
+      5.56,
+      7.6
+    ],
+    "indexed": [
+      1.591,
+      1.728
+    ]
+  }
+}

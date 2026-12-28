@@ -7,7 +7,7 @@ import { MoreRows } from "../ui/more-rows";
 
 import "./clients.css";
 import Link from "next/link";
-import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useLayoutEffect, useDeferredValue, useEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Avatar, Empty, FitMoney, Icon, Input, type IconName } from "../ui";
 import { Sheet } from "../ui/pickers";
 import { MutationForm } from "../ui/mutation-form";
@@ -116,6 +116,11 @@ export function ClientsWorkspace({ rows, pulse, first, tags, initial }: {
     }
     setState(current => ({ ...current, ...next }));
   }, [clearSelection]);
+  // The server-rendered field may already contain the first paste before hydration.
+  useLayoutEffect(()=>{
+    const current=search.current;
+    if(current && current.value!==current.defaultValue)patch({q:current.value});
+  },[patch]);
   const patchFilters = (next: Partial<Filters>) => {
     clearSelection();
     setState(current => ({ ...current, f: { ...current.f, ...next } }));

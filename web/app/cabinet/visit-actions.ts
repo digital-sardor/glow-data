@@ -12,10 +12,10 @@ import {
 } from "../../lib/practice";
 import { agreeNextStep, nextWindow } from "../../lib/plans";
 
-export async function closeVisit(id: string, originalDay: string, originalTime: string, priorAdvance: string, priorDebt: string, _: FormState, data: FormData) {
+export async function closeVisit(id: string, revision: number, originalDay: string, originalTime: string, priorAdvance: string, priorDebt: string, _: FormState, data: FormData) {
   return mutate(async sql => {
-    const [appointment] = await sql<{ client_id: string; visit_id: string | null; status: string; day: string; time: string; today: string }[]>`
-      select a.client_id, v.id as visit_id, a.status, a.scheduled_on::text as day, to_char(a.scheduled_at, 'HH24:MI') as time, glow.business_date()::text as today
+    const [appointment] = await sql<{ schedule_revision: number; client_id: string; visit_id: string | null; status: string; day: string; time: string; today: string }[]>`
+      select a.schedule_revision, a.client_id, v.id as visit_id, a.status, a.scheduled_on::text as day, to_char(a.scheduled_at, 'HH24:MI') as time, glow.business_date()::text as today
       from glow.appointments a left join glow.visits v on v.appointment_id = a.id where a.id = ${id}`;
     if (!appointment) throw new InputError("Запись не найдена.");
     const alreadyFinished = { notice: "Приём уже завершён. Показываем сохранённый итог." };
@@ -26,6 +26,7 @@ export async function closeVisit(id: string, originalDay: string, originalTime: 
     if (appointment.status !== "booked") throw new InputError("Запись отменена. Верните её, чтобы завершить приём.");
     // Дата визита — день записи, если он уже прошёл (находка T3-01: прошлую неделю можно внести задним числом).
     // Запись в будущем закрывается сегодняшним днём и только с подтверждением (T3-03).
+    if (appointment.schedule_revision !== revision) throw new InputError("Запись изменилась. Обновите страницу и проверьте приём.");
     if (appointment.day > appointment.today && data.get("confirmEarly") !== "on") {
       throw new InputError("Запись ещё не наступила. Отметьте «Да, приём был сегодня» или перенесите запись.");
     }
@@ -55,10 +56,11 @@ export async function closeVisit(id: string, originalDay: string, originalTime: 
     const notes = field(data, "notes");
     const upcoming = await nextWindow(sql, data);
     const agreement = field(data, "agreement") || upcoming?.agreement;
+    const cashDay = field(data,"paymentDay",12) === "visit" ? visitDay : appointment.today;
     await assertRequiredAngles(sql, id, service);
     const [result] = await sql<{ visit_id: string; created: boolean }[]>`
-      select * from glow.close_appointment(${id}, ${key}, ${visitDay}::date, ${service}, ${price}, ${discount},
-        ${milli === null ? batch : null}, ${quantity}, ${received}, ${method}, ${advance}, ${notes})`;
+      select * from glow.close_appointment_dated(${id}, ${key}, ${visitDay}::date, ${service}, ${price}, ${discount},
+        ${milli === null ? batch : null}, ${quantity}, ${received}, ${method}, ${advance}, ${notes}, ${cashDay}::date)`;
     if (!result.created) return alreadyFinished;
     if (milli !== null && batch) {
       await consume(sql, { batchId: batch, milli, clientId: appointment.client_id, visitId: result.visit_id, day: visitDay });
@@ -78,7 +80,7 @@ export async function closeVisit(id: string, originalDay: string, originalTime: 
   });
 }
 
-export async function clientPayment(id: string, _: FormState, data: FormData) {
+export async function clientPayment(id: string, priorDebt: string, priorAdvance: string, _: FormState, data: FormData) {
   return mutate(async sql => {
     const amount = whole(data, "amount", { min: 1, label: "Сумма" });
     const method = paymentMethod(data);
@@ -86,6 +88,12 @@ export async function clientPayment(id: string, _: FormState, data: FormData) {
     const note = field(data, "note");
     const kind = field(data, "kind", 16, true);
     if (kind !== "receipt" && kind !== "refund") throw new InputError("Выберите платёж или возврат.");
+    const [saved] = await sql`select id from glow.payments where request_key=${key}`;
+    if (!saved) {
+      const now = await clientBalance(sql, id);
+      if (now.debt !== priorDebt || now.advance !== priorAdvance)
+        throw new InputError("Баланс клиента изменился. Обновите страницу и проверьте сумму перед оплатой.");
+    }
     // Возврат больше аванса не запрещён (D-025), но только с подтверждением. Повтор того же ключа — без проверки, это тот же платёж.
     if (kind === "refund" && data.get("confirmOver") !== "on") {
       const [{ advance, refundable, repeat }] = await sql<{ advance: string; refundable: string; repeat: boolean }[]>`

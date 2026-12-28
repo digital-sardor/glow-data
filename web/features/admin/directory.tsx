@@ -17,7 +17,7 @@ import {
   type SavedFilter,
 } from "./model";
 import { Clip, Health } from "../../components/ui/insight";
-import { Subscription } from "./status";
+import { Subscription, trialEnded } from "./status";
 import { cabinetHealth } from "./health";
 import { AdminForm } from "./form";
 const search = (c: Cabinet) => [c.cabinet_title, c.owner_name, c.email, c.contact, c.source, c.tag].filter(Boolean).join(" ");
@@ -179,7 +179,7 @@ export function Directory({
               <span className="adm-desktop"><Health value={cabinetHealth(c, date).level} /></span>
               <span className="adm-mobile adm-directory-state">
                 <Tag tone={c.blocked || c.status === "overdue" ? "bad" : c.status === "active" ? "good" : "neutral"}>
-                  {c.blocked ? "Закрыт" : compactStatus[c.status]}
+                  {c.blocked ? "Закрыт" : trialEnded(c, date) ? "Пробный завершён" : compactStatus[c.status]}
                 </Tag>
                 {c.status === "overdue" && c.price_sum != null && <span>{money(c.price_sum)}</span>}
               </span>
@@ -188,9 +188,14 @@ export function Directory({
           })}
           bulk={(picked, clear) => {
             const ids = picked.map(c => c.cabinet_id).join(",");
-            const trialIds = picked.filter(c => c.status === "trial" || (c.status === "overdue" && c.trial_until && !c.paid_until))
+            const blocked = picked.filter(c => c.status === "trial" && c.blocked);
+            const trialIds = picked.filter(c => c.status === "trial" && !c.blocked)
               .map(c => c.cabinet_id);
             return <>
+              {blocked.length > 0 && <p role="status" className="field-hint">
+                Продление недоступно для заблокированных кабинетов · {blocked.length}. {blocked.slice(0,5).map(labels.label).join(", ")}
+                {blocked.length > 5 && ` и ещё ${blocked.length-5}`}
+              </p>}
               {trialIds.length > 0 && <AdminForm op="bulk_trial" label={"Продлить пробный на 7 дней · " + trialIds.length}
                 create confirmation={["Продлить пробный срок на 7 дней?", ...picked.filter(c => trialIds.includes(c.cabinet_id)).slice(0, 5).map(labels.label),
                   trialIds.length > 5 ? `И ещё ${trialIds.length - 5}` : ""].filter(Boolean).join("\n")} onSaved={clear}>

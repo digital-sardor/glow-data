@@ -1,4 +1,3 @@
-import { sectionPage } from "../../../lib/section-page";
 import { loadCabinetPage } from "../../../lib/session";
 import { MonthPipeline } from "../../../components/analytics/pipeline";
 import { monthPipeline, recordedCosts, nextWeek, type RecordedCosts, type WeekAvailability } from "../../../lib/analytics-operations";
@@ -6,7 +5,7 @@ import { ServiceRanking } from "../../../components/analytics/services";
 import { Availability } from "../../../components/analytics/availability";
 import decisions from "../../../components/analytics/decisions.module.css";
 import { comparisonChange } from "../../../lib/comparison-change";
-import { loadReportPage, type ReportBody } from "../../../lib/report-page";
+import { loadReportPage } from "../../../lib/report-page";
 import styles from "./layout.module.css";
 import { loadSlot } from "../../../features/tier/outlet";
 import Link from "next/link";
@@ -17,7 +16,6 @@ import { Suspense } from "react";
 import { ProfileButton } from "../../../components/ui/profile-menu";
 import { ActionLink, Empty, FitMoney, Icon, Notice, PageHeader, Section, Tag } from "../../../components/ui";
 import { ValueBars } from "../../../components/ui/charts";
-import { Skeleton } from "../../../components/ui/skeleton";
 import { Tabs } from "../../../components/ui/tabs";
 import { MonthlyCharts } from "../../../components/analytics/charts";
 import { ChartSwitch, Columns, Heat } from "../../../components/analytics/chart-switch";
@@ -52,7 +50,7 @@ function Finding({ children, base, few }: { children: React.ReactNode; base?: Re
 const Few = ({ have, need, what = "визитов" }: { have: number; need: number; what?: string }) =>
   <Finding few base={`Сейчас ${have.toLocaleString("ru-RU")}, для вывода нужно хотя бы ${need} ${what}. Выберите период длиннее.`}>Данных мало — вывод не делаем.</Finding>;
 
-async function AnalyticsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }, body: ReportBody) {
+async function AnalyticsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const access = await featureAccess("analytics");
   if (access === "hidden") notFound();
   if (access === "locked") {
@@ -134,9 +132,7 @@ async function AnalyticsPage({ searchParams }: { searchParams: Promise<Record<st
       <PageHeader title="Аналитика" actions={<ProfileButton place="head" />} />
       {picker(state, cmp)}
     </div>
-    {body ? <Suspense key={periodHref(state, {}, BASE)} fallback={<Skeleton kind="analytics" />}>
-      {body(load)}
-    </Suspense> : await load()}
+    {await load()}
   </div>;
 }
 
@@ -213,7 +209,7 @@ async function loadAnalyticsBody({ range, cmp, today, showCosts, showWeek, reten
       description="В этом периоде визитов не было. Платежи и исправления учитываются в день операции.">
       <dl className="an-amounts">
         <div><dt>Начисления с учётом исправлений</dt>
-          <dd data-result={now.revenue < 0 ? "loss" : undefined}>{sum(now.revenue)}</dd></div>
+          <dd data-result={now.revenue < 0 ? "loss" : undefined}>{sum(now.revenue)}<DeltaLine currency now={now.revenue} before={before?.revenue??null} cmpText={cmpText} scale={scale} /></dd></div>
         <div><dt>Касса за вычетом возвратов</dt>
           <dd data-result={cash < 0 ? "loss" : undefined}>{sum(cash)}</dd></div>
       </dl>
@@ -251,7 +247,7 @@ function DeltaLine({ now, before, cmpText, empty, scale, currency }: { now: numb
   const change = scale && now !== null && before !== null ? comparisonChange(now / scale.now, before / scale.before) : comparisonChange(now, before);
   return <span className="an-delta" data-good={change?.percent ? String(change.percent > 0) : undefined}>
     <small>{!(scale && !currency) && "Было "}{baseline}<span className="visually-hidden"> {cmpText}</span></small>
-    {change && <span className="an-diff">{change.multiple ? "рост " : ""}{change.text}{scale && currency && " в день"}</span>}
+    {change && !(currency && before<=0) && <span className="an-diff">{change.multiple ? "рост " : ""}{change.text}{scale && currency && " в день"}</span>}
   </span>;
 }
 
@@ -269,7 +265,7 @@ function Answers({ data, cash, now, before, cmpText, scale }: { data: Analytics;
     </dd></div>
     <div className="an-answer"><dt>Выручка</dt><dd>
       <span className="an-big num"><FitMoney value={now.revenue} /></span>
-      <p>Средний чек <span className="nowrap">{now.check !== null ? sum(now.check) : "—"}</span></p><DeltaLine currency now={now.revenue} before={before?.revenue ?? null} cmpText={cmpText} scale={scale} empty={before?.visits === 0} />
+      <p>Средний чек <span className="nowrap">{now.check !== null ? sum(now.check) : "—"}</span></p><DeltaLine currency now={now.revenue} before={before?.revenue ?? null} cmpText={cmpText} scale={scale} empty={before?.visits === 0 && before.revenue===0} />
     </dd></div>
     {h.verdict !== "no" && h.verdict !== "few" && <div className="an-answer" data-text=""><dt>В первой половине месяца чаще?</dt><dd>
       <span className="an-big">{verdict}</span>
@@ -349,11 +345,11 @@ function PricesBlock({ data }: { data: Analytics }) {
   const keys = [{ label: "Дешёвые", color: "var(--s3)" }, { label: "Средние", color: "var(--s2)" }, { label: "Дорогие", color: "var(--s1)" }];
   const total = data.tiers.reduce((all, tier) => all + tier.visits, 0);
   return <Section title="Услуги по цене" icon="tag" className="an-block"
-    description={<>{data.bounds ? `Нижняя группа до ${sum(data.bounds.low)}, верхняя — свыше ${sum(data.bounds.high)}.` : "Цены визитов по месяцам."}
+    description={<>{data.bounds ? `Нижняя группа до ${sum(data.bounds.low)}, верхняя — свыше ${sum(data.bounds.high)}.` : "Цены визитов по месяцам."} В группы входят только визиты с положительной ценой.
       {rows.some(row => row.partial) && <span className="month-key"> Светлые столбцы — часть месяца.</span>}</>}>
     <ChartSwitch immediate label="цены" chart={<div className="an-pair">
       <Columns caption="Доли визитов по цене" explainPartial={false} unit="count" mode="percent" height={170}
-        columns={rows.map(row => ({ label: row.label, full: row.full, values: row.tiers, missing: !row.visits, partial: row.partial }))} keys={keys} />
+        columns={rows.map(row => ({ label: row.label, full: row.full, values: row.tiers, missing: !row.tiers.some(n=>n>0), partial: row.partial }))} keys={keys} />
       <Columns caption="Средний чек по месяцам" explainPartial={false} unit="sum" height={170}
         columns={rows.map(row => ({ label: row.label, full: row.full, values: [row.check ?? 0], missing: row.check === null, partial: row.partial }))}
         keys={[{ label: "Средний чек", color: "var(--ink-3)" }]} />
@@ -363,7 +359,7 @@ function PricesBlock({ data }: { data: Analytics }) {
         <tbody>{rows.map(row => { const n = row.tiers[0] + row.tiers[1] + row.tiers[2]; return <tr key={row.month} data-month={row.month.slice(0, 7)}>
           <td>{row.full}{row.partial ? " · неполный" : ""}</td><td className="num">{row.visits}</td><td className="num">{row.check !== null ? sum(row.check) : "—"}</td>
           {row.tiers.map((count, index) => <td key={index} className="num">{n ? `${count} · ${shareLabels(row.tiers)[index]} %` : "—"}</td>)}</tr>; })}</tbody>
-        <tfoot><tr><td>Всего</td><td className="num">{total}</td><td /><td colSpan={3}>{data.tiers.map(tier => `${tier.label}: ${tier.visits}`).join(" · ")}</td></tr></tfoot>
+        <tfoot><tr><td>Всего</td><td className="num">{data.visits}</td><td /><td colSpan={3}>С ценой выше нуля · {total}. {data.tiers.map(tier => `${tier.label}: ${tier.visits}`).join(" · ")}</td></tr></tfoot>
       </table>} />
     {data.pricedMonths >= 3 && data.dearest && data.cheapest
       ? <Finding base={`Средний чек — сумма начислений визита. Месяцы с ${MIN_MONTH_VISITS}+ визитами: ${data.pricedMonths}.`}>
@@ -378,7 +374,7 @@ function MonthPartBlock({ data }: { data: Analytics }) {
   const h = data.hypothesis;
   const rateFirst = one(h.ratePerDayFirst), rateSecond = one(h.ratePerDaySecond);
   const verdict = {
-    few: { tone: "outline" as const, title: "Данных мало", text: `Для проверки нужно хотя бы ${MIN_HYPOTHESIS} визитов, сейчас ${h.visits}. Выберите период длиннее.` },
+    few: { tone: "outline" as const, title: "Данных мало", text: h.visits<MIN_HYPOTHESIS ? `Для проверки нужно хотя бы ${MIN_HYPOTHESIS} визитов, сейчас ${h.visits}. Выберите период длиннее.` : "Нужны рабочие дни и визиты в обеих половинах месяца. Выберите более длинный период." },
     yes: { tone: "good" as const, title: "Подтверждается", text: `В первой половине месяца приходят чаще: ${rateFirst} визита в день против ${rateSecond} во второй. Разница больше, чем бывает случайно.` },
     no: { tone: "neutral" as const, title: "Не подтверждается", text: `${rateFirst} визита в день в первой половине и ${rateSecond} во второй. Такая разница бывает и случайно — считать её закономерностью рано.` },
     opposite: { tone: "warn" as const, title: "Наоборот", text: `Во второй половине месяца приходят чаще: ${rateSecond} визита в день против ${rateFirst} в первой. Разница больше, чем бывает случайно.` },
@@ -388,15 +384,15 @@ function MonthPartBlock({ data }: { data: Analytics }) {
   const ranked = [...decades].sort((a, b) => b.rate - a.rate);
   return <Section title="Часть месяца" icon="clock" description="В какие числа приходят больше и в какие меньше" className="an-block">
     <div className="an-verdict" data-verdict={h.verdict}>
-      <div className="an-verdict-head"><b>Гипотеза: после зарплаты, в первой половине месяца (1–15), приходят чаще</b><Tag tone={verdict.tone}>{verdict.title}</Tag></div>
+      <div className="an-verdict-head"><b>В первой половине месяца (1–15) приходят чаще?</b><Tag tone={verdict.tone}>{verdict.title}</Tag></div>
       <div className="an-verdict-bars">
         {([["Визиты", h.firstVisits, h.visits], ["Выручка", h.firstRevenue, h.revenue], ["Дни", h.firstDays, h.days]] as const).map(([label, part, whole]) =>
           <div className="an-verdict-row" key={label}><span>{label}</span>
-            <span className="an-track" aria-hidden="true"><i style={{ width: `${pct(part, whole)}%`, background: label === "Дни" ? "var(--ink-4)" : undefined }} /><em style={{ left: "50%" }} /></span>
-            <b>{pct(part, whole)} %</b></div>)}
+            <span className="an-track" aria-hidden="true"><i style={{ width: `${whole>0 ? Math.min(100,Math.max(0,pct(part,whole))) : 0}%`, background: label === "Дни" ? "var(--ink-4)" : undefined }} /><em style={{ left: "50%" }} /></span>
+            <b>{whole>0 ? `${pct(part, whole)} %` : "—"}</b></div>)}
       </div>
       <p>{verdict.text}</p>
-      <p><small>В первой половине — {pct(h.firstVisits, h.visits)} % визитов ({h.firstVisits} из {h.visits}) и {pct(h.firstRevenue, h.revenue)} % выручки при {pct(h.firstDays, h.days)} % дней периода. Случайные колебания учтены.</small></p>
+      <p><small>В первой половине — {pct(h.firstVisits, h.visits)} % визитов ({h.firstVisits} из {h.visits}) {h.revenue>0 && <>и {pct(h.firstRevenue,h.revenue)} % выручки </>}при {h.days ? pct(h.firstDays,h.days)+" %" : "—"} дней по графику. Дни с визитами учтены всегда. Без графика учитываются календарные дни за вычетом отмеченных выходных.</small></p>
     </div>
     <div className="an-sub">
       <h3>По числам месяца</h3>
@@ -530,4 +526,4 @@ function ServicesBlock({ data }: { data: Analytics }) {
   </Section>;
 }
 
-export default sectionPage("report", loadReportPage(AnalyticsPage));
+export default loadReportPage("report", AnalyticsPage);

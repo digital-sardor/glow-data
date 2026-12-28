@@ -65,15 +65,15 @@ export async function removeException(_: FormState, data: FormData) {
   });
 }
 
-export async function setConfirmed(id: string, confirm: boolean, _: FormState, __: FormData) {
+export async function setConfirmed(id: string, confirm: boolean, revision: number, _: FormState, __: FormData) {
   return mutate(async sql => {
     if (!await can("schedule", sql)) throw new InputError("График сейчас недоступен.");
     const [existing] = await sql`update glow.appointments a
       set confirmed_at = case when ${confirm} then coalesce(confirmed_at, now()) else null end
-      where a.id = ${id} and a.status = 'booked' and not exists (
+      where a.id = ${id} and a.schedule_revision = ${revision} and a.status = 'booked' and not exists (
         select from glow.visits v where v.cabinet_id = a.cabinet_id and v.appointment_id = a.id)
       returning a.id`;
-    if (!existing) throw new InputError("Подтверждение доступно для предстоящей записи.");
+    if (!existing) throw new InputError("Запись изменилась. Обновите страницу и проверьте время.");
     return `/cabinet/appointments/${id}`;
   });
 }

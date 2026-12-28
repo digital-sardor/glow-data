@@ -1,3 +1,4 @@
+import { clientVersion } from "../../../../lib/edit-version";
 import { Sparkline } from "../../../../components/ui/charts";
 import { readFields } from "../../../../lib/read-fields";
 import { loadCabinetPage } from "../../../../lib/session";
@@ -34,7 +35,7 @@ import { addAgreement } from "../../actions";
 import { ClientPlans } from "../../client-plans";
 import { ClientBalance } from "../../client-balance";
 import { PhotoLinks, VisitDetails } from "../../visit-details";
-import { addClientNote, deleteClientNote, pinClientNote, saveClientProfile } from "../actions";
+import { reopenAgreement, addClientNote, deleteClientNote, pinClientNote, saveClientProfile } from "../actions";
 
 const ZERO = BigInt(0);
 const timelineIcon = (kind: TimelineKind) => ({ visit: "sparkle", appointment: "today", money: "cash", agreement: "agreement", note: "edit", photo: "image" } as const)[kind];
@@ -330,6 +331,7 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
                 <div className="agree-body">
                   <p>{agreement.note}</p>
                   <small className="agree-window"><Icon name="check" />{windowText(agreement.from, agreement.to)} · выполнено</small>
+              <MutationForm save={reopenAgreement.bind(null, id, agreement.id)} submit="Вернуть в открытые"><></></MutationForm>
                 </div>
               </li>)}</ul>
             </Disclosure>}
@@ -359,7 +361,7 @@ async function ClientPage({ params, searchParams }: { params: Promise<{ id: stri
             {await loadSlot({ name: "client", where: key => key === "referrals", context: { date: data.clock.day, clientId: id } })}
             {c.notes && <p className="client-notes"><Icon name="edit" />{c.notes}</p>}
             <Disclosure summary="Редактировать карточку" icon="edit" quiet>
-              <MutationForm guardChanges save={saveClientProfile.bind(null, id)} submit="Сохранить карточку" variant="primary">
+              <MutationForm key={clientVersion(c)} guardChanges save={saveClientProfile.bind(null, id, clientVersion(c))} submit="Сохранить карточку" variant="primary">
                 <ClientProfileFields client={{ ...c, channel: c.channel }} tags={data.tags} />
               </MutationForm>
             </Disclosure>

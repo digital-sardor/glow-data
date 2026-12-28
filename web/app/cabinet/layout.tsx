@@ -11,7 +11,8 @@ import { Toaster } from "../../components/ui/toast";
 import { Suspense } from "react";
 import { PREF, parsePreferences } from "../../lib/prefs";
 import { HintsProvider } from "../../components/ui/once-hint";
-import { hadSession, inCabinet } from "../../lib/session";
+import { SessionBoundary } from "../../components/ui/session-boundary";
+import { hadSession, inCabinet, sessionMarker } from "../../lib/session";
 import { accessFor, openFeatures } from "../../lib/features";
 import { FeatureProvider } from "../../features/tier/client";
 import type { CabinetPolicy } from "../../lib/admin-cabinet";
@@ -39,10 +40,10 @@ export default async function CabinetLayout({ children }: { children: ReactNode 
     const counts = {today:row.today, clients:accessFor("growthTools",policy.tier,policy.flags)==="open" ? row.active : row.clients};
     const steps = {done:row.done + Number(prefs.get(PREF.financesSeen)==="1"),total:5};
     const profile = {name:row.name,title:row.title};
-    return { ...current, seed:createHmac("sha256",token).update("glow.drafts.v1").digest("hex"), counts, policy, hints: prefs.hints, steps, profile };
+    return { ...current, marker: sessionMarker(token), seed:createHmac("sha256",token).update("glow.drafts.v1").digest("hex"), counts, policy, hints: prefs.hints, steps, profile };
   });
   if (!account) redirect(await hadSession() ? "/login?expired=1" : "/login");
-  return <DraftVault seed={account.seed}><ProfileProvider value={{ tier: account.policy.tier, selfTier: account.policy.self_tier, email: account.email, name: account.profile?.name ?? null, title: account.profile?.title ?? null,
+  return <DraftVault seed={account.seed}><SessionBoundary marker={account.marker} /><ProfileProvider value={{ tier: account.policy.tier, selfTier: account.policy.self_tier, email: account.email, name: account.profile?.name ?? null, title: account.profile?.title ?? null,
     logout, steps: { done: account.steps.done, total: account.steps.total } }}>
     <FeatureProvider open={openFeatures(account.policy)}><HintsProvider seen={account.hints}><div className="app">
       <a className="skip-link" href="#content">Перейти к содержимому</a>

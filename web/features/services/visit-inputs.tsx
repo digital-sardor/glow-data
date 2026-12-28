@@ -9,7 +9,7 @@ export function DiscountField() {
   return (
     <div className="service-visit-field">
       <Field label="Причина скидки">
-        <input name="discountReason" maxLength={240} required />
+        <input name="discountReason" value={editor.discountReason} onChange={e=>editor.setDiscountReason(e.target.value)} maxLength={240} required />
       </Field>
     </div>
   );

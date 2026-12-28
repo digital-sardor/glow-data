@@ -1,3 +1,4 @@
+import {median} from "./statistics.mjs";
 // Только локально. Проверяем доступ, содержимое и время нескольких волн чтения.
 // Фикстуры создаём по очереди, одновременные запросы начинаются после входа.
 import assert from "node:assert/strict";
@@ -118,5 +119,5 @@ try{
   await prepare(0);
   timings.sort((a,b)=>a-b);
   assert.equal(timings.length,size*3*rounds);
-  console.log({requests:timings.length,medianMs:timings[Math.ceil(timings.length*.5)-1],p95Ms:timings[Math.ceil(timings.length*.95)-1],maxMs:timings.at(-1)});
+  console.log({requests:timings.length,medianMs:median(timings),p95Ms:timings[Math.ceil(timings.length*.95)-1],maxMs:timings.at(-1)});
 }finally{storage.destroy();await browser.close()}

@@ -112,6 +112,7 @@ await isolatedPanel(async fixture => {
     await subscription.getByLabel("Пробный до").fill(nextDay);
     await subscription.getByRole("button", { name: "Сохранить подписку" }).click();
     await subscription.getByText("Сохранено", { exact: true }).waitFor();
+    assert.equal((await report("cabinet",cabinetId)).trial_until,nextDay,"Срок второго сохранения должен попасть в базу");
     await visit("/admin/log");
     await page.getByText(/Сардор продлил пробный срок кабинету «Учебная студия» до/).waitFor();
     await phone.close();

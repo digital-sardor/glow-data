@@ -1,6 +1,10 @@
 import { Health, SubStatus } from "../../components/ui/insight";
-import { day, expiry, tiers, type Cabinet } from "./model";
+import { day, expiry, tiers, today, type Cabinet } from "./model";
+export function trialEnded(c: Cabinet, date: string) {
+  return c.status === "trial" && !!c.trial_until && c.trial_until < date;
+}
 export function Subscription({ c }: { c: Cabinet }) {
+  if (!c.blocked && trialEnded(c, today())) return <span>Пробный завершён · {tiers[c.tier]}</span>;
   const until = expiry(c);
   return c.status === "none" && !c.blocked ? (
     <span>{tiers[c.tier]} · без подписки</span>

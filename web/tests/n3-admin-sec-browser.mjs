@@ -56,7 +56,7 @@ await isolatedPanel(async fixture => {
     await page.getByText(message, { exact: true }).filter({ visible: true }).waitFor();
     assert.equal(await page.locator("strong").filter({ hasText: "Учебное сообщение SEC" }).count(), 0);
     await page.goto("/admin/cabinets/" + client);
-    await page.getByRole("heading", { name: "Страница не найдена" }).waitFor();
+    await page.getByRole("heading", { name: "Такой страницы в панели нет" }).waitFor();
 
     await page.goto("/admin/billing?new=1&cabinet=" + cabinet);
     page.on("dialog", dialog => dialog.accept());
@@ -76,6 +76,13 @@ await isolatedPanel(async fixture => {
     assert.ok(!(await exported.text()).includes(mark));
     assert.ok(!(await exported.text()).includes(client));
 
+    const selected=await browser.request.get("/admin/log/export?kind=changes&section=payments&verb=insert");
+    assert.ok(selected.ok());
+    const lines=(await selected.text()).trim().split(/\r?\n/).slice(1);
+    assert.equal(lines.length,1);
+    assert.ok(lines.every(line=>line.includes('"payments.insert"')));
+    const noMatch=await browser.request.get("/admin/log/export?section=payments&from=2099-01-01");
+    assert.equal((await noMatch.text()).trim().split(/\r?\n/).length,1);
     const session = (await browser.cookies()).find(row => row.name === "glow_owner_session");
     assert.equal(session.sameSite, "Strict");
     const hash = createHash("sha256").update(session.value).digest("hex");

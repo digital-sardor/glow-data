@@ -1,6 +1,7 @@
 "use server";
 
-import { cleanTags } from "../../../lib/clients";
+import { clientVersion } from "../../../lib/edit-version";
+import { cleanTags, clientRecords } from "../../../lib/clients";
 import { dayField, field, identifier, InputError, mutate, requireId, type FormState } from "../../../lib/practice";
 
 const channels = new Set(["", "phone", "telegram", "whatsapp"]);
@@ -20,7 +21,7 @@ function profileFields(data: FormData) {
 }
 
 /** Новый клиент или правка карточки: прежние поля и новые (день рождения, метки, способ связи). */
-export async function saveClientProfile(clientId: string | null, _: FormState, data: FormData) {
+export async function saveClientProfile(clientId: string | null, version: string | null, _: FormState, data: FormData) {
   return mutate(async sql => {
     const value = profileFields(data);
     if (!clientId) {
@@ -30,6 +31,9 @@ export async function saveClientProfile(clientId: string | null, _: FormState, d
           ${value.birthday}, ${value.channel}, ${value.tags}) returning id`;
       return `/cabinet/clients/${created.id}`;
     }
+    const [current] = await clientRecords(sql, requireId(clientId));
+    if (!current || clientVersion(current) !== version)
+      throw new InputError("Карточка изменилась. Обновите страницу и сверьте данные перед сохранением.");
     const [updated] = await sql`update glow.clients set name = ${value.name}, phone = ${value.phone}, source = ${value.source},
       contraindications = ${value.contraindications}, notes = ${value.notes}, birthday = ${value.birthday},
       contact_channel = ${value.channel}, tags = ${value.tags}
@@ -78,17 +82,26 @@ export async function tagClients(_: FormState, data: FormData) {
     if (!tag) throw new InputError("Метка — от 1 до 32 знаков, без запятых.");
     const remove = data.get("mode") === "remove";
     const [{ found, full }] = await sql<{ found: number; full: number }[]>`
-      select count(*)::int as found, count(*) filter (where cardinality(tags)>=12 and not (${tag}=any(tags)))::int as full
+      select count(*)::int as found, count(*) filter (where cardinality(tags)>=12 and not exists(select from unnest(tags) t where lower(t)=lower(${tag})))::int as full
       from glow.clients where id = any(${ids}::uuid[])`;
     if (found !== ids.length) throw new InputError("Список изменился. Обновите страницу и повторите выбор.");
     if (!remove && full) throw new InputError(`У части клиентов уже 12 меток (${full}). Сначала снимите лишнюю метку. Изменения не внесены.`);
     const changed = remove
-      ? await sql`update glow.clients set tags = array_remove(tags, ${tag}) where id = any(${ids}::uuid[]) and ${tag} = any(tags) returning id`
+      ? await sql`update glow.clients set tags = array(select t from unnest(tags) t where lower(t)<>lower(${tag})) where id = any(${ids}::uuid[]) and exists(select from unnest(tags) t where lower(t)=lower(${tag})) returning id`
       : await sql`update glow.clients set tags = tags || ${tag}::text
-          where id = any(${ids}::uuid[]) and not (${tag} = any(tags)) and cardinality(tags) < 12 returning id`;
+          where id = any(${ids}::uuid[]) and not exists(select from unnest(tags) t where lower(t)=lower(${tag})) and cardinality(tags) < 12 returning id`;
     const back = field(data, "back", 600);
     const safe = back.startsWith("/cabinet/clients") ? back : "/cabinet/clients";
     void changed;
     return safe;
+  });
+}
+
+export async function reopenAgreement(client: string, agreement: string, _: FormState) {
+  return mutate(async sql => {
+    const [row] = await sql`update glow.agreements set resolved_on=null
+      where id=${requireId(agreement)} and client_id=${requireId(client)} returning id`;
+    if (!row) throw new InputError("Договорённость не найдена.");
+    return "/cabinet/clients/" + client + "#agreements";
   });
 }

@@ -52,7 +52,7 @@ export type WeekAvailability = Awaited<ReturnType<typeof nextWeek>>;
 export async function monthPipeline(sql: TransactionSql, today: string) {
   const [row] = await sql<{
     earned:string; planned:string; missing:number; upcoming:number; cancelled:number; absent:number;
-    replaced:number; ambiguous:number; unpriced:number; vacant:string; firstDay:string|null;
+    replaced:number; partial:number; ambiguous:number; unpriced:number; vacant:string; firstDay:string|null;
   }[]>`
     with period as (
       select ${today}::date as d, date_trunc('month',${today}::date)::date as first,
@@ -69,7 +69,8 @@ export async function monthPipeline(sql: TransactionSql, today: string) {
       join glow.appointments booking on booking.id=a.id
       left join glow.plan_steps step on step.id=booking.plan_step_id
     ), lost as (
-      select s.*,exists(select from slots r where r.status='booked' and r.span && s.span) as taken,
+      select s.*,coalesce((select range_agg(r.span) @> s.span from slots r where r.status='booked' and r.span && s.span),false) as covered,
+        exists(select from slots r where r.status='booked' and r.span && s.span) as taken,
         exists(select from slots r where r.id<>s.id and r.status<>'booked' and r.span && s.span) as overlap
       from slots s where s.status in ('cancelled','no_show') and not s.future and s.visit_id is null
     ), pending as (
@@ -82,7 +83,8 @@ export async function monthPipeline(sql: TransactionSql, today: string) {
       (select min(day)::text from pending where price is null) as "firstDay",
       count(*) filter(where status='cancelled')::int as cancelled,
       count(*) filter(where status='no_show')::int as absent,
-      count(*) filter(where taken)::int as replaced,
+      count(*) filter(where covered)::int as replaced,
+      count(*) filter(where taken and not covered)::int as partial,
       count(*) filter(where not taken and overlap)::int as ambiguous,
       count(*) filter(where not taken and not overlap and price is null)::int as unpriced,
       coalesce(sum(price) filter(where not taken and not overlap),0)::text as vacant

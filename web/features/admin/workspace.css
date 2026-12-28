@@ -587,3 +587,9 @@
   .adm .adm-overview-tasks .action-item:has(.action-do > :nth-child(2)):has(.action-sum) {grid-template-areas:"mark body body" ". sum sum" "do do do"}
   .adm .adm-overview-tasks .action-sum { text-align:start; justify-items:start; }
 }
+
+@container page (max-width: 600px) {
+  .adm .directory-owner .dt-tools:has(.admin-directory-mode) { grid-template-columns:minmax(0,1fr); }
+  .adm .directory-owner .dt-tools > :is(.admin-directory-mode,.search,.dt-sets) {grid-column:1/-1; min-width:0}
+  .adm .directory-owner .dt-tools > .dt-select-toggle {grid-column:1;grid-row:auto}
+}

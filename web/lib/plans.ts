@@ -69,10 +69,10 @@ export async function agreeNextStep(sql: TransactionSql, clientId: string, appoi
     select s.plan_id, s.position, p.status from glow.appointments a
     join glow.plan_steps s on s.id = a.plan_step_id join glow.plans p on p.id = s.plan_id where a.id = ${appointmentId}`;
   let planId = linked?.status === "active" ? linked.plan_id : undefined;
-  if (!planId) {
-    const [plan] = await sql<{ id: string }[]>`select id from glow.plans
-      where client_id = ${clientId} and status = 'active' order by name, id limit 1`;
-    planId = plan?.id;
+  // An unlinked appointment cannot reschedule an existing course by accident.
+  if (!linked) {
+    const [existing] = await sql`select 1 from glow.plans where client_id=${clientId} and status='active' limit 1`;
+    if (existing) return; // the reminder is recorded separately
   }
   if (!planId) {
     const [plan] = await sql<{ id: string }[]>`insert into glow.plans (client_id, name)
@@ -83,7 +83,7 @@ export async function agreeNextStep(sql: TransactionSql, clientId: string, appoi
   const [changed] = await sql`
     update glow.plan_steps set window_from = ${from}, window_to = ${to}, status = 'agreed'
     where id = (select id from glow.plan_steps where plan_id = ${planId} and position > ${position}
-      and status in ('proposed', 'agreed', 'postponed') order by position limit 1)
+      and status in ('proposed', 'agreed', 'postponed') and service_id=${serviceId} order by position limit 1)
     returning id`;
   if (!changed) await addPlanStep(sql, planId, clientId, serviceId, from, to, estimate, "agreed");
 }

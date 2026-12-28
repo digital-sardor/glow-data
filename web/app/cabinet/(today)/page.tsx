@@ -93,10 +93,14 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
     const minutes = scheduleOn && typeof requestedMinutes === "string" && /^[1-9]\d{0,2}$/.test(requestedMinutes) ? Number(requestedMinutes) : 0;
     // Bind a repeat to a non-reversed charge for this client in the active cabinet.
     const [prior] = typeof preset==="string" && identifier(preset) && typeof repeat==="string" && identifier(repeat)
-      ? await sql<{id:string;minutes:number|null;time:string|null}[]>`
-          select s.id,s.minutes,to_char(a.scheduled_at,'HH24:MI') as time from glow.charges c join glow.services s on s.id=c.service_id
+      ? await sql<{id:string;minutes:number|null;time:string|null;step:string|null;position:number|null}[]>`
+          select s.id,s.minutes,next_step.id as step,next_step.position,to_char(a.scheduled_at,'HH24:MI') as time from glow.charges c join glow.services s on s.id=c.service_id
           join glow.visits v on v.id=c.visit_id
           left join glow.appointments a on a.id=v.appointment_id
+          left join glow.plan_steps prev on prev.id=a.plan_step_id
+          left join glow.plans plan on plan.id=prev.plan_id and plan.status='active'
+          left join glow.plan_steps next_step on next_step.plan_id=plan.id and next_step.position=prev.position+1
+            and next_step.status='agreed' and next_step.service_id=c.service_id and next_step.client_id=c.client_id
           where c.id=${repeat} and v.client_id=${preset} and c.reversal_of is null
             and not exists(select from glow.charges r where r.reversal_of=c.id)` : [];
     const bookingMinutes = minutes > 0 && minutes <= 720 ? minutes : undefined;
@@ -118,7 +122,7 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
       where c.archived_at is null order by v.visited_on desc, a.scheduled_at desc nulls last, v.id limit 1` : [];
     return readFields({
       agreementClient: recent?.client_id,
-      clock, day, monday, bookingDay, bookingTime, bookingMinutes, priorId:prior?.id, repeatTime:explicitTime ? null : prior?.time, slotMinutes, free: next && await can("scheduleGaps",sql) ? next : null, dayPlan, steps, stepsHidden, rules, openAppointment: open ? `/cabinet/appointments/${open.id}` : null,
+      clock, day, monday, bookingDay, bookingTime, bookingMinutes, priorId:prior?.id, repeatStep:prior?.step && prior.position ? {id:prior.step,position:prior.position} : undefined, repeatTime:explicitTime ? null : prior?.time, slotMinutes, free: next && await can("scheduleGaps",sql) ? next : null, dayPlan, steps, stepsHidden, rules, openAppointment: open ? `/cabinet/appointments/${open.id}` : null,
       clients: clientChoices(sql, archive),
       money: totalsFor(sql, null, day, day),
       services: bookingCatalog(sql),
@@ -381,7 +385,7 @@ async function TodayPage({ searchParams }: { searchParams: Promise<{ day?: strin
       </div>
     </div>}
     {await loadSlot({ name: "todayEnd", context: { date: day } })}
-    <QuickAppointment sameTime={!!keepTime} repeatService={data.services.find(s=>s.id===data.priorId)?.name}
+    <QuickAppointment repeatStep={data.repeatStep} sameTime={!!keepTime} repeatService={data.services.find(s=>s.id===data.priorId)?.name}
       key={`${day}-${bookingTime}-${bookingMinutes ?? ""}-${preset ?? ""}-${data.priorId ?? ""}`} suggestedMinutes={bookingMinutes} save={quickAppointment} clients={data.clients.length>inlineChoiceLimit ? null : [...data.clients]} services={[...data.services]} rules={data.rules}
       day={bookingDay} time={bookingTime} client={data.clients.some(item => item.id === preset) ? preset : undefined}
       stamp={`${day}:${data.appointments.length}`} busy={[...data.busy]} today={clock.day} now={clock.time} reliability={data.reliability} />

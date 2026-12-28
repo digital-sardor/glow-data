@@ -128,9 +128,9 @@ begin
 end;
 $$;
 
-create or replace function glow.close_appointment(
+create or replace function glow.close_appointment_dated(
   p_appointment uuid, p_key uuid, p_date date, p_service uuid, p_price bigint, p_discount bigint,
-  p_batch uuid, p_quantity integer, p_received bigint, p_method text, p_advance bigint, p_notes text
+  p_batch uuid, p_quantity integer, p_received bigint, p_method text, p_advance bigint, p_notes text, p_paid_on date
 ) returns table (visit_id uuid, created boolean)
 language plpgsql as $$
 declare
@@ -178,11 +178,23 @@ begin
     perform glow.move_stock(p_batch, p_date, -p_quantity, appointment.client_id, new_visit);
   end if;
   if p_received > 0 then
-    perform glow.record_payment(appointment.client_id, p_date, p_received, p_method, 'receipt', p_key, new_visit);
+    if p_paid_on is null or p_paid_on<p_date or p_paid_on>greatest(p_date,glow.business_date()) then
+      raise exception 'Проверьте дату получения денег.'; end if;
+    perform glow.record_payment(appointment.client_id, p_paid_on, p_received, p_method, 'receipt', p_key, new_visit);
   end if;
   update glow.plan_steps set status = 'done' where id = appointment.plan_step_id;
   return query select new_visit, true;
 end;
+$$;
+
+-- Historical callers explicitly record the receipt on the visit date.
+create or replace function glow.close_appointment(
+  p_appointment uuid, p_key uuid, p_date date, p_service uuid, p_price bigint, p_discount bigint,
+  p_batch uuid, p_quantity integer, p_received bigint, p_method text, p_advance bigint, p_notes text
+) returns table(visit_id uuid, created boolean)
+language sql as $$
+ select * from glow.close_appointment_dated(p_appointment,p_key,p_date,p_service,p_price,p_discount,
+   p_batch,p_quantity,p_received,p_method,p_advance,p_notes,p_date)
 $$;
 
 create or replace function glow.reverse_entry(p_ledger text, p_id uuid, p_date date)

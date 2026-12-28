@@ -1,0 +1,444 @@
+{
+  "fra1": {
+    "sources": {
+      "compared": 732,
+      "different": []
+    },
+    "summary-54335": {
+      "clients": 393,
+      "visits": 3423,
+      "charged": 363400000,
+      "cash": 363450000,
+      "stockMilli": 18000,
+      "cost": 7640000,
+      "accountSessions": 4,
+      "ownerSessions": 1,
+      "photos": 532
+    },
+    "summary-54334": {
+      "clients": 393,
+      "visits": 3423,
+      "charged": 363400000,
+      "cash": 363450000,
+      "stockMilli": 18000,
+      "cost": 7640000,
+      "accountSessions": 0,
+      "ownerSessions": 0,
+      "photos": 532
+    },
+    "summary-54333": {
+      "clients": 393,
+      "visits": 3423,
+      "charged": 363400000,
+      "cash": 363450000,
+      "stockMilli": 18000,
+      "cost": 7640000,
+      "accountSessions": 4,
+      "ownerSessions": 1,
+      "photos": 532
+    },
+    "sealed": {
+      "ok": true,
+      "bytes": 15432549,
+      "copies": 1,
+      "recent": true,
+      "sealed": true,
+      "usable": 1,
+      "damaged": 0,
+      "scheduled": true,
+      "ageMinutes": 9,
+      "unconfirmed": 0,
+      "expectedObjects": 1064,
+      "nightAgeMinutes": 9,
+      "restoredObjects": 1064,
+      "lastAuditMinutes": 0,
+      "missingOrWrongSize": 0
+    },
+    "rotated": {
+      "ok": true,
+      "bytes": 32006328,
+      "copies": 3,
+      "sealed": true,
+      "usable": 3,
+      "damaged": 0,
+      "ageMinutes": 0,
+      "unconfirmed": 0,
+      "expectedObjects": 1064,
+      "nightAgeMinutes": 0,
+      "restoredObjects": 1064,
+      "missingOrWrongSize": 0
+    },
+    "storage": {
+      "roots": 3,
+      "parts": 3,
+      "free": 187993672,
+      "dangling": 0
+    },
+    "archiveChecks": [
+      {
+        "mode": "snapshot",
+        "label": "before",
+        "ms": 2514,
+        "rows": 6670,
+        "links": 140,
+        "tables": 94,
+        "dangling": 0,
+        "differences": 0,
+        "objects": 1064,
+        "raw": 15053772,
+        "bytes": 15432549,
+        "parts": 0,
+        "added": 0
+      },
+      {
+        "mode": "files",
+        "label": "before",
+        "ms": 2590,
+        "objects": 1064,
+        "copyMs": 2590
+      },
+      {
+        "mode": "rehearse",
+        "label": "before",
+        "ms": 695,
+        "rows": 6670,
+        "links": 140,
+        "tables": 94,
+        "dangling": 0,
+        "differences": 860
+      },
+      {
+        "mode": "rehearse",
+        "label": "before",
+        "ms": 696,
+        "failure": "schema-compatibility",
+        "kind": "AssertionError",
+        "code": "ERR_ASSERTION",
+        "location": "snap.mjs:51"
+      },
+      {
+        "mode": "snapshot",
+        "label": "after",
+        "ms": 2679,
+        "rows": 6670,
+        "links": 140,
+        "tables": 94,
+        "dangling": 0,
+        "differences": 0,
+        "objects": 1064,
+        "raw": 15053772,
+        "bytes": 389420,
+        "parts": 2,
+        "added": 2
+      },
+      {
+        "mode": "mirror",
+        "label": "before",
+        "ms": 821,
+        "age": 0,
+        "copies": 1,
+        "nightAge": 0,
+        "restored": false
+      },
+      {
+        "mode": "restore",
+        "label": "before",
+        "ms": 3160,
+        "failure": "restore_once",
+        "kind": "PostgresError",
+        "code": "P0001",
+        "location": "snap.mjs:85"
+      },
+      {
+        "mode": "rehearse",
+        "label": "before",
+        "ms": 729,
+        "rows": 6670,
+        "links": 140,
+        "tables": 94,
+        "dangling": 0,
+        "differences": 0
+      },
+      {
+        "mode": "restore",
+        "label": "before",
+        "ms": 2644,
+        "rows": 6670,
+        "links": 140,
+        "tables": 94,
+        "visits": 3423,
+        "clients": 393,
+        "payments": 420,
+        "differences": 0,
+        "sessionsRevoked": true,
+        "objects": 1064,
+        "copyMs": 2338
+      },
+      {
+        "mode": "retry",
+        "label": "before",
+        "ms": 549,
+        "rejected": true
+      },
+      {
+        "mode": "mirror",
+        "label": "after",
+        "ms": 737,
+        "age": 0,
+        "copies": 2,
+        "nightAge": 0,
+        "restored": true
+      },
+      {
+        "mode": "snapshot",
+        "label": "g3",
+        "ms": 5194,
+        "rows": 9650,
+        "links": 140,
+        "tables": 94,
+        "dangling": 0,
+        "differences": 0,
+        "objects": 2129,
+        "raw": 30111134,
+        "bytes": 647563,
+        "parts": 3,
+        "added": 3
+      },
+      {
+        "mode": "mirror",
+        "label": "g3",
+        "ms": 1301,
+        "age": 0,
+        "copies": 3,
+        "nightAge": 0,
+        "restored": true
+      },
+      {
+        "mode": "snapshot",
+        "label": "g4",
+        "ms": 4933,
+        "rows": 9650,
+        "links": 140,
+        "tables": 94,
+        "dangling": 0,
+        "differences": 0,
+        "objects": 2129,
+        "raw": 30111134,
+        "bytes": 647563,
+        "parts": 3,
+        "added": 0
+      },
+      {
+        "mode": "mirror",
+        "label": "g4",
+        "ms": 1289,
+        "age": 0,
+        "copies": 3,
+        "nightAge": 0,
+        "restored": true
+      },
+      {
+        "mode": "snapshot",
+        "label": "g5",
+        "ms": 4978,
+        "rows": 9650,
+        "links": 140,
+        "tables": 94,
+        "dangling": 0,
+        "differences": 0,
+        "objects": 2129,
+        "raw": 30111134,
+        "bytes": 647563,
+        "parts": 3,
+        "added": 0
+      },
+      {
+        "mode": "mirror",
+        "label": "g5",
+        "ms": 1245,
+        "age": 0,
+        "copies": 3,
+        "nightAge": 0,
+        "restored": true
+      }
+    ],
+    "primary-paused": [
+      "2026-12-26T09:30:15Z"
+    ],
+    "primary-up": [
+      "2026-12-26T09:31:55Z"
+    ]
+  },
+  "dub1": {
+    "verified2": {
+      "ok": true,
+      "bytes": 15431733,
+      "copies": 1,
+      "recent": true,
+      "sealed": true,
+      "usable": 1,
+      "damaged": 0,
+      "scheduled": true,
+      "ageMinutes": 5,
+      "unconfirmed": 0,
+      "expectedObjects": 1064,
+      "nightAgeMinutes": 5,
+      "restoredObjects": 1064,
+      "lastAuditMinutes": 0,
+      "missingOrWrongSize": 0
+    },
+    "summary-54334": {
+      "clients": 393,
+      "visits": 3423,
+      "charged": 363400000,
+      "cash": 363450000,
+      "stockMilli": 18000,
+      "cost": 7640000,
+      "accountSessions": 0,
+      "ownerSessions": 0,
+      "photos": 532
+    },
+    "summary-54333": {
+      "clients": 393,
+      "visits": 3423,
+      "charged": 363400000,
+      "cash": 363450000,
+      "stockMilli": 18000,
+      "cost": 7640000,
+      "accountSessions": 0,
+      "ownerSessions": 0,
+      "photos": 532
+    },
+    "sealed": {
+      "ok": true,
+      "bytes": 389420,
+      "copies": 1,
+      "recent": true,
+      "sealed": true,
+      "usable": 1,
+      "damaged": 0,
+      "scheduled": true,
+      "ageMinutes": 0,
+      "unconfirmed": 0,
+      "expectedObjects": 1064,
+      "nightAgeMinutes": 0,
+      "restoredObjects": 1064,
+      "lastAuditMinutes": 0,
+      "missingOrWrongSize": 0
+    },
+    "archiveChecks": [
+      {
+        "mode": "mirror",
+        "label": "after",
+        "ms": 746,
+        "age": 0,
+        "copies": 1,
+        "nightAge": 0,
+        "restored": false
+      },
+      {
+        "mode": "restore",
+        "label": "after",
+        "ms": 3268,
+        "rows": 6670,
+        "links": 140,
+        "tables": 94,
+        "visits": 3423,
+        "clients": 393,
+        "payments": 420,
+        "differences": 0,
+        "sessionsRevoked": true,
+        "objects": 1064,
+        "copyMs": 2977
+      },
+      {
+        "mode": "retry",
+        "label": "after",
+        "ms": 358,
+        "rejected": true
+      },
+      {
+        "mode": "verify",
+        "label": "after",
+        "ms": 1508,
+        "objects": 1064,
+        "copyMs": 1507
+      },
+      {
+        "mode": "files",
+        "label": "after",
+        "ms": 2480,
+        "objects": 1064,
+        "copyMs": 2480
+      }
+    ],
+    "guard": [
+      "clean|true",
+      "damaged part|false",
+      "missing metadata|false",
+      "auth open|false",
+      "too old|false",
+      "recovered|true"
+    ],
+    "old-accounting": [
+      "389420|15431733"
+    ],
+    "ir-end": [
+      "2026-12-26T09:31:24Z"
+    ],
+    "ir-start": [
+      "2026-12-26T09:30:28Z"
+    ]
+  },
+  "sqlChecks": {
+    "oldVsRollback": {
+      "tables": 94,
+      "rows": 6670,
+      "different": []
+    },
+    "oldVsMigrated": {
+      "tables": 94,
+      "rows": 6670,
+      "different": [],
+      "addedNullableFields": [
+        "glow.appointments.released_step_id",
+        "glow.service_courses.request_details"
+      ]
+    },
+    "oldVsRepeat": {
+      "tables": 94,
+      "rows": 6670,
+      "different": []
+    },
+    "oldVsImported": {
+      "tables": 94,
+      "changedTables": [
+        "glow.sessions",
+        "admin.sessions"
+      ]
+    },
+    "promotedVsRestored": {
+      "tables": 94,
+      "rows": 6665,
+      "different": []
+    },
+    "afterPromotion": {
+      "references": 140,
+      "dangling": 0,
+      "unvalidated": 0
+    },
+    "demoRent": {
+      "perPosting": 1200000,
+      "incorrectCount": 17,
+      "reversed": 5,
+      "net": 14400000,
+      "freshChecks": 225
+    }
+  },
+  "cleanup": {
+    "sandboxFRA": "removed",
+    "sandboxDUB": "removed",
+    "transferFiles": "removed",
+    "productionChanges": false
+  }
+}

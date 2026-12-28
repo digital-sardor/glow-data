@@ -1,3 +1,4 @@
+import {median} from "./statistics.mjs";
 import assert from "node:assert/strict";
 import { withTestCabinet } from "../../tests/helpers/n2-cabinet.mjs";
 import { authenticate,base,browserForTest } from "../../tests/local.mjs";
@@ -5,7 +6,7 @@ import { authenticate,base,browserForTest } from "../../tests/local.mjs";
 const browser=await browserForTest();
 const repeats=Number(process.env.DIRECTORY_ROUNDS || 30);
 assert.ok(Number.isInteger(repeats)&&repeats>=1&&repeats<=50);
-const stats=s=>{s.sort((a,b)=>a-b);return {median:s[Math.ceil(s.length/2)-1],p95:s[Math.ceil(.95*s.length)-1]}};
+const stats=s=>{s.sort((a,b)=>a-b);return {median:median(s),p95:s[Math.ceil(.95*s.length)-1]}};
 try {
   for(const count of [150,2000,10000]){
     await withTestCabinet("scale",async user=>{

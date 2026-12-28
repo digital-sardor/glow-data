@@ -165,11 +165,22 @@ try {
     assert.equal(query(`select thumbnail_failed_at from glow.photos where id='${bad}'`), failedAt);
     await page.reload();
     await page.getByText("Снимок недоступен", { exact: true }).first().waitFor();
+    const fresh = await Promise.all(["/api/records/photos/"+ids.photos,source].map(async url=>{
+      const reply=await context.request.get(url,{maxRedirects:0});
+      assert.equal(reply.status(),307);
+      const path=reply.headers().location;
+      assert.equal((await context.request.get(path)).status(),200);
+      return path;
+    }));
     const priorCookies = await context.storageState();
     await logout(page);
     const oldSession = await browser.newContext({ baseURL: base.href, storageState: priorCookies });
     assert.equal((await oldSession.request.get(shortLink)).status(), 404);
     assert.equal((await oldSession.request.get(thumbnail)).status(), 404);
+    for (const path of fresh) {
+      assert.equal((await oldSession.request.get(path)).status(),404);
+      assert.ok(Number(new URL(path,base).searchParams.get("expires"))>Date.now()/1000,"Проверка должна завершиться до истечения ссылки");
+    }
     await oldSession.close();
     // Log back in so the reverse-direction checks use an authenticated foreign cabinet.
     await submit(page, email, password, "Войти");

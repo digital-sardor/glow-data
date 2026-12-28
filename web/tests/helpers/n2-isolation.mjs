@@ -4,13 +4,31 @@ import { withTestCabinet } from "./n2-cabinet.mjs";
 // Политика должна быть ограничена кабинетом и при чтении, и при записи.
 // Проверка условия нужна и на пустых таблицах: в них чтение само по себе ничего не доказывает.
 function cabinetPredicate(expression) {
-  return /^(?:\(cabinet_id = (?:glow\.)?current_cabinet\(\)\))$/.test(expression);
+  // PostgreSQL prints the one-time scalar subquery with an explicit alias.
+  // Match only these complete predicates. Extra clauses must still fail.
+  return expression === "(cabinet_id = glow.current_cabinet())" ||
+    expression === "(cabinet_id = current_cabinet())" ||
+    expression === "(cabinet_id = ( SELECT glow.current_cabinet() AS current_cabinet))";
 }
 
 export async function checkTenantTables(first, second) {
   for (const [cabinet, value] of [[first, "basic"], [second, "pro"]]) {
     await cabinet.inCabinet(sql => sql`insert into glow.cabinet_prefs (key, value) values ('cabinet-tier', ${value})`);
   }
+  // The same prepared statement must see the current transaction setting,
+  // including a missing scope. The subquery must never be cached per connection.
+  await first.inCabinet(async sql => {
+    await sql`insert into glow.clients(name) values ('Проверка области')`;
+    await sql`prepare scope_probe as select count(*)::int n from glow.clients`;
+    try {
+      for (const [id,expected] of [[first.id,1],[second.id,0],["",0],[first.id,1]]) {
+        await sql`select set_config('glow.cabinet_id',${id},true)`;
+        assert.equal((await sql`execute scope_probe`)[0].n,expected);
+      }
+    } finally {
+      await sql`deallocate scope_probe`;
+    }
+  });
   for (const [self, other] of [[first, second], [second, first]]) {
     await self.inCabinet(async sql => {
       const [{ role }] = await sql`select current_user as role`;
@@ -25,9 +43,7 @@ export async function checkTenantTables(first, second) {
           select from unnest(roles) r where r <> 'public' and pg_has_role(current_user, r, 'member')))`;
       for (const table of tables) {
         if (table.name === "accounts") {
-          // Реестр входа нужен до установки контекста. Проверяем привязку обеих учётных записей отдельно.
-          const rows = await sql`select cabinet_id from glow.accounts where email = ${self.email}`;
-          assert.deepEqual(rows.map(r => r.cabinet_id), [self.id]);
+          assert.equal(table.readable,false,"Роль кабинета не получает таблицу авторизации");
           continue;
         }
         assert.ok(table.secured, `glow.${table.name}: ограничения строк должны действовать для роли приложения`);

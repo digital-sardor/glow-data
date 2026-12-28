@@ -10,7 +10,7 @@ import {
   type InputHTMLAttributes, type KeyboardEvent, type PointerEvent, type ReactNode, type RefObject, type SelectHTMLAttributes,
 } from "react";
 import { createPortal } from "react-dom";
-import { Icon } from "./index";
+import { Icon } from "./icon";
 
 const cx = (...names: (string | false | null | undefined)[]) => names.filter(Boolean).join(" ");
 /** Телефон: касание или узкий экран — выбор листом снизу. */
@@ -113,6 +113,7 @@ export function Sheet({ open, onClose, title, children, wide }: { open: boolean;
       if (!viewport || !layer) return;
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
+        layer.toggleAttribute("data-compact-viewport", viewport.height < 240 && Math.abs(viewport.scale-1)<0.01);
         if (Math.abs(viewport.scale - 1) > 0.01 || viewport.height >= window.innerHeight - 1) {
           layer.style.removeProperty("--visible-height");
           layer.style.removeProperty("--visible-top");

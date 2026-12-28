@@ -1,0 +1,7169 @@
+{
+  "fra1": {
+    "pre-flow": {
+      "today": {
+        "ttfb": {
+          "samples": [
+            69,
+            71,
+            113
+          ],
+          "cold": 61,
+          "median": 71,
+          "maximum": 113
+        },
+        "end": {
+          "samples": [
+            217,
+            212,
+            245
+          ],
+          "cold": 190,
+          "median": 217,
+          "maximum": 245
+        },
+        "dcl": {
+          "samples": [
+            225,
+            221,
+            252
+          ],
+          "cold": 258,
+          "median": 225,
+          "maximum": 252
+        },
+        "load": {
+          "samples": [
+            230,
+            223,
+            254
+          ],
+          "cold": 264,
+          "median": 230,
+          "maximum": 254
+        },
+        "wire": {
+          "samples": [
+            47706,
+            47721,
+            47681
+          ],
+          "cold": 48101,
+          "median": 47706,
+          "maximum": 47721
+        },
+        "nodes": {
+          "samples": [
+            1340,
+            1340,
+            1340
+          ],
+          "cold": 1347,
+          "median": 1340,
+          "maximum": 1340
+        }
+      },
+      "clients": {
+        "ttfb": {
+          "samples": [
+            26,
+            68,
+            26
+          ],
+          "cold": 261,
+          "median": 26,
+          "maximum": 68
+        },
+        "end": {
+          "samples": [
+            79,
+            135,
+            71
+          ],
+          "cold": 341,
+          "median": 79,
+          "maximum": 135
+        },
+        "dcl": {
+          "samples": [
+            109,
+            213,
+            98
+          ],
+          "cold": 404,
+          "median": 109,
+          "maximum": 213
+        },
+        "load": {
+          "samples": [
+            109,
+            213,
+            98
+          ],
+          "cold": 422,
+          "median": 109,
+          "maximum": 213
+        },
+        "wire": {
+          "samples": [
+            25474,
+            25475,
+            25461
+          ],
+          "cold": 25350,
+          "median": 25474,
+          "maximum": 25475
+        },
+        "nodes": {
+          "samples": [
+            960,
+            626,
+            626
+          ],
+          "cold": 960,
+          "median": 626,
+          "maximum": 960
+        }
+      },
+      "stock": {
+        "ttfb": {
+          "samples": [
+            49,
+            75,
+            67
+          ],
+          "cold": 108,
+          "median": 67,
+          "maximum": 75
+        },
+        "end": {
+          "samples": [
+            141,
+            181,
+            143
+          ],
+          "cold": 232,
+          "median": 143,
+          "maximum": 181
+        },
+        "dcl": {
+          "samples": [
+            183,
+            197,
+            188
+          ],
+          "cold": 262,
+          "median": 188,
+          "maximum": 197
+        },
+        "load": {
+          "samples": [
+            196,
+            202,
+            189
+          ],
+          "cold": 269,
+          "median": 196,
+          "maximum": 202
+        },
+        "wire": {
+          "samples": [
+            45572,
+            45574,
+            45555
+          ],
+          "cold": 45569,
+          "median": 45572,
+          "maximum": 45574
+        },
+        "nodes": {
+          "samples": [
+            950,
+            950,
+            950
+          ],
+          "cold": 950,
+          "median": 950,
+          "maximum": 950
+        }
+      },
+      "finances": {
+        "ttfb": {
+          "samples": [
+            55,
+            28,
+            27
+          ],
+          "cold": 41,
+          "median": 28,
+          "maximum": 55
+        },
+        "end": {
+          "samples": [
+            137,
+            95,
+            95
+          ],
+          "cold": 163,
+          "median": 95,
+          "maximum": 137
+        },
+        "dcl": {
+          "samples": [
+            150,
+            134,
+            119
+          ],
+          "cold": 185,
+          "median": 134,
+          "maximum": 150
+        },
+        "load": {
+          "samples": [
+            157,
+            142,
+            128
+          ],
+          "cold": 196,
+          "median": 142,
+          "maximum": 157
+        },
+        "wire": {
+          "samples": [
+            31365,
+            31353,
+            31379
+          ],
+          "cold": 31338,
+          "median": 31365,
+          "maximum": 31379
+        },
+        "nodes": {
+          "samples": [
+            670,
+            670,
+            670
+          ],
+          "cold": 669,
+          "median": 670,
+          "maximum": 670
+        }
+      },
+      "analytics": {
+        "ttfb": {
+          "samples": [
+            29,
+            33,
+            146
+          ],
+          "cold": 46,
+          "median": 33,
+          "maximum": 146
+        },
+        "end": {
+          "samples": [
+            175,
+            143,
+            334
+          ],
+          "cold": 198,
+          "median": 175,
+          "maximum": 334
+        },
+        "dcl": {
+          "samples": [
+            180,
+            152,
+            364
+          ],
+          "cold": 209,
+          "median": 180,
+          "maximum": 364
+        },
+        "load": {
+          "samples": [
+            182,
+            156,
+            373
+          ],
+          "cold": 214,
+          "median": 182,
+          "maximum": 373
+        },
+        "wire": {
+          "samples": [
+            29854,
+            29871,
+            29850
+          ],
+          "cold": 31207,
+          "median": 29854,
+          "maximum": 29871
+        },
+        "nodes": {
+          "samples": [
+            777,
+            777,
+            777
+          ],
+          "cold": 777,
+          "median": 777,
+          "maximum": 777
+        }
+      },
+      "settings": {
+        "ttfb": {
+          "samples": [
+            52,
+            34,
+            62
+          ],
+          "cold": 84,
+          "median": 52,
+          "maximum": 62
+        },
+        "end": {
+          "samples": [
+            60,
+            62,
+            69
+          ],
+          "cold": 90,
+          "median": 62,
+          "maximum": 69
+        },
+        "dcl": {
+          "samples": [
+            103,
+            103,
+            134
+          ],
+          "cold": 139,
+          "median": 103,
+          "maximum": 134
+        },
+        "load": {
+          "samples": [
+            113,
+            103,
+            149
+          ],
+          "cold": 166,
+          "median": 113,
+          "maximum": 149
+        },
+        "wire": {
+          "samples": [
+            18136,
+            18130,
+            18135
+          ],
+          "cold": 18132,
+          "median": 18135,
+          "maximum": 18136
+        },
+        "nodes": {
+          "samples": [
+            229,
+            229,
+            229
+          ],
+          "cold": 229,
+          "median": 229,
+          "maximum": 229
+        }
+      },
+      "retention": {
+        "ttfb": {
+          "samples": [
+            46,
+            46,
+            117
+          ],
+          "cold": 47,
+          "median": 46,
+          "maximum": 117
+        },
+        "end": {
+          "samples": [
+            49,
+            50,
+            128
+          ],
+          "cold": 70,
+          "median": 50,
+          "maximum": 128
+        },
+        "dcl": {
+          "samples": [
+            90,
+            92,
+            201
+          ],
+          "cold": 118,
+          "median": 92,
+          "maximum": 201
+        },
+        "load": {
+          "samples": [
+            108,
+            106,
+            231
+          ],
+          "cold": 133,
+          "median": 108,
+          "maximum": 231
+        },
+        "wire": {
+          "samples": [
+            14230,
+            14222,
+            14226
+          ],
+          "cold": 14227,
+          "median": 14226,
+          "maximum": 14230
+        },
+        "nodes": {
+          "samples": [
+            377,
+            377,
+            377
+          ],
+          "cold": 377,
+          "median": 377,
+          "maximum": 377
+        }
+      },
+      "pro": {
+        "ttfb": {
+          "samples": [
+            56,
+            53,
+            64
+          ],
+          "cold": 56,
+          "median": 56,
+          "maximum": 64
+        },
+        "end": {
+          "samples": [
+            64,
+            61,
+            68
+          ],
+          "cold": 58,
+          "median": 64,
+          "maximum": 68
+        },
+        "dcl": {
+          "samples": [
+            106,
+            108,
+            138
+          ],
+          "cold": 112,
+          "median": 108,
+          "maximum": 138
+        },
+        "load": {
+          "samples": [
+            118,
+            123,
+            205
+          ],
+          "cold": 151,
+          "median": 123,
+          "maximum": 205
+        },
+        "wire": {
+          "samples": [
+            11897,
+            11896,
+            11901
+          ],
+          "cold": 11895,
+          "median": 11897,
+          "maximum": 11901
+        },
+        "nodes": {
+          "samples": [
+            289,
+            289,
+            289
+          ],
+          "cold": 289,
+          "median": 289,
+          "maximum": 289
+        }
+      },
+      "services": {
+        "ttfb": {
+          "samples": [
+            27,
+            19,
+            38
+          ],
+          "cold": 43,
+          "median": 27,
+          "maximum": 38
+        },
+        "end": {
+          "samples": [
+            30,
+            30,
+            39
+          ],
+          "cold": 51,
+          "median": 30,
+          "maximum": 39
+        },
+        "dcl": {
+          "samples": [
+            69,
+            66,
+            167
+          ],
+          "cold": 96,
+          "median": 69,
+          "maximum": 167
+        },
+        "load": {
+          "samples": [
+            81,
+            78,
+            183
+          ],
+          "cold": 128,
+          "median": 81,
+          "maximum": 183
+        },
+        "wire": {
+          "samples": [
+            10534,
+            10547,
+            10540
+          ],
+          "cold": 10539,
+          "median": 10540,
+          "maximum": 10547
+        },
+        "nodes": {
+          "samples": [
+            207,
+            207,
+            207
+          ],
+          "cold": 207,
+          "median": 207,
+          "maximum": 207
+        }
+      },
+      "growth": {
+        "ttfb": {
+          "samples": [
+            18,
+            15,
+            28
+          ],
+          "cold": 30,
+          "median": 18,
+          "maximum": 28
+        },
+        "end": {
+          "samples": [
+            23,
+            17,
+            30
+          ],
+          "cold": 32,
+          "median": 23,
+          "maximum": 30
+        },
+        "dcl": {
+          "samples": [
+            65,
+            59,
+            88
+          ],
+          "cold": 74,
+          "median": 65,
+          "maximum": 88
+        },
+        "load": {
+          "samples": [
+            73,
+            67,
+            99
+          ],
+          "cold": 102,
+          "median": 73,
+          "maximum": 99
+        },
+        "wire": {
+          "samples": [
+            9186,
+            9191,
+            9191
+          ],
+          "cold": 9189,
+          "median": 9191,
+          "maximum": 9191
+        },
+        "nodes": {
+          "samples": [
+            191,
+            191,
+            191
+          ],
+          "cold": 191,
+          "median": 191,
+          "maximum": 191
+        }
+      },
+      "visit": {
+        "ttfb": {
+          "samples": [
+            33,
+            34,
+            55
+          ],
+          "cold": 53,
+          "median": 34,
+          "maximum": 55
+        },
+        "end": {
+          "samples": [
+            37,
+            36,
+            60
+          ],
+          "cold": 58,
+          "median": 37,
+          "maximum": 60
+        },
+        "dcl": {
+          "samples": [
+            77,
+            79,
+            108
+          ],
+          "cold": 107,
+          "median": 79,
+          "maximum": 108
+        },
+        "load": {
+          "samples": [
+            92,
+            96,
+            126
+          ],
+          "cold": 158,
+          "median": 96,
+          "maximum": 126
+        },
+        "wire": {
+          "samples": [
+            12591,
+            12597,
+            12597
+          ],
+          "cold": 12599,
+          "median": 12597,
+          "maximum": 12597
+        },
+        "nodes": {
+          "samples": [
+            258,
+            258,
+            258
+          ],
+          "cold": 258,
+          "median": 258,
+          "maximum": 258
+        }
+      },
+      "client": {
+        "ttfb": {
+          "samples": [
+            99,
+            74,
+            96
+          ],
+          "cold": 130,
+          "median": 96,
+          "maximum": 99
+        },
+        "end": {
+          "samples": [
+            111,
+            83,
+            102
+          ],
+          "cold": 162,
+          "median": 102,
+          "maximum": 111
+        },
+        "dcl": {
+          "samples": [
+            178,
+            130,
+            203
+          ],
+          "cold": 192,
+          "median": 178,
+          "maximum": 203
+        },
+        "load": {
+          "samples": [
+            220,
+            173,
+            242
+          ],
+          "cold": 284,
+          "median": 220,
+          "maximum": 242
+        },
+        "wire": {
+          "samples": [
+            45066,
+            45073,
+            45068
+          ],
+          "cold": 45070,
+          "median": 45068,
+          "maximum": 45073
+        },
+        "nodes": {
+          "samples": [
+            1035,
+            1035,
+            1035
+          ],
+          "cold": 1035,
+          "median": 1035,
+          "maximum": 1035
+        }
+      },
+      "nav-clients": {
+        "ms": {
+          "samples": [
+            44,
+            43,
+            46
+          ],
+          "cold": 93,
+          "median": 44,
+          "maximum": 46
+        }
+      },
+      "nav-stock": {
+        "ms": {
+          "samples": [
+            82,
+            85,
+            99
+          ],
+          "cold": 98,
+          "median": 85,
+          "maximum": 99
+        }
+      },
+      "nav-finances": {
+        "ms": {
+          "samples": [
+            101,
+            92,
+            94
+          ],
+          "cold": 126,
+          "median": 94,
+          "maximum": 101
+        }
+      },
+      "nav-analytics": {
+        "ms": {
+          "samples": [
+            69,
+            92,
+            66
+          ],
+          "cold": 93,
+          "median": 69,
+          "maximum": 92
+        }
+      },
+      "nav-today": {
+        "ms": {
+          "samples": [
+            89,
+            94,
+            95
+          ],
+          "cold": 105,
+          "median": 94,
+          "maximum": 95
+        }
+      }
+    },
+    "post-flow": {
+      "today": {
+        "ttfb": {
+          "samples": [
+            101,
+            57,
+            63
+          ],
+          "cold": 297,
+          "median": 63,
+          "maximum": 101
+        },
+        "finalHeaders": {
+          "samples": [
+            101,
+            57,
+            63
+          ],
+          "cold": 297,
+          "median": 63,
+          "maximum": 101
+        },
+        "end": {
+          "samples": [
+            267,
+            171,
+            155
+          ],
+          "cold": 536,
+          "median": 171,
+          "maximum": 267
+        },
+        "dcl": {
+          "samples": [
+            278,
+            187,
+            172
+          ],
+          "cold": 541,
+          "median": 187,
+          "maximum": 278
+        },
+        "load": {
+          "samples": [
+            281,
+            195,
+            177
+          ],
+          "cold": 542,
+          "median": 195,
+          "maximum": 281
+        },
+        "wire": {
+          "samples": [
+            47808,
+            47805,
+            47848
+          ],
+          "cold": 47823,
+          "median": 47808,
+          "maximum": 47848
+        },
+        "nodes": {
+          "samples": [
+            1340,
+            1340,
+            1340
+          ],
+          "cold": 1340,
+          "median": 1340,
+          "maximum": 1340
+        }
+      },
+      "clients": {
+        "ttfb": {
+          "samples": [
+            20,
+            94,
+            24
+          ],
+          "cold": 97,
+          "median": 24,
+          "maximum": 94
+        },
+        "finalHeaders": {
+          "samples": [
+            20,
+            94,
+            24
+          ],
+          "cold": 97,
+          "median": 24,
+          "maximum": 94
+        },
+        "end": {
+          "samples": [
+            73,
+            117,
+            63
+          ],
+          "cold": 195,
+          "median": 73,
+          "maximum": 117
+        },
+        "dcl": {
+          "samples": [
+            100,
+            219,
+            95
+          ],
+          "cold": 274,
+          "median": 100,
+          "maximum": 219
+        },
+        "load": {
+          "samples": [
+            101,
+            220,
+            95
+          ],
+          "cold": 305,
+          "median": 101,
+          "maximum": 220
+        },
+        "wire": {
+          "samples": [
+            25556,
+            25561,
+            25543
+          ],
+          "cold": 25553,
+          "median": 25556,
+          "maximum": 25561
+        },
+        "nodes": {
+          "samples": [
+            960,
+            626,
+            626
+          ],
+          "cold": 960,
+          "median": 626,
+          "maximum": 960
+        }
+      },
+      "stock": {
+        "ttfb": {
+          "samples": [
+            113,
+            65,
+            71
+          ],
+          "cold": 71,
+          "median": 71,
+          "maximum": 113
+        },
+        "finalHeaders": {
+          "samples": [
+            113,
+            65,
+            71
+          ],
+          "cold": 71,
+          "median": 71,
+          "maximum": 113
+        },
+        "end": {
+          "samples": [
+            202,
+            163,
+            139
+          ],
+          "cold": 187,
+          "median": 163,
+          "maximum": 202
+        },
+        "dcl": {
+          "samples": [
+            225,
+            182,
+            168
+          ],
+          "cold": 207,
+          "median": 182,
+          "maximum": 225
+        },
+        "load": {
+          "samples": [
+            226,
+            208,
+            182
+          ],
+          "cold": 221,
+          "median": 208,
+          "maximum": 226
+        },
+        "wire": {
+          "samples": [
+            45666,
+            45680,
+            45661
+          ],
+          "cold": 45653,
+          "median": 45666,
+          "maximum": 45680
+        },
+        "nodes": {
+          "samples": [
+            950,
+            950,
+            950
+          ],
+          "cold": 950,
+          "median": 950,
+          "maximum": 950
+        }
+      },
+      "finances": {
+        "ttfb": {
+          "samples": [
+            22,
+            22,
+            20
+          ],
+          "cold": 41,
+          "median": 22,
+          "maximum": 22
+        },
+        "finalHeaders": {
+          "samples": [
+            22,
+            22,
+            20
+          ],
+          "cold": 41,
+          "median": 22,
+          "maximum": 22
+        },
+        "end": {
+          "samples": [
+            124,
+            81,
+            87
+          ],
+          "cold": 166,
+          "median": 87,
+          "maximum": 124
+        },
+        "dcl": {
+          "samples": [
+            137,
+            113,
+            108
+          ],
+          "cold": 186,
+          "median": 113,
+          "maximum": 137
+        },
+        "load": {
+          "samples": [
+            146,
+            125,
+            116
+          ],
+          "cold": 190,
+          "median": 125,
+          "maximum": 146
+        },
+        "wire": {
+          "samples": [
+            31488,
+            31475,
+            31497
+          ],
+          "cold": 31499,
+          "median": 31488,
+          "maximum": 31497
+        },
+        "nodes": {
+          "samples": [
+            670,
+            670,
+            670
+          ],
+          "cold": 670,
+          "median": 670,
+          "maximum": 670
+        }
+      },
+      "analytics": {
+        "ttfb": {
+          "samples": [
+            40,
+            50,
+            34
+          ],
+          "cold": 63,
+          "median": 40,
+          "maximum": 50
+        },
+        "finalHeaders": {
+          "samples": [
+            40,
+            50,
+            34
+          ],
+          "cold": 63,
+          "median": 40,
+          "maximum": 50
+        },
+        "end": {
+          "samples": [
+            130,
+            147,
+            150
+          ],
+          "cold": 197,
+          "median": 147,
+          "maximum": 150
+        },
+        "dcl": {
+          "samples": [
+            157,
+            162,
+            156
+          ],
+          "cold": 228,
+          "median": 157,
+          "maximum": 162
+        },
+        "load": {
+          "samples": [
+            175,
+            172,
+            157
+          ],
+          "cold": 239,
+          "median": 172,
+          "maximum": 175
+        },
+        "wire": {
+          "samples": [
+            30077,
+            30076,
+            30099
+          ],
+          "cold": 31035,
+          "median": 30077,
+          "maximum": 30099
+        },
+        "nodes": {
+          "samples": [
+            780,
+            495,
+            777
+          ],
+          "cold": 499,
+          "median": 777,
+          "maximum": 780
+        }
+      },
+      "settings": {
+        "ttfb": {
+          "samples": [
+            66,
+            57,
+            36
+          ],
+          "cold": 83,
+          "median": 57,
+          "maximum": 66
+        },
+        "finalHeaders": {
+          "samples": [
+            66,
+            57,
+            36
+          ],
+          "cold": 83,
+          "median": 57,
+          "maximum": 66
+        },
+        "end": {
+          "samples": [
+            78,
+            74,
+            44
+          ],
+          "cold": 90,
+          "median": 74,
+          "maximum": 78
+        },
+        "dcl": {
+          "samples": [
+            133,
+            120,
+            97
+          ],
+          "cold": 133,
+          "median": 120,
+          "maximum": 133
+        },
+        "load": {
+          "samples": [
+            144,
+            133,
+            108
+          ],
+          "cold": 162,
+          "median": 133,
+          "maximum": 144
+        },
+        "wire": {
+          "samples": [
+            18214,
+            18214,
+            18217
+          ],
+          "cold": 18223,
+          "median": 18214,
+          "maximum": 18217
+        },
+        "nodes": {
+          "samples": [
+            229,
+            229,
+            229
+          ],
+          "cold": 229,
+          "median": 229,
+          "maximum": 229
+        }
+      },
+      "retention": {
+        "ttfb": {
+          "samples": [
+            40,
+            41,
+            41
+          ],
+          "cold": 46,
+          "median": 41,
+          "maximum": 41
+        },
+        "finalHeaders": {
+          "samples": [
+            40,
+            41,
+            41
+          ],
+          "cold": 46,
+          "median": 41,
+          "maximum": 41
+        },
+        "end": {
+          "samples": [
+            44,
+            45,
+            43
+          ],
+          "cold": 51,
+          "median": 44,
+          "maximum": 45
+        },
+        "dcl": {
+          "samples": [
+            87,
+            86,
+            86
+          ],
+          "cold": 93,
+          "median": 86,
+          "maximum": 87
+        },
+        "load": {
+          "samples": [
+            102,
+            103,
+            103
+          ],
+          "cold": 139,
+          "median": 103,
+          "maximum": 103
+        },
+        "wire": {
+          "samples": [
+            14309,
+            14314,
+            14308
+          ],
+          "cold": 14307,
+          "median": 14309,
+          "maximum": 14314
+        },
+        "nodes": {
+          "samples": [
+            377,
+            377,
+            377
+          ],
+          "cold": 377,
+          "median": 377,
+          "maximum": 377
+        }
+      },
+      "pro": {
+        "ttfb": {
+          "samples": [
+            53,
+            40,
+            40
+          ],
+          "cold": 61,
+          "median": 40,
+          "maximum": 53
+        },
+        "finalHeaders": {
+          "samples": [
+            53,
+            40,
+            40
+          ],
+          "cold": 61,
+          "median": 40,
+          "maximum": 53
+        },
+        "end": {
+          "samples": [
+            59,
+            46,
+            48
+          ],
+          "cold": 69,
+          "median": 48,
+          "maximum": 59
+        },
+        "dcl": {
+          "samples": [
+            108,
+            95,
+            112
+          ],
+          "cold": 114,
+          "median": 108,
+          "maximum": 112
+        },
+        "load": {
+          "samples": [
+            126,
+            110,
+            126
+          ],
+          "cold": 152,
+          "median": 126,
+          "maximum": 126
+        },
+        "wire": {
+          "samples": [
+            11980,
+            11981,
+            11982
+          ],
+          "cold": 11983,
+          "median": 11981,
+          "maximum": 11982
+        },
+        "nodes": {
+          "samples": [
+            289,
+            289,
+            289
+          ],
+          "cold": 289,
+          "median": 289,
+          "maximum": 289
+        }
+      },
+      "services": {
+        "ttfb": {
+          "samples": [
+            19,
+            18,
+            25
+          ],
+          "cold": 36,
+          "median": 19,
+          "maximum": 25
+        },
+        "finalHeaders": {
+          "samples": [
+            19,
+            18,
+            25
+          ],
+          "cold": 36,
+          "median": 19,
+          "maximum": 25
+        },
+        "end": {
+          "samples": [
+            25,
+            21,
+            30
+          ],
+          "cold": 42,
+          "median": 25,
+          "maximum": 30
+        },
+        "dcl": {
+          "samples": [
+            68,
+            68,
+            74
+          ],
+          "cold": 85,
+          "median": 68,
+          "maximum": 74
+        },
+        "load": {
+          "samples": [
+            84,
+            83,
+            87
+          ],
+          "cold": 117,
+          "median": 84,
+          "maximum": 87
+        },
+        "wire": {
+          "samples": [
+            10639,
+            10636,
+            10637
+          ],
+          "cold": 10621,
+          "median": 10637,
+          "maximum": 10639
+        },
+        "nodes": {
+          "samples": [
+            207,
+            207,
+            207
+          ],
+          "cold": 207,
+          "median": 207,
+          "maximum": 207
+        }
+      },
+      "growth": {
+        "ttfb": {
+          "samples": [
+            21,
+            20,
+            21
+          ],
+          "cold": 27,
+          "median": 21,
+          "maximum": 21
+        },
+        "finalHeaders": {
+          "samples": [
+            21,
+            20,
+            21
+          ],
+          "cold": 27,
+          "median": 21,
+          "maximum": 21
+        },
+        "end": {
+          "samples": [
+            37,
+            23,
+            24
+          ],
+          "cold": 34,
+          "median": 24,
+          "maximum": 37
+        },
+        "dcl": {
+          "samples": [
+            66,
+            69,
+            66
+          ],
+          "cold": 75,
+          "median": 66,
+          "maximum": 69
+        },
+        "load": {
+          "samples": [
+            74,
+            69,
+            74
+          ],
+          "cold": 102,
+          "median": 74,
+          "maximum": 74
+        },
+        "wire": {
+          "samples": [
+            9261,
+            9269,
+            9259
+          ],
+          "cold": 9275,
+          "median": 9261,
+          "maximum": 9269
+        },
+        "nodes": {
+          "samples": [
+            191,
+            191,
+            191
+          ],
+          "cold": 191,
+          "median": 191,
+          "maximum": 191
+        }
+      },
+      "visit": {
+        "ttfb": {
+          "samples": [
+            41,
+            36,
+            35
+          ],
+          "cold": 52,
+          "median": 36,
+          "maximum": 41
+        },
+        "finalHeaders": {
+          "samples": [
+            41,
+            36,
+            35
+          ],
+          "cold": 52,
+          "median": 36,
+          "maximum": 41
+        },
+        "end": {
+          "samples": [
+            48,
+            41,
+            37
+          ],
+          "cold": 54,
+          "median": 41,
+          "maximum": 48
+        },
+        "dcl": {
+          "samples": [
+            92,
+            81,
+            83
+          ],
+          "cold": 101,
+          "median": 83,
+          "maximum": 92
+        },
+        "load": {
+          "samples": [
+            111,
+            96,
+            99
+          ],
+          "cold": 120,
+          "median": 99,
+          "maximum": 111
+        },
+        "wire": {
+          "samples": [
+            12674,
+            12676,
+            12678
+          ],
+          "cold": 12682,
+          "median": 12676,
+          "maximum": 12678
+        },
+        "nodes": {
+          "samples": [
+            258,
+            258,
+            258
+          ],
+          "cold": 256,
+          "median": 258,
+          "maximum": 258
+        }
+      },
+      "client": {
+        "ttfb": {
+          "samples": [
+            103,
+            69,
+            74
+          ],
+          "cold": 159,
+          "median": 74,
+          "maximum": 103
+        },
+        "finalHeaders": {
+          "samples": [
+            103,
+            69,
+            74
+          ],
+          "cold": 159,
+          "median": 74,
+          "maximum": 103
+        },
+        "end": {
+          "samples": [
+            109,
+            79,
+            82
+          ],
+          "cold": 174,
+          "median": 82,
+          "maximum": 109
+        },
+        "dcl": {
+          "samples": [
+            165,
+            126,
+            133
+          ],
+          "cold": 221,
+          "median": 133,
+          "maximum": 165
+        },
+        "load": {
+          "samples": [
+            205,
+            167,
+            175
+          ],
+          "cold": 299,
+          "median": 175,
+          "maximum": 205
+        },
+        "wire": {
+          "samples": [
+            45405,
+            45407,
+            45404
+          ],
+          "cold": 45415,
+          "median": 45405,
+          "maximum": 45407
+        },
+        "nodes": {
+          "samples": [
+            1038,
+            1038,
+            1038
+          ],
+          "cold": 1038,
+          "median": 1038,
+          "maximum": 1038
+        }
+      },
+      "nav-clients": {
+        "ms": {
+          "samples": [
+            43,
+            41,
+            45
+          ],
+          "cold": 90,
+          "median": 43,
+          "maximum": 45
+        }
+      },
+      "nav-stock": {
+        "ms": {
+          "samples": [
+            73,
+            90,
+            75
+          ],
+          "cold": 91,
+          "median": 75,
+          "maximum": 90
+        }
+      },
+      "nav-finances": {
+        "ms": {
+          "samples": [
+            91,
+            88,
+            89
+          ],
+          "cold": 114,
+          "median": 89,
+          "maximum": 91
+        }
+      },
+      "nav-analytics": {
+        "ms": {
+          "samples": [
+            83,
+            72,
+            83
+          ],
+          "cold": 97,
+          "median": 83,
+          "maximum": 83
+        }
+      },
+      "nav-today": {
+        "ms": {
+          "samples": [
+            95,
+            97,
+            92
+          ],
+          "cold": 98,
+          "median": 95,
+          "maximum": 97
+        }
+      }
+    },
+    "pre-mobile-tls": {
+      "today": {
+        "ttfb": {
+          "samples": [
+            38,
+            58
+          ],
+          "cold": 51,
+          "median": 48.0,
+          "maximum": 58
+        },
+        "end": {
+          "samples": [
+            220,
+            169
+          ],
+          "cold": 277,
+          "median": 194.5,
+          "maximum": 220
+        },
+        "dcl": {
+          "samples": [
+            247,
+            205
+          ],
+          "cold": 285,
+          "median": 226.0,
+          "maximum": 247
+        },
+        "load": {
+          "samples": [
+            288,
+            207
+          ],
+          "cold": 286,
+          "median": 247.5,
+          "maximum": 288
+        },
+        "wire": {
+          "samples": [
+            47869,
+            47831
+          ],
+          "cold": 47833,
+          "median": 47850.0,
+          "maximum": 47869
+        },
+        "nodes": {
+          "samples": [
+            1340,
+            1340
+          ],
+          "cold": 1339,
+          "median": 1340.0,
+          "maximum": 1340
+        }
+      },
+      "clients": {
+        "ttfb": {
+          "samples": [
+            51,
+            21
+          ],
+          "cold": 32,
+          "median": 36.0,
+          "maximum": 51
+        },
+        "end": {
+          "samples": [
+            84,
+            79
+          ],
+          "cold": 162,
+          "median": 81.5,
+          "maximum": 84
+        },
+        "dcl": {
+          "samples": [
+            113,
+            115
+          ],
+          "cold": 174,
+          "median": 114.0,
+          "maximum": 115
+        },
+        "load": {
+          "samples": [
+            194,
+            216
+          ],
+          "cold": 268,
+          "median": 205.0,
+          "maximum": 216
+        },
+        "wire": {
+          "samples": [
+            25534,
+            25535
+          ],
+          "cold": 25525,
+          "median": 25534.5,
+          "maximum": 25535
+        },
+        "nodes": {
+          "samples": [
+            959,
+            957
+          ],
+          "cold": 959,
+          "median": 958.0,
+          "maximum": 959
+        }
+      },
+      "stock": {
+        "ttfb": {
+          "samples": [
+            46,
+            33
+          ],
+          "cold": 59,
+          "median": 39.5,
+          "maximum": 46
+        },
+        "end": {
+          "samples": [
+            138,
+            143
+          ],
+          "cold": 176,
+          "median": 140.5,
+          "maximum": 143
+        },
+        "dcl": {
+          "samples": [
+            160,
+            148
+          ],
+          "cold": 190,
+          "median": 154.0,
+          "maximum": 160
+        },
+        "load": {
+          "samples": [
+            163,
+            237
+          ],
+          "cold": 276,
+          "median": 200.0,
+          "maximum": 237
+        },
+        "wire": {
+          "samples": [
+            45657,
+            45651
+          ],
+          "cold": 45651,
+          "median": 45654.0,
+          "maximum": 45657
+        },
+        "nodes": {
+          "samples": [
+            950,
+            946
+          ],
+          "cold": 946,
+          "median": 948.0,
+          "maximum": 950
+        }
+      },
+      "finances": {
+        "ttfb": {
+          "samples": [
+            19,
+            28
+          ],
+          "cold": 60,
+          "median": 23.5,
+          "maximum": 28
+        },
+        "end": {
+          "samples": [
+            118,
+            134
+          ],
+          "cold": 221,
+          "median": 126.0,
+          "maximum": 134
+        },
+        "dcl": {
+          "samples": [
+            122,
+            145
+          ],
+          "cold": 235,
+          "median": 133.5,
+          "maximum": 145
+        },
+        "load": {
+          "samples": [
+            136,
+            146
+          ],
+          "cold": 236,
+          "median": 141.0,
+          "maximum": 146
+        },
+        "wire": {
+          "samples": [
+            31442,
+            31453
+          ],
+          "cold": 31440,
+          "median": 31447.5,
+          "maximum": 31453
+        },
+        "nodes": {
+          "samples": [
+            670,
+            660
+          ],
+          "cold": 670,
+          "median": 665.0,
+          "maximum": 670
+        }
+      },
+      "analytics": {
+        "ttfb": {
+          "samples": [
+            49,
+            30
+          ],
+          "cold": 35,
+          "median": 39.5,
+          "maximum": 49
+        },
+        "end": {
+          "samples": [
+            147,
+            145
+          ],
+          "cold": 245,
+          "median": 146.0,
+          "maximum": 147
+        },
+        "dcl": {
+          "samples": [
+            152,
+            147
+          ],
+          "cold": 247,
+          "median": 149.5,
+          "maximum": 152
+        },
+        "load": {
+          "samples": [
+            199,
+            201
+          ],
+          "cold": 294,
+          "median": 200.0,
+          "maximum": 201
+        },
+        "wire": {
+          "samples": [
+            29955,
+            29963
+          ],
+          "cold": 31365,
+          "median": 29959.0,
+          "maximum": 29963
+        },
+        "nodes": {
+          "samples": [
+            777,
+            493
+          ],
+          "cold": 495,
+          "median": 635.0,
+          "maximum": 777
+        }
+      },
+      "settings": {
+        "ttfb": {
+          "samples": [
+            26,
+            50
+          ],
+          "cold": 45,
+          "median": 38.0,
+          "maximum": 50
+        },
+        "end": {
+          "samples": [
+            38,
+            74
+          ],
+          "cold": 56,
+          "median": 56.0,
+          "maximum": 74
+        },
+        "dcl": {
+          "samples": [
+            72,
+            95
+          ],
+          "cold": 111,
+          "median": 83.5,
+          "maximum": 95
+        },
+        "load": {
+          "samples": [
+            119,
+            152
+          ],
+          "cold": 169,
+          "median": 135.5,
+          "maximum": 152
+        },
+        "wire": {
+          "samples": [
+            18174,
+            18172
+          ],
+          "cold": 18175,
+          "median": 18173.0,
+          "maximum": 18174
+        },
+        "nodes": {
+          "samples": [
+            228,
+            225
+          ],
+          "cold": 228,
+          "median": 226.5,
+          "maximum": 228
+        }
+      },
+      "retention": {
+        "ttfb": {
+          "samples": [
+            52,
+            42
+          ],
+          "cold": 80,
+          "median": 47.0,
+          "maximum": 52
+        },
+        "end": {
+          "samples": [
+            55,
+            47
+          ],
+          "cold": 99,
+          "median": 51.0,
+          "maximum": 55
+        },
+        "dcl": {
+          "samples": [
+            80,
+            71
+          ],
+          "cold": 135,
+          "median": 75.5,
+          "maximum": 80
+        },
+        "load": {
+          "samples": [
+            134,
+            142
+          ],
+          "cold": 199,
+          "median": 138.0,
+          "maximum": 142
+        },
+        "wire": {
+          "samples": [
+            14265,
+            14260
+          ],
+          "cold": 14263,
+          "median": 14262.5,
+          "maximum": 14265
+        },
+        "nodes": {
+          "samples": [
+            375,
+            374
+          ],
+          "cold": 375,
+          "median": 374.5,
+          "maximum": 375
+        }
+      },
+      "pro": {
+        "ttfb": {
+          "samples": [
+            36,
+            64
+          ],
+          "cold": 50,
+          "median": 50.0,
+          "maximum": 64
+        },
+        "end": {
+          "samples": [
+            39,
+            80
+          ],
+          "cold": 55,
+          "median": 59.5,
+          "maximum": 80
+        },
+        "dcl": {
+          "samples": [
+            77,
+            123
+          ],
+          "cold": 134,
+          "median": 100.0,
+          "maximum": 123
+        },
+        "load": {
+          "samples": [
+            143,
+            172
+          ],
+          "cold": 203,
+          "median": 157.5,
+          "maximum": 172
+        },
+        "wire": {
+          "samples": [
+            11929,
+            11932
+          ],
+          "cold": 11933,
+          "median": 11930.5,
+          "maximum": 11932
+        },
+        "nodes": {
+          "samples": [
+            287,
+            287
+          ],
+          "cold": 286,
+          "median": 287.0,
+          "maximum": 287
+        }
+      },
+      "services": {
+        "ttfb": {
+          "samples": [
+            27,
+            29
+          ],
+          "cold": 35,
+          "median": 28.0,
+          "maximum": 29
+        },
+        "end": {
+          "samples": [
+            30,
+            52
+          ],
+          "cold": 40,
+          "median": 41.0,
+          "maximum": 52
+        },
+        "dcl": {
+          "samples": [
+            104,
+            79
+          ],
+          "cold": 76,
+          "median": 91.5,
+          "maximum": 104
+        },
+        "load": {
+          "samples": [
+            150,
+            138
+          ],
+          "cold": 125,
+          "median": 144.0,
+          "maximum": 150
+        },
+        "wire": {
+          "samples": [
+            10576,
+            10580
+          ],
+          "cold": 10573,
+          "median": 10578.0,
+          "maximum": 10580
+        },
+        "nodes": {
+          "samples": [
+            205,
+            205
+          ],
+          "cold": 205,
+          "median": 205.0,
+          "maximum": 205
+        }
+      },
+      "growth": {
+        "ttfb": {
+          "samples": [
+            24,
+            23
+          ],
+          "cold": 33,
+          "median": 23.5,
+          "maximum": 24
+        },
+        "end": {
+          "samples": [
+            40,
+            27
+          ],
+          "cold": 38,
+          "median": 33.5,
+          "maximum": 40
+        },
+        "dcl": {
+          "samples": [
+            65,
+            60
+          ],
+          "cold": 65,
+          "median": 62.5,
+          "maximum": 65
+        },
+        "load": {
+          "samples": [
+            98,
+            99
+          ],
+          "cold": 109,
+          "median": 98.5,
+          "maximum": 99
+        },
+        "wire": {
+          "samples": [
+            9225,
+            9224
+          ],
+          "cold": 9224,
+          "median": 9224.5,
+          "maximum": 9225
+        },
+        "nodes": {
+          "samples": [
+            190,
+            187
+          ],
+          "cold": 190,
+          "median": 188.5,
+          "maximum": 190
+        }
+      },
+      "visit": {
+        "ttfb": {
+          "samples": [
+            47,
+            43
+          ],
+          "cold": 56,
+          "median": 45.0,
+          "maximum": 47
+        },
+        "end": {
+          "samples": [
+            50,
+            47
+          ],
+          "cold": 59,
+          "median": 48.5,
+          "maximum": 50
+        },
+        "dcl": {
+          "samples": [
+            80,
+            113
+          ],
+          "cold": 101,
+          "median": 96.5,
+          "maximum": 113
+        },
+        "load": {
+          "samples": [
+            136,
+            238
+          ],
+          "cold": 280,
+          "median": 187.0,
+          "maximum": 238
+        },
+        "wire": {
+          "samples": [
+            12631,
+            12626
+          ],
+          "cold": 12624,
+          "median": 12628.5,
+          "maximum": 12631
+        },
+        "nodes": {
+          "samples": [
+            256,
+            256
+          ],
+          "cold": 256,
+          "median": 256.0,
+          "maximum": 256
+        }
+      },
+      "client": {
+        "ttfb": {
+          "samples": [
+            74,
+            77
+          ],
+          "cold": 121,
+          "median": 75.5,
+          "maximum": 77
+        },
+        "end": {
+          "samples": [
+            81,
+            86
+          ],
+          "cold": 128,
+          "median": 83.5,
+          "maximum": 86
+        },
+        "dcl": {
+          "samples": [
+            121,
+            122
+          ],
+          "cold": 188,
+          "median": 121.5,
+          "maximum": 122
+        },
+        "load": {
+          "samples": [
+            272,
+            275
+          ],
+          "cold": 317,
+          "median": 273.5,
+          "maximum": 275
+        },
+        "wire": {
+          "samples": [
+            45123,
+            45120
+          ],
+          "cold": 45129,
+          "median": 45121.5,
+          "maximum": 45123
+        },
+        "nodes": {
+          "samples": [
+            1035,
+            1035
+          ],
+          "cold": 1035,
+          "median": 1035.0,
+          "maximum": 1035
+        }
+      },
+      "nav-clients": {
+        "ms": {
+          "samples": [
+            53,
+            45
+          ],
+          "cold": 239,
+          "median": 49.0,
+          "maximum": 53
+        }
+      },
+      "nav-stock": {
+        "ms": {
+          "samples": [
+            92,
+            93
+          ],
+          "cold": 161,
+          "median": 92.5,
+          "maximum": 93
+        }
+      },
+      "nav-finances": {
+        "ms": {
+          "samples": [
+            123,
+            117
+          ],
+          "cold": 143,
+          "median": 120.0,
+          "maximum": 123
+        }
+      },
+      "nav-analytics": {
+        "ms": {
+          "samples": [
+            79,
+            86
+          ],
+          "cold": 110,
+          "median": 82.5,
+          "maximum": 86
+        }
+      },
+      "nav-today": {
+        "ms": {
+          "samples": [
+            128,
+            138
+          ],
+          "cold": 141,
+          "median": 133.0,
+          "maximum": 138
+        }
+      }
+    },
+    "post-mobile-tls": {
+      "today": {
+        "ttfb": {
+          "samples": [
+            34,
+            45
+          ],
+          "cold": 52,
+          "median": 39.5,
+          "maximum": 45
+        },
+        "finalHeaders": {
+          "samples": [
+            34,
+            45
+          ],
+          "cold": 52,
+          "median": 39.5,
+          "maximum": 45
+        },
+        "end": {
+          "samples": [
+            169,
+            159
+          ],
+          "cold": 228,
+          "median": 164.0,
+          "maximum": 169
+        },
+        "dcl": {
+          "samples": [
+            181,
+            168
+          ],
+          "cold": 239,
+          "median": 174.5,
+          "maximum": 181
+        },
+        "load": {
+          "samples": [
+            181,
+            169
+          ],
+          "cold": 262,
+          "median": 175.0,
+          "maximum": 181
+        },
+        "wire": {
+          "samples": [
+            47952,
+            47960
+          ],
+          "cold": 47952,
+          "median": 47956.0,
+          "maximum": 47960
+        },
+        "nodes": {
+          "samples": [
+            1340,
+            1340
+          ],
+          "cold": 1339,
+          "median": 1340.0,
+          "maximum": 1340
+        }
+      },
+      "clients": {
+        "ttfb": {
+          "samples": [
+            25,
+            129
+          ],
+          "cold": 40,
+          "median": 77.0,
+          "maximum": 129
+        },
+        "finalHeaders": {
+          "samples": [
+            25,
+            129
+          ],
+          "cold": 40,
+          "median": 77.0,
+          "maximum": 129
+        },
+        "end": {
+          "samples": [
+            80,
+            142
+          ],
+          "cold": 155,
+          "median": 111.0,
+          "maximum": 142
+        },
+        "dcl": {
+          "samples": [
+            126,
+            182
+          ],
+          "cold": 174,
+          "median": 154.0,
+          "maximum": 182
+        },
+        "load": {
+          "samples": [
+            206,
+            261
+          ],
+          "cold": 266,
+          "median": 233.5,
+          "maximum": 261
+        },
+        "wire": {
+          "samples": [
+            25636,
+            25490
+          ],
+          "cold": 25625,
+          "median": 25563.0,
+          "maximum": 25636
+        },
+        "nodes": {
+          "samples": [
+            960,
+            958
+          ],
+          "cold": 960,
+          "median": 959.0,
+          "maximum": 960
+        }
+      },
+      "stock": {
+        "ttfb": {
+          "samples": [
+            29,
+            36
+          ],
+          "cold": 69,
+          "median": 32.5,
+          "maximum": 36
+        },
+        "finalHeaders": {
+          "samples": [
+            29,
+            36
+          ],
+          "cold": 69,
+          "median": 32.5,
+          "maximum": 36
+        },
+        "end": {
+          "samples": [
+            124,
+            120
+          ],
+          "cold": 183,
+          "median": 122.0,
+          "maximum": 124
+        },
+        "dcl": {
+          "samples": [
+            131,
+            135
+          ],
+          "cold": 194,
+          "median": 133.0,
+          "maximum": 135
+        },
+        "load": {
+          "samples": [
+            211,
+            209
+          ],
+          "cold": 277,
+          "median": 210.0,
+          "maximum": 211
+        },
+        "wire": {
+          "samples": [
+            45747,
+            45771
+          ],
+          "cold": 45770,
+          "median": 45759.0,
+          "maximum": 45771
+        },
+        "nodes": {
+          "samples": [
+            946,
+            946
+          ],
+          "cold": 946,
+          "median": 946.0,
+          "maximum": 946
+        }
+      },
+      "finances": {
+        "ttfb": {
+          "samples": [
+            36,
+            28
+          ],
+          "cold": 47,
+          "median": 32.0,
+          "maximum": 36
+        },
+        "finalHeaders": {
+          "samples": [
+            36,
+            28
+          ],
+          "cold": 47,
+          "median": 32.0,
+          "maximum": 36
+        },
+        "end": {
+          "samples": [
+            157,
+            122
+          ],
+          "cold": 152,
+          "median": 139.5,
+          "maximum": 157
+        },
+        "dcl": {
+          "samples": [
+            165,
+            133
+          ],
+          "cold": 170,
+          "median": 149.0,
+          "maximum": 165
+        },
+        "load": {
+          "samples": [
+            166,
+            161
+          ],
+          "cold": 171,
+          "median": 163.5,
+          "maximum": 166
+        },
+        "wire": {
+          "samples": [
+            31576,
+            31580
+          ],
+          "cold": 31591,
+          "median": 31578.0,
+          "maximum": 31580
+        },
+        "nodes": {
+          "samples": [
+            660,
+            660
+          ],
+          "cold": 660,
+          "median": 660.0,
+          "maximum": 660
+        }
+      },
+      "analytics": {
+        "ttfb": {
+          "samples": [
+            28,
+            29
+          ],
+          "cold": 41,
+          "median": 28.5,
+          "maximum": 29
+        },
+        "finalHeaders": {
+          "samples": [
+            28,
+            29
+          ],
+          "cold": 41,
+          "median": 28.5,
+          "maximum": 29
+        },
+        "end": {
+          "samples": [
+            164,
+            116
+          ],
+          "cold": 179,
+          "median": 140.0,
+          "maximum": 164
+        },
+        "dcl": {
+          "samples": [
+            165,
+            125
+          ],
+          "cold": 189,
+          "median": 145.0,
+          "maximum": 165
+        },
+        "load": {
+          "samples": [
+            166,
+            149
+          ],
+          "cold": 205,
+          "median": 157.5,
+          "maximum": 166
+        },
+        "wire": {
+          "samples": [
+            30170,
+            30214
+          ],
+          "cold": 30169,
+          "median": 30192.0,
+          "maximum": 30214
+        },
+        "nodes": {
+          "samples": [
+            765,
+            498
+          ],
+          "cold": 497,
+          "median": 631.5,
+          "maximum": 765
+        }
+      },
+      "settings": {
+        "ttfb": {
+          "samples": [
+            26,
+            44
+          ],
+          "cold": 59,
+          "median": 35.0,
+          "maximum": 44
+        },
+        "finalHeaders": {
+          "samples": [
+            26,
+            44
+          ],
+          "cold": 59,
+          "median": 35.0,
+          "maximum": 44
+        },
+        "end": {
+          "samples": [
+            31,
+            46
+          ],
+          "cold": 66,
+          "median": 38.5,
+          "maximum": 46
+        },
+        "dcl": {
+          "samples": [
+            68,
+            84
+          ],
+          "cold": 106,
+          "median": 76.0,
+          "maximum": 84
+        },
+        "load": {
+          "samples": [
+            135,
+            125
+          ],
+          "cold": 151,
+          "median": 130.0,
+          "maximum": 135
+        },
+        "wire": {
+          "samples": [
+            18248,
+            18589
+          ],
+          "cold": 18247,
+          "median": 18418.5,
+          "maximum": 18589
+        },
+        "nodes": {
+          "samples": [
+            225,
+            225
+          ],
+          "cold": 228,
+          "median": 225.0,
+          "maximum": 225
+        }
+      },
+      "retention": {
+        "ttfb": {
+          "samples": [
+            49,
+            45
+          ],
+          "cold": 56,
+          "median": 47.0,
+          "maximum": 49
+        },
+        "finalHeaders": {
+          "samples": [
+            49,
+            45
+          ],
+          "cold": 56,
+          "median": 47.0,
+          "maximum": 49
+        },
+        "end": {
+          "samples": [
+            51,
+            50
+          ],
+          "cold": 59,
+          "median": 50.5,
+          "maximum": 51
+        },
+        "dcl": {
+          "samples": [
+            82,
+            75
+          ],
+          "cold": 92,
+          "median": 78.5,
+          "maximum": 82
+        },
+        "load": {
+          "samples": [
+            138,
+            145
+          ],
+          "cold": 147,
+          "median": 141.5,
+          "maximum": 145
+        },
+        "wire": {
+          "samples": [
+            14335,
+            14340
+          ],
+          "cold": 14341,
+          "median": 14337.5,
+          "maximum": 14340
+        },
+        "nodes": {
+          "samples": [
+            375,
+            374
+          ],
+          "cold": 375,
+          "median": 374.5,
+          "maximum": 375
+        }
+      },
+      "pro": {
+        "ttfb": {
+          "samples": [
+            52,
+            50
+          ],
+          "cold": 58,
+          "median": 51.0,
+          "maximum": 52
+        },
+        "finalHeaders": {
+          "samples": [
+            52,
+            50
+          ],
+          "cold": 58,
+          "median": 51.0,
+          "maximum": 52
+        },
+        "end": {
+          "samples": [
+            55,
+            54
+          ],
+          "cold": 67,
+          "median": 54.5,
+          "maximum": 55
+        },
+        "dcl": {
+          "samples": [
+            112,
+            85
+          ],
+          "cold": 105,
+          "median": 98.5,
+          "maximum": 112
+        },
+        "load": {
+          "samples": [
+            184,
+            160
+          ],
+          "cold": 152,
+          "median": 172.0,
+          "maximum": 184
+        },
+        "wire": {
+          "samples": [
+            12018,
+            12015
+          ],
+          "cold": 12017,
+          "median": 12016.5,
+          "maximum": 12018
+        },
+        "nodes": {
+          "samples": [
+            287,
+            287
+          ],
+          "cold": 287,
+          "median": 287.0,
+          "maximum": 287
+        }
+      },
+      "services": {
+        "ttfb": {
+          "samples": [
+            27,
+            27
+          ],
+          "cold": 31,
+          "median": 27.0,
+          "maximum": 27
+        },
+        "finalHeaders": {
+          "samples": [
+            27,
+            27
+          ],
+          "cold": 31,
+          "median": 27.0,
+          "maximum": 27
+        },
+        "end": {
+          "samples": [
+            35,
+            32
+          ],
+          "cold": 34,
+          "median": 33.5,
+          "maximum": 35
+        },
+        "dcl": {
+          "samples": [
+            71,
+            101
+          ],
+          "cold": 76,
+          "median": 86.0,
+          "maximum": 101
+        },
+        "load": {
+          "samples": [
+            117,
+            163
+          ],
+          "cold": 133,
+          "median": 140.0,
+          "maximum": 163
+        },
+        "wire": {
+          "samples": [
+            10670,
+            10669
+          ],
+          "cold": 10656,
+          "median": 10669.5,
+          "maximum": 10670
+        },
+        "nodes": {
+          "samples": [
+            207,
+            205
+          ],
+          "cold": 205,
+          "median": 206.0,
+          "maximum": 207
+        }
+      },
+      "growth": {
+        "ttfb": {
+          "samples": [
+            33,
+            24
+          ],
+          "cold": 37,
+          "median": 28.5,
+          "maximum": 33
+        },
+        "finalHeaders": {
+          "samples": [
+            33,
+            24
+          ],
+          "cold": 37,
+          "median": 28.5,
+          "maximum": 33
+        },
+        "end": {
+          "samples": [
+            35,
+            38
+          ],
+          "cold": 40,
+          "median": 36.5,
+          "maximum": 38
+        },
+        "dcl": {
+          "samples": [
+            66,
+            60
+          ],
+          "cold": 62,
+          "median": 63.0,
+          "maximum": 66
+        },
+        "load": {
+          "samples": [
+            102,
+            96
+          ],
+          "cold": 104,
+          "median": 99.0,
+          "maximum": 102
+        },
+        "wire": {
+          "samples": [
+            9304,
+            9308
+          ],
+          "cold": 9309,
+          "median": 9306.0,
+          "maximum": 9308
+        },
+        "nodes": {
+          "samples": [
+            190,
+            187
+          ],
+          "cold": 190,
+          "median": 188.5,
+          "maximum": 190
+        }
+      },
+      "visit": {
+        "ttfb": {
+          "samples": [
+            47,
+            42
+          ],
+          "cold": 57,
+          "median": 44.5,
+          "maximum": 47
+        },
+        "finalHeaders": {
+          "samples": [
+            47,
+            42
+          ],
+          "cold": 57,
+          "median": 44.5,
+          "maximum": 47
+        },
+        "end": {
+          "samples": [
+            50,
+            46
+          ],
+          "cold": 59,
+          "median": 48.0,
+          "maximum": 50
+        },
+        "dcl": {
+          "samples": [
+            83,
+            80
+          ],
+          "cold": 105,
+          "median": 81.5,
+          "maximum": 83
+        },
+        "load": {
+          "samples": [
+            145,
+            131
+          ],
+          "cold": 157,
+          "median": 138.0,
+          "maximum": 145
+        },
+        "wire": {
+          "samples": [
+            12718,
+            12716
+          ],
+          "cold": 12712,
+          "median": 12717.0,
+          "maximum": 12718
+        },
+        "nodes": {
+          "samples": [
+            256,
+            256
+          ],
+          "cold": 256,
+          "median": 256.0,
+          "maximum": 256
+        }
+      },
+      "client": {
+        "ttfb": {
+          "samples": [
+            80,
+            86
+          ],
+          "cold": 117,
+          "median": 83.0,
+          "maximum": 86
+        },
+        "finalHeaders": {
+          "samples": [
+            80,
+            86
+          ],
+          "cold": 117,
+          "median": 83.0,
+          "maximum": 86
+        },
+        "end": {
+          "samples": [
+            91,
+            102
+          ],
+          "cold": 125,
+          "median": 96.5,
+          "maximum": 102
+        },
+        "dcl": {
+          "samples": [
+            159,
+            129
+          ],
+          "cold": 161,
+          "median": 144.0,
+          "maximum": 159
+        },
+        "load": {
+          "samples": [
+            262,
+            236
+          ],
+          "cold": 283,
+          "median": 249.0,
+          "maximum": 262
+        },
+        "wire": {
+          "samples": [
+            45466,
+            45454
+          ],
+          "cold": 45471,
+          "median": 45460.0,
+          "maximum": 45466
+        },
+        "nodes": {
+          "samples": [
+            1038,
+            1038
+          ],
+          "cold": 1037,
+          "median": 1038.0,
+          "maximum": 1038
+        }
+      },
+      "nav-clients": {
+        "ms": {
+          "samples": [
+            47,
+            44
+          ],
+          "cold": 111,
+          "median": 45.5,
+          "maximum": 47
+        }
+      },
+      "nav-stock": {
+        "ms": {
+          "samples": [
+            93,
+            80
+          ],
+          "cold": 107,
+          "median": 86.5,
+          "maximum": 93
+        }
+      },
+      "nav-finances": {
+        "ms": {
+          "samples": [
+            107,
+            100
+          ],
+          "cold": 132,
+          "median": 103.5,
+          "maximum": 107
+        }
+      },
+      "nav-analytics": {
+        "ms": {
+          "samples": [
+            83,
+            110
+          ],
+          "cold": 104,
+          "median": 96.5,
+          "maximum": 110
+        }
+      },
+      "nav-today": {
+        "ms": {
+          "samples": [
+            128,
+            131
+          ],
+          "cold": 153,
+          "median": 129.5,
+          "maximum": 131
+        }
+      }
+    },
+    "rollback-web": {
+      "today": {
+        "ttfb": {
+          "samples": [
+            46
+          ],
+          "cold": 62,
+          "median": 46,
+          "maximum": 46
+        },
+        "finalHeaders": {
+          "samples": [
+            46
+          ],
+          "cold": 62,
+          "median": 46,
+          "maximum": 46
+        },
+        "end": {
+          "samples": [
+            181
+          ],
+          "cold": 426,
+          "median": 181,
+          "maximum": 181
+        },
+        "dcl": {
+          "samples": [
+            204
+          ],
+          "cold": 433,
+          "median": 204,
+          "maximum": 204
+        },
+        "load": {
+          "samples": [
+            205
+          ],
+          "cold": 436,
+          "median": 205,
+          "maximum": 205
+        },
+        "wire": {
+          "samples": [
+            47733
+          ],
+          "cold": 47761,
+          "median": 47733,
+          "maximum": 47733
+        },
+        "nodes": {
+          "samples": [
+            1340
+          ],
+          "cold": 1340,
+          "median": 1340,
+          "maximum": 1340
+        }
+      },
+      "clients": {
+        "ttfb": {
+          "samples": [
+            54
+          ],
+          "cold": 66,
+          "median": 54,
+          "maximum": 54
+        },
+        "finalHeaders": {
+          "samples": [
+            54
+          ],
+          "cold": 66,
+          "median": 54,
+          "maximum": 54
+        },
+        "end": {
+          "samples": [
+            95
+          ],
+          "cold": 180,
+          "median": 95,
+          "maximum": 95
+        },
+        "dcl": {
+          "samples": [
+            156
+          ],
+          "cold": 187,
+          "median": 156,
+          "maximum": 156
+        },
+        "load": {
+          "samples": [
+            156
+          ],
+          "cold": 193,
+          "median": 156,
+          "maximum": 156
+        },
+        "wire": {
+          "samples": [
+            25472
+          ],
+          "cold": 25464,
+          "median": 25472,
+          "maximum": 25472
+        },
+        "nodes": {
+          "samples": [
+            626
+          ],
+          "cold": 626,
+          "median": 626,
+          "maximum": 626
+        }
+      },
+      "stock": {
+        "ttfb": {
+          "samples": [
+            132
+          ],
+          "cold": 85,
+          "median": 132,
+          "maximum": 132
+        },
+        "finalHeaders": {
+          "samples": [
+            132
+          ],
+          "cold": 85,
+          "median": 132,
+          "maximum": 132
+        },
+        "end": {
+          "samples": [
+            242
+          ],
+          "cold": 210,
+          "median": 242,
+          "maximum": 242
+        },
+        "dcl": {
+          "samples": [
+            257
+          ],
+          "cold": 227,
+          "median": 257,
+          "maximum": 257
+        },
+        "load": {
+          "samples": [
+            261
+          ],
+          "cold": 235,
+          "median": 261,
+          "maximum": 261
+        },
+        "wire": {
+          "samples": [
+            45568
+          ],
+          "cold": 45554,
+          "median": 45568,
+          "maximum": 45568
+        },
+        "nodes": {
+          "samples": [
+            950
+          ],
+          "cold": 950,
+          "median": 950,
+          "maximum": 950
+        }
+      },
+      "finances": {
+        "ttfb": {
+          "samples": [
+            26
+          ],
+          "cold": 37,
+          "median": 26,
+          "maximum": 26
+        },
+        "finalHeaders": {
+          "samples": [
+            26
+          ],
+          "cold": 37,
+          "median": 26,
+          "maximum": 26
+        },
+        "end": {
+          "samples": [
+            75
+          ],
+          "cold": 165,
+          "median": 75,
+          "maximum": 75
+        },
+        "dcl": {
+          "samples": [
+            144
+          ],
+          "cold": 190,
+          "median": 144,
+          "maximum": 144
+        },
+        "load": {
+          "samples": [
+            150
+          ],
+          "cold": 190,
+          "median": 150,
+          "maximum": 150
+        },
+        "wire": {
+          "samples": [
+            31366
+          ],
+          "cold": 31346,
+          "median": 31366,
+          "maximum": 31366
+        },
+        "nodes": {
+          "samples": [
+            670
+          ],
+          "cold": 670,
+          "median": 670,
+          "maximum": 670
+        }
+      },
+      "analytics": {
+        "ttfb": {
+          "samples": [
+            52
+          ],
+          "cold": 70,
+          "median": 52,
+          "maximum": 52
+        },
+        "finalHeaders": {
+          "samples": [
+            52
+          ],
+          "cold": 70,
+          "median": 52,
+          "maximum": 52
+        },
+        "end": {
+          "samples": [
+            145
+          ],
+          "cold": 228,
+          "median": 145,
+          "maximum": 145
+        },
+        "dcl": {
+          "samples": [
+            159
+          ],
+          "cold": 232,
+          "median": 159,
+          "maximum": 159
+        },
+        "load": {
+          "samples": [
+            161
+          ],
+          "cold": 237,
+          "median": 161,
+          "maximum": 161
+        },
+        "wire": {
+          "samples": [
+            30830
+          ],
+          "cold": 29844,
+          "median": 30830,
+          "maximum": 30830
+        },
+        "nodes": {
+          "samples": [
+            778
+          ],
+          "cold": 777,
+          "median": 778,
+          "maximum": 778
+        }
+      },
+      "settings": {
+        "ttfb": {
+          "samples": [
+            45
+          ],
+          "cold": 55,
+          "median": 45,
+          "maximum": 45
+        },
+        "finalHeaders": {
+          "samples": [
+            45
+          ],
+          "cold": 55,
+          "median": 45,
+          "maximum": 45
+        },
+        "end": {
+          "samples": [
+            56
+          ],
+          "cold": 63,
+          "median": 56,
+          "maximum": 56
+        },
+        "dcl": {
+          "samples": [
+            97
+          ],
+          "cold": 114,
+          "median": 97,
+          "maximum": 97
+        },
+        "load": {
+          "samples": [
+            109
+          ],
+          "cold": 141,
+          "median": 109,
+          "maximum": 109
+        },
+        "wire": {
+          "samples": [
+            18135
+          ],
+          "cold": 18447,
+          "median": 18135,
+          "maximum": 18135
+        },
+        "nodes": {
+          "samples": [
+            229
+          ],
+          "cold": 229,
+          "median": 229,
+          "maximum": 229
+        }
+      },
+      "retention": {
+        "ttfb": {
+          "samples": [
+            41
+          ],
+          "cold": 48,
+          "median": 41,
+          "maximum": 41
+        },
+        "finalHeaders": {
+          "samples": [
+            41
+          ],
+          "cold": 48,
+          "median": 41,
+          "maximum": 41
+        },
+        "end": {
+          "samples": [
+            47
+          ],
+          "cold": 53,
+          "median": 47,
+          "maximum": 47
+        },
+        "dcl": {
+          "samples": [
+            87
+          ],
+          "cold": 97,
+          "median": 87,
+          "maximum": 87
+        },
+        "load": {
+          "samples": [
+            103
+          ],
+          "cold": 146,
+          "median": 103,
+          "maximum": 103
+        },
+        "wire": {
+          "samples": [
+            14224
+          ],
+          "cold": 14225,
+          "median": 14224,
+          "maximum": 14224
+        },
+        "nodes": {
+          "samples": [
+            377
+          ],
+          "cold": 377,
+          "median": 377,
+          "maximum": 377
+        }
+      },
+      "pro": {
+        "ttfb": {
+          "samples": [
+            40
+          ],
+          "cold": 45,
+          "median": 40,
+          "maximum": 40
+        },
+        "finalHeaders": {
+          "samples": [
+            40
+          ],
+          "cold": 45,
+          "median": 40,
+          "maximum": 40
+        },
+        "end": {
+          "samples": [
+            72
+          ],
+          "cold": 48,
+          "median": 72,
+          "maximum": 72
+        },
+        "dcl": {
+          "samples": [
+            89
+          ],
+          "cold": 101,
+          "median": 89,
+          "maximum": 89
+        },
+        "load": {
+          "samples": [
+            104
+          ],
+          "cold": 116,
+          "median": 104,
+          "maximum": 104
+        },
+        "wire": {
+          "samples": [
+            11900
+          ],
+          "cold": 11901,
+          "median": 11900,
+          "maximum": 11900
+        },
+        "nodes": {
+          "samples": [
+            289
+          ],
+          "cold": 289,
+          "median": 289,
+          "maximum": 289
+        }
+      },
+      "services": {
+        "ttfb": {
+          "samples": [
+            22
+          ],
+          "cold": 28,
+          "median": 22,
+          "maximum": 22
+        },
+        "finalHeaders": {
+          "samples": [
+            22
+          ],
+          "cold": 28,
+          "median": 22,
+          "maximum": 22
+        },
+        "end": {
+          "samples": [
+            23
+          ],
+          "cold": 33,
+          "median": 23,
+          "maximum": 23
+        },
+        "dcl": {
+          "samples": [
+            58
+          ],
+          "cold": 74,
+          "median": 58,
+          "maximum": 58
+        },
+        "load": {
+          "samples": [
+            107
+          ],
+          "cold": 114,
+          "median": 107,
+          "maximum": 107
+        },
+        "wire": {
+          "samples": [
+            10545
+          ],
+          "cold": 10544,
+          "median": 10545,
+          "maximum": 10545
+        },
+        "nodes": {
+          "samples": [
+            207
+          ],
+          "cold": 207,
+          "median": 207,
+          "maximum": 207
+        }
+      },
+      "growth": {
+        "ttfb": {
+          "samples": [
+            34
+          ],
+          "cold": 34,
+          "median": 34,
+          "maximum": 34
+        },
+        "finalHeaders": {
+          "samples": [
+            34
+          ],
+          "cold": 34,
+          "median": 34,
+          "maximum": 34
+        },
+        "end": {
+          "samples": [
+            41
+          ],
+          "cold": 43,
+          "median": 41,
+          "maximum": 41
+        },
+        "dcl": {
+          "samples": [
+            76
+          ],
+          "cold": 77,
+          "median": 76,
+          "maximum": 76
+        },
+        "load": {
+          "samples": [
+            88
+          ],
+          "cold": 106,
+          "median": 88,
+          "maximum": 88
+        },
+        "wire": {
+          "samples": [
+            9190
+          ],
+          "cold": 9190,
+          "median": 9190,
+          "maximum": 9190
+        },
+        "nodes": {
+          "samples": [
+            191
+          ],
+          "cold": 191,
+          "median": 191,
+          "maximum": 191
+        }
+      },
+      "visit": {
+        "ttfb": {
+          "samples": [
+            34
+          ],
+          "cold": 53,
+          "median": 34,
+          "maximum": 34
+        },
+        "finalHeaders": {
+          "samples": [
+            34
+          ],
+          "cold": 53,
+          "median": 34,
+          "maximum": 34
+        },
+        "end": {
+          "samples": [
+            40
+          ],
+          "cold": 55,
+          "median": 40,
+          "maximum": 40
+        },
+        "dcl": {
+          "samples": [
+            83
+          ],
+          "cold": 114,
+          "median": 83,
+          "maximum": 83
+        },
+        "load": {
+          "samples": [
+            100
+          ],
+          "cold": 149,
+          "median": 100,
+          "maximum": 100
+        },
+        "wire": {
+          "samples": [
+            12592
+          ],
+          "cold": 12598,
+          "median": 12592,
+          "maximum": 12592
+        },
+        "nodes": {
+          "samples": [
+            258
+          ],
+          "cold": 258,
+          "median": 258,
+          "maximum": 258
+        }
+      },
+      "client": {
+        "ttfb": {
+          "samples": [
+            98
+          ],
+          "cold": 118,
+          "median": 98,
+          "maximum": 98
+        },
+        "finalHeaders": {
+          "samples": [
+            98
+          ],
+          "cold": 118,
+          "median": 98,
+          "maximum": 98
+        },
+        "end": {
+          "samples": [
+            104
+          ],
+          "cold": 124,
+          "median": 104,
+          "maximum": 104
+        },
+        "dcl": {
+          "samples": [
+            156
+          ],
+          "cold": 179,
+          "median": 156,
+          "maximum": 156
+        },
+        "load": {
+          "samples": [
+            197
+          ],
+          "cold": 246,
+          "median": 197,
+          "maximum": 197
+        },
+        "wire": {
+          "samples": [
+            45068
+          ],
+          "cold": 45069,
+          "median": 45068,
+          "maximum": 45068
+        },
+        "nodes": {
+          "samples": [
+            1035
+          ],
+          "cold": 1035,
+          "median": 1035,
+          "maximum": 1035
+        }
+      },
+      "nav-clients": {
+        "ms": {
+          "samples": [
+            41
+          ],
+          "cold": 87,
+          "median": 41,
+          "maximum": 41
+        }
+      },
+      "nav-stock": {
+        "ms": {
+          "samples": [
+            77
+          ],
+          "cold": 98,
+          "median": 77,
+          "maximum": 77
+        }
+      },
+      "nav-finances": {
+        "ms": {
+          "samples": [
+            86
+          ],
+          "cold": 107,
+          "median": 86,
+          "maximum": 86
+        }
+      },
+      "nav-analytics": {
+        "ms": {
+          "samples": [
+            78
+          ],
+          "cold": 106,
+          "median": 78,
+          "maximum": 78
+        }
+      },
+      "nav-today": {
+        "ms": {
+          "samples": [
+            100
+          ],
+          "cold": 102,
+          "median": 100,
+          "maximum": 100
+        }
+      }
+    },
+    "back-live": {
+      "today": {
+        "ttfb": {
+          "samples": [
+            42,
+            89
+          ],
+          "cold": 45,
+          "median": 65.5,
+          "maximum": 89
+        },
+        "finalHeaders": {
+          "samples": [
+            42,
+            89
+          ],
+          "cold": 45,
+          "median": 65.5,
+          "maximum": 89
+        },
+        "end": {
+          "samples": [
+            182,
+            260
+          ],
+          "cold": 257,
+          "median": 221.0,
+          "maximum": 260
+        },
+        "dcl": {
+          "samples": [
+            208,
+            269
+          ],
+          "cold": 268,
+          "median": 238.5,
+          "maximum": 269
+        },
+        "load": {
+          "samples": [
+            212,
+            271
+          ],
+          "cold": 269,
+          "median": 241.5,
+          "maximum": 271
+        },
+        "wire": {
+          "samples": [
+            47844,
+            47812
+          ],
+          "cold": 47803,
+          "median": 47828.0,
+          "maximum": 47844
+        },
+        "nodes": {
+          "samples": [
+            1340,
+            1339
+          ],
+          "cold": 1339,
+          "median": 1339.5,
+          "maximum": 1340
+        }
+      },
+      "clients": {
+        "ttfb": {
+          "samples": [
+            24,
+            47
+          ],
+          "cold": 303,
+          "median": 35.5,
+          "maximum": 47
+        },
+        "finalHeaders": {
+          "samples": [
+            24,
+            47
+          ],
+          "cold": 303,
+          "median": 35.5,
+          "maximum": 47
+        },
+        "end": {
+          "samples": [
+            81,
+            118
+          ],
+          "cold": 393,
+          "median": 99.5,
+          "maximum": 118
+        },
+        "dcl": {
+          "samples": [
+            100,
+            185
+          ],
+          "cold": 400,
+          "median": 142.5,
+          "maximum": 185
+        },
+        "load": {
+          "samples": [
+            101,
+            185
+          ],
+          "cold": 481,
+          "median": 143.0,
+          "maximum": 185
+        },
+        "wire": {
+          "samples": [
+            25570,
+            25554
+          ],
+          "cold": 25564,
+          "median": 25562.0,
+          "maximum": 25570
+        },
+        "nodes": {
+          "samples": [
+            626,
+            960
+          ],
+          "cold": 960,
+          "median": 793.0,
+          "maximum": 960
+        }
+      },
+      "stock": {
+        "ttfb": {
+          "samples": [
+            139,
+            72
+          ],
+          "cold": 96,
+          "median": 105.5,
+          "maximum": 139
+        },
+        "finalHeaders": {
+          "samples": [
+            139,
+            72
+          ],
+          "cold": 96,
+          "median": 105.5,
+          "maximum": 139
+        },
+        "end": {
+          "samples": [
+            250,
+            172
+          ],
+          "cold": 249,
+          "median": 211.0,
+          "maximum": 250
+        },
+        "dcl": {
+          "samples": [
+            286,
+            203
+          ],
+          "cold": 257,
+          "median": 244.5,
+          "maximum": 286
+        },
+        "load": {
+          "samples": [
+            300,
+            214
+          ],
+          "cold": 263,
+          "median": 257.0,
+          "maximum": 300
+        },
+        "wire": {
+          "samples": [
+            45673,
+            45669
+          ],
+          "cold": 45662,
+          "median": 45671.0,
+          "maximum": 45673
+        },
+        "nodes": {
+          "samples": [
+            950,
+            950
+          ],
+          "cold": 949,
+          "median": 950.0,
+          "maximum": 950
+        }
+      },
+      "finances": {
+        "ttfb": {
+          "samples": [
+            24,
+            108
+          ],
+          "cold": 47,
+          "median": 66.0,
+          "maximum": 108
+        },
+        "finalHeaders": {
+          "samples": [
+            24,
+            108
+          ],
+          "cold": 47,
+          "median": 66.0,
+          "maximum": 108
+        },
+        "end": {
+          "samples": [
+            131,
+            220
+          ],
+          "cold": 207,
+          "median": 175.5,
+          "maximum": 220
+        },
+        "dcl": {
+          "samples": [
+            149,
+            242
+          ],
+          "cold": 216,
+          "median": 195.5,
+          "maximum": 242
+        },
+        "load": {
+          "samples": [
+            157,
+            252
+          ],
+          "cold": 223,
+          "median": 204.5,
+          "maximum": 252
+        },
+        "wire": {
+          "samples": [
+            31495,
+            31479
+          ],
+          "cold": 31496,
+          "median": 31487.0,
+          "maximum": 31495
+        },
+        "nodes": {
+          "samples": [
+            670,
+            670
+          ],
+          "cold": 670,
+          "median": 670.0,
+          "maximum": 670
+        }
+      },
+      "analytics": {
+        "ttfb": {
+          "samples": [
+            40,
+            27
+          ],
+          "cold": 106,
+          "median": 33.5,
+          "maximum": 40
+        },
+        "finalHeaders": {
+          "samples": [
+            40,
+            27
+          ],
+          "cold": 106,
+          "median": 33.5,
+          "maximum": 40
+        },
+        "end": {
+          "samples": [
+            165,
+            170
+          ],
+          "cold": 302,
+          "median": 167.5,
+          "maximum": 170
+        },
+        "dcl": {
+          "samples": [
+            181,
+            174
+          ],
+          "cold": 307,
+          "median": 177.5,
+          "maximum": 181
+        },
+        "load": {
+          "samples": [
+            190,
+            176
+          ],
+          "cold": 312,
+          "median": 183.0,
+          "maximum": 190
+        },
+        "wire": {
+          "samples": [
+            30061,
+            31480
+          ],
+          "cold": 30072,
+          "median": 30770.5,
+          "maximum": 31480
+        },
+        "nodes": {
+          "samples": [
+            777,
+            778
+          ],
+          "cold": 495,
+          "median": 777.5,
+          "maximum": 778
+        }
+      },
+      "settings": {
+        "ttfb": {
+          "samples": [
+            36,
+            33
+          ],
+          "cold": 106,
+          "median": 34.5,
+          "maximum": 36
+        },
+        "finalHeaders": {
+          "samples": [
+            36,
+            33
+          ],
+          "cold": 106,
+          "median": 34.5,
+          "maximum": 36
+        },
+        "end": {
+          "samples": [
+            47,
+            39
+          ],
+          "cold": 115,
+          "median": 43.0,
+          "maximum": 47
+        },
+        "dcl": {
+          "samples": [
+            94,
+            93
+          ],
+          "cold": 174,
+          "median": 93.5,
+          "maximum": 94
+        },
+        "load": {
+          "samples": [
+            108,
+            103
+          ],
+          "cold": 225,
+          "median": 105.5,
+          "maximum": 108
+        },
+        "wire": {
+          "samples": [
+            18397,
+            18560
+          ],
+          "cold": 18402,
+          "median": 18478.5,
+          "maximum": 18560
+        },
+        "nodes": {
+          "samples": [
+            229,
+            229
+          ],
+          "cold": 229,
+          "median": 229.0,
+          "maximum": 229
+        }
+      },
+      "retention": {
+        "ttfb": {
+          "samples": [
+            57,
+            42
+          ],
+          "cold": 70,
+          "median": 49.5,
+          "maximum": 57
+        },
+        "finalHeaders": {
+          "samples": [
+            57,
+            42
+          ],
+          "cold": 70,
+          "median": 49.5,
+          "maximum": 57
+        },
+        "end": {
+          "samples": [
+            60,
+            45
+          ],
+          "cold": 74,
+          "median": 52.5,
+          "maximum": 60
+        },
+        "dcl": {
+          "samples": [
+            106,
+            82
+          ],
+          "cold": 124,
+          "median": 94.0,
+          "maximum": 106
+        },
+        "load": {
+          "samples": [
+            126,
+            97
+          ],
+          "cold": 141,
+          "median": 111.5,
+          "maximum": 126
+        },
+        "wire": {
+          "samples": [
+            14310,
+            14315
+          ],
+          "cold": 14312,
+          "median": 14312.5,
+          "maximum": 14315
+        },
+        "nodes": {
+          "samples": [
+            377,
+            377
+          ],
+          "cold": 377,
+          "median": 377.0,
+          "maximum": 377
+        }
+      },
+      "pro": {
+        "ttfb": {
+          "samples": [
+            54,
+            36
+          ],
+          "cold": 65,
+          "median": 45.0,
+          "maximum": 54
+        },
+        "finalHeaders": {
+          "samples": [
+            54,
+            36
+          ],
+          "cold": 65,
+          "median": 45.0,
+          "maximum": 54
+        },
+        "end": {
+          "samples": [
+            54,
+            38
+          ],
+          "cold": 74,
+          "median": 46.0,
+          "maximum": 54
+        },
+        "dcl": {
+          "samples": [
+            108,
+            82
+          ],
+          "cold": 136,
+          "median": 95.0,
+          "maximum": 108
+        },
+        "load": {
+          "samples": [
+            123,
+            95
+          ],
+          "cold": 152,
+          "median": 109.0,
+          "maximum": 123
+        },
+        "wire": {
+          "samples": [
+            12008,
+            11983
+          ],
+          "cold": 11985,
+          "median": 11995.5,
+          "maximum": 12008
+        },
+        "nodes": {
+          "samples": [
+            289,
+            289
+          ],
+          "cold": 289,
+          "median": 289.0,
+          "maximum": 289
+        }
+      },
+      "services": {
+        "ttfb": {
+          "samples": [
+            35,
+            25
+          ],
+          "cold": 35,
+          "median": 30.0,
+          "maximum": 35
+        },
+        "finalHeaders": {
+          "samples": [
+            35,
+            25
+          ],
+          "cold": 35,
+          "median": 30.0,
+          "maximum": 35
+        },
+        "end": {
+          "samples": [
+            39,
+            29
+          ],
+          "cold": 40,
+          "median": 34.0,
+          "maximum": 39
+        },
+        "dcl": {
+          "samples": [
+            90,
+            72
+          ],
+          "cold": 91,
+          "median": 81.0,
+          "maximum": 90
+        },
+        "load": {
+          "samples": [
+            105,
+            84
+          ],
+          "cold": 139,
+          "median": 94.5,
+          "maximum": 105
+        },
+        "wire": {
+          "samples": [
+            10629,
+            10627
+          ],
+          "cold": 10645,
+          "median": 10628.0,
+          "maximum": 10629
+        },
+        "nodes": {
+          "samples": [
+            207,
+            207
+          ],
+          "cold": 207,
+          "median": 207.0,
+          "maximum": 207
+        }
+      },
+      "growth": {
+        "ttfb": {
+          "samples": [
+            24,
+            22
+          ],
+          "cold": 31,
+          "median": 23.0,
+          "maximum": 24
+        },
+        "finalHeaders": {
+          "samples": [
+            24,
+            22
+          ],
+          "cold": 31,
+          "median": 23.0,
+          "maximum": 24
+        },
+        "end": {
+          "samples": [
+            28,
+            26
+          ],
+          "cold": 38,
+          "median": 27.0,
+          "maximum": 28
+        },
+        "dcl": {
+          "samples": [
+            75,
+            63
+          ],
+          "cold": 79,
+          "median": 69.0,
+          "maximum": 75
+        },
+        "load": {
+          "samples": [
+            75,
+            75
+          ],
+          "cold": 115,
+          "median": 75.0,
+          "maximum": 75
+        },
+        "wire": {
+          "samples": [
+            9280,
+            9279
+          ],
+          "cold": 9277,
+          "median": 9279.5,
+          "maximum": 9280
+        },
+        "nodes": {
+          "samples": [
+            191,
+            191
+          ],
+          "cold": 191,
+          "median": 191.0,
+          "maximum": 191
+        }
+      },
+      "visit": {
+        "ttfb": {
+          "samples": [
+            47,
+            40
+          ],
+          "cold": 63,
+          "median": 43.5,
+          "maximum": 47
+        },
+        "finalHeaders": {
+          "samples": [
+            47,
+            40
+          ],
+          "cold": 63,
+          "median": 43.5,
+          "maximum": 47
+        },
+        "end": {
+          "samples": [
+            50,
+            44
+          ],
+          "cold": 68,
+          "median": 47.0,
+          "maximum": 50
+        },
+        "dcl": {
+          "samples": [
+            97,
+            90
+          ],
+          "cold": 136,
+          "median": 93.5,
+          "maximum": 97
+        },
+        "load": {
+          "samples": [
+            117,
+            106
+          ],
+          "cold": 144,
+          "median": 111.5,
+          "maximum": 117
+        },
+        "wire": {
+          "samples": [
+            12680,
+            12682
+          ],
+          "cold": 12684,
+          "median": 12681.0,
+          "maximum": 12682
+        },
+        "nodes": {
+          "samples": [
+            258,
+            258
+          ],
+          "cold": 258,
+          "median": 258.0,
+          "maximum": 258
+        }
+      },
+      "client": {
+        "ttfb": {
+          "samples": [
+            92,
+            78
+          ],
+          "cold": 123,
+          "median": 85.0,
+          "maximum": 92
+        },
+        "finalHeaders": {
+          "samples": [
+            92,
+            78
+          ],
+          "cold": 123,
+          "median": 85.0,
+          "maximum": 92
+        },
+        "end": {
+          "samples": [
+            99,
+            85
+          ],
+          "cold": 133,
+          "median": 92.0,
+          "maximum": 99
+        },
+        "dcl": {
+          "samples": [
+            155,
+            141
+          ],
+          "cold": 192,
+          "median": 148.0,
+          "maximum": 155
+        },
+        "load": {
+          "samples": [
+            196,
+            184
+          ],
+          "cold": 326,
+          "median": 190.0,
+          "maximum": 196
+        },
+        "wire": {
+          "samples": [
+            45407,
+            45412
+          ],
+          "cold": 45415,
+          "median": 45409.5,
+          "maximum": 45412
+        },
+        "nodes": {
+          "samples": [
+            1038,
+            1040
+          ],
+          "cold": 1038,
+          "median": 1039.0,
+          "maximum": 1040
+        }
+      },
+      "nav-clients": {
+        "ms": {
+          "samples": [
+            44,
+            46
+          ],
+          "cold": 88,
+          "median": 45.0,
+          "maximum": 46
+        }
+      },
+      "nav-stock": {
+        "ms": {
+          "samples": [
+            78,
+            72
+          ],
+          "cold": 93,
+          "median": 75.0,
+          "maximum": 78
+        }
+      },
+      "nav-finances": {
+        "ms": {
+          "samples": [
+            95,
+            94
+          ],
+          "cold": 123,
+          "median": 94.5,
+          "maximum": 95
+        }
+      },
+      "nav-analytics": {
+        "ms": {
+          "samples": [
+            83,
+            77
+          ],
+          "cold": 110,
+          "median": 80.0,
+          "maximum": 83
+        }
+      },
+      "nav-today": {
+        "ms": {
+          "samples": [
+            99,
+            100
+          ],
+          "cold": 121,
+          "median": 99.5,
+          "maximum": 100
+        }
+      }
+    },
+    "pre-region": {
+      "clients": {
+        "ms": {
+          "samples": [
+            51,
+            47,
+            52
+          ],
+          "cold": 70,
+          "median": 51,
+          "maximum": 52
+        },
+        "photos": {
+          "samples": [
+            135,
+            88,
+            84
+          ],
+          "cold": 189,
+          "median": 88,
+          "maximum": 135
+        }
+      },
+      "stock": {
+        "ms": {
+          "samples": [
+            44,
+            43,
+            47
+          ],
+          "cold": 52,
+          "median": 44,
+          "maximum": 47
+        }
+      },
+      "finances": {
+        "ms": {
+          "samples": [
+            99,
+            91,
+            88
+          ],
+          "cold": 119,
+          "median": 91,
+          "maximum": 99
+        }
+      },
+      "analytics": {
+        "ms": {
+          "samples": [
+            32,
+            35,
+            36
+          ],
+          "cold": 38,
+          "median": 35,
+          "maximum": 36
+        }
+      },
+      "today": {
+        "ms": {
+          "samples": [
+            104,
+            93,
+            93
+          ],
+          "cold": 103,
+          "median": 93,
+          "maximum": 104
+        }
+      }
+    },
+    "post-region": {
+      "clients": {
+        "ms": {
+          "samples": [
+            46,
+            45,
+            42
+          ],
+          "cold": 67,
+          "median": 45,
+          "maximum": 46
+        },
+        "photos": {
+          "samples": [
+            91,
+            70,
+            76
+          ],
+          "cold": 162,
+          "median": 76,
+          "maximum": 91
+        },
+        "loadedPhotos": {
+          "samples": [
+            3,
+            8,
+            8
+          ],
+          "cold": 5,
+          "median": 8,
+          "maximum": 8
+        },
+        "expectedPhotos": {
+          "samples": [
+            3,
+            3,
+            3
+          ],
+          "cold": 3,
+          "median": 3,
+          "maximum": 3
+        }
+      },
+      "stock": {
+        "ms": {
+          "samples": [
+            76,
+            77,
+            95
+          ],
+          "cold": 96,
+          "median": 77,
+          "maximum": 95
+        }
+      },
+      "finances": {
+        "ms": {
+          "samples": [
+            93,
+            81,
+            88
+          ],
+          "cold": 112,
+          "median": 88,
+          "maximum": 93
+        }
+      },
+      "analytics": {
+        "ms": {
+          "samples": [
+            35,
+            37,
+            35
+          ],
+          "cold": 42,
+          "median": 35,
+          "maximum": 37
+        }
+      },
+      "today": {
+        "ms": {
+          "samples": [
+            94,
+            91,
+            87
+          ],
+          "cold": 105,
+          "median": 91,
+          "maximum": 94
+        }
+      }
+    }
+  },
+  "dub1": {
+    "web-recovered": {
+      "today": {
+        "ttfb": {
+          "samples": [
+            74,
+            53
+          ],
+          "cold": 51,
+          "median": 63.5,
+          "maximum": 74
+        },
+        "finalHeaders": {
+          "samples": [
+            74,
+            53
+          ],
+          "cold": 51,
+          "median": 63.5,
+          "maximum": 74
+        },
+        "end": {
+          "samples": [
+            211,
+            153
+          ],
+          "cold": 222,
+          "median": 182.0,
+          "maximum": 211
+        },
+        "dcl": {
+          "samples": [
+            219,
+            173
+          ],
+          "cold": 247,
+          "median": 196.0,
+          "maximum": 219
+        },
+        "load": {
+          "samples": [
+            224,
+            174
+          ],
+          "cold": 259,
+          "median": 199.0,
+          "maximum": 224
+        },
+        "wire": {
+          "samples": [
+            47831,
+            47854
+          ],
+          "cold": 47821,
+          "median": 47842.5,
+          "maximum": 47854
+        },
+        "nodes": {
+          "samples": [
+            1340,
+            1340
+          ],
+          "cold": 1339,
+          "median": 1340.0,
+          "maximum": 1340
+        }
+      },
+      "clients": {
+        "ttfb": {
+          "samples": [
+            62,
+            54
+          ],
+          "cold": 268,
+          "median": 58.0,
+          "maximum": 62
+        },
+        "finalHeaders": {
+          "samples": [
+            62,
+            54
+          ],
+          "cold": 268,
+          "median": 58.0,
+          "maximum": 62
+        },
+        "end": {
+          "samples": [
+            109,
+            105
+          ],
+          "cold": 407,
+          "median": 107.0,
+          "maximum": 109
+        },
+        "dcl": {
+          "samples": [
+            167,
+            137
+          ],
+          "cold": 413,
+          "median": 152.0,
+          "maximum": 167
+        },
+        "load": {
+          "samples": [
+            167,
+            137
+          ],
+          "cold": 414,
+          "median": 152.0,
+          "maximum": 167
+        },
+        "wire": {
+          "samples": [
+            25551,
+            25539
+          ],
+          "cold": 25549,
+          "median": 25545.0,
+          "maximum": 25551
+        },
+        "nodes": {
+          "samples": [
+            626,
+            626
+          ],
+          "cold": 626,
+          "median": 626.0,
+          "maximum": 626
+        }
+      },
+      "stock": {
+        "ttfb": {
+          "samples": [
+            140,
+            58
+          ],
+          "cold": 144,
+          "median": 99.0,
+          "maximum": 140
+        },
+        "finalHeaders": {
+          "samples": [
+            140,
+            58
+          ],
+          "cold": 144,
+          "median": 99.0,
+          "maximum": 140
+        },
+        "end": {
+          "samples": [
+            246,
+            161
+          ],
+          "cold": 233,
+          "median": 203.5,
+          "maximum": 246
+        },
+        "dcl": {
+          "samples": [
+            268,
+            179
+          ],
+          "cold": 265,
+          "median": 223.5,
+          "maximum": 268
+        },
+        "load": {
+          "samples": [
+            269,
+            187
+          ],
+          "cold": 279,
+          "median": 228.0,
+          "maximum": 269
+        },
+        "wire": {
+          "samples": [
+            45653,
+            45656
+          ],
+          "cold": 45654,
+          "median": 45654.5,
+          "maximum": 45656
+        },
+        "nodes": {
+          "samples": [
+            950,
+            950
+          ],
+          "cold": 950,
+          "median": 950.0,
+          "maximum": 950
+        }
+      },
+      "finances": {
+        "ttfb": {
+          "samples": [
+            24,
+            42
+          ],
+          "cold": 50,
+          "median": 33.0,
+          "maximum": 42
+        },
+        "finalHeaders": {
+          "samples": [
+            24,
+            42
+          ],
+          "cold": 50,
+          "median": 33.0,
+          "maximum": 42
+        },
+        "end": {
+          "samples": [
+            129,
+            120
+          ],
+          "cold": 217,
+          "median": 124.5,
+          "maximum": 129
+        },
+        "dcl": {
+          "samples": [
+            145,
+            141
+          ],
+          "cold": 256,
+          "median": 143.0,
+          "maximum": 145
+        },
+        "load": {
+          "samples": [
+            152,
+            153
+          ],
+          "cold": 270,
+          "median": 152.5,
+          "maximum": 153
+        },
+        "wire": {
+          "samples": [
+            31498,
+            31502
+          ],
+          "cold": 31488,
+          "median": 31500.0,
+          "maximum": 31502
+        },
+        "nodes": {
+          "samples": [
+            670,
+            670
+          ],
+          "cold": 670,
+          "median": 670.0,
+          "maximum": 670
+        }
+      },
+      "analytics": {
+        "ttfb": {
+          "samples": [
+            46,
+            32
+          ],
+          "cold": 100,
+          "median": 39.0,
+          "maximum": 46
+        },
+        "finalHeaders": {
+          "samples": [
+            46,
+            32
+          ],
+          "cold": 100,
+          "median": 39.0,
+          "maximum": 46
+        },
+        "end": {
+          "samples": [
+            156,
+            166
+          ],
+          "cold": 291,
+          "median": 161.0,
+          "maximum": 166
+        },
+        "dcl": {
+          "samples": [
+            181,
+            168
+          ],
+          "cold": 305,
+          "median": 174.5,
+          "maximum": 181
+        },
+        "load": {
+          "samples": [
+            192,
+            170
+          ],
+          "cold": 310,
+          "median": 181.0,
+          "maximum": 192
+        },
+        "wire": {
+          "samples": [
+            30090,
+            30093
+          ],
+          "cold": 30081,
+          "median": 30091.5,
+          "maximum": 30093
+        },
+        "nodes": {
+          "samples": [
+            497,
+            777
+          ],
+          "cold": 498,
+          "median": 637.0,
+          "maximum": 777
+        }
+      },
+      "settings": {
+        "ttfb": {
+          "samples": [
+            60,
+            34
+          ],
+          "cold": 85,
+          "median": 47.0,
+          "maximum": 60
+        },
+        "finalHeaders": {
+          "samples": [
+            60,
+            34
+          ],
+          "cold": 85,
+          "median": 47.0,
+          "maximum": 60
+        },
+        "end": {
+          "samples": [
+            74,
+            43
+          ],
+          "cold": 99,
+          "median": 58.5,
+          "maximum": 74
+        },
+        "dcl": {
+          "samples": [
+            118,
+            91
+          ],
+          "cold": 136,
+          "median": 104.5,
+          "maximum": 118
+        },
+        "load": {
+          "samples": [
+            129,
+            100
+          ],
+          "cold": 183,
+          "median": 114.5,
+          "maximum": 129
+        },
+        "wire": {
+          "samples": [
+            18538,
+            18217
+          ],
+          "cold": 18212,
+          "median": 18377.5,
+          "maximum": 18538
+        },
+        "nodes": {
+          "samples": [
+            229,
+            229
+          ],
+          "cold": 229,
+          "median": 229.0,
+          "maximum": 229
+        }
+      },
+      "retention": {
+        "ttfb": {
+          "samples": [
+            43,
+            40
+          ],
+          "cold": 45,
+          "median": 41.5,
+          "maximum": 43
+        },
+        "finalHeaders": {
+          "samples": [
+            43,
+            40
+          ],
+          "cold": 45,
+          "median": 41.5,
+          "maximum": 43
+        },
+        "end": {
+          "samples": [
+            47,
+            43
+          ],
+          "cold": 63,
+          "median": 45.0,
+          "maximum": 47
+        },
+        "dcl": {
+          "samples": [
+            88,
+            82
+          ],
+          "cold": 94,
+          "median": 85.0,
+          "maximum": 88
+        },
+        "load": {
+          "samples": [
+            107,
+            99
+          ],
+          "cold": 125,
+          "median": 103.0,
+          "maximum": 107
+        },
+        "wire": {
+          "samples": [
+            14302,
+            14305
+          ],
+          "cold": 14305,
+          "median": 14303.5,
+          "maximum": 14305
+        },
+        "nodes": {
+          "samples": [
+            377,
+            377
+          ],
+          "cold": 377,
+          "median": 377.0,
+          "maximum": 377
+        }
+      },
+      "pro": {
+        "ttfb": {
+          "samples": [
+            50,
+            42
+          ],
+          "cold": 59,
+          "median": 46.0,
+          "maximum": 50
+        },
+        "finalHeaders": {
+          "samples": [
+            50,
+            42
+          ],
+          "cold": 59,
+          "median": 46.0,
+          "maximum": 50
+        },
+        "end": {
+          "samples": [
+            54,
+            49
+          ],
+          "cold": 66,
+          "median": 51.5,
+          "maximum": 54
+        },
+        "dcl": {
+          "samples": [
+            107,
+            88
+          ],
+          "cold": 106,
+          "median": 97.5,
+          "maximum": 107
+        },
+        "load": {
+          "samples": [
+            121,
+            103
+          ],
+          "cold": 163,
+          "median": 112.0,
+          "maximum": 121
+        },
+        "wire": {
+          "samples": [
+            12001,
+            11982
+          ],
+          "cold": 11982,
+          "median": 11991.5,
+          "maximum": 12001
+        },
+        "nodes": {
+          "samples": [
+            289,
+            289
+          ],
+          "cold": 289,
+          "median": 289.0,
+          "maximum": 289
+        }
+      },
+      "services": {
+        "ttfb": {
+          "samples": [
+            17,
+            23
+          ],
+          "cold": 34,
+          "median": 20.0,
+          "maximum": 23
+        },
+        "finalHeaders": {
+          "samples": [
+            17,
+            23
+          ],
+          "cold": 34,
+          "median": 20.0,
+          "maximum": 23
+        },
+        "end": {
+          "samples": [
+            26,
+            28
+          ],
+          "cold": 36,
+          "median": 27.0,
+          "maximum": 28
+        },
+        "dcl": {
+          "samples": [
+            74,
+            67
+          ],
+          "cold": 88,
+          "median": 70.5,
+          "maximum": 74
+        },
+        "load": {
+          "samples": [
+            87,
+            81
+          ],
+          "cold": 103,
+          "median": 84.0,
+          "maximum": 87
+        },
+        "wire": {
+          "samples": [
+            10632,
+            10629
+          ],
+          "cold": 10636,
+          "median": 10630.5,
+          "maximum": 10632
+        },
+        "nodes": {
+          "samples": [
+            207,
+            207
+          ],
+          "cold": 207,
+          "median": 207.0,
+          "maximum": 207
+        }
+      },
+      "growth": {
+        "ttfb": {
+          "samples": [
+            24,
+            17
+          ],
+          "cold": 27,
+          "median": 20.5,
+          "maximum": 24
+        },
+        "finalHeaders": {
+          "samples": [
+            24,
+            17
+          ],
+          "cold": 27,
+          "median": 20.5,
+          "maximum": 24
+        },
+        "end": {
+          "samples": [
+            25,
+            24
+          ],
+          "cold": 33,
+          "median": 24.5,
+          "maximum": 25
+        },
+        "dcl": {
+          "samples": [
+            66,
+            60
+          ],
+          "cold": 75,
+          "median": 63.0,
+          "maximum": 66
+        },
+        "load": {
+          "samples": [
+            74,
+            68
+          ],
+          "cold": 82,
+          "median": 71.0,
+          "maximum": 74
+        },
+        "wire": {
+          "samples": [
+            9270,
+            9275
+          ],
+          "cold": 9273,
+          "median": 9272.5,
+          "maximum": 9275
+        },
+        "nodes": {
+          "samples": [
+            191,
+            191
+          ],
+          "cold": 191,
+          "median": 191.0,
+          "maximum": 191
+        }
+      },
+      "visit": {
+        "ttfb": {
+          "samples": [
+            43,
+            36
+          ],
+          "cold": 53,
+          "median": 39.5,
+          "maximum": 43
+        },
+        "finalHeaders": {
+          "samples": [
+            43,
+            36
+          ],
+          "cold": 53,
+          "median": 39.5,
+          "maximum": 43
+        },
+        "end": {
+          "samples": [
+            47,
+            38
+          ],
+          "cold": 58,
+          "median": 42.5,
+          "maximum": 47
+        },
+        "dcl": {
+          "samples": [
+            89,
+            96
+          ],
+          "cold": 116,
+          "median": 92.5,
+          "maximum": 96
+        },
+        "load": {
+          "samples": [
+            105,
+            100
+          ],
+          "cold": 154,
+          "median": 102.5,
+          "maximum": 105
+        },
+        "wire": {
+          "samples": [
+            12679,
+            12673
+          ],
+          "cold": 12678,
+          "median": 12676.0,
+          "maximum": 12679
+        },
+        "nodes": {
+          "samples": [
+            258,
+            258
+          ],
+          "cold": 258,
+          "median": 258.0,
+          "maximum": 258
+        }
+      },
+      "client": {
+        "ttfb": {
+          "samples": [
+            95,
+            86
+          ],
+          "cold": 115,
+          "median": 90.5,
+          "maximum": 95
+        },
+        "finalHeaders": {
+          "samples": [
+            95,
+            86
+          ],
+          "cold": 115,
+          "median": 90.5,
+          "maximum": 95
+        },
+        "end": {
+          "samples": [
+            107,
+            99
+          ],
+          "cold": 133,
+          "median": 103.0,
+          "maximum": 107
+        },
+        "dcl": {
+          "samples": [
+            201,
+            171
+          ],
+          "cold": 178,
+          "median": 186.0,
+          "maximum": 201
+        },
+        "load": {
+          "samples": [
+            224,
+            190
+          ],
+          "cold": 224,
+          "median": 207.0,
+          "maximum": 224
+        },
+        "wire": {
+          "samples": [
+            45405,
+            45416
+          ],
+          "cold": 45420,
+          "median": 45410.5,
+          "maximum": 45416
+        },
+        "nodes": {
+          "samples": [
+            1038,
+            1038
+          ],
+          "cold": 1038,
+          "median": 1038.0,
+          "maximum": 1038
+        }
+      },
+      "nav-clients": {
+        "ms": {
+          "samples": [
+            42,
+            42
+          ],
+          "cold": 79,
+          "median": 42.0,
+          "maximum": 42
+        }
+      },
+      "nav-stock": {
+        "ms": {
+          "samples": [
+            71,
+            74
+          ],
+          "cold": 87,
+          "median": 72.5,
+          "maximum": 74
+        }
+      },
+      "nav-finances": {
+        "ms": {
+          "samples": [
+            89,
+            92
+          ],
+          "cold": 115,
+          "median": 90.5,
+          "maximum": 92
+        }
+      },
+      "nav-analytics": {
+        "ms": {
+          "samples": [
+            88,
+            81
+          ],
+          "cold": 92,
+          "median": 84.5,
+          "maximum": 88
+        }
+      },
+      "nav-today": {
+        "ms": {
+          "samples": [
+            100,
+            101
+          ],
+          "cold": 126,
+          "median": 100.5,
+          "maximum": 101
+        }
+      }
+    },
+    "switch-live": {
+      "today": {
+        "ttfb": {
+          "samples": [
+            89,
+            36
+          ],
+          "cold": 23,
+          "median": 62.5,
+          "maximum": 89
+        },
+        "finalHeaders": {
+          "samples": [
+            89,
+            36
+          ],
+          "cold": 23,
+          "median": 62.5,
+          "maximum": 89
+        },
+        "end": {
+          "samples": [
+            249,
+            164
+          ],
+          "cold": 142,
+          "median": 206.5,
+          "maximum": 249
+        },
+        "dcl": {
+          "samples": [
+            259,
+            171
+          ],
+          "cold": 218,
+          "median": 215.0,
+          "maximum": 259
+        },
+        "load": {
+          "samples": [
+            260,
+            173
+          ],
+          "cold": 221,
+          "median": 216.5,
+          "maximum": 260
+        },
+        "wire": {
+          "samples": [
+            47830,
+            47823
+          ],
+          "cold": 47815,
+          "median": 47826.5,
+          "maximum": 47830
+        },
+        "nodes": {
+          "samples": [
+            1340,
+            1340
+          ],
+          "cold": 1340,
+          "median": 1340.0,
+          "maximum": 1340
+        }
+      },
+      "clients": {
+        "ttfb": {
+          "samples": [
+            42,
+            66
+          ],
+          "cold": 110,
+          "median": 54.0,
+          "maximum": 66
+        },
+        "finalHeaders": {
+          "samples": [
+            42,
+            66
+          ],
+          "cold": 110,
+          "median": 54.0,
+          "maximum": 66
+        },
+        "end": {
+          "samples": [
+            81,
+            117
+          ],
+          "cold": 198,
+          "median": 99.0,
+          "maximum": 117
+        },
+        "dcl": {
+          "samples": [
+            105,
+            189
+          ],
+          "cold": 209,
+          "median": 147.0,
+          "maximum": 189
+        },
+        "load": {
+          "samples": [
+            105,
+            190
+          ],
+          "cold": 211,
+          "median": 147.5,
+          "maximum": 190
+        },
+        "wire": {
+          "samples": [
+            25561,
+            25562
+          ],
+          "cold": 25555,
+          "median": 25561.5,
+          "maximum": 25562
+        },
+        "nodes": {
+          "samples": [
+            960,
+            626
+          ],
+          "cold": 626,
+          "median": 793.0,
+          "maximum": 960
+        }
+      },
+      "stock": {
+        "ttfb": {
+          "samples": [
+            32,
+            114
+          ],
+          "cold": 101,
+          "median": 73.0,
+          "maximum": 114
+        },
+        "finalHeaders": {
+          "samples": [
+            32,
+            114
+          ],
+          "cold": 101,
+          "median": 73.0,
+          "maximum": 114
+        },
+        "end": {
+          "samples": [
+            141,
+            205
+          ],
+          "cold": 170,
+          "median": 173.0,
+          "maximum": 205
+        },
+        "dcl": {
+          "samples": [
+            164,
+            239
+          ],
+          "cold": 184,
+          "median": 201.5,
+          "maximum": 239
+        },
+        "load": {
+          "samples": [
+            176,
+            250
+          ],
+          "cold": 271,
+          "median": 213.0,
+          "maximum": 250
+        },
+        "wire": {
+          "samples": [
+            45656,
+            45661
+          ],
+          "cold": 45664,
+          "median": 45658.5,
+          "maximum": 45661
+        },
+        "nodes": {
+          "samples": [
+            950,
+            950
+          ],
+          "cold": 949,
+          "median": 950.0,
+          "maximum": 950
+        }
+      },
+      "finances": {
+        "ttfb": {
+          "samples": [
+            22,
+            21
+          ],
+          "cold": 33,
+          "median": 21.5,
+          "maximum": 22
+        },
+        "finalHeaders": {
+          "samples": [
+            22,
+            21
+          ],
+          "cold": 33,
+          "median": 21.5,
+          "maximum": 22
+        },
+        "end": {
+          "samples": [
+            106,
+            110
+          ],
+          "cold": 139,
+          "median": 108.0,
+          "maximum": 110
+        },
+        "dcl": {
+          "samples": [
+            119,
+            126
+          ],
+          "cold": 151,
+          "median": 122.5,
+          "maximum": 126
+        },
+        "load": {
+          "samples": [
+            136,
+            139
+          ],
+          "cold": 154,
+          "median": 137.5,
+          "maximum": 139
+        },
+        "wire": {
+          "samples": [
+            31484,
+            31507
+          ],
+          "cold": 31495,
+          "median": 31495.5,
+          "maximum": 31507
+        },
+        "nodes": {
+          "samples": [
+            670,
+            670
+          ],
+          "cold": 670,
+          "median": 670.0,
+          "maximum": 670
+        }
+      },
+      "analytics": {
+        "ttfb": {
+          "samples": [
+            16,
+            49
+          ],
+          "cold": 45,
+          "median": 32.5,
+          "maximum": 49
+        },
+        "finalHeaders": {
+          "samples": [
+            16,
+            49
+          ],
+          "cold": 45,
+          "median": 32.5,
+          "maximum": 49
+        },
+        "end": {
+          "samples": [
+            142,
+            132
+          ],
+          "cold": 163,
+          "median": 137.0,
+          "maximum": 142
+        },
+        "dcl": {
+          "samples": [
+            149,
+            145
+          ],
+          "cold": 182,
+          "median": 147.0,
+          "maximum": 149
+        },
+        "load": {
+          "samples": [
+            154,
+            151
+          ],
+          "cold": 194,
+          "median": 152.5,
+          "maximum": 154
+        },
+        "wire": {
+          "samples": [
+            31450,
+            29786
+          ],
+          "cold": 30078,
+          "median": 30618.0,
+          "maximum": 31450
+        },
+        "nodes": {
+          "samples": [
+            778,
+            777
+          ],
+          "cold": 498,
+          "median": 777.5,
+          "maximum": 778
+        }
+      },
+      "settings": {
+        "ttfb": {
+          "samples": [
+            50,
+            39
+          ],
+          "cold": 79,
+          "median": 44.5,
+          "maximum": 50
+        },
+        "finalHeaders": {
+          "samples": [
+            50,
+            39
+          ],
+          "cold": 79,
+          "median": 44.5,
+          "maximum": 50
+        },
+        "end": {
+          "samples": [
+            64,
+            46
+          ],
+          "cold": 80,
+          "median": 55.0,
+          "maximum": 64
+        },
+        "dcl": {
+          "samples": [
+            102,
+            91
+          ],
+          "cold": 133,
+          "median": 96.5,
+          "maximum": 102
+        },
+        "load": {
+          "samples": [
+            118,
+            100
+          ],
+          "cold": 163,
+          "median": 109.0,
+          "maximum": 118
+        },
+        "wire": {
+          "samples": [
+            18397,
+            18397
+          ],
+          "cold": 18714,
+          "median": 18397.0,
+          "maximum": 18397
+        },
+        "nodes": {
+          "samples": [
+            229,
+            229
+          ],
+          "cold": 229,
+          "median": 229.0,
+          "maximum": 229
+        }
+      },
+      "retention": {
+        "ttfb": {
+          "samples": [
+            46,
+            39
+          ],
+          "cold": 40,
+          "median": 42.5,
+          "maximum": 46
+        },
+        "finalHeaders": {
+          "samples": [
+            46,
+            39
+          ],
+          "cold": 40,
+          "median": 42.5,
+          "maximum": 46
+        },
+        "end": {
+          "samples": [
+            52,
+            40
+          ],
+          "cold": 44,
+          "median": 46.0,
+          "maximum": 52
+        },
+        "dcl": {
+          "samples": [
+            88,
+            83
+          ],
+          "cold": 85,
+          "median": 85.5,
+          "maximum": 88
+        },
+        "load": {
+          "samples": [
+            103,
+            98
+          ],
+          "cold": 117,
+          "median": 100.5,
+          "maximum": 103
+        },
+        "wire": {
+          "samples": [
+            14308,
+            14311
+          ],
+          "cold": 14305,
+          "median": 14309.5,
+          "maximum": 14311
+        },
+        "nodes": {
+          "samples": [
+            377,
+            377
+          ],
+          "cold": 377,
+          "median": 377.0,
+          "maximum": 377
+        }
+      },
+      "pro": {
+        "ttfb": {
+          "samples": [
+            43,
+            45
+          ],
+          "cold": 50,
+          "median": 44.0,
+          "maximum": 45
+        },
+        "finalHeaders": {
+          "samples": [
+            43,
+            45
+          ],
+          "cold": 50,
+          "median": 44.0,
+          "maximum": 45
+        },
+        "end": {
+          "samples": [
+            48,
+            54
+          ],
+          "cold": 63,
+          "median": 51.0,
+          "maximum": 54
+        },
+        "dcl": {
+          "samples": [
+            94,
+            101
+          ],
+          "cold": 104,
+          "median": 97.5,
+          "maximum": 101
+        },
+        "load": {
+          "samples": [
+            109,
+            115
+          ],
+          "cold": 144,
+          "median": 112.0,
+          "maximum": 115
+        },
+        "wire": {
+          "samples": [
+            11979,
+            11978
+          ],
+          "cold": 12004,
+          "median": 11978.5,
+          "maximum": 11979
+        },
+        "nodes": {
+          "samples": [
+            289,
+            289
+          ],
+          "cold": 289,
+          "median": 289.0,
+          "maximum": 289
+        }
+      },
+      "services": {
+        "ttfb": {
+          "samples": [
+            25,
+            17
+          ],
+          "cold": 32,
+          "median": 21.0,
+          "maximum": 25
+        },
+        "finalHeaders": {
+          "samples": [
+            25,
+            17
+          ],
+          "cold": 32,
+          "median": 21.0,
+          "maximum": 25
+        },
+        "end": {
+          "samples": [
+            28,
+            23
+          ],
+          "cold": 34,
+          "median": 25.5,
+          "maximum": 28
+        },
+        "dcl": {
+          "samples": [
+            77,
+            66
+          ],
+          "cold": 80,
+          "median": 71.5,
+          "maximum": 77
+        },
+        "load": {
+          "samples": [
+            91,
+            78
+          ],
+          "cold": 123,
+          "median": 84.5,
+          "maximum": 91
+        },
+        "wire": {
+          "samples": [
+            10631,
+            10634
+          ],
+          "cold": 10637,
+          "median": 10632.5,
+          "maximum": 10634
+        },
+        "nodes": {
+          "samples": [
+            207,
+            207
+          ],
+          "cold": 207,
+          "median": 207.0,
+          "maximum": 207
+        }
+      },
+      "growth": {
+        "ttfb": {
+          "samples": [
+            21,
+            16
+          ],
+          "cold": 20,
+          "median": 18.5,
+          "maximum": 21
+        },
+        "finalHeaders": {
+          "samples": [
+            21,
+            16
+          ],
+          "cold": 20,
+          "median": 18.5,
+          "maximum": 21
+        },
+        "end": {
+          "samples": [
+            25,
+            19
+          ],
+          "cold": 22,
+          "median": 22.0,
+          "maximum": 25
+        },
+        "dcl": {
+          "samples": [
+            61,
+            59
+          ],
+          "cold": 63,
+          "median": 60.0,
+          "maximum": 61
+        },
+        "load": {
+          "samples": [
+            69,
+            69
+          ],
+          "cold": 96,
+          "median": 69.0,
+          "maximum": 69
+        },
+        "wire": {
+          "samples": [
+            9271,
+            9275
+          ],
+          "cold": 9273,
+          "median": 9273.0,
+          "maximum": 9275
+        },
+        "nodes": {
+          "samples": [
+            191,
+            191
+          ],
+          "cold": 191,
+          "median": 191.0,
+          "maximum": 191
+        }
+      },
+      "visit": {
+        "ttfb": {
+          "samples": [
+            36,
+            31
+          ],
+          "cold": 38,
+          "median": 33.5,
+          "maximum": 36
+        },
+        "finalHeaders": {
+          "samples": [
+            36,
+            31
+          ],
+          "cold": 38,
+          "median": 33.5,
+          "maximum": 36
+        },
+        "end": {
+          "samples": [
+            39,
+            35
+          ],
+          "cold": 40,
+          "median": 37.0,
+          "maximum": 39
+        },
+        "dcl": {
+          "samples": [
+            81,
+            76
+          ],
+          "cold": 107,
+          "median": 78.5,
+          "maximum": 81
+        },
+        "load": {
+          "samples": [
+            97,
+            91
+          ],
+          "cold": 132,
+          "median": 94.0,
+          "maximum": 97
+        },
+        "wire": {
+          "samples": [
+            12675,
+            12676
+          ],
+          "cold": 12677,
+          "median": 12675.5,
+          "maximum": 12676
+        },
+        "nodes": {
+          "samples": [
+            258,
+            258
+          ],
+          "cold": 258,
+          "median": 258.0,
+          "maximum": 258
+        }
+      },
+      "client": {
+        "ttfb": {
+          "samples": [
+            82,
+            93
+          ],
+          "cold": 97,
+          "median": 87.5,
+          "maximum": 93
+        },
+        "finalHeaders": {
+          "samples": [
+            82,
+            93
+          ],
+          "cold": 97,
+          "median": 87.5,
+          "maximum": 93
+        },
+        "end": {
+          "samples": [
+            87,
+            99
+          ],
+          "cold": 149,
+          "median": 93.0,
+          "maximum": 99
+        },
+        "dcl": {
+          "samples": [
+            173,
+            156
+          ],
+          "cold": 245,
+          "median": 164.5,
+          "maximum": 173
+        },
+        "load": {
+          "samples": [
+            192,
+            199
+          ],
+          "cold": 264,
+          "median": 195.5,
+          "maximum": 199
+        },
+        "wire": {
+          "samples": [
+            45415,
+            45413
+          ],
+          "cold": 45404,
+          "median": 45414.0,
+          "maximum": 45415
+        },
+        "nodes": {
+          "samples": [
+            1038,
+            1038
+          ],
+          "cold": 1038,
+          "median": 1038.0,
+          "maximum": 1038
+        }
+      },
+      "nav-clients": {
+        "ms": {
+          "samples": [
+            46,
+            41
+          ],
+          "cold": 90,
+          "median": 43.5,
+          "maximum": 46
+        }
+      },
+      "nav-stock": {
+        "ms": {
+          "samples": [
+            88,
+            74
+          ],
+          "cold": 95,
+          "median": 81.0,
+          "maximum": 88
+        }
+      },
+      "nav-finances": {
+        "ms": {
+          "samples": [
+            99,
+            102
+          ],
+          "cold": 125,
+          "median": 100.5,
+          "maximum": 102
+        }
+      },
+      "nav-analytics": {
+        "ms": {
+          "samples": [
+            71,
+            90
+          ],
+          "cold": 91,
+          "median": 80.5,
+          "maximum": 90
+        }
+      },
+      "nav-today": {
+        "ms": {
+          "samples": [
+            101,
+            99
+          ],
+          "cold": 100,
+          "median": 100.0,
+          "maximum": 101
+        }
+      }
+    },
+    "ir-region": {
+      "clients": {
+        "ms": {
+          "samples": [
+            45,
+            44
+          ],
+          "cold": 62,
+          "median": 44.5,
+          "maximum": 45
+        },
+        "photos": {
+          "samples": [
+            95,
+            105
+          ],
+          "cold": 148,
+          "median": 100.0,
+          "maximum": 105
+        },
+        "loadedPhotos": {
+          "samples": [
+            4,
+            3
+          ],
+          "cold": 3,
+          "median": 3.5,
+          "maximum": 4
+        },
+        "expectedPhotos": {
+          "samples": [
+            3,
+            3
+          ],
+          "cold": 3,
+          "median": 3.0,
+          "maximum": 3
+        }
+      },
+      "stock": {
+        "ms": {
+          "samples": [
+            77,
+            63
+          ],
+          "cold": 99,
+          "median": 70.0,
+          "maximum": 77
+        }
+      },
+      "finances": {
+        "ms": {
+          "samples": [
+            94,
+            87
+          ],
+          "cold": 121,
+          "median": 90.5,
+          "maximum": 94
+        }
+      },
+      "analytics": {
+        "ms": {
+          "samples": [
+            34,
+            33
+          ],
+          "cold": 41,
+          "median": 33.5,
+          "maximum": 34
+        }
+      },
+      "today": {
+        "ms": {
+          "samples": [
+            98,
+            116
+          ],
+          "cold": 141,
+          "median": 107.0,
+          "maximum": 116
+        }
+      }
+    },
+    "benchmark": [
+      {
+        "port": "36500",
+        "route": "today",
+        "median": {
+          "ready": 396,
+          "ttfb": 21,
+          "bytes": 142846,
+          "nodes": 734
+        },
+        "samples": [
+          {
+            "ready": 429,
+            "ttfb": 19,
+            "bytes": 142846,
+            "nodes": 734
+          },
+          {
+            "ready": 393,
+            "ttfb": 21,
+            "bytes": 142846,
+            "nodes": 734
+          },
+          {
+            "ready": 396,
+            "ttfb": 24,
+            "bytes": 142846,
+            "nodes": 734
+          }
+        ]
+      },
+      {
+        "port": "36500",
+        "route": "clients",
+        "median": {
+          "ready": 398,
+          "ttfb": 26,
+          "bytes": 107798,
+          "nodes": 929
+        },
+        "samples": [
+          {
+            "ready": 385,
+            "ttfb": 20,
+            "bytes": 107798,
+            "nodes": 929
+          },
+          {
+            "ready": 398,
+            "ttfb": 26,
+            "bytes": 107798,
+            "nodes": 929
+          },
+          {
+            "ready": 403,
+            "ttfb": 26,
+            "bytes": 107798,
+            "nodes": 929
+          }
+        ]
+      },
+      {
+        "port": "36500",
+        "route": "stock",
+        "median": {
+          "ready": 380,
+          "ttfb": 17,
+          "bytes": 155673,
+          "nodes": 706
+        },
+        "samples": [
+          {
+            "ready": 381,
+            "ttfb": 25,
+            "bytes": 155673,
+            "nodes": 706
+          },
+          {
+            "ready": 355,
+            "ttfb": 17,
+            "bytes": 155673,
+            "nodes": 706
+          },
+          {
+            "ready": 380,
+            "ttfb": 16,
+            "bytes": 155673,
+            "nodes": 706
+          }
+        ]
+      },
+      {
+        "port": "36500",
+        "route": "finances",
+        "median": {
+          "ready": 424,
+          "ttfb": 44,
+          "bytes": 199002,
+          "nodes": 537
+        },
+        "samples": [
+          {
+            "ready": 427,
+            "ttfb": 44,
+            "bytes": 199002,
+            "nodes": 537
+          },
+          {
+            "ready": 412,
+            "ttfb": 44,
+            "bytes": 199002,
+            "nodes": 537
+          },
+          {
+            "ready": 424,
+            "ttfb": 50,
+            "bytes": 199002,
+            "nodes": 537
+          }
+        ]
+      },
+      {
+        "port": "36500",
+        "route": "analytics",
+        "median": {
+          "ready": 392,
+          "ttfb": 34,
+          "bytes": 124093,
+          "nodes": 718,
+          "prices": 78
+        },
+        "samples": [
+          {
+            "ready": 392,
+            "ttfb": 20,
+            "bytes": 124169,
+            "nodes": 719,
+            "prices": 75
+          },
+          {
+            "ready": 437,
+            "ttfb": 35,
+            "bytes": 124093,
+            "nodes": 718,
+            "prices": 78
+          },
+          {
+            "ready": 390,
+            "ttfb": 34,
+            "bytes": 124093,
+            "nodes": 718,
+            "prices": 106
+          }
+        ]
+      }
+    ],
+    "list-scale": [
+      {
+        "count": 150,
+        "port": "36500",
+        "repeats": 4,
+        "plan": {
+          "rows": 150,
+          "time": 11.671,
+          "reads": 2346
+        },
+        "first": {
+          "median": 19,
+          "p95": 22
+        },
+        "next": {
+          "median": 18.5,
+          "p95": 30
+        },
+        "search": {
+          "median": 16,
+          "p95": 17
+        },
+        "table": {
+          "median": 19,
+          "p95": 20
+        },
+        "name": {
+          "median": 18.5,
+          "p95": 25
+        },
+        "latin": {
+          "median": 20.5,
+          "p95": 42
+        },
+        "reverse": {
+          "median": 19.5,
+          "p95": 22
+        }
+      },
+      {
+        "count": 2000,
+        "port": "36500",
+        "repeats": 4,
+        "plan": {
+          "rows": 2000,
+          "time": 18.663,
+          "reads": 2325
+        },
+        "first": {
+          "median": 31,
+          "p95": 42
+        },
+        "next": {
+          "median": 31.5,
+          "p95": 36
+        },
+        "search": {
+          "median": 22.5,
+          "p95": 31
+        },
+        "table": {
+          "median": 29,
+          "p95": 31
+        },
+        "name": {
+          "median": 31.5,
+          "p95": 34
+        },
+        "latin": {
+          "median": 39.5,
+          "p95": 44
+        },
+        "reverse": {
+          "median": 30,
+          "p95": 31
+        }
+      },
+      {
+        "count": 10000,
+        "port": "36500",
+        "repeats": 4,
+        "plan": {
+          "rows": 10000,
+          "time": 64.252,
+          "reads": 12273
+        },
+        "first": {
+          "median": 75,
+          "p95": 76
+        },
+        "next": {
+          "median": 77.5,
+          "p95": 90
+        },
+        "search": {
+          "median": 52,
+          "p95": 62
+        },
+        "table": {
+          "median": 78.5,
+          "p95": 83
+        },
+        "name": {
+          "median": 85,
+          "p95": 110
+        },
+        "latin": {
+          "median": 121.5,
+          "p95": 125
+        },
+        "reverse": {
+          "median": 74,
+          "p95": 75
+        }
+      }
+    ],
+    "wave": [
+      {
+        "size": 100,
+        "sessions": 100,
+        "requests": 100,
+        "errors": 0,
+        "windowMs": 10000,
+        "wall": 9917,
+        "peak": 1,
+        "perSecond": 10,
+        "median": 19,
+        "p95": 23,
+        "max": 95,
+        "queueP95": 1
+      },
+      {
+        "size": 500,
+        "sessions": 500,
+        "requests": 500,
+        "errors": 0,
+        "windowMs": 10000,
+        "wall": 10000,
+        "peak": 4,
+        "perSecond": 50,
+        "median": 17,
+        "p95": 26,
+        "max": 65,
+        "queueP95": 1
+      },
+      {
+        "size": 1000,
+        "sessions": 1000,
+        "requests": 1000,
+        "errors": 0,
+        "windowMs": 10000,
+        "wall": 10008,
+        "peak": 18,
+        "perSecond": 100,
+        "median": 25,
+        "p95": 106,
+        "max": 181,
+        "queueP95": 3
+      },
+      {
+        "size": 100,
+        "sessions": 100,
+        "requests": 100,
+        "errors": 0,
+        "windowMs": 0,
+        "wall": 932,
+        "peak": 48,
+        "perSecond": 107,
+        "median": 404,
+        "p95": 480,
+        "max": 560,
+        "queueP95": 509
+      },
+      {
+        "size": 500,
+        "sessions": 500,
+        "requests": 500,
+        "errors": 0,
+        "windowMs": 0,
+        "wall": 4328,
+        "peak": 48,
+        "perSecond": 116,
+        "median": 412,
+        "p95": 457,
+        "max": 486,
+        "queueP95": 3784
+      },
+      {
+        "size": 1000,
+        "sessions": 1000,
+        "requests": 1000,
+        "errors": 0,
+        "windowMs": 0,
+        "wall": 8490,
+        "peak": 48,
+        "perSecond": 118,
+        "median": 403,
+        "p95": 464,
+        "max": 503,
+        "queueP95": 7706
+      }
+    ]
+  }
+}

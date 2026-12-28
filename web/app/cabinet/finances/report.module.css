@@ -26,7 +26,7 @@
 .cashParts dd :global(.unit) { white-space: normal; }
 
 .screen .costNote > span { display:block; color:var(--ink-2); font-variant-numeric:tabular-nums; }
-.screen [data-metric="after-costs"][data-positive] :global(.kpi-value) { color:var(--gain); }
+.screen [data-metric="after-costs"][data-positive] :global(.kpi-value) { color:var(--ink); }
 .screen [data-metric="period-advance"][data-positive] :global(.kpi-value) { color:var(--advance); }
 @container page (max-width:699px) {
   .screen :global(.kpis) { gap:10px; }

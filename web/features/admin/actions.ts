@@ -7,9 +7,9 @@ import { requireAdminFormOrigin } from "../../lib/admin-session";
 
 const fields: Record<AdminOperation, string> = {
   tariff: "tier price_sum period_months trial_days annual_price_sum",
-  subscription: "cabinet_id tier status paid_until trial_until agreed_price_sum billing_months",
+  subscription: "revision cabinet_id tier price_tier grant_access status paid_until trial_until agreed_price_sum billing_months",
   payment: "id cabinet_id amount_sum method paid_on",
-  payment_renew: "id cabinet_id amount_sum method paid_on tier paid_until apply_terms promo_code discount_pct",
+  payment_renew: "revision id cabinet_id amount_sum method paid_on tier paid_until apply_terms promo_code discount_pct",
   reverse_payment: "id reversal_of paid_on",
   block: "cabinet_id blocked",
   cabinet_note: "cabinet_id contact source note next_action due_on",
@@ -22,7 +22,7 @@ const fields: Record<AdminOperation, string> = {
   filter: "id name filters",
   remove_filter: "id",
   goal: "cabinet_goal income_goal_sum",
-  grant_pro: "cabinet_id",
+  grant_pro: "revision cabinet_id",
   task: "id kind source_day done",
   touch: "id cabinet_id lead_id medium note",
   bulk_tag: "id ids tag",
@@ -79,6 +79,8 @@ export async function saveAdmin(op: AdminOperation, form: FormData) {
       values[key] = rows.map(({ name, contact, source }) => ({ name, contact, source }));
     } else values[key] = value || (["announcement", "owner_contact", "invoice_details", "tag"].includes(key) ? "" : null);
   }
+  if ((op==="subscription" || op==="payment_renew" || op==="grant_pro") && !values.revision)
+    return {error:"Форма устарела. Обновите страницу и проверьте подписку."};
   if (op === "flag") {
     if (!Object.hasOwn(features, String(values.feature))) return { error: "Выберите функцию." };
     // Для общего правила поле присутствует и пусто. Отсутствие поля не означает «все».
@@ -103,6 +105,9 @@ export async function saveAdmin(op: AdminOperation, form: FormData) {
     unstable_rethrow(error);
     // Только известные сообщения для владельца. Внутренние ошибки остаются в журнале.
     const known: Record<string, string> = {
+      "Подписка изменилась":"Подписка изменилась. Обновите страницу и проверьте срок до сохранения.",
+      "Список для продления изменился":"Состав группы изменился. Обновите список и проверьте выбранные кабинеты.",
+      "Укажите срок Pro":"Укажите действующий срок в форме подписки.",
       "Дата оплаты раньше регистрации кабинета": "Дата оплаты раньше регистрации кабинета. Проверьте дату.",
       "Дата оплаты в будущем": "Выберите дату оплаты не позже сегодняшней.",
       "Дата исправления раньше оплаты": "Исправление нельзя провести раньше самой оплаты.",

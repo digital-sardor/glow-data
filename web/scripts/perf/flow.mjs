@@ -1,9 +1,10 @@
-// Read-only browser benchmark. Local by default, hosted demo only via explicit flag.
+// Opening the dashboard can post expenses. Never use a shared demo for a read-only run.
 // Output contains only labels and timing/size counters, never cookies or URLs.
 import { chromium, webkit } from "playwright";
 import assert from "node:assert/strict";
 import { withAdminBrowser } from "../../tests/n3-admin-browser-fixture.mjs";
 const cloud=process.argv.includes("--cloud"), admin=process.argv.includes("--admin");
+if(cloud) throw new Error("На общем демо возможны проводки. Используйте выделенную локальную базу.");
 const site=cloud?"https://glow-data-test.vercel.app":process.env.TEST_BASE_URL||"http://127.0.0.1:3400";
 const mobile=process.env.TEST_BROWSER==="webkit";
 const rounds=Number(process.env.PERF_ROUNDS||5);
@@ -42,7 +43,7 @@ async function benchmark(ctx,routes){
      await page.waitForLoadState("load");
      const sample=await page.evaluate(()=>{
        const n=performance.getEntriesByType("navigation")[0];
-       return {ttfb:Math.round(n.responseStart),end:Math.round(n.responseEnd),dcl:Math.round(n.domContentLoadedEventEnd),
+       return {ttfb:Math.round(n.responseStart),finalHeaders:n.finalResponseHeadersStart>0?Math.round(n.finalResponseHeadersStart):null,end:Math.round(n.responseEnd),dcl:Math.round(n.domContentLoadedEventEnd),
         load:Math.round(n.loadEventEnd),html:n.decodedBodySize,wire:n.encodedBodySize,
         nodes:document.querySelectorAll("*").length};
      });
@@ -82,6 +83,6 @@ async function benchmark(ctx,routes){
 if(admin)await withAdminBrowser(async({context})=>benchmark(await context(1093),panel));
 else{
  const b=mobile?await webkit.launch():await chromium.launch({channel:"chrome"});
- try{await benchmark(await b.newContext({baseURL:site,viewport:mobile?{width:402,height:874}:{width:1728,height:1117},isMobile:mobile,hasTouch:mobile,timezoneId:"Asia/Tashkent",locale:"ru-RU"}),sections)}
+ try{await benchmark(await b.newContext({baseURL:site,...(await import("../../tests/local.mjs")).localTLS(new URL(site)),viewport:mobile?{width:402,height:874}:{width:1728,height:1117},isMobile:mobile,hasTouch:mobile,timezoneId:"Asia/Tashkent",locale:"ru-RU"}),sections)}
  finally{await b.close()}
 }

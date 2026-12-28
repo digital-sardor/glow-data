@@ -20,7 +20,9 @@ await rollbackFixture(async({sql,change,cab})=>{
   await assert.rejects(sql.savepoint(tx=>register(tx,"")),{code:"P3101"});
   const [account]=await register(sql,code);
   await assert.rejects(sql.savepoint(tx=>register(tx,code)),{code:"P3101"});
+  await sql`reset role`;
   const [joined]=await sql`select cabinet_id from glow.accounts where id=${account.id}`;
+  await sql`set local role glow_app`;
   const scope=id=>sql`select set_config('glow.cabinet_id',${id},true)`;
   const policy=async()=>(await sql`select glow.panel_policy() p`)[0].p;
   await scope(joined.cabinet_id);

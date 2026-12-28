@@ -7,6 +7,7 @@ import { MutationForm } from "../../../components/ui/mutation-form";
 import type { FormState } from "../../../lib/practice";
 import type { Photo } from "../../../lib/photo-metadata";
 import { PaymentMethod, type PaymentMethodValue } from "../payment-fields";
+import { useCloseSession } from "../../../components/ui/draft-vault";
 import { draftGeneration, draftKey, restoreCloseDraft, saveCloseDraft, type CloseDraft } from "./close-draft";
 import layout from "./visit-layout.module.css";
 import { PhotoOptions } from "./photo-options";
@@ -19,7 +20,7 @@ import { useCan } from "../../../features/tier/client";
 import { VisitEditorContext, type VisitPreset } from "../../../features/services/visit-context";
 import { fullNumber } from "../../../lib/money-format";
 
-export type BatchChoice = { productId: string; id: string; name: string; series: string; quantity: string; unit: string; cost: string };
+export type BatchChoice = { productId: string; id: string; name: string; series: string; quantity: string; unit: string; cost: string; balanceMilli?: string; valueSum?: string };
 
 
 const number = (value: string) => {
@@ -38,7 +39,7 @@ export function ClearCloseDraft({ cabinetId, appointmentId }: { cabinetId: strin
   return null;
 }
 
-export function FinishForm({ save, cabinetId, appointmentId, requestKey, service, price, pricedServices, batches, photos, advance, advanceValue, debtValue, aside, fields, discountField, sideTools, photoTools, initialPreset, norms, back, early }: {
+export function FinishForm({ save, cabinetId, appointmentId, requestKey, service, price, pricedServices, batches, photos, advance, advanceValue, debtValue, aside, fields, discountField, sideTools, photoTools, initialPreset, norms, back, early, pastDay }: {
   save: (state: FormState, data: FormData) => Promise<FormState>;
   norms: Record<string, { product: string; milli: number }>;
   pricedServices: string[];
@@ -54,6 +55,7 @@ export function FinishForm({ save, cabinetId, appointmentId, requestKey, service
   back: string;
   /** Запись ещё не наступила — день записи словами («27 ноября»): закрыть можно только с подтверждением (T3-03). */
   early?: string;
+  pastDay?: string;
 }) {
   const fractional = useCan("stock2");
   const [earlyOk, setEarlyOk] = useState(false);
@@ -77,6 +79,10 @@ export function FinishForm({ save, cabinetId, appointmentId, requestKey, service
   const [range, setRange] = useState({ from: "", to: "" });
   const [freeOk, setFreeOk] = useState(false);
   const [restored, setRestored] = useState(false);
+  const seed=useCloseSession();
+  const [discountReason,setDiscountReason]=useState("");
+  const [paymentDay,setPaymentDay]=useState<"today"|"visit">("today");
+  const writes=useRef(0);
   const [draftReady, setDraftReady] = useState(false);
   const [conflict, setConflict] = useState<"edited" | "removed" | null>(null);
   const [alternate, setAlternate] = useState<CloseDraft | null>(null);
@@ -130,12 +136,17 @@ export function FinishForm({ save, cabinetId, appointmentId, requestKey, service
   }
   // Черновик (находка U № 8): всё введённое живёт в браузере, на 24 часа, чтобы звонок или перезагрузка не стирали форму.
   useEffect(() => {
+    let active=true;
+    void (async()=>{
     try {
       generation.current = draftGeneration(localStorage);
-      const d = restoreCloseDraft(localStorage, storageKey);
       rawDraft.current = localStorage.getItem(storageKey);
+      const d = await restoreCloseDraft(localStorage, storageKey,seed);
+      if(!active)return;
+      if (!d)rawDraft.current = localStorage.getItem(storageKey);
       if (d) {
-        setEditOpen(!number(d.amounts.price) || !d.serviceName);
+        setEditOpen(!number(d.amounts.price) || !d.serviceName || number(d.amounts.discount)>0);
+        setDiscountReason(d.discountReason ?? "");setPaymentDay(d.paymentDay==="visit"?"visit":"today");
         setServiceName(d.serviceName);
         setAmounts(d.amounts);
         setMethod(d.method === "transfer" || d.method === "card" ? d.method : "cash");
@@ -150,7 +161,9 @@ export function FinishForm({ save, cabinetId, appointmentId, requestKey, service
         setRestored(true);
       }
     } catch { setNoStorage(true); }
-    setDraftReady(true);
+    if(active)setDraftReady(true);
+    })();
+    return ()=>{active=false;writes.current++};
     // Только при открытии экрана.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [storageKey]);
@@ -163,9 +176,10 @@ export function FinishForm({ save, cabinetId, appointmentId, requestKey, service
       }
       const raw = localStorage.getItem(storageKey);
       if (raw !== rawDraft.current) {
-        const other = raw ? restoreCloseDraft(localStorage, storageKey) : null;
-        setAlternate(other);
-        setConflict(other ? "edited" : "removed");
+        setConflict(raw ? "edited" : "removed");
+        if(raw)void restoreCloseDraft(localStorage,storageKey,seed).then(other=>{
+          if(localStorage.getItem(storageKey)===raw){setAlternate(other);if(!other)setConflict("removed")}
+        }).catch(()=>setConflict("removed"));
         return false;
       }
     } catch { setNoStorage(true); }
@@ -182,17 +196,17 @@ export function FinishForm({ save, cabinetId, appointmentId, requestKey, service
       window.removeEventListener("pageshow", currentVersion);
     };
   }, [storageKey]);
-  function keepLocal() {
+  async function keepLocal() {
     try {
       const raw = localStorage.getItem(storageKey);
       if (!raw || generation.current !== draftGeneration(localStorage)) {
         setConflict("removed"); return;
       }
-      rawDraft.current = raw;
-      if (JSON.stringify(restoreCloseDraft(localStorage, storageKey)) !== JSON.stringify(alternate)) {
-        setAlternate(restoreCloseDraft(localStorage, storageKey));
-        return;
+      const other = await restoreCloseDraft(localStorage,storageKey,seed);
+      if(!other || localStorage.getItem(storageKey)!==raw || JSON.stringify(other)!==JSON.stringify(alternate)){
+        setAlternate(other);return;
       }
+      rawDraft.current = raw;
       setAlternate(null);
       setConflict(null);
       setRevision(value => value + 1);
@@ -200,20 +214,27 @@ export function FinishForm({ save, cabinetId, appointmentId, requestKey, service
   }
   useEffect(() => {
     if (!draftReady || conflict || !currentVersion()) return;
-    const d: CloseDraft = { quantityVersion: 2, serviceName, amounts, batch, quantity, method, nextWindow, useAdvance, agreement, notes, from: range.from, to: range.to, freeOk };
-    const touched = serviceName !== initialService || amounts.price !== initialPrice || amounts.discount || amounts.received
+    const d: CloseDraft = { quantityVersion: 2, discountReason, paymentDay, serviceName, amounts, batch, quantity, method, nextWindow, useAdvance, agreement, notes, from: range.from, to: range.to, freeOk };
+    const touched = paymentDay !== "today" || discountReason || serviceName !== initialService || amounts.price !== initialPrice || amounts.discount || amounts.received
       || batch !== initialBatch || quantity !== initialQuantity || nextWindow
       || method !== "cash" || useAdvance || agreement || notes || range.from || range.to || freeOk;
     try {
-      if (touched) saveCloseDraft(localStorage, storageKey, d, generation.current);
-      else if (generation.current === draftGeneration(localStorage)) localStorage.removeItem(storageKey);
-      rawDraft.current = localStorage.getItem(storageKey);
+      const serial=++writes.current;
+      if (touched) {
+        void saveCloseDraft(localStorage,storageKey,d,generation.current,seed,Date.now(),
+          ()=>writes.current===serial && currentVersion()).then(raw=>{
+            if(raw && writes.current===serial)rawDraft.current=raw;
+          }).catch(()=>setNoStorage(true));
+      } else if (generation.current === draftGeneration(localStorage)){
+        localStorage.removeItem(storageKey);rawDraft.current=null;
+      }
       setNoStorage(false);
     } catch { setNoStorage(true); }
-  }, [draftReady, storageKey, conflict, revision, serviceName, amounts, batch, quantity, method, nextWindow, useAdvance, agreement, notes, range, freeOk, initialService, initialPrice, initialBatch, initialQuantity]);
+  }, [draftReady, storageKey, conflict, revision, discountReason,paymentDay,seed, serviceName, amounts, batch, quantity, method, nextWindow, useAdvance, agreement, notes, range, freeOk, initialService, initialPrice, initialBatch, initialQuantity]);
   function resetDraft() {
     if (conflict || !currentVersion()) return;
     try { localStorage.removeItem(storageKey); rawDraft.current = null; } catch { setNoStorage(true); }
+    writes.current++;setDiscountReason("");setPaymentDay("today");
     setInputVersion(v => v + 1);
     setServiceName(initialService); setAmounts({ price: initialPrice, discount: "", received: "" });
     setBatch(initialBatch); setQuantity(initialQuantity); setNextWindow("");
@@ -258,7 +279,10 @@ export function FinishForm({ save, cabinetId, appointmentId, requestKey, service
   const entered = (draftMilli(quantity) ?? 0) / 1000;
   const hasPayment = amounts.received.trim() !== "";
   const used = Number.isFinite(entered) && entered > 0 ? (fractional ? entered : Math.floor(entered)) : 0;
-  const cost = Math.round(Number(chosen?.cost ?? 0) * used);
+  const stock = BigInt(chosen?.balanceMilli ?? "0");
+  const cost = stock > BigInt(0)
+    ? Number((BigInt(chosen?.valueSum ?? "0") * BigInt(Math.round(used*1000)) + stock/BigInt(2))/stock)
+    : Math.round(Number(chosen?.cost ?? 0) * used);
   const discountWrong = number(amounts.discount) > number(amounts.price);
   const step = (delta: number) => setQuantity(String(Math.min(Math.max(1, used + delta), left || 1)));
 
@@ -266,7 +290,7 @@ export function FinishForm({ save, cabinetId, appointmentId, requestKey, service
   const needsCustomPrice = serviceName.trim() && !amounts.price.trim() && !pricedServices.includes(serviceName.trim().toLowerCase());
   // Цена 0 — не ошибка, но частая опечатка (находка U № 3): просим подтвердить, что приём бесплатный.
   const free = amounts.price.trim() !== "" && amounts.price.replace(/\s/g, "") !== "" && Number(amounts.price.replace(/\s/g, "")) === 0;
-  const editor = { service: serviceName, discount: amounts.discount, batch, quantity, apply: applyPreset };
+  const editor = { discountReason,setDiscountReason, service: serviceName, discount: amounts.discount, batch, quantity, apply: applyPreset };
   return <Section title="Закрытие приёма" id="finish" icon="clipboard" className={`close-card ${layout.editor}`}>
       <MutationForm save={save} submit="Завершить" feedback="visit" canSubmit={currentVersion} disabled={!draftReady || !!conflict || photoPhase !== "idle" || unavailableBatch} variant="primary" icon="check" dock
         dockShortcut={<button className={`btn btn-lg ${layout.toPayment}`} type="button" onClick={() => {
@@ -421,6 +445,7 @@ export function FinishForm({ save, cabinetId, appointmentId, requestKey, service
             : <p className="field-hint">Аванса у клиента нет.</p>}
           <input type="hidden" name="advance" value={fromAdvance ? String(fromAdvance) : ""} />
           <Row>
+            {pastDay && <Field label="Дата поступления"><Select name="paymentDay" value={paymentDay} onChange={e=>setPaymentDay(e.target.value==="visit"?"visit":"today")}><option value="today">Сегодня</option><option value="visit">В день визита · {pastDay}</option></Select></Field>}
             <MoneyInput key={inputVersion} label="Получено сейчас, сум" name="received" value={amounts.received} onChange={update("received")} placeholder="0" />
             <PaymentMethod value={method} onChange={setMethod} />
           </Row>

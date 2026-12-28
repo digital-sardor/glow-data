@@ -127,6 +127,25 @@ await withDemoCabinet("pages",async(user,id)=>{
     await search.fill("Учебный 0524");
     await hit(btn(p,"Повторить"));
     await rows.getByText("Учебный 0524",{exact:true}).waitFor();
+    // A network change can finish before fetch rejects and the retry control mounts.
+    // Lose one read without a subsequent "online" event. HTTP 503 above remains manual.
+    let interrupted=0;
+    await p.route("**"+url,async r=>{
+      interrupted++;
+      await p.evaluate(()=>window.dispatchEvent(new Event("online")));
+      await r.abort("connectionfailed");
+    },{times:1});
+    await search.fill("Учебный 0523");
+    await rows.getByText("Учебный 0523",{exact:true}).waitFor();
+    assert.equal(interrupted,1);
+    let resets=0;
+    await p.route("**"+url,async r=>{
+      resets++;
+      await r.abort("connectionreset");
+    },{times:2});
+    await search.fill("Учебный 0522");
+    await rows.getByText("Учебный 0522",{exact:true}).waitFor();
+    assert.equal(resets,2);
     await search.fill("Учебный 0003");
     await p.waitForTimeout(170);
     await search.fill("Учебный 0525");

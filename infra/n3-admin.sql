@@ -487,13 +487,29 @@ begin
       if not found then raise exception 'Тариф не найден'; end if;
     when 'subscription' then
       perform from glow.cabinets where id=cab for update;
+      if p ? 'revision' and (p->>'revision') is distinct from
+        coalesce((select extract(epoch from updated_at)::text from admin.subscriptions where cabinet_id=cab),'none')
+      then raise exception 'Подписка изменилась'; end if;
+      if p->>'grant_access'='pro' then
+        if exists(select from admin.blocks where cabinet_id=cab and blocked) then raise exception 'Кабинет недоступен'; end if;
+        if coalesce(case p->>'status' when 'active' then (p->>'paid_until')::date
+            when 'trial' then (p->>'trial_until')::date end,'-infinity'::date)<glow.business_date()
+        then raise exception 'Укажите срок Pro'; end if;
+      end if;
       insert into admin.subscriptions(cabinet_id,tier,status,paid_until,trial_until,agreed_price_sum,billing_months)
       values(cab,p->>'tier',p->>'status',(p->>'paid_until')::date,(p->>'trial_until')::date,
         (p->>'agreed_price_sum')::bigint,(p->>'billing_months')::int)
       on conflict(cabinet_id) do update set tier=excluded.tier,status=excluded.status,paid_until=excluded.paid_until,
-        trial_until=excluded.trial_until,agreed_price_sum=case when p ? 'agreed_price_sum' then excluded.agreed_price_sum
-          else admin.subscriptions.agreed_price_sum end,billing_months=case when p ? 'billing_months' then excluded.billing_months
-          else admin.subscriptions.billing_months end,updated_at=now();
+        trial_until=excluded.trial_until,agreed_price_sum=case
+          -- Older forms echoed the previous tariff's price even on a tier change.
+          when excluded.tier<>admin.subscriptions.tier and not (p ? 'billing_months')
+            and (p->>'price_tier') is distinct from excluded.tier
+            and excluded.agreed_price_sum is not distinct from admin.subscriptions.agreed_price_sum then null
+          when p ? 'agreed_price_sum' then excluded.agreed_price_sum
+          when excluded.tier<>admin.subscriptions.tier then null else admin.subscriptions.agreed_price_sum end,
+        billing_months=case when p ? 'billing_months' then excluded.billing_months
+          when excluded.tier<>admin.subscriptions.tier or (p ? 'agreed_price_sum' and excluded.agreed_price_sum is null) then null
+          else admin.subscriptions.billing_months end,updated_at=clock_timestamp();
     when 'payment','reverse_payment' then
       if item is null then raise exception 'Нужен идентификатор платежа'; end if;
       entry.id:=item; entry.paid_on:=coalesce((p->>'paid_on')::date,glow.business_date());
@@ -537,6 +553,9 @@ begin
         end if;
         return item;
       end if;
+      if p ? 'revision' and (p->>'revision') is distinct from
+        coalesce((select extract(epoch from updated_at)::text from admin.subscriptions where cabinet_id=cab),'none')
+      then raise exception 'Подписка изменилась'; end if;
       until_date:=(p->>'paid_until')::date;
       if p ? 'apply_terms' then
         select case when p->>'apply_terms'='annual' then annual_price_sum else price_sum end,
@@ -627,13 +646,21 @@ begin
       on conflict(month) do update set cabinet_goal=excluded.cabinet_goal,income_goal_sum=excluded.income_goal_sum;
     when 'grant_pro' then
       perform from glow.cabinets where id=cab for update;
+      if p ? 'revision' and (p->>'revision') is distinct from
+        coalesce((select extract(epoch from updated_at)::text from admin.subscriptions where cabinet_id=cab),'none')
+      then raise exception 'Подписка изменилась'; end if;
       if not found or not exists(select from admin.visible_cabinets where id=cab)
         or exists(select from admin.blocks where cabinet_id=cab and blocked) then raise exception 'Кабинет недоступен'; end if;
       if not exists(select from admin.subscriptions where cabinet_id=cab) then
         insert into admin.subscriptions(cabinet_id,tier,status,trial_until)
           select cab,'pro','trial',glow.business_date()+trial_days from admin.tariffs where tier='pro';
       else
-        update admin.subscriptions set tier='pro',updated_at=now()
+        if exists(select 1 from admin.subscriptions where cabinet_id=cab and
+          (status not in ('active','trial') or case when status='trial' then trial_until else paid_until end < glow.business_date()
+           or case when status='trial' then trial_until else paid_until end is null)) then
+          raise exception 'Укажите срок Pro';
+        end if;
+        update admin.subscriptions set tier='pro', agreed_price_sum=null,billing_months=null,updated_at=clock_timestamp()
           where cabinet_id=cab and tier<>'pro';
       end if;
     when 'task' then
@@ -658,6 +685,7 @@ begin
         if op='bulk_trial' then
           update admin.subscriptions set trial_until=greatest(trial_until,glow.business_date())+7,updated_at=now()
             where cabinet_id=candidate and status='trial' and not exists(select from admin.blocks where cabinet_id=candidate and blocked);
+          if not found then raise exception 'Список для продления изменился'; end if;
         else
           insert into admin.cabinet_notes(cabinet_id,tag) values(candidate,coalesce(p->>'tag',''))
           on conflict(cabinet_id) do update set tag=excluded.tag;
@@ -753,7 +781,8 @@ select cabinet_id, day from (
 -- The cabinet and the owner see the same effective tier, including the explicit expiry policy.
 create or replace function admin.effective_tier(tier text,status text,paid date,trial date,downgrade boolean,legacy text)
 returns text language sql stable set search_path=pg_catalog,pg_temp as $$
-  select case when downgrade and (status='overdue' or status='trial' and trial<glow.business_date()
+  select case when status='cancelled' and coalesce(paid,trial,'-infinity'::date)<glow.business_date() then 'basic'
+    when downgrade and (status='overdue' or status='trial' and trial<glow.business_date()
     or status='active' and paid<glow.business_date()) then 'basic'
     else coalesce(tier,case when legacy='basic' then 'basic' else 'pro' end) end
 $$;
@@ -777,13 +806,14 @@ select c.id cabinet_id,a.email,p.owner_name,p.cabinet_title,c.registered_at,p.na
   cl.first_client,v.first_visit,x.second_week,coalesce(cl.clients,0) clients,coalesce(v.visits,0) visits,
   coalesce(v.visits_30d,0) visits_30d,coalesce(ph.photos,0) photos,coalesce(ph.storage_bytes,0) storage_bytes,
   admin.effective_tier(s.tier,s.status,s.paid_until,s.trial_until,st.downgrade_expired,pref.value) tier,
-  case when s.status='active' and s.paid_until<glow.business_date() or s.status='trial' and s.trial_until<glow.business_date()
+  case when s.status='active' and s.paid_until<glow.business_date()
     then 'overdue' else coalesce(s.status,'none') end status,
   s.paid_until,s.trial_until,coalesce(s.agreed_price_sum,t.price_sum) price_sum,coalesce(s.billing_months,t.period_months) period_months,
   coalesce(b.blocked,false) blocked,n.note,n.contact,n.next_action,n.due_on,coalesce(nullif(n.source,''),l.source) source,
   case when x.last_active>=glow.business_date()-6 then 'active' when x.last_active is null then 'new'
     when x.last_active<glow.business_date()-29 then 'silent' else 'at_risk' end health,
-  s.agreed_price_sum,coalesce(s.tier,case when pref.value='basic' then 'basic' else 'pro' end) assigned_tier,c.panel_kind,coalesce(n.tag,'') tag
+  s.agreed_price_sum,coalesce(s.tier,case when pref.value='basic' then 'basic' else 'pro' end) assigned_tier,c.panel_kind,coalesce(n.tag,'') tag,
+  coalesce(extract(epoch from s.updated_at)::text,'none') as revision
 from admin.visible_cabinets c join glow.accounts a on a.cabinet_id=c.id left join glow.profiles p on p.cabinet_id=c.id
 left join clients cl on cl.cabinet_id=c.id left join visits v on v.cabinet_id=c.id left join photos ph on ph.cabinet_id=c.id
 left join activity x on x.cabinet_id=c.id left join admin.subscriptions s on s.cabinet_id=c.id
@@ -1191,7 +1221,7 @@ begin
   select tier into previous from admin.subscriptions where cabinet_id=cab for update;
   managed:=found;
   if managed then
-    update admin.subscriptions set tier=choice,updated_at=now() where cabinet_id=cab and tier<>choice;
+    update admin.subscriptions set tier=choice,agreed_price_sum=null,billing_months=null,updated_at=clock_timestamp() where cabinet_id=cab and tier<>choice;
   else
     select coalesce((select value from glow.cabinet_prefs where cabinet_id=cab and key='cabinet-tier'),'pro') into previous;
     if previous is distinct from choice then

@@ -1,3 +1,4 @@
+import {median as middle,checkBudget} from "../scripts/perf/statistics.mjs";
 // Только локальная сборка. Один свежий кабинет на серию, без имён и URL в результатах.
 import assert from "node:assert/strict";
 import { authenticate,base,browserForTest,query } from "./local.mjs";
@@ -60,12 +61,12 @@ async function measure(user,port){
         }
         if(i)samples.push({ready,...stats});
       }
-      const median=Object.fromEntries(Object.keys(samples[0]).map(k=>[k,samples.map(s=>s[k]).sort((a,b)=>a-b)[Math.floor(rounds/2)]]));
+      const median=Object.fromEntries(Object.keys(samples[0]).map(k=>[k,middle(samples.map(s=>s[k]))]));
       console.log(JSON.stringify({port:origin.port,route:route||"today",median,samples}));
       // Размер документа до сжатия, без ресурсов. Не сравниваем миллисекунды разных машин.
       if (large && !port) {
         const limits={today:230000,clients:180000,finances:310000,analytics:160000};
-        if (limits[route]) assert.ok(median.bytes>0 && median.bytes<limits[route],route+" document bytes");
+        checkBudget(route,median.bytes,limits);
         if (route==="finances") assert.ok(median.nodes<1200,"Too many initial finance controls");
       }
     }

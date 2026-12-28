@@ -13,3 +13,22 @@ export function db() {
     onnotice: () => {},
   });
 }
+
+// A queued transaction must not delay the short validation reads for
+// unrelated cabinets. One auto-idling connection on a standalone host.
+// Serverless instances keep their existing two-slot cap.
+let validation: ReturnType<typeof postgres> | undefined;
+export function validationDb() {
+  if (process.env.VERCEL) return db();
+  const url=process.env.APP_DATABASE_URL;
+  if (!url) throw new Error("APP_DATABASE_URL is required");
+  return validation ??= postgres(url,{max:1,prepare:false,idle_timeout:15,connect_timeout:5,onnotice(){}});
+}
+
+let authConnection: ReturnType<typeof postgres> | undefined;
+
+export function authDb() {
+  const url=process.env.AUTH_DATABASE_URL;
+  if(!url || url===process.env.APP_DATABASE_URL)throw new Error("Separate AUTH_DATABASE_URL is required");
+  return authConnection ??= postgres(url,{ max:2,prepare:false,idle_timeout:10,connect_timeout:5,onnotice:()=>{} });
+}

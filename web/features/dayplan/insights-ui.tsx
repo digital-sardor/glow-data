@@ -67,27 +67,31 @@ export async function Pulse({ date, to }: { date: string; to: string }) {
 }
 
 export async function Advisor({ date }: { date: string }) {
-  const from=addDays(date,-27);
-  const previousFrom=addDays(date,-55);
-  const previousEnd=addDays(date,-28);
+  // Use two full, equal 28-day windows. Today's unfinished work must not
+  // trigger an outreach recommendation before the appointments take place.
+  const through=addDays(date,-1);
+  const from=addDays(through,-27);
+  const previousFrom=addDays(through,-55);
+  const previousEnd=addDays(through,-28);
   const [actions,allowHours,allowCosts,allowServices,allowSchedule] = await Promise.all([
     dayActions(date),can("scheduleGaps"),can("expenses"),can("analytics"),can("schedule"),
   ]);
   const info=await cabinet(async sql=>{
     const [slots,breakdown,current,prior,weak]=await Promise.all([
       allowHours && allowSchedule ? freeSlots(date,addDays(date,6),60,sql) : [],
-      explainPeriods(sql,date,allowCosts,allowServices),
-      periodTotals(sql,{from,to:date}),
+      explainPeriods(sql,through,allowCosts,allowServices),
+      periodTotals(sql,{from,to:through}),
       periodTotals(sql,{from:previousFrom,to:previousEnd}),
       allowServices ? sql<{name:string;visits:number;remaining:string}[]>`
         with grouped as (
           select v.id,(array_agg(c.service_id order by c.recorded_on,c.id) filter(where c.reversal_of is null and c.service_id is not null))[1] service,
             sum(c.amount_sum) as revenue
           from glow.visits v join glow.charges c on c.visit_id=v.id
-          where v.visited_on between ${from} and ${date} and c.recorded_on<=${date} group by v.id
+          where v.visited_on between ${from} and ${through} and c.recorded_on<=${through} group by v.id
         ), costs as (
           select m.visit_id,sum(-m.amount_delta_sum) cost from glow.stock2_movements m
-          join grouped g on g.id=m.visit_id where m.recorded_on<=${date} group by m.visit_id
+          where m.visit_id = any(array(select id from grouped)) and m.recorded_on<=${through}
+          group by m.visit_id
         )
         select s.name,count(*)::int visits,sum(g.revenue-coalesce(c.cost,0))::text as remaining
           from grouped g join glow.services s on s.id=g.service left join costs c on c.visit_id=g.id
@@ -111,7 +115,7 @@ export async function Advisor({ date }: { date: string }) {
     return {slot,weak:weak[0],current,prior,...breakdown,candidate};
   });
   const {current:now,prior:before}=info;
-  const period = `p=custom&from=${from}&to=${date}&cmp=prev`;
+  const period = `p=custom&from=${from}&to=${through}&cmp=prev`;
   const back = actions.find((a) => a.kind === "return"),
     buy = actions.find((a) => a.kind === "buy"),
     debt = actions.find((a) => a.kind === "debt");
@@ -184,9 +188,9 @@ export async function Advisor({ date }: { date: string }) {
       За 28 дней потрачено {money(info.expenses)}, на {money(info.expenses-info.older)} больше, чем за предыдущие 28 дней. Наибольший рост — «{info.expense.name}» (+{money(info.expense.delta)}).
     </AdviceCard>);
   if(now.clients<before.clients && before.clients>=10 && before.clients-now.clients>=2)
-    suggestions.push(<AdviceCard key="people" icon="clients" title="Меньше клиентов с визитами"
+    suggestions.push(<AdviceCard key="people" icon="clients" title="Меньше клиентов за полные 28 дней"
       action={<ActionLink href="/cabinet/clients?seg=due" size="sm">Кому пора написать</ActionLink>}>
-      За 28 дней клиентов стало {now.clients} вместо {before.clients}. Новых — {info.people.fresh} вместо {info.people.previous},
+      За 28 дней по {dateText(through)} клиентов {now.clients} вместо {before.clients}. Новых — {info.people.fresh} вместо {info.people.previous},
       повторных — {now.clients-info.people.fresh} вместо {before.clients-info.people.previous}.
       {info.people.year>=10 && <> За те же дни недели 52 недели назад — {info.people.year} клиентов.</>}
     </AdviceCard>);

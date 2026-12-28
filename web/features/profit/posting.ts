@@ -4,6 +4,8 @@ import { dateRange, monthRange, scheduleFor } from "../schedule/time";
 
 export async function postOutstandingExpenses(sql: TransactionSql, today: string) {
   // Даже после перерыва в несколько месяцев журнал должен содержать все наступившие повторы.
+  // Do not let a new workday rule enter between selecting the calendar and marking it posted.
+  await sql`select glow.lock_cabinet()`;
   const months = await sql<{ month: string; workdays: boolean }[]>`
     select m.day::date::text as month, bool_or(r.cadence='workday') as workdays
     from glow.expense_rules r cross join lateral generate_series(
@@ -15,7 +17,7 @@ export async function postOutstandingExpenses(sql: TransactionSql, today: string
       least(${today}::date,(m.day+interval '1 month - 1 day')::date,coalesce(r.stopped_on-1,${today}::date)))
     group by m.day order by m.day`;
   if (!months.length) return;
-  const rules = months.some((m) => m.workdays) ? await workHours(months[0].month, today, sql) : null;
+  const rules = months.some((m) => m.workdays) ? await workHours(months[0].month, today, sql, true) : null;
   const postings = months.map(({ month, workdays }) => {
     const end = monthRange(month.slice(0, 7)).to;
     const days =

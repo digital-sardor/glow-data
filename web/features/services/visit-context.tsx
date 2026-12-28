@@ -13,6 +13,8 @@ export type VisitPreset = {
 export type VisitEditor = {
   service: string;
   discount: string;
+  discountReason: string;
+  setDiscountReason: (value:string)=>void;
   batch: string;
   quantity: string;
   apply: (preset: VisitPreset) => void;

@@ -13,6 +13,21 @@ try {
       try {
         const p = await ctx.newPage();
         const errors = [];
+        const early = [];
+        await p.addInitScript(() => {
+          const request = window.fetch;
+          window.fetch = function(input, init) {
+            const u = new URL(input instanceof Request ? input.url : String(input), location.href);
+            if (location.pathname === "/cabinet" && u.pathname === "/cabinet/clients" &&
+                u.searchParams.has("_rsc") && performance.now() < 2200 &&
+                navigator.serviceWorker.controller?.state !== "activated")
+              console.info("directory-before-activation");
+            return request.call(this, input, init);
+          };
+        });
+        p.on("console", message => {
+          if (message.text() === "directory-before-activation") early.push(width);
+        });
         p.on("pageerror", e => errors.push(e.name));
         p.setDefaultTimeout(12000);
         await p.addInitScript(failOnce => {
@@ -42,6 +57,7 @@ try {
         await p.waitForTimeout(1200);
         assert.equal(await attempts(), expected, "Active worker registered again");
         assert.deepEqual(errors, []);
+        assert.deepEqual(early, [], "Directory preparation raced initial service worker activation");
         console.log("PASS", browser.browserType().name(), width, "reload, activation and reuse", expected);
       } finally { await ctx.close(); }
     }

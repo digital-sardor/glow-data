@@ -1,3 +1,5 @@
+import { workHours } from "../features/schedule/data";
+import { scheduleFor, type ScheduleRules } from "../features/schedule/time";
 import type { TransactionSql } from "postgres";
 import { addDays, length, monthEnd, monthStart, type Range } from "./periods";
 
@@ -64,8 +66,13 @@ export function priceTiers(prices: number[]) {
 }
 
 /** Проверка «в первой половине месяца приходят чаще»: доля визитов против доли дней, z-проверка доли (95 %). */
-export function hypothesisFor(visits: { day: string; price: number }[], range: Range): Hypothesis {
-  const days = dayList(range);
+export function hypothesisFor(visits: { day: string; price: number }[], range: Range, rules?: ScheduleRules): Hypothesis {
+  const observedDays=new Set(visits.map(v=>v.day));
+  const days = dayList(range).filter(day=>{
+    if (!rules || observedDays.has(day))return true;
+    const plan=scheduleFor(day,rules);
+    return !!plan.hours || (!rules.weekly.length && !plan.off);
+  });
   const firstDays = days.filter(day => Number(day.slice(8)) <= 15).length;
   const first = visits.filter(visit => Number(visit.day.slice(8)) <= 15);
   const revenue = visits.reduce((all, visit) => all + visit.price, 0);
@@ -76,7 +83,8 @@ export function hypothesisFor(visits: { day: string; price: number }[], range: R
     ratePerDayFirst: firstDays ? first.length / firstDays : 0,
     ratePerDaySecond: days.length - firstDays ? (visits.length - first.length) / (days.length - firstDays) : 0,
   };
-  if (visits.length < MIN_HYPOTHESIS || firstDays === 0 || firstDays === days.length) return { verdict: "few", ...result };
+  if (visits.length < MIN_HYPOTHESIS || firstDays === 0 || firstDays === days.length || !first.length || first.length===visits.length ||
+      Math.min(firstDays,days.length-firstDays)*visits.length/days.length<5) return { verdict: "few", ...result };
   const expected = firstDays / days.length, observed = first.length / visits.length;
   const z = (observed - expected) / Math.sqrt((expected * (1 - expected)) / visits.length);
   return { verdict: z >= 1.96 ? "yes" : z <= -1.96 ? "opposite" : "no", ...result };
@@ -239,7 +247,7 @@ export async function analyticsFor(sql: TransactionSql, range: Range, today: str
   };
   const decades = [part("1–10", n => n <= 10), part("11–20", n => n > 10 && n <= 20), part("21–31", n => n > 20)];
   const halves = [part("1–15", n => n <= 15), part("16–31", n => n > 15)];
-  const hypothesis = hypothesisFor(visits, range);
+  const hypothesis = hypothesisFor(visits, range, await workHours(range.from,range.to,sql));
   const weekdayVisits = Array<number>(7).fill(0);
   const weekdayHours = Array.from({length:7}, () => Array<number>(24).fill(0));
   for (const visit of visits) {

@@ -32,6 +32,7 @@ import { relatedDetails } from "../../../../lib/client-choice";
 const ZERO = BigInt(0);
 
 type Appointment = {
+  revision: number;
   minutes: number | null; confirmed: boolean; cabinet_id: string; client_id: string; client: string; day: string; time: string; service: string | null; price: string | null;
   contraindications: string; notes: string; visit: string | null; step: number | null; status: "booked" | "cancelled" | "no_show"; today: string; now: string;
   phone: string; channel: string; may_contact: boolean;
@@ -43,7 +44,7 @@ async function AppointmentPage({ params, searchParams }: { params: Promise<{ id:
   const data = await cabinet(async sql => {
     const scheduleOn = await can("schedule", sql);
     const [appointment] = await sql<Appointment[]>`
-      select ${scheduleOn ? sql`coalesce(a.duration_minutes, s.minutes, 60)` : sql`null::int`} as minutes,
+      select a.schedule_revision as revision, ${scheduleOn ? sql`coalesce(a.duration_minutes, s.minutes, 60)` : sql`null::int`} as minutes,
         ${scheduleOn ? sql`a.confirmed_at is not null` : sql`false`} as confirmed, a.cabinet_id, c.id as client_id,
         c.name as client, c.phone, c.contact_channel as channel, c.contraindications, c.notes, a.scheduled_on::text as day,
         not coalesce(prefs.do_not_contact, false) and coalesce(prefs.snoozed_until <= glow.business_date(), true) as may_contact,
@@ -70,7 +71,7 @@ async function AppointmentPage({ params, searchParams }: { params: Promise<{ id:
       ? (await bookingCatalog(sql, visitDay)).filter(item => item.priced).map(item => item.name.toLowerCase()) : [];
     const batches = current ? [] : await can("stock2", sql) ? await listUsableBatches(sql, visitDay) : await sql<BatchChoice[]>`
       select id, product_id as "productId", name, series, quantity, unit, unit_cost_sum::text as cost from glow.batch_balances
-      where quantity > 0 and expires_on >= glow.business_date() order by expires_on, name, series`;
+      where quantity > 0 and glow.available_at(id,${visitDay}::date)>0 and expires_on >= ${visitDay}::date order by expires_on, name, series`;
     const [agreement] = current ? await sql<{ note: string; from: string | null; to: string | null }[]>`
       select note, window_from::text as "from", window_to::text as "to" from glow.agreements
       where visit_id = ${current.id} order by id limit 1` : [];
@@ -166,7 +167,7 @@ async function AppointmentPage({ params, searchParams }: { params: Promise<{ id:
     </div> : appointment.status !== "booked" ? <Section title={appointment.status === "cancelled" ? "Запись отменена" : "Клиент не пришёл"} icon="clock">
       <p className="small muted">Запись осталась в истории клиента со статусом «{appointment.status === "cancelled" ? "Отменена" : "Не пришла"}». В расписании дня она стоит отдельно и не занимает время.</p>
       <div className="links-row">
-        <MutationForm save={setAppointmentStatus.bind(null, id, "booked")} submit="Вернуть запись" icon="refresh" done="Запись возвращена"><></></MutationForm>
+        <MutationForm save={setAppointmentStatus.bind(null, id, appointment.revision, "booked")} submit="Вернуть запись" icon="refresh" done="Запись возвращена"><></></MutationForm>
         <ActionLink href={`/cabinet?day=${appointment.day}`} size="sm" variant="quiet" icon="today">К расписанию</ActionLink>
       </div>
     </Section> : <>
@@ -179,10 +180,14 @@ async function AppointmentPage({ params, searchParams }: { params: Promise<{ id:
         </div>
       </Section>}
       {/* Открытый приём: форма на всю ширину; на ноутбуке итог с кнопкой — карточкой справа, под ним прошлый визит. */}
-      {showFinish && <FinishForm key={appointment.cabinet_id + ":" + id} cabinetId={appointment.cabinet_id} initialPreset={data.preset} norms={data.norms} pricedServices={data.pricedServices} photoTools={photoTools}
+      {showFinish && <div className="links-row">
+        <ActionLink size="sm" variant="quiet" href="#move-booking" icon="clock">Перенести</ActionLink>
+        <ActionLink size="sm" variant="quiet" href="#cancel-booking" icon="close">Отменить</ActionLink>
+      </div>}
+      {showFinish && <FinishForm pastDay={appointment.day < appointment.today ? dateText(appointment.day) : undefined} key={appointment.cabinet_id + ":" + id} cabinetId={appointment.cabinet_id} initialPreset={data.preset} norms={data.norms} pricedServices={data.pricedServices} photoTools={photoTools}
         sideTools={await loadSlot({ name: "appointmentFields", where: key => key === "repeatVisit" || key === "timers", context: slotContext })}
         discountField={await loadSlot({ name: "appointmentFields", where: key => key === "discounts", context: slotContext })}
-        fields={await loadSlot({ name: "appointmentFields", where: key => !["coursePhotos", "repeatVisit", "timers", "discounts"].includes(key), context: slotContext })} appointmentId={id} requestKey={randomUUID()} save={closeVisit.bind(null, id, appointment.day, appointment.time, balance.advance, balance.debt)}
+        fields={await loadSlot({ name: "appointmentFields", where: key => !["coursePhotos", "repeatVisit", "timers", "discounts"].includes(key), context: slotContext })} appointmentId={id} requestKey={randomUUID()} save={closeVisit.bind(null, id, appointment.revision, appointment.day, appointment.time, balance.advance, balance.debt)}
         service={appointment.service ?? ""} price={appointment.price ?? ""} batches={[...data.batches]}
         photos={[...data.photos]} advance={money(balance.advance)} advanceValue={balance.advance} debtValue={balance.debt} back={`/cabinet?day=${appointment.day}`}
         early={appointment.day > appointment.today ? dateText(appointment.day) : undefined}
@@ -191,15 +196,15 @@ async function AppointmentPage({ params, searchParams }: { params: Promise<{ id:
           {appointment.notes && <Section title="Заметки о клиенте" icon="edit"><p className="small">{appointment.notes}</p></Section>}
         </> : undefined} />}
       <Disclosure id="move-booking" summary="Перенести запись" icon="clock">
-        <BookingDateFields date={appointment.day} start={appointment.time} rules={data.rules}
-          minutes={appointment.minutes ?? undefined} move={{ id, today: appointment.today, now: appointment.now, busy: data.busy }} />
+        <BookingDateFields key={appointment.revision} date={appointment.day} start={appointment.time} rules={data.rules}
+          minutes={appointment.minutes ?? undefined} move={{ id, revision: appointment.revision, today: appointment.today, now: appointment.now, busy: data.busy }} />
       </Disclosure>
       {/* Отменить или отметить неявку (находки T1 № 8, T3-02): запись остаётся в истории со статусом. */}
-      <Disclosure summary="Отменить запись" icon="close" quiet>
+      <Disclosure id="cancel-booking" summary="Отменить запись" icon="close" quiet>
         <p className="small muted">Запись уйдёт из расписания дня, но останется в истории клиента. Вернуть можно в любой момент.</p>
         <div className="links-row">
-          <MutationForm save={setAppointmentStatus.bind(null, id, "cancelled")} submit="Отменить запись" icon="close" done="Запись отменена"><></></MutationForm>
-          <MutationForm save={setAppointmentStatus.bind(null, id, "no_show")} submit="Клиент не пришёл" icon="clock" done="Отмечено: не пришла"><></></MutationForm>
+          <MutationForm save={setAppointmentStatus.bind(null, id, appointment.revision, "cancelled")} submit="Отменить запись" icon="close" done="Запись отменена"><></></MutationForm>
+          <MutationForm save={setAppointmentStatus.bind(null, id, appointment.revision, "no_show")} submit="Клиент не пришёл" icon="clock" done="Отмечено: не пришла"><></></MutationForm>
         </div>
       </Disclosure>
     </>}

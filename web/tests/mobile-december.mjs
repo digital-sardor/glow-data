@@ -74,7 +74,7 @@ await withTestCabinet("mobile-december", async user => {
 
     await page.goto(`/cabinet/finances?p=custom&from=${fixture.day}&to=${fixture.day}&cmp=off`);
     await page.getByTestId("stock-losses").waitFor();
-    await capture("finances", page.getByText("Остаток после затрат", { exact: true }));
+    await capture("finances", page.getByText("После препаратов, до общих расходов", { exact: true }));
     const costs = page.getByTestId("costs").locator("..");
     checks.push([await costs.getByText(/Списания препаратов/).count(), 1, "состав плитки подписан"]);
     checks.push([(await page.getByTestId("costs").innerText()).replace(/\s/g, ""), "1000000сум", "списание на приём и потеря входят в итог"]);

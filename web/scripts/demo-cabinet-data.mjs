@@ -21,6 +21,21 @@ export function demoSnapshot(asOf) {
   dated.meta.period = { from: first.toISOString().slice(0, 10), to: asOf };
   dated.night2.goal.month = asOf.slice(0, 7);
 
+  // Monthly rent follows a calendar day, not the number of days elapsed
+  // since the original fixture. A shifted row on the wrong day would be
+  // posted a second time on the first visit to Finances.
+  const { rentRule, expenses } = dated.night2;
+  const rentDay = Math.min(28, Number(rentRule.starts.slice(8)));
+  const lastRent = new Date(asOf.slice(0, 7) + "-01T00:00:00Z");
+  if (Number(asOf.slice(8)) < rentDay) lastRent.setUTCMonth(lastRent.getUTCMonth() - 1);
+  const rent = expenses.filter(row => row.fixed && row.category === rentRule.category);
+  rent.forEach((row, index) => {
+    const due = new Date(lastRent);
+    due.setUTCMonth(due.getUTCMonth() - rent.length + 1 + index, rentDay);
+    row.date = due.toISOString().slice(0, 10);
+  });
+  rentRule.starts = rent[0].date;
+
   // Keep any existing future bookings, fill uncovered days, and leave today's bookings open.
   const sample = data.appointments[0];
   for (let offset = 0; offset < 14; offset++) {
@@ -92,7 +107,16 @@ export function checkDemoCabinet(email) {
     ["Остатки и стоимость всех партий", summary.batches.map(b => [`${b.label} · ${b.series}`, Math.round(b.left * 1000), b.leftAmount]),
       "select jsonb_build_array(series, quantity_milli, value_sum) from glow.stock2_balances"],
     ["Расходы за двенадцать месяцев", expenses.map(e => [e.date, e.category, e.amount, e.fixed, e.fixed]),
-      "select jsonb_build_array(recorded_on, category, amount_sum, fixed, rule_id is not null) from glow.expenses"],
+      // Only exact same-day cancellations have no effect on the daily ledger.
+      // A later refund or an unmatched entry must still fail the fixture check.
+      `with neutral as (
+         select e.id, r.id as undo from glow.expenses e join glow.expenses r
+           on r.cabinet_id=e.cabinet_id and r.reversal_of=e.id
+          and e.reversal_of is null and r.rule_id is null
+          and r.recorded_on=e.recorded_on and r.category=e.category
+          and r.amount_sum=-e.amount_sum and r.fixed=e.fixed and r.cash_paid=e.cash_paid
+       ) select jsonb_build_array(recorded_on,category,amount_sum,fixed,rule_id is not null)
+         from glow.expenses x where not exists(select from neutral n where x.id in (n.id,n.undo))`],
     ["Правило аренды", [[rentRule.category, rentRule.amount, rentRule.fixed, rentRule.cadence, rentRule.starts]],
       "select jsonb_build_array(category, amount_sum, fixed, cadence, starts_on) from glow.expense_rules"],
     ["Цель месяца", [[goal.month + "-01", goal.amount]], "select jsonb_build_array(month, target_sum) from glow.profit_goals"],

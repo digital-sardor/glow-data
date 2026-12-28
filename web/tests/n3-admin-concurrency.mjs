@@ -15,7 +15,7 @@ await isolatedPanel(async({owner,app,fixture})=>{
     return sql`select admin.change(${op},${sql.json(data)})`;
   });
   const [account]=await app`select glow.panel_register('cabinet@example.test','disabled','') id`;
-  const [{cabinet_id}]=await app`select cabinet_id from glow.accounts where id=${account.id}`;
+  const cabinet_id=fixture("select cabinet_id from glow.accounts where id='"+account.id+"'");
   const payment={id:randomUUID(),cabinet_id,amount_sum:40000,method:"cash"};
   await Promise.all([change("payment",payment),change("payment",payment)]);
   const reversed=await Promise.allSettled([1,2].map(()=>change("reverse_payment",{id:randomUUID(),reversal_of:payment.id})));

@@ -33,7 +33,11 @@ export async function quickAppointment(_: FormState, data: FormData) {
     if (!key) throw new InputError("Форма записи устарела. Откройте её ещё раз.");
     const duration = field(data, "durationMinutes", 16);
     const phone = existingId ? "" : clientPhone(data);
+    const repeat = formId(data,"repeatCharge",false);
     const request = [existingId, name, serviceName, day, time, duration];
+    const expectedStep = repeat ? formId(data,"repeatStep",false) : null;
+    if(repeat)request.push(repeat);
+    if(expectedStep)request.push(expectedStep);
     if (phone) request.push(phone.replace(/\D/g, ""));
     const hash = createHash("sha256").update(JSON.stringify(request)).digest("hex");
     const receipt = (id: string) => `/cabinet?day=${day}&booked=${id}`;
@@ -60,45 +64,46 @@ export async function quickAppointment(_: FormState, data: FormData) {
     }
     const matched = serviceName && matchBookingService(await bookingCatalog(sql), serviceName);
     const service = matched ? matched.id : await serviceByName(sql, serviceName);
+    let stepId: string | undefined;
+    if (repeat && service && existingId) {
+      // Link only the explicit repeat of this charge to its own agreed successor.
+      const [target]=await sql`select s.id,s.status from glow.charges c
+        join glow.visits v on v.id=c.visit_id join glow.appointments a on a.id=v.appointment_id
+        join glow.plan_steps prev on prev.id=a.plan_step_id
+        join glow.plans p on p.id=prev.plan_id and p.status='active'
+        join glow.plan_steps s on s.plan_id=p.id and s.position=prev.position+1
+        where c.id=${repeat} and c.client_id=${existingId} and c.service_id=${service}
+          and s.service_id=c.service_id and s.client_id=c.client_id and c.reversal_of is null
+          and not exists(select from glow.charges r where r.reversal_of=c.id)`;
+      if (target?.status==="booked") throw new InputError("На следующий шаг уже есть запись. Проверьте план клиента.");
+      if ((target?.status==="agreed" ? target.id : null) !== expectedStep) {
+        throw new InputError("Шаг плана изменился. Обновите страницу и проверьте договорённость.");
+      }
+      if (target?.status==="agreed") {
+        stepId=target.id;
+        await sql`update glow.plan_steps set status='booked' where id=${target.id}`;
+      }
+    }
+    if (expectedStep && !stepId) throw new InputError("Шаг плана изменился. Проверьте услугу и договорённость.");
     const booked = await insertAppointment(sql, data, {
-      clientId: clientId!, serviceId: service, day: day!, time, request: { key, hash },
+      clientId: clientId!, serviceId: service, stepId, day: day!, time, request: { key, hash },
     });
     return receipt(booked);
   });
 }
 
-export async function saveClient(clientId: string | null, _: FormState, data: FormData) {
-  return mutate(async sql => {
-    const name = field(data, "name", 160, true);
-    const phone = clientPhone(data);
-    const source = field(data, "source", 160);
-    const contraindications = field(data, "contraindications");
-    const notes = field(data, "notes");
-
-    if (!clientId) {
-      const [created] = await sql<{ id: string }[]>`
-        insert into glow.clients (name, phone, source, contraindications, notes)
-        values (${name}, ${phone}, ${source}, ${contraindications}, ${notes}) returning id`;
-      return `/cabinet/clients/${created.id}`;
-    }
-    const [updated] = await sql`update glow.clients set name = ${name}, phone = ${phone}, source = ${source},
-      contraindications = ${contraindications}, notes = ${notes} where id = ${clientId} returning id`;
-    if (!updated) throw new InputError("Клиент не найден.");
-    return `/cabinet/clients/${clientId}`;
-  });
-}
-
-export async function reschedule(id: string, originalDay: string, originalTime: string, _: FormState, data: FormData) {
+export async function reschedule(id: string, revision: number, originalDay: string, originalTime: string, _: FormState, data: FormData) {
   return mutate(async sql => {
     const day = dayField(data, "day");
     const time = timeField(data, "time");
-    const [before] = await sql<{ client_id: string; service_id: string | null; day: string; time: string }[]>`
-      select client_id, service_id, scheduled_on::text as day, to_char(scheduled_at, 'HH24:MI') as time from glow.appointments where id = ${id}`;
+    const [before] = await sql<{ schedule_revision: number; duration_minutes: number | null; client_id: string; service_id: string | null; day: string; time: string }[]>`
+      select schedule_revision, duration_minutes, client_id, service_id, scheduled_on::text as day, to_char(scheduled_at, 'HH24:MI') as time from glow.appointments where id = ${id}`;
     if (!before) throw new InputError("Запись не найдена.");
     if (originalDay !== before.day || originalTime !== before.time) {
-      if (before.day === day && before.time === time) return `/cabinet?day=${day}`;
+      if (before.day === day && before.time === time && (!data.get("durationMinutes") || Number(data.get("durationMinutes")) === before.duration_minutes)) return `/cabinet?day=${day}`;
       throw new InputError(`Запись уже перенесли на ${before.day.split("-").reverse().join(".")} в ${before.time}. Обновите страницу перед новым переносом.`);
     }
+    if (before.schedule_revision !== revision) throw new InputError("Запись изменилась. Обновите страницу перед переносом.");
     const details = data.get("durationMinutes") ? await readBookingDetails(sql, data, { day: day!, time, serviceId: before.service_id }) : null;
     const duration = details?.durationMinutes;
     const [updated] = await sql`update glow.appointments a set scheduled_on = ${day}, scheduled_at = ${time}
@@ -117,16 +122,28 @@ export async function reschedule(id: string, originalDay: string, originalTime: 
 
 /** Отменить запись или отметить «не пришла» (и вернуть обратно). Завершённую запись не трогаем.
     Запись остаётся в истории со статусом; шаг плана, если был, снова ждёт записи. */
-export async function setAppointmentStatus(id: string, status: "booked" | "cancelled" | "no_show", _: FormState, __: FormData) {
+export async function setAppointmentStatus(id: string, revision: number, status: "booked" | "cancelled" | "no_show", _: FormState, __: FormData) {
   return mutate(async sql => {
     if (!["booked", "cancelled", "no_show"].includes(status)) throw new InputError("Неизвестный статус записи.");
-    const [row] = await sql<{ day: string; step: string | null }[]>`
-      select a.scheduled_on::text as day, a.plan_step_id as step from glow.appointments a
+    const [row] = await sql<{ schedule_revision: number; day: string; step: string | null; released: string | null; status: string }[]>`
+      select a.schedule_revision, a.scheduled_on::text as day, a.plan_step_id as step, a.released_step_id as released, a.status from glow.appointments a
       where a.id = ${id} and not exists (select from glow.visits where appointment_id = a.id)`;
     if (!row) throw new InputError("Завершённую запись отменить нельзя.");
+    if (status === row.status) return `/cabinet/appointments/${id}`;
+    if (row.schedule_revision !== revision) throw new InputError("Запись изменилась. Обновите страницу и проверьте время.");
+    if (status === "booked" && row.released) {
+      const [step] = await sql`update glow.plan_steps s set status='booked'
+        from glow.plans p, glow.appointments a
+        where s.id=${row.released} and p.id=s.plan_id and p.status='active'
+          and s.status='agreed' and a.id=${id} and s.client_id=a.client_id and s.service_id=a.service_id
+          and not exists(select from glow.appointments b where b.plan_step_id=s.id)
+        returning s.id`;
+      if (!step) throw new InputError("Шаг плана уже занят или изменён. Проверьте план клиента.");
+      await sql`update glow.appointments set plan_step_id=${row.released}, released_step_id=null where id=${id}`;
+    }
     if (status !== "booked" && row.step) {
       await sql`update glow.plan_steps set status = 'agreed' where id = ${row.step} and status = 'booked'`;
-      await sql`update glow.appointments set plan_step_id = null where id = ${id}`;
+      await sql`update glow.appointments set released_step_id = plan_step_id, plan_step_id = null where id = ${id}`;
     }
     await sql`update glow.appointments set status = ${status} where id = ${id}`;
     return `/cabinet/appointments/${id}`;

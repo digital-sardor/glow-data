@@ -6,7 +6,7 @@ import { isolatedPanel } from "./n3-admin-fresh-install.mjs";
 const migration = readFileSync(new URL("../../infra/n2-profit.sql", import.meta.url), "utf8");
 
 await isolatedPanel(async ({ app, fixture: maintain }) => {
-  const [{ id: cabinet }] = await app`insert into glow.cabinets default values returning id`;
+  const cabinet=maintain("insert into glow.cabinets default values returning id");
   const inCabinet = work => app.begin(async sql => {
     await sql`select set_config('glow.cabinet_id', ${cabinet}, true)`;
     return work(sql);

@@ -4,7 +4,7 @@ import { randomBytes, scrypt, timingSafeEqual } from "node:crypto";
 import { redirect } from "next/navigation";
 import { recordLoginSuccess, reserveAuthAttempt } from "../lib/auth-attempts";
 import { authSource } from "../lib/auth-source";
-import { db } from "../lib/db";
+import { authDb as db } from "../lib/db";
 import { endSession, newSession, saveCookie } from "../lib/session";
 
 function derive(password: string, salt: string): Promise<Buffer> {
@@ -66,7 +66,7 @@ export async function login(_: Result, data: FormData): Promise<Result> {
   const source = await authSource();
   const attempt = await reserveAuthAttempt(sql, input.email, source, "login");
   if (!attempt.allowed) return attempt.reason === "account" ? accountBusy : busy;
-  const [account] = await sql`select id, password_hash from glow.accounts where email = ${input.email}`;
+  const [account] = await sql`select id, password_hash from glow.auth_lookup(${input.email})`;
   const [salt, stored] = (account?.password_hash ?? dummySalt + ":" + "00".repeat(64)).split(":");
   const given = await derive(input.password, salt);
   if (!timingSafeEqual(given, Buffer.from(stored, "hex")) || !account) return { error: invalid };

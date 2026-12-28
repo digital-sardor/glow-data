@@ -8,7 +8,7 @@ const baseline=process.env.PERF_BASELINE_PORT;
 const rounds=Number(process.env.PERF_ROUNDS??5);
 assert.ok(rounds>=3&&rounds<=15&&Number.isInteger(rounds));
 if(baseline)assert.ok(/^\d+$/.test(baseline)&&Number(baseline)>0&&Number(baseline)<65536);
-const median=nums=>nums.slice().sort((a,b)=>a-b)[Math.floor(nums.length/2)];
+import {median} from "./statistics.mjs";
 const browser=await chromium.launch({channel:"chrome"});
 try{
  await withTestCabinet("delivery", async user=>{

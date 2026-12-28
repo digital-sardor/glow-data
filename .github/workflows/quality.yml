@@ -100,12 +100,30 @@ jobs:
             TEST_BROWSER=webkit npm run test:workday
             TEST_BROWSER=webkit npm run test:installed
             TEST_BROWSER=webkit npm run test:private-drafts
+            TEST_BROWSER=webkit TEST_BLOCK_WORKER=1 npm run test:acceptance
+            TEST_BROWSER=webkit npm run test:phone-shift
+            TEST_BROWSER=webkit npm run test:phone-workday
           else
             export ADMIN_TEST_BUILD_DIR="$RUNNER_TEMP/admin-build"
             mkdir -p "$ADMIN_TEST_BUILD_DIR"
             cp -R .next public package.json next.config.ts "$ADMIN_TEST_BUILD_DIR/"
             ln -s "$PWD/node_modules" "$ADMIN_TEST_BUILD_DIR/node_modules"
             npm run test:quality
+            npm run test:audit-plans
+            npm run test:audit-expenses
+            npm run test:audit-forms
+            npm run test:audit-statistics
+            npm run test:audit-ledger
+            npm run test:audit-roles
+            npm run test:audit-critical
+            npm run test:audit-directory
+            npm run test:directory-cache
+            npm run test:audit-screens
+            npm run test:audit-billing
+            npm run test:audit-conflicts
+            npm run test:admin:integration
+            npm run test:audit-recovery
+            npm run test:audit-restore
             npm run test:spacing
             npm run test:installed
             npm run test:csp

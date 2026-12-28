@@ -195,3 +195,7 @@ html body .an-answer .an-delta {
 .month-reader > span > b { font-weight:620; text-transform:none; }
 .month-reader > span > b::first-letter { text-transform:uppercase; }
 .month-reader > button:disabled { opacity:.4; }
+
+.an-table-wrap .tbl tr > :first-child { position:sticky; left:0; z-index:1; background:var(--surface); min-width:clamp(108px,29vw,146px); max-width:clamp(124px,32vw,240px); overflow-wrap:normal; white-space:normal; box-shadow:1px 0 var(--line); }
+
+.an-table-wrap .tbl tfoot [colspan] {white-space:normal; min-width:12rem;}

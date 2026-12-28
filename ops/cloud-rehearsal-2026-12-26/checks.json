@@ -1,0 +1,1053 @@
+{
+  "date": "2026-12-26",
+  "base": "7563e64db0fbc22f2f72c3d6a5139143a156b580",
+  "stages": 208,
+  "nonzero": 27,
+  "notes": "Отдельные операции, а не число автотестов. Порядок по завершению внутри площадки. Нулевой код означает успешный шаг. Время по часам процесса приблизительное. Отрицательный замер исключён. Сценарии и повторные прогоны разобраны в README.md.",
+  "runs": {
+    "fra1": [
+      {
+        "step": "initial",
+        "code": 0,
+        "ms": 330
+      },
+      {
+        "step": "configure",
+        "code": 0,
+        "ms": 180
+      },
+      {
+        "step": "cors",
+        "code": 0,
+        "ms": 254
+      },
+      {
+        "step": "admin",
+        "code": 0,
+        "ms": 483
+      },
+      {
+        "step": "seed",
+        "code": 0,
+        "ms": 2995
+      },
+      {
+        "step": "beforeCheck",
+        "code": 0,
+        "ms": 244
+      },
+      {
+        "step": "beforeControl",
+        "code": 0,
+        "ms": 393
+      },
+      {
+        "step": "pre-flow",
+        "code": 1,
+        "ms": 21815
+      },
+      {
+        "step": "correctRole",
+        "code": 0,
+        "ms": 34
+      },
+      {
+        "step": "pre-flow",
+        "code": 0,
+        "ms": 30662
+      },
+      {
+        "step": "pre-region",
+        "code": 0,
+        "ms": 28180
+      },
+      {
+        "step": "pre-isolation",
+        "code": 0,
+        "ms": 16882
+      },
+      {
+        "step": "pre-mobile",
+        "code": 1,
+        "ms": 5825
+      },
+      {
+        "step": "pre-mobile-tls",
+        "code": 0,
+        "ms": 24158
+      },
+      {
+        "step": "snapshot-v1",
+        "code": 1,
+        "ms": 159
+      },
+      {
+        "step": "snapshot-v1",
+        "code": 0,
+        "ms": 2056
+      },
+      {
+        "step": "dump-before",
+        "code": 0,
+        "ms": 137
+      },
+      {
+        "step": "rollback-import",
+        "code": 0,
+        "ms": 320
+      },
+      {
+        "step": "rollback-files",
+        "code": 0,
+        "ms": 3385
+      },
+      {
+        "step": "preserve",
+        "code": 0,
+        "ms": null
+      },
+      {
+        "step": "upgrade",
+        "code": 0,
+        "ms": 167
+      },
+      {
+        "step": "compare1",
+        "code": 0,
+        "ms": 191
+      },
+      {
+        "step": "repeat",
+        "code": 0,
+        "ms": 163
+      },
+      {
+        "step": "compare2",
+        "code": 0,
+        "ms": 190
+      },
+      {
+        "step": "verify-v1",
+        "code": 1,
+        "ms": 867
+      },
+      {
+        "step": "snapshot-v2",
+        "code": 0,
+        "ms": 2856
+      },
+      {
+        "step": "rollback-config",
+        "code": 0,
+        "ms": 305
+      },
+      {
+        "step": "vault",
+        "code": 0,
+        "ms": 17
+      },
+      {
+        "step": "parts",
+        "code": 0,
+        "ms": 14
+      },
+      {
+        "step": "legacy-mirror",
+        "code": 0,
+        "ms": 992
+      },
+      {
+        "step": "restore-legacy",
+        "code": 1,
+        "ms": 4180
+      },
+      {
+        "step": "check-v1",
+        "code": 0,
+        "ms": 867
+      },
+      {
+        "step": "import-v1",
+        "code": 0,
+        "ms": 2741
+      },
+      {
+        "step": "compare-v1",
+        "code": 0,
+        "ms": 757
+      },
+      {
+        "step": "duplicate",
+        "code": 0,
+        "ms": 125
+      },
+      {
+        "step": "types",
+        "code": 0,
+        "ms": 17917
+      },
+      {
+        "step": "build",
+        "code": 0,
+        "ms": 7222
+      },
+      {
+        "step": "post-flow",
+        "code": 0,
+        "ms": 29160
+      },
+      {
+        "step": "post-region",
+        "code": 0,
+        "ms": 29018
+      },
+      {
+        "step": "post-mobile-tls",
+        "code": 0,
+        "ms": 21449
+      },
+      {
+        "step": "rollback-web",
+        "code": 0,
+        "ms": 16297
+      },
+      {
+        "step": "post-demo",
+        "code": 1,
+        "ms": 247
+      },
+      {
+        "step": "initial-calendar",
+        "code": 1,
+        "ms": 3292
+      },
+      {
+        "step": "test-quality",
+        "code": 0,
+        "ms": 224289
+      },
+      {
+        "step": "test-audit-critical",
+        "code": 0,
+        "ms": 30909
+      },
+      {
+        "step": "test-audit-billing",
+        "code": 0,
+        "ms": 17076
+      },
+      {
+        "step": "test-audit-restore",
+        "code": 0,
+        "ms": 1135
+      },
+      {
+        "step": "seal1",
+        "code": 0,
+        "ms": 13
+      },
+      {
+        "step": "monitor1",
+        "code": 0,
+        "ms": 76
+      },
+      {
+        "step": "test-audit-ledger",
+        "code": 0,
+        "ms": 20808
+      },
+      {
+        "step": "test-audit-roles",
+        "code": 0,
+        "ms": 218
+      },
+      {
+        "step": "trial-calendar",
+        "code": 0,
+        "ms": 4595
+      },
+      {
+        "step": "test-audit-statistics",
+        "code": 0,
+        "ms": 1595
+      },
+      {
+        "step": "fresh-demo",
+        "code": 0,
+        "ms": 3860
+      },
+      {
+        "step": "fresh-before",
+        "code": 0,
+        "ms": 302
+      },
+      {
+        "step": "test-audit-expenses",
+        "code": 0,
+        "ms": 3328
+      },
+      {
+        "step": "fresh-flow",
+        "code": 0,
+        "ms": 31270
+      },
+      {
+        "step": "fresh-after",
+        "code": 0,
+        "ms": 346
+      },
+      {
+        "step": "test-audit-forms",
+        "code": 0,
+        "ms": 42300
+      },
+      {
+        "step": "deferred-after-correction",
+        "code": 1,
+        "ms": 842
+      },
+      {
+        "step": "fresh-repeat",
+        "code": 0,
+        "ms": 29316
+      },
+      {
+        "step": "fresh-idempotent",
+        "code": 0,
+        "ms": 322
+      },
+      {
+        "step": "test-audit-plans",
+        "code": 0,
+        "ms": 20238
+      },
+      {
+        "step": "test-audit-recovery",
+        "code": 0,
+        "ms": 10202
+      },
+      {
+        "step": "fixed-ledger",
+        "code": 0,
+        "ms": 369
+      },
+      {
+        "step": "fresh-recheck",
+        "code": 0,
+        "ms": 843
+      },
+      {
+        "step": "test-audit-conflicts",
+        "code": 0,
+        "ms": 13373
+      },
+      {
+        "step": "test-audit-screens",
+        "code": 0,
+        "ms": 13305
+      },
+      {
+        "step": "test-audit-directory",
+        "code": 0,
+        "ms": 2732
+      },
+      {
+        "step": "test-admin:integration",
+        "code": 0,
+        "ms": 15388
+      },
+      {
+        "step": "test-continuity",
+        "code": 0,
+        "ms": 1756
+      },
+      {
+        "step": "mobile-acceptance",
+        "code": 1,
+        "ms": 21217
+      },
+      {
+        "step": "mobile-control-flow",
+        "code": 0,
+        "ms": 29514
+      },
+      {
+        "step": "mobile-client-table-start",
+        "code": 0,
+        "ms": 18855
+      },
+      {
+        "step": "mobile-finance-picker",
+        "code": 0,
+        "ms": 21881
+      },
+      {
+        "step": "mobile-directory-pages",
+        "code": 1,
+        "ms": 24499
+      },
+      {
+        "step": "diagnose",
+        "code": 1,
+        "ms": 18004
+      },
+      {
+        "step": "mobile-workday",
+        "code": 0,
+        "ms": 15500
+      },
+      {
+        "step": "mobile-private-drafts",
+        "code": 0,
+        "ms": 8157
+      },
+      {
+        "step": "refresh-cors",
+        "code": 0,
+        "ms": 262
+      },
+      {
+        "step": "mobile-phone-shift",
+        "code": 1,
+        "ms": 14352
+      },
+      {
+        "step": "acceptance-cors",
+        "code": 0,
+        "ms": 15436
+      },
+      {
+        "step": "mobile-phone-workday",
+        "code": 0,
+        "ms": 31405
+      },
+      {
+        "step": "directory-repeat",
+        "code": 0,
+        "ms": 22323
+      },
+      {
+        "step": "mobile-installed",
+        "code": 1,
+        "ms": 61731
+      },
+      {
+        "step": "shift-retry",
+        "code": 0,
+        "ms": 23529
+      },
+      {
+        "step": "lost-network",
+        "code": 1,
+        "ms": 31750
+      },
+      {
+        "step": "new-cors",
+        "code": 0,
+        "ms": 330
+      },
+      {
+        "step": "new-typecheck",
+        "code": 0,
+        "ms": 6389
+      },
+      {
+        "step": "release-build",
+        "code": 0,
+        "ms": 9686
+      },
+      {
+        "step": "archive-after",
+        "code": 0,
+        "ms": 922
+      },
+      {
+        "step": "snapshot-g3",
+        "code": 0,
+        "ms": 5379
+      },
+      {
+        "step": "send-g3",
+        "code": 0,
+        "ms": 1488
+      },
+      {
+        "step": "snapshot-g4",
+        "code": 0,
+        "ms": 5136
+      },
+      {
+        "step": "send-g4",
+        "code": 0,
+        "ms": 1482
+      },
+      {
+        "step": "snapshot-g5",
+        "code": 0,
+        "ms": 5164
+      },
+      {
+        "step": "send-g5",
+        "code": 0,
+        "ms": 1424
+      },
+      {
+        "step": "back-live",
+        "code": 0,
+        "ms": 23897
+      },
+      {
+        "step": "back-demo",
+        "code": 0,
+        "ms": 251
+      },
+      {
+        "step": "back-isolation",
+        "code": 0,
+        "ms": 17256
+      },
+      {
+        "step": "offline-chrome",
+        "code": 0,
+        "ms": 16184
+      },
+      {
+        "step": "final-domain",
+        "code": 0,
+        "ms": 630
+      },
+      {
+        "step": "orphan-test",
+        "code": 1,
+        "ms": 1811
+      },
+      {
+        "step": "final-directory-pages",
+        "code": 0,
+        "ms": 18780
+      },
+      {
+        "step": "orphan-fixed",
+        "code": 0,
+        "ms": 1545
+      },
+      {
+        "step": "type-final",
+        "code": 0,
+        "ms": 8889
+      },
+      {
+        "step": "clean-isolation",
+        "code": 0,
+        "ms": 30201
+      },
+      {
+        "step": "final-installed",
+        "code": 0,
+        "ms": 102617
+      },
+      {
+        "step": "worker-check-1",
+        "code": 0,
+        "ms": 26401
+      },
+      {
+        "step": "final-directory-pages",
+        "code": 0,
+        "ms": 32456
+      },
+      {
+        "step": "worker-check-2",
+        "code": 0,
+        "ms": 30668
+      },
+      {
+        "step": "final-acceptance",
+        "code": 0,
+        "ms": 20336
+      },
+      {
+        "step": "worker-check-3",
+        "code": 1,
+        "ms": 21141
+      },
+      {
+        "step": "final-phone-shift",
+        "code": 0,
+        "ms": 26092
+      },
+      {
+        "step": "worker-race-before",
+        "code": 1,
+        "ms": 13567
+      },
+      {
+        "step": "ui-types",
+        "code": 0,
+        "ms": 5458
+      },
+      {
+        "step": "fix-types",
+        "code": 0,
+        "ms": 12469
+      },
+      {
+        "step": "fix-build",
+        "code": 0,
+        "ms": 22056
+      },
+      {
+        "step": "all-final",
+        "code": 0,
+        "ms": 312854
+      },
+      {
+        "step": "migration-restore-final",
+        "code": 0,
+        "ms": 2408
+      },
+      {
+        "step": "ui-build",
+        "code": 0,
+        "ms": 69209
+      },
+      {
+        "step": "activation-1",
+        "code": 1,
+        "ms": 18202
+      },
+      {
+        "step": "crypto-format-final",
+        "code": 0,
+        "ms": 12332
+      },
+      {
+        "step": "terms-final",
+        "code": 0,
+        "ms": 4893
+      },
+      {
+        "step": "status-final",
+        "code": 0,
+        "ms": 423
+      },
+      {
+        "step": "activation-2",
+        "code": 1,
+        "ms": 13488
+      },
+      {
+        "step": "activation-3",
+        "code": 1,
+        "ms": 11913
+      },
+      {
+        "step": "activation-chrome",
+        "code": 1,
+        "ms": 22521
+      },
+      {
+        "step": "prep-new",
+        "code": 0,
+        "ms": 16031
+      },
+      {
+        "step": "prep-chrome",
+        "code": 0,
+        "ms": 15433
+      },
+      {
+        "step": "wk-accept-new",
+        "code": 0,
+        "ms": 17671
+      },
+      {
+        "step": "release-chrome",
+        "code": 0,
+        "ms": 17920
+      },
+      {
+        "step": "examine",
+        "code": 1,
+        "ms": 20150
+      },
+      {
+        "step": "wk-dir-new",
+        "code": 0,
+        "ms": 22811
+      },
+      {
+        "step": "desktop-photos",
+        "code": 0,
+        "ms": 25252
+      },
+      {
+        "step": "navigation-build",
+        "code": 0,
+        "ms": 12448
+      },
+      {
+        "step": "wk-mobile-new",
+        "code": 0,
+        "ms": 22367
+      },
+      {
+        "step": "safe-navigation-1",
+        "code": 0,
+        "ms": 18912
+      },
+      {
+        "step": "safe-chrome",
+        "code": 1,
+        "ms": 21120
+      },
+      {
+        "step": "safe-navigation-2",
+        "code": 0,
+        "ms": 21029
+      },
+      {
+        "step": "safe-prep-chrome",
+        "code": 0,
+        "ms": 17200
+      },
+      {
+        "step": "safe-navigation-3",
+        "code": 0,
+        "ms": 23678
+      },
+      {
+        "step": "safe-release-chrome",
+        "code": 1,
+        "ms": 25401
+      },
+      {
+        "step": "safe-loopback-1",
+        "code": 0,
+        "ms": 25964
+      },
+      {
+        "step": "safe-prep",
+        "code": 0,
+        "ms": 16283
+      },
+      {
+        "step": "safe-photos",
+        "code": 0,
+        "ms": 27237
+      },
+      {
+        "step": "safe-loopback-2",
+        "code": 0,
+        "ms": 26437
+      },
+      {
+        "step": "safe-mobile",
+        "code": 0,
+        "ms": 21725
+      },
+      {
+        "step": "trusted-chrome",
+        "code": 0,
+        "ms": 28808
+      },
+      {
+        "step": "safe-loopback-3",
+        "code": 0,
+        "ms": 23470
+      },
+      {
+        "step": "safe-search",
+        "code": 0,
+        "ms": 24522
+      },
+      {
+        "step": "safe-prep-loopback",
+        "code": 0,
+        "ms": 16781
+      },
+      {
+        "step": "trusted-accept",
+        "code": 1,
+        "ms": 7552
+      },
+      {
+        "step": "safe-accept-loopback",
+        "code": 0,
+        "ms": 10610
+      },
+      {
+        "step": "logout-build",
+        "code": 0,
+        "ms": 10092
+      },
+      {
+        "step": "exit-test",
+        "code": 0,
+        "ms": 10459
+      },
+      {
+        "step": "exit-wk",
+        "code": 0,
+        "ms": 18363
+      },
+      {
+        "step": "exit-isolation",
+        "code": 0,
+        "ms": 27442
+      },
+      {
+        "step": "exit-trusted",
+        "code": 0,
+        "ms": 17723
+      },
+      {
+        "step": "exit-wk-nav",
+        "code": 0,
+        "ms": 33583
+      },
+      {
+        "step": "exit-chromium",
+        "code": 0,
+        "ms": 27152
+      },
+      {
+        "step": "exit-critical",
+        "code": 0,
+        "ms": 41535
+      }
+    ],
+    "dub1": [
+      {
+        "step": "dependencies",
+        "code": 0,
+        "ms": 7425
+      },
+      {
+        "step": "build",
+        "code": 0,
+        "ms": 32461
+      },
+      {
+        "step": "installBrowser",
+        "code": 0,
+        "ms": 28430
+      },
+      {
+        "step": "ir-schema",
+        "code": 0,
+        "ms": 298
+      },
+      {
+        "step": "ir-vault",
+        "code": 0,
+        "ms": 17
+      },
+      {
+        "step": "ir-parts",
+        "code": 0,
+        "ms": 14
+      },
+      {
+        "step": "db-copy",
+        "code": 0,
+        "ms": 934
+      },
+      {
+        "step": "db-restore",
+        "code": 0,
+        "ms": 3441
+      },
+      {
+        "step": "reject-duplicate",
+        "code": 0,
+        "ms": 524
+      },
+      {
+        "step": "re-read",
+        "code": 0,
+        "ms": 1681
+      },
+      {
+        "step": "seal",
+        "code": 0,
+        "ms": 10
+      },
+      {
+        "step": "monitor",
+        "code": 0,
+        "ms": 45
+      },
+      {
+        "step": "continuity",
+        "code": 0,
+        "ms": 580
+      },
+      {
+        "step": "ir-dump",
+        "code": 0,
+        "ms": 133
+      },
+      {
+        "step": "ir-promote",
+        "code": 0,
+        "ms": 290
+      },
+      {
+        "step": "ir-files",
+        "code": 0,
+        "ms": 2639
+      },
+      {
+        "step": "ir-agree",
+        "code": 0,
+        "ms": 182
+      },
+      {
+        "step": "ir-configure",
+        "code": 0,
+        "ms": 172
+      },
+      {
+        "step": "ir-cors",
+        "code": 0,
+        "ms": 239
+      },
+      {
+        "step": "ir-demo",
+        "code": 1,
+        "ms": 239
+      },
+      {
+        "step": "ir-domain",
+        "code": 0,
+        "ms": 388
+      },
+      {
+        "step": "ir-roles",
+        "code": 0,
+        "ms": 176
+      },
+      {
+        "step": "ir-web",
+        "code": 1,
+        "ms": 571
+      },
+      {
+        "step": "web-recovered",
+        "code": 0,
+        "ms": 23388
+      },
+      {
+        "step": "ir-isolation",
+        "code": 0,
+        "ms": 15961
+      },
+      {
+        "step": "ir-region",
+        "code": 0,
+        "ms": 22203
+      },
+      {
+        "step": "ir-logic",
+        "code": 0,
+        "ms": 29775
+      },
+      {
+        "step": "monitor2",
+        "code": 0,
+        "ms": 357
+      },
+      {
+        "step": "trial-calendar",
+        "code": 0,
+        "ms": 3688
+      },
+      {
+        "step": "fresh-demo",
+        "code": 0,
+        "ms": 3014
+      },
+      {
+        "step": "fresh-before",
+        "code": 0,
+        "ms": 260
+      },
+      {
+        "step": "fresh-flow",
+        "code": 0,
+        "ms": 20109
+      },
+      {
+        "step": "fresh-after",
+        "code": 0,
+        "ms": 233
+      },
+      {
+        "step": "fresh-repeat",
+        "code": 0,
+        "ms": 16216
+      },
+      {
+        "step": "fresh-idempotent",
+        "code": 0,
+        "ms": 234
+      },
+      {
+        "step": "guard-verified",
+        "code": 0,
+        "ms": 36
+      },
+      {
+        "step": "fixed-ledger",
+        "code": 0,
+        "ms": 225
+      },
+      {
+        "step": "fresh-recheck",
+        "code": 0,
+        "ms": 607
+      },
+      {
+        "step": "benchmark",
+        "code": 0,
+        "ms": 61393
+      },
+      {
+        "step": "list-scale",
+        "code": 0,
+        "ms": 11145
+      },
+      {
+        "step": "wave",
+        "code": 0,
+        "ms": 50042
+      },
+      {
+        "step": "concurrent",
+        "code": 0,
+        "ms": 33255
+      },
+      {
+        "step": "switch-live",
+        "code": 0,
+        "ms": 22436
+      },
+      {
+        "step": "switch-photo",
+        "code": 0,
+        "ms": 15861
+      },
+      {
+        "step": "switch-integrity",
+        "code": 0,
+        "ms": 232
+      },
+      {
+        "step": "switch-rbac",
+        "code": 0,
+        "ms": 16924
+      }
+    ]
+  }
+}

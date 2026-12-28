@@ -9,6 +9,7 @@ export function scheduleStatus(events, now=Date.now()){
   const stuck=scheduled.some(e=>e.status!=="completed" && now-Date.parse(e.created_at)>10*minute);
   const recent=ages.length===2 && ages.every(n=>n>=0 && n<=60) && ages[0]<=30;
   return {ok:recent && gap>=5 && gap<=30 && !stuck && completed.every(e=>e.conclusion==="success"),
+    lastSuccessAt:scheduled.find(e=>e.status==="completed" && e.conclusion==="success")?.created_at??null,
     stuck,gapMinutes:Number.isFinite(gap)?Math.round(gap):null,
     lastTwo:completed.map((e,i)=>({ageMinutes:Math.floor(ages[i]),conclusion:e.conclusion}))};
 }
