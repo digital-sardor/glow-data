@@ -73,8 +73,15 @@ try {
       const csv="Телефон;Имя;Город\n+998 90 000 10 10;Учебный импорт;Тест\n+998 90 000 10 10;Повтор;Тест";
       await p.locator('input[type=file]').setInputFiles({name:"study.csv",mimeType:"text/csv",buffer:Buffer.from(csv)});
       await p.getByRole("button",{name:"Предпросмотр"}).click();
-      await p.getByText("Дубль",{exact:true}).waitFor();
-      assert.equal(await p.getByRole("button",{name:"Добавить клиентов: 1"}).count(),1);
+      // The rows can render before React finishes the server transition.
+      // Wait for the actual submit action, then verify the complete preview.
+      const preview=p.getByRole("region",{name:"Предпросмотр списка",exact:true});
+      await preview.getByText("Можно добавить: 1 из 2",{exact:true}).waitFor();
+      const submit=p.getByRole("button",{name:"Добавить клиентов: 1",exact:true});
+      await submit.waitFor({state:"visible"});
+      assert.equal(await submit.count(),1);
+      assert.ok(await submit.isEnabled());
+      assert.equal(await preview.getByText("Дубль",{exact:true}).count(),1);
       await snap("import");
       if(chrome && w===402){
         await p.waitForFunction(()=>navigator.serviceWorker.controller!==null);
