@@ -1,0 +1,867 @@
+{
+  "code": "c3c268124b29a645d4f6df1fab01ea73118de22a",
+  "verificationHead": "f6d68ddfff17817fadb17fda0a62d9616a33a116",
+  "checks": [
+    {
+      "task": "test:quality",
+      "status": 0,
+      "seconds": 222.5
+    },
+    {
+      "task": "test:audit-plans",
+      "status": 0,
+      "seconds": 13.9
+    },
+    {
+      "task": "test:client-table-start@w",
+      "status": 0,
+      "seconds": 13.9
+    },
+    {
+      "task": "test:audit-expenses",
+      "status": 0,
+      "seconds": 3.6
+    },
+    {
+      "task": "test:finance-picker@w",
+      "status": 0,
+      "seconds": 19.3
+    },
+    {
+      "task": "test:audit-forms",
+      "status": 0,
+      "seconds": 31.2
+    },
+    {
+      "task": "test:audit-statistics",
+      "status": 0,
+      "seconds": 0.8
+    },
+    {
+      "task": "test:control-flow@w",
+      "status": 0,
+      "seconds": 21.9
+    },
+    {
+      "task": "test:audit-ledger",
+      "status": 0,
+      "seconds": 21.3
+    },
+    {
+      "task": "test:audit-roles",
+      "status": 0,
+      "seconds": 0.2
+    },
+    {
+      "task": "test:directory-pages@w",
+      "status": 0,
+      "seconds": 18.2
+    },
+    {
+      "task": "test:workday@w",
+      "status": 0,
+      "seconds": 13.0
+    },
+    {
+      "task": "test:audit-critical",
+      "status": 0,
+      "seconds": 22.7
+    },
+    {
+      "task": "test:audit-directory",
+      "status": 0,
+      "seconds": 9.4
+    },
+    {
+      "task": "test:directory-cache",
+      "status": 0,
+      "seconds": 8.8
+    },
+    {
+      "task": "test:audit-screens",
+      "status": 0,
+      "seconds": 13.7
+    },
+    {
+      "task": "test:audit-billing",
+      "status": 0,
+      "seconds": 20.1
+    },
+    {
+      "task": "test:installed@w",
+      "status": 0,
+      "seconds": 69.7
+    },
+    {
+      "task": "test:audit-conflicts",
+      "status": 0,
+      "seconds": 17.8
+    },
+    {
+      "task": "test:private-drafts@w",
+      "status": 0,
+      "seconds": 7.4
+    },
+    {
+      "task": "test:acceptance@w",
+      "status": 0,
+      "seconds": 9.4
+    },
+    {
+      "task": "test:admin:integration",
+      "status": 0,
+      "seconds": 11.5
+    },
+    {
+      "task": "test:audit-recovery",
+      "status": 0,
+      "seconds": 11.1
+    },
+    {
+      "task": "test:phone-shift@w",
+      "status": 0,
+      "seconds": 15.6
+    },
+    {
+      "task": "test:audit-restore",
+      "status": 0,
+      "seconds": 7.0
+    },
+    {
+      "task": "test:queue-cold",
+      "status": 0,
+      "seconds": 14.6
+    },
+    {
+      "task": "test:phone-workday@w",
+      "status": 0,
+      "seconds": 21.5
+    },
+    {
+      "task": "test:auth-limits",
+      "status": 0,
+      "seconds": 1.2
+    },
+    {
+      "task": "test:continuity",
+      "status": 0,
+      "seconds": 1.9
+    },
+    {
+      "task": "test:dependency-recovery",
+      "status": 0,
+      "seconds": 15.0
+    },
+    {
+      "task": "test:csp",
+      "status": 0,
+      "seconds": 5.5
+    },
+    {
+      "task": "test:private-drafts",
+      "status": 0,
+      "seconds": 7.4
+    },
+    {
+      "task": "test:repeat-navigation",
+      "status": 0,
+      "seconds": 17.5
+    },
+    {
+      "task": "test:runtime",
+      "status": 0,
+      "seconds": 4.7
+    },
+    {
+      "task": "test:operations",
+      "status": 0,
+      "seconds": 11.0
+    },
+    {
+      "task": "test:queue-cold@500",
+      "status": 0,
+      "seconds": 15.5
+    },
+    {
+      "task": "test:queue-cold@sim500",
+      "status": 0,
+      "seconds": 16.7
+    },
+    {
+      "task": "test:queue-cold@sim1000",
+      "status": 0,
+      "seconds": 16.1
+    },
+    {
+      "task": "backup:local",
+      "status": 0,
+      "seconds": 7.0
+    },
+    {
+      "task": "backup:status",
+      "status": 0,
+      "seconds": 0.4
+    },
+    {
+      "task": "test:detached-archive",
+      "status": 0,
+      "seconds": 6.2
+    },
+    {
+      "task": "test:roundtrip",
+      "status": 0,
+      "seconds": 1.0
+    },
+    {
+      "task": "test:restore",
+      "status": 0,
+      "seconds": 5.6
+    },
+    {
+      "task": "test:restore-demo",
+      "status": 0,
+      "seconds": 4.7
+    },
+    {
+      "task": "test:installed@w",
+      "status": 0,
+      "seconds": 68.2
+    },
+    {
+      "task": "test:audit-expenses",
+      "status": 0,
+      "seconds": 3.7
+    },
+    {
+      "task": "test:installed",
+      "status": 0,
+      "seconds": 75.7
+    },
+    {
+      "task": "demo:check",
+      "status": 0,
+      "seconds": 0.7
+    },
+    {
+      "task": "test:restore-demo",
+      "status": 0,
+      "seconds": 4.5
+    },
+    {
+      "task": "test:phone-workday@w",
+      "status": 0,
+      "seconds": 24.0
+    },
+    {
+      "task": "test:phone-workday@w",
+      "status": 0,
+      "seconds": 23.3
+    },
+    {
+      "task": "test:phone-workday@w",
+      "status": 0,
+      "seconds": 23.4
+    }
+  ],
+  "waves": [
+    {
+      "size": 1000,
+      "phase": "cold",
+      "cap": 48,
+      "history": true,
+      "writeMs": 0,
+      "bootMs": 107,
+      "includingBootP95": 428,
+      "sessions": 1000,
+      "requests": 1000,
+      "errors": 0,
+      "failures": {},
+      "retries": 0,
+      "windowMs": 0,
+      "wall": 330,
+      "peak": 48,
+      "perSecond": 3030,
+      "median": 11,
+      "p95": 29,
+      "max": 91,
+      "queueP95": 312,
+      "totalP95": 321
+    },
+    {
+      "size": 1000,
+      "phase": "changed",
+      "cap": 48,
+      "history": true,
+      "writeMs": 186,
+      "bootMs": 0,
+      "includingBootP95": 345,
+      "sessions": 1000,
+      "requests": 1000,
+      "errors": 0,
+      "failures": {},
+      "retries": 0,
+      "windowMs": 0,
+      "wall": 370,
+      "peak": 48,
+      "perSecond": 2703,
+      "median": 17,
+      "p95": 24,
+      "max": 29,
+      "queueP95": 329,
+      "totalP95": 345
+    },
+    {
+      "size": 1000,
+      "phase": "rename-and-charge",
+      "cap": 48,
+      "history": true,
+      "writeMs": 547,
+      "bootMs": 0,
+      "includingBootP95": 346,
+      "sessions": 1000,
+      "requests": 1000,
+      "errors": 0,
+      "failures": {},
+      "retries": 0,
+      "windowMs": 0,
+      "wall": 363,
+      "peak": 48,
+      "perSecond": 2755,
+      "median": 15,
+      "p95": 30,
+      "max": 40,
+      "queueP95": 315,
+      "totalP95": 346
+    },
+    {
+      "size": 500,
+      "phase": "cold",
+      "cap": 48,
+      "history": true,
+      "writeMs": 0,
+      "bootMs": 145,
+      "includingBootP95": 566,
+      "sessions": 500,
+      "requests": 500,
+      "errors": 0,
+      "failures": {},
+      "retries": 0,
+      "windowMs": 0,
+      "wall": 430,
+      "peak": 48,
+      "perSecond": 1163,
+      "median": 34,
+      "p95": 102,
+      "max": 129,
+      "queueP95": 408,
+      "totalP95": 421
+    },
+    {
+      "size": 500,
+      "phase": "changed",
+      "cap": 48,
+      "history": true,
+      "writeMs": 262,
+      "bootMs": 0,
+      "includingBootP95": 276,
+      "sessions": 500,
+      "requests": 500,
+      "errors": 0,
+      "failures": {},
+      "retries": 0,
+      "windowMs": 0,
+      "wall": 284,
+      "peak": 48,
+      "perSecond": 1761,
+      "median": 24,
+      "p95": 59,
+      "max": 63,
+      "queueP95": 254,
+      "totalP95": 276
+    },
+    {
+      "size": 500,
+      "phase": "rename-and-charge",
+      "cap": 48,
+      "history": true,
+      "writeMs": 650,
+      "bootMs": 0,
+      "includingBootP95": 226,
+      "sessions": 500,
+      "requests": 500,
+      "errors": 0,
+      "failures": {},
+      "retries": 0,
+      "windowMs": 0,
+      "wall": 231,
+      "peak": 48,
+      "perSecond": 2165,
+      "median": 22,
+      "p95": 28,
+      "max": 30,
+      "queueP95": 211,
+      "totalP95": 226
+    },
+    {
+      "size": 1000,
+      "phase": "cold",
+      "cap": 1000,
+      "history": true,
+      "writeMs": 0,
+      "bootMs": 95,
+      "includingBootP95": 611,
+      "sessions": 1000,
+      "requests": 1000,
+      "errors": 0,
+      "failures": {},
+      "retries": 310,
+      "windowMs": 0,
+      "wall": 665,
+      "peak": 1000,
+      "perSecond": 1504,
+      "median": 405,
+      "p95": 458,
+      "max": 619,
+      "queueP95": 71,
+      "totalP95": 516
+    },
+    {
+      "size": 1000,
+      "phase": "changed",
+      "cap": 1000,
+      "history": true,
+      "writeMs": 190,
+      "bootMs": 0,
+      "includingBootP95": 299,
+      "sessions": 1000,
+      "requests": 1000,
+      "errors": 0,
+      "failures": {},
+      "retries": 0,
+      "windowMs": 0,
+      "wall": 304,
+      "peak": 1000,
+      "perSecond": 3289,
+      "median": 203,
+      "p95": 263,
+      "max": 268,
+      "queueP95": 35,
+      "totalP95": 299
+    },
+    {
+      "size": 1000,
+      "phase": "rename-and-charge",
+      "cap": 1000,
+      "history": true,
+      "writeMs": 651,
+      "bootMs": 0,
+      "includingBootP95": 304,
+      "sessions": 1000,
+      "requests": 1000,
+      "errors": 0,
+      "failures": {},
+      "retries": 0,
+      "windowMs": 0,
+      "wall": 315,
+      "peak": 1000,
+      "perSecond": 3175,
+      "median": 191.5,
+      "p95": 275,
+      "max": 286,
+      "queueP95": 28,
+      "totalP95": 304
+    },
+    {
+      "size": 500,
+      "phase": "cold",
+      "cap": 500,
+      "history": true,
+      "writeMs": 0,
+      "bootMs": 128,
+      "includingBootP95": 415,
+      "sessions": 500,
+      "requests": 500,
+      "errors": 0,
+      "failures": {},
+      "retries": 0,
+      "windowMs": 0,
+      "wall": 289,
+      "peak": 500,
+      "perSecond": 1730,
+      "median": 214,
+      "p95": 258,
+      "max": 262,
+      "queueP95": 44,
+      "totalP95": 287
+    },
+    {
+      "size": 500,
+      "phase": "changed",
+      "cap": 500,
+      "history": true,
+      "writeMs": 198,
+      "bootMs": 0,
+      "includingBootP95": 193,
+      "sessions": 500,
+      "requests": 500,
+      "errors": 0,
+      "failures": {},
+      "retries": 0,
+      "windowMs": 0,
+      "wall": 200,
+      "peak": 500,
+      "perSecond": 2500,
+      "median": 133,
+      "p95": 173,
+      "max": 178,
+      "queueP95": 20,
+      "totalP95": 193
+    },
+    {
+      "size": 500,
+      "phase": "rename-and-charge",
+      "cap": 500,
+      "history": true,
+      "writeMs": 670,
+      "bootMs": 0,
+      "includingBootP95": 250,
+      "sessions": 500,
+      "requests": 500,
+      "errors": 0,
+      "failures": {},
+      "retries": 0,
+      "windowMs": 0,
+      "wall": 254,
+      "peak": 500,
+      "perSecond": 1969,
+      "median": 198,
+      "p95": 235,
+      "max": 240,
+      "queueP95": 14,
+      "totalP95": 250
+    }
+  ],
+  "cloud": {
+    "before": {
+      "rows": 6044,
+      "links": 140,
+      "tables": 94,
+      "dangling": 0,
+      "differences": 0,
+      "files": 1216,
+      "bytes": 26375810
+    },
+    "verify": {
+      "ok": true,
+      "created": false,
+      "bytes": 26375810,
+      "tables": 94,
+      "rows": 6044,
+      "files": 1216,
+      "links": 140,
+      "differences": 0,
+      "dangling": 0
+    },
+    "roundtrip": {
+      "cloud": true,
+      "ok": true,
+      "tables_checked": 94,
+      "rows_checked": 5917,
+      "differences": 0,
+      "references_checked": 140,
+      "dangling": 0,
+      "required_tables": 8,
+      "unvalidated": 0
+    },
+    "watch2": {
+      "ok": true,
+      "active": true,
+      "runs": 2,
+      "mirrorPassed": 2,
+      "backupPassed": 2,
+      "passed": 2,
+      "ageSeconds": 29,
+      "gapSeconds": 301,
+      "errors24h": 0
+    },
+    "live": {
+      "utc": "2026-12-28T07:21:44.323Z",
+      "ok": true,
+      "result": [
+        {
+          "path": "/",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 875,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/login",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 854,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/admin/login",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 810,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/api/health",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 961,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/api/health/backup",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 1423,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/api/health/recovery",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 1060,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/manifest.webmanifest",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 526,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/glow-worker.js",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 529,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/gd-180.png",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 770,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/gd-192.png",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 762,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/gd-512.png",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 827,
+              "issue": null
+            }
+          ]
+        }
+      ]
+    },
+    "mirror": {
+      "ok": true,
+      "copies": 3,
+      "age": 631,
+      "files": 1216,
+      "unlinked": 4,
+      "uniqueUnlinked": 2,
+      "duplicatesOfLinked": 0,
+      "fixtureFiles": 4,
+      "restored": true,
+      "nightAge": 630
+    },
+    "demoChecks": 207,
+    "lastProbe": {
+      "utc": "2026-12-28T08:07:31.685Z",
+      "ok": true,
+      "result": [
+        {
+          "path": "/",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 2299,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/login",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 2231,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/admin/login",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 2247,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/api/health",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 1799,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/api/health/backup",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 2156,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/api/health/recovery",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 1027,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/manifest.webmanifest",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 627,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/glow-worker.js",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 629,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/gd-180.png",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 626,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/gd-192.png",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 631,
+              "issue": null
+            }
+          ]
+        },
+        {
+          "path": "/gd-512.png",
+          "checks": [
+            {
+              "status": 200,
+              "ms": 624,
+              "issue": null
+            }
+          ]
+        }
+      ]
+    },
+    "lastWatch": {
+      "ok": true,
+      "active": true,
+      "runs": 2,
+      "mirrorPassed": 2,
+      "backupPassed": 2,
+      "passed": 2,
+      "ageSeconds": 152,
+      "gapSeconds": 299,
+      "errors24h": 0
+    }
+  },
+  "github": {
+    "run": 52251436619,
+    "jobs": [
+      {
+        "name": "schedule-status",
+        "state": "completed",
+        "result": "failure",
+        "step": "Check the two most recent scheduled probes independently of manual runs"
+      },
+      {
+        "name": "cabinet (chrome)",
+        "state": "completed",
+        "result": "success",
+        "step": null
+      },
+      {
+        "name": "cabinet (webkit)",
+        "state": "completed",
+        "result": "success",
+        "step": null
+      }
+    ]
+  }
+}
