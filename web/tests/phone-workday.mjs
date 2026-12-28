@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import {webkit} from "playwright";
-import {authenticate,base,localTLS,query} from "./local.mjs";
+import {authenticate,base,localTLS,openTestPage,query} from "./local.mjs";
 import {withLayoutCabinet} from "./helpers/n2-layout-fixture.mjs";
 
 const browser=await webkit.launch();
@@ -16,9 +16,15 @@ try {
     const p=await ctx.newPage();
     p.setDefaultTimeout(10000);
     const errors=[];
-    p.on("pageerror",e=>errors.push(e.name));
+    let screen="calendar";
+    p.on("pageerror",e=>errors.push({width,screen,error:e.name.split(":")[0]}));
     const open=async path=>{
-     await p.goto("/cabinet"+path,{waitUntil:"networkidle"});
+     // Finish the previous interaction before replacing its document.
+     // Do not discard failures from late WebKit resource requests.
+     await openTestPage(p,"/cabinet"+path);
+     await p.waitForLoadState("networkidle");
+     screen=path.includes("appointments")?"payment":path.includes("clients")?"clients":
+       path.startsWith("#")?"booking":"calendar";
      assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
     };
     const button=name=>p.getByRole("button",{name,exact:true});
@@ -31,10 +37,14 @@ try {
      assert.ok(ok,width+" "+await locator.innerText());
     };
     await open("?day="+ids.day);
+    if(base.protocol==="https:"){
+      await p.waitForFunction(()=>navigator.serviceWorker.controller?.state==="activated");
+    }
     const today=p.getByRole("link",{name:"Вернуться к сегодняшнему дню"});
     await fits(today);
     await today.tap();
     await p.getByRole("heading",{name:"Сегодня",exact:true}).waitFor();
+    await p.waitForURL(u=>u.pathname==="/cabinet" && !u.searchParams.has("day"));
     await open("#quick-appointment");
     await p.getByRole("dialog").waitFor();
     const options=p.locator(".booking-duration button");
@@ -42,6 +52,7 @@ try {
     await options.first().tap();
     assert.equal(await options.first().getAttribute("aria-pressed"),"true");
     await p.keyboard.press("Escape");
+    await p.getByRole("dialog").waitFor({state:"hidden"});
     await open("/clients");
     const segments=p.getByRole("group",{name:"Сегменты"});
     const more=segments.locator(".cl-seg-more:visible");
@@ -65,6 +76,7 @@ try {
     await more.tap();
     await booked.waitFor();
     assert.equal(await booked.getAttribute("aria-pressed"),"true");
+    await p.locator(".cl-main .cl-row").first().waitFor();
     await open("/appointments/"+ids.open);
     await fits(button("К оплате"));
     await fits(button("Завершить"));
